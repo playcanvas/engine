@@ -3,6 +3,7 @@ import { restore, stub } from 'sinon';
 
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { JsonHandler } from '../../../src/framework/handlers/json.js';
+import { I18n } from '../../../src/framework/i18n/i18n.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -62,6 +63,30 @@ describe('I18n', function () {
 
     describe('#assets', function () {
 
+        it('does not resume tracking an asset removed from the localization list', function () {
+            const asset = new Asset('translations', 'json');
+            asset.resource = createTranslation('en-US', 'key', 'translation');
+            app.assets.add(asset);
+            app.i18n.assets = [asset];
+            expect(app.i18n.getText('key')).to.equal('translation');
+
+            app.i18n.assets = [];
+            app.assets.remove(asset);
+            app.assets.add(asset);
+            expect(app.i18n.getText('key')).to.equal('key');
+        });
+
+        it('continues tracking a selected asset after registry removal and re-addition', function () {
+            const asset = new Asset('translations', 'json');
+            asset.resource = createTranslation('en-US', 'key', 'translation');
+            app.assets.add(asset);
+            app.i18n.assets = [asset];
+            app.assets.remove(asset);
+            expect(app.i18n.getText('key')).to.equal('key');
+            app.assets.add(asset);
+            expect(app.i18n.getText('key')).to.equal('translation');
+        });
+
         it('returns same ids for assets after setting array of asset ids', function () {
             app.i18n.assets = [1, 2];
             expect(app.i18n.assets).to.deep.equal([1, 2]);
@@ -78,6 +103,44 @@ describe('I18n', function () {
             app.i18n.assets = [1, 2];
             app.i18n.assets = [2, 3];
             expect(app.i18n.assets).to.deep.equal([2, 3]);
+        });
+
+    });
+
+    describe('#destroy', function () {
+
+        it('detaches from registered localization assets', function () {
+            const asset = new Asset('translations', 'json');
+            asset.resource = createTranslation('en-US', 'key', 'translation');
+            app.assets.add(asset);
+            const i18n = new I18n(app);
+            i18n.assets = [asset];
+            const addData = stub(i18n, 'addData');
+            const removeData = stub(i18n, 'removeData');
+            i18n.destroy();
+            addData.resetHistory();
+            removeData.resetHistory();
+
+            asset.resource = createTranslation('en-US', 'key', 'changed');
+            asset.unload();
+            app.assets.remove(asset);
+            app.assets.add(asset);
+            expect(addData.called).to.equal(false);
+            expect(removeData.called).to.equal(false);
+            expect(() => i18n.destroy()).not.to.throw();
+        });
+
+        it('stops waiting for unregistered localization assets', function () {
+            const asset = new Asset('translations', 'json');
+            asset.resource = createTranslation('en-US', 'key', 'translation');
+            const i18n = new I18n(app);
+            i18n.assets = [asset.id];
+            const addData = stub(i18n, 'addData');
+            i18n.destroy();
+
+            app.assets.add(asset);
+            asset.resource = createTranslation('en-US', 'key', 'changed');
+            expect(addData.called).to.equal(false);
         });
 
     });
