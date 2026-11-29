@@ -100,11 +100,11 @@ class AssetListLoader extends EventHandler {
      */
     destroy() {
         // remove any outstanding listeners
-        this._registry.off('load', this._onLoad);
-        this._registry.off('error', this._onError);
+        this._registry.off('load', this._onLoad, this);
+        this._registry.off('error', this._onError, this);
 
         this._waitingAssets.forEach((id) => {
-            this._registry.off(`add:${id}`, this._onAddAsset);
+            this._registry.off(`add:${id}`, this._onAddAsset, this);
         });
 
         this.off('progress');
