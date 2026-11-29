@@ -561,6 +561,35 @@ describe('I18n', function () {
 
     describe('removeData', function () {
 
+        it('keeps the language fallback when another locale is removed', function () {
+            addText('pt-PT', 'key', 'portuguese');
+            const other = addText('pt-BR', 'key', 'brazilian');
+            app.i18n.removeData(other);
+
+            expect(app.i18n.findAvailableLocale('pt-AO')).to.equal('pt-PT');
+            expect(app.i18n.getText('key', 'pt-AO')).to.equal('portuguese');
+        });
+
+        it('selects another locale when the language fallback is removed', function () {
+            const first = addText('pt-PT', 'key', ['one', 'many']);
+            addText('pt-BR', 'key', ['um', 'muitos']);
+            app.i18n.removeData(first);
+
+            expect(app.i18n.findAvailableLocale('pt-AO')).to.equal('pt-BR');
+            expect(app.i18n.getText('key', 'pt-AO')).to.equal('um');
+            expect(app.i18n.getPluralText('key', 2, 'pt-AO')).to.equal('muitos');
+        });
+
+        it('keeps the fallback until its last translation is removed', function () {
+            const first = addText('pt-PT', 'first', 'first');
+            const second = addText('pt-PT', 'second', 'second');
+            addText('pt-BR', 'key', 'brazilian');
+            app.i18n.removeData(first);
+            expect(app.i18n.findAvailableLocale('pt-AO')).to.equal('pt-PT');
+            app.i18n.removeData(second);
+            expect(app.i18n.findAvailableLocale('pt-AO')).to.equal('pt-BR');
+        });
+
         it('removes all data correctly', function () {
             const data1 = addText('en-US', 'key', 'translation');
             const data2 = addText('en-US', 'key2', 'translation2');
