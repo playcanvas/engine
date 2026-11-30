@@ -3,7 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
@@ -50,7 +49,6 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ElementComponentSystem
 ];

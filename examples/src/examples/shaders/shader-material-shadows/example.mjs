@@ -21,7 +21,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -81,7 +80,6 @@ createOptions.features = [featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

@@ -7,7 +7,6 @@ import {
     Asset,
     AssetListLoader,
     BAKE_COLOR,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -54,7 +53,6 @@ createOptions.graphicsDevice = device;
 createOptions.lightmapper = Lightmapper;
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ElementComponentSystem
 ];

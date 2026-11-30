@@ -8,7 +8,6 @@ import {
     Asset,
     AssetListLoader,
     BoundingBox,
-    CameraComponentSystem,
     ContainerHandler,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -61,7 +60,6 @@ createOptions.graphicsDevice = device;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

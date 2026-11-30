@@ -5,7 +5,6 @@ import {
     Asset,
     AssetListLoader,
     CULLFACE_NONE,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -129,7 +128,6 @@ createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

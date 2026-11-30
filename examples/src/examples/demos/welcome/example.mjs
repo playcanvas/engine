@@ -8,7 +8,6 @@ import {
     Asset,
     AssetListLoader,
     CULLFACE_FRONT,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Entity,
@@ -58,7 +57,6 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

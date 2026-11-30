@@ -13,7 +13,6 @@ import {
     ADDRESS_CLAMP_TO_EDGE,
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -40,7 +39,6 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.componentSystems = [CameraComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

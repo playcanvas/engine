@@ -17,7 +17,6 @@ import {
     Asset,
     AssetListLoader,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -83,7 +82,6 @@ createOptions.features = [featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

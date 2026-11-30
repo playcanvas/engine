@@ -23,7 +23,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ConeGeometry,
@@ -253,7 +252,6 @@ createOptions.features = [featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,

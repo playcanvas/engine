@@ -13,7 +13,6 @@ import {
     AppBase,
     AppOptions,
     BUFFER_GPUDYNAMIC,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -59,7 +58,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

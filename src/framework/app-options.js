@@ -148,7 +148,8 @@ class AppOptions {
      * The component systems the app requires. Component systems installed by a feature, such as
      * the {@link AnimComponentSystem} by {@link featureAnim}, the
      * {@link ParticleSystemComponentSystem} by {@link featureParticles} or the
-     * {@link GSplatComponentSystem} by {@link featureGsplat}, are not listed here. The
+     * {@link GSplatComponentSystem} by {@link featureGsplat}, are not listed here, and neither is
+     * the {@link CameraComponentSystem}, which every application has. The
      * order of the list does not matter: the systems are created in the order of
      * {@link ComponentSystem.order}, which is also the order in which they handle the
      * per-frame events.

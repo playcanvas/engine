@@ -24,7 +24,6 @@ import {
     BindStorageTextureFormat,
     BindTextureFormat,
     BindUniformBufferFormat,
-    CameraComponentSystem,
     Color,
     Compute,
     ContainerHandler,
@@ -97,7 +96,6 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

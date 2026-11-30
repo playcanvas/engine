@@ -18,7 +18,6 @@ import {
     AppBase,
     AppOptions,
     CLOUDTYPE_VOLUMETRIC,
-    CameraComponentSystem,
     CameraFrame,
     ContainerHandler,
     DynamicSkyEffect,
@@ -79,7 +78,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
 
 const app = new AppBase(canvas);

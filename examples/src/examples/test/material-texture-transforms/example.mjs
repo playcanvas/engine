@@ -11,7 +11,6 @@ import {
     ADDRESS_REPEAT,
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     Color,
     CULLFACE_NONE,
     Entity,
@@ -45,7 +44,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

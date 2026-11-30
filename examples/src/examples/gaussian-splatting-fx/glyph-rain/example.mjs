@@ -13,7 +13,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -61,7 +60,6 @@ createOptions.features = [featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

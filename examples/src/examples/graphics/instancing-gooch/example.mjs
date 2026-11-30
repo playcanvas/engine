@@ -14,7 +14,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     ContainerHandler,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -69,7 +68,7 @@ createOptions.graphicsDevice = device;
 
 createOptions.features = [featureAnim];
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
 
 const app = new AppBase(canvas);

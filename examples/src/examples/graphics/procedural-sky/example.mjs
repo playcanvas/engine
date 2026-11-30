@@ -24,7 +24,6 @@ import {
     BLEND_NONE,
     BoundingBox,
     CURVE_SMOOTHSTEP,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -90,7 +89,6 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

@@ -13,7 +13,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -60,7 +59,7 @@ createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);

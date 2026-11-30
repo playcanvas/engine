@@ -22,7 +22,6 @@ import {
     AssetListLoader,
     BLEND_NORMAL,
     BoxGeometry,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -83,7 +82,6 @@ createOptions.features = [featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

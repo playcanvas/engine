@@ -25,7 +25,6 @@ import {
     Asset,
     AssetListLoader,
     BinaryHandler,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -79,7 +78,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [CameraComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ScriptHandler, JsonHandler, TextHandler, BinaryHandler];
 
 const app = new AppBase(canvas);

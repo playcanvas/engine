@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     BLEND_NORMAL,
-    CameraComponentSystem,
     Color,
     DISPLAYFORMAT_LDR_SRGB,
     DITHER_BAYER2,
@@ -57,7 +56,6 @@ createOptions.graphicsDevice = device;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ElementComponentSystem
 ];

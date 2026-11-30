@@ -3,7 +3,6 @@ import { restore, stub } from 'sinon';
 
 import { AppBase } from '../../../../src/framework/app-base.js';
 import { AppOptions } from '../../../../src/framework/app-options.js';
-import { CameraComponentSystem } from '../../../../src/framework/components/camera/system.js';
 import { Entity } from '../../../../src/framework/entity.js';
 import { featureGsplat } from '../../../../src/framework/features/feature-gsplat.js';
 import { LayerComposition } from '../../../../src/scene/composition/layer-composition.js';
@@ -26,13 +25,12 @@ describe('GSplatComponentSystem', function () {
         restore();
     });
 
-    const createApp = ({ features = [], componentSystems = [] } = {}) => {
+    const createApp = ({ features = [] } = {}) => {
         const canvas = document.createElement('canvas');
         const options = new AppOptions();
         options.graphicsDevice = createGraphicsDevice(canvas);
         options.resourceHandlers = [];
         options.features = features;
-        options.componentSystems = componentSystems;
 
         app = new AppBase(canvas);
         app.init(options);
@@ -77,7 +75,7 @@ describe('GSplatComponentSystem', function () {
     describe('streaming tick', function () {
 
         beforeEach(function () {
-            createApp({ features: [featureGsplat], componentSystems: [CameraComponentSystem] });
+            createApp({ features: [featureGsplat] });
         });
 
         const createCamera = () => {

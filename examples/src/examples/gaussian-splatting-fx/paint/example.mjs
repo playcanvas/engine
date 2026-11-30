@@ -16,7 +16,6 @@ import {
     Asset,
     AssetListLoader,
     BlendState,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     EVENT_MOUSEDOWN,
@@ -155,7 +154,6 @@ createOptions.features = [featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

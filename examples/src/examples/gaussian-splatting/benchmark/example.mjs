@@ -17,7 +17,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -760,7 +759,6 @@ async function runBenchmark(config, colIndex, budgetIndices) {
 
     createOptions.componentSystems = [
         RenderComponentSystem,
-        CameraComponentSystem,
         LightComponentSystem,
         ScriptComponentSystem
     ];

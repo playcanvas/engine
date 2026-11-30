@@ -10,7 +10,6 @@ import {
     AssetListLoader,
     BatchManager,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -63,7 +62,6 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.batchManager = BatchManager;
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

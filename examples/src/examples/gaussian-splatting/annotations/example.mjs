@@ -13,7 +13,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -51,7 +50,7 @@ createOptions.graphicsDevice = device;
 
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);

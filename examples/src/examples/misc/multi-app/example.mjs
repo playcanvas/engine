@@ -9,7 +9,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -73,7 +72,6 @@ async function createApp(deviceType) {
     createOptions.graphicsDevice = device;
     createOptions.componentSystems = [
         RenderComponentSystem,
-        CameraComponentSystem,
         LightComponentSystem,
         ScreenComponentSystem,
         ElementComponentSystem

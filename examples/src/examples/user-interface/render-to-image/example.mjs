@@ -10,7 +10,6 @@ import {
     Asset,
     AssetListLoader,
     ButtonComponentSystem,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     ELEMENTTYPE_GROUP,
@@ -63,7 +62,6 @@ createOptions.features = [featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,

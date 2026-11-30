@@ -1,7 +1,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -53,7 +52,6 @@ createOptions.features = [featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

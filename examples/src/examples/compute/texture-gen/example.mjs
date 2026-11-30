@@ -17,7 +17,6 @@ import {
     BindStorageTextureFormat,
     BindTextureFormat,
     BindUniformBufferFormat,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Compute,
@@ -88,7 +87,6 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

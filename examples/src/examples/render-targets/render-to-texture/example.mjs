@@ -12,7 +12,6 @@ import {
     BLEND_ADDITIVE,
     BoundingBox,
     CUBEPROJ_BOX,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Curve,
@@ -97,7 +96,6 @@ createOptions.features = [featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

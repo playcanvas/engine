@@ -18,7 +18,6 @@ import {
     BLUR_BOX,
     BLUR_GAUSSIAN,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -81,7 +80,6 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

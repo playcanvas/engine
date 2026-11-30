@@ -5,7 +5,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     CameraGizmo,
     Color,
     Entity,
@@ -50,7 +49,6 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

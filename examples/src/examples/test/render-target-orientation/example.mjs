@@ -14,7 +14,6 @@ import {
     AssetListLoader,
     CULLFACE_NONE,
     CUBEFACE_POSX,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -89,7 +88,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem
 ];

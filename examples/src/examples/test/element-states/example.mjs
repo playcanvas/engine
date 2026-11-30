@@ -11,7 +11,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CanvasFont,
     Color,
     ELEMENTTYPE_GROUP,
@@ -70,7 +69,6 @@ options.graphicsDevice = device;
 options.elementInput = new ElementInput(canvas);
 options.mouse = new Mouse(canvas);
 options.componentSystems = [
-    CameraComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,
     LayoutGroupComponentSystem,

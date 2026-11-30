@@ -12,7 +12,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_IMAGE,
     ElementComponentSystem,
@@ -50,7 +49,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem
 ];

@@ -19,7 +19,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CollisionComponentSystem,
     Color,
     ContainerHandler,
@@ -103,7 +102,6 @@ createOptions.features = [featureAnim, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,

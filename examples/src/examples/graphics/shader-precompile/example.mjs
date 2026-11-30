@@ -6,7 +6,6 @@ import {
     AssetListLoader,
     BLEND_NORMAL,
     CULLFACE_NONE,
-    CameraComponentSystem,
     Color,
     DITHER_BAYER8,
     Entity,
@@ -54,7 +53,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);

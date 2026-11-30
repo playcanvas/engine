@@ -12,7 +12,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -90,7 +89,6 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

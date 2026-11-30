@@ -3,7 +3,6 @@ import {
     AppOptions,
     AssetListLoader,
     BAKE_COLOR,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -50,7 +49,6 @@ createOptions.lightmapper = Lightmapper;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

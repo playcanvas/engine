@@ -14,7 +14,6 @@ import {
     BLEND_NORMAL,
     BUFFERUSAGE_COPY_DST,
     CULLFACE_NONE,
-    CameraComponentSystem,
     Color,
     Compute,
     ComputePass,
@@ -82,7 +81,6 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

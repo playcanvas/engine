@@ -11,7 +11,6 @@ import {
     AssetListLoader,
     BUTTON_TRANSITION_MODE_SPRITE_CHANGE,
     ButtonComponentSystem,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
@@ -50,7 +49,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.componentSystems = [
-    CameraComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,
     ButtonComponentSystem

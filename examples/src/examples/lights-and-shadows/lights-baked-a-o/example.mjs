@@ -12,7 +12,6 @@ import {
     Asset,
     AssetListLoader,
     BAKE_COLOR,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     CubemapHandler,
@@ -70,7 +69,6 @@ createOptions.lightmapper = Lightmapper;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

@@ -3,7 +3,6 @@ import {
     AppOptions,
     BLEND_ADDITIVEALPHA,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -46,7 +45,7 @@ if (device.isWebGPU) {
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

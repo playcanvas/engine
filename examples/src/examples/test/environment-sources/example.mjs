@@ -21,7 +21,6 @@ import {
     Asset,
     AssetListLoader,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     CUBEPROJ_BOX,
     CUBEPROJ_NONE,
@@ -76,7 +75,6 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     ElementComponentSystem,
     ScriptComponentSystem
 ];

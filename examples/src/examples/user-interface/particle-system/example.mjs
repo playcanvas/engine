@@ -11,7 +11,6 @@ import {
     AssetListLoader,
     BLEND_ADDITIVE,
     ButtonComponentSystem,
-    CameraComponentSystem,
     Color,
     Curve,
     CurveSet,
@@ -58,7 +57,6 @@ createOptions.elementInput = new ElementInput(canvas);
 createOptions.features = [featureParticles];
 
 createOptions.componentSystems = [
-    CameraComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,
     ButtonComponentSystem

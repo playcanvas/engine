@@ -15,7 +15,6 @@ import {
     AssetListLoader,
     BLEND_NORMAL,
     CULLFACE_BACK,
-    CameraComponentSystem,
     CameraFrame,
     CameraFrameEffect,
     Entity,
@@ -59,7 +58,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ScriptHandler];
 
 const app = new AppBase(canvas);

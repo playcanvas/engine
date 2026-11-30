@@ -12,7 +12,6 @@ import {
     Asset,
     AssetListLoader,
     ButtonComponentSystem,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     ElementComponentSystem,
@@ -83,7 +82,6 @@ createOptions.elementInput = new ElementInput(canvas);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,

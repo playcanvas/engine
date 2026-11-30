@@ -4,7 +4,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     Entity,
     EnvLighting,
@@ -64,7 +63,6 @@ createOptions.graphicsDevice = device;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

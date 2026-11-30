@@ -12,7 +12,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -70,7 +69,7 @@ createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [CameraComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [ScriptComponentSystem];
 // SOG only: the splat files are SOG bundles, whose data loads as textures. SPZ files do not need
 // the texture handler.
 createOptions.resourceHandlers = [TextureHandler, ScriptHandler];

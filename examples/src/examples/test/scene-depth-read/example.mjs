@@ -15,7 +15,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Entity,
@@ -42,7 +41,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

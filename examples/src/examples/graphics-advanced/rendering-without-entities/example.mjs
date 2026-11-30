@@ -16,7 +16,6 @@ import {
     Asset,
     AssetListLoader,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -52,7 +51,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
 // Geometry registered with a layer does not need RenderComponentSystem or ModelComponentSystem.
-options.componentSystems = [CameraComponentSystem, LightComponentSystem];
+options.componentSystems = [LightComponentSystem];
 options.resourceHandlers = [ContainerHandler, TextureHandler];
 
 const app = new AppBase(canvas);

@@ -20,7 +20,6 @@ import {
     BLEND_ADDITIVE,
     BoundingBox,
     CULLFACE_NONE,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Compute,
@@ -101,7 +100,6 @@ createOptions.features = [featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

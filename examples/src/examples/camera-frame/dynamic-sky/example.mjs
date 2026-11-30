@@ -24,7 +24,6 @@ import {
     AutoExposureEffect,
     CLOUDTYPE_VOLUMETRIC,
     CURVE_SMOOTHSTEP,
-    CameraComponentSystem,
     CameraFrame,
     CircleGeometry,
     Color,
@@ -87,7 +86,6 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

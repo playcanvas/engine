@@ -20,7 +20,6 @@ import {
     Asset,
     AssetListLoader,
     ButtonComponentSystem,
-    CameraComponentSystem,
     CameraFrame,
     ContainerHandler,
     ElementComponentSystem,
@@ -98,7 +97,6 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,

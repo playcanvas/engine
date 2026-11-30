@@ -19,7 +19,6 @@ import {
     AssetListLoader,
     BLEND_ADDITIVE,
     BLEND_NORMAL,
-    CameraComponentSystem,
     CameraFrame,
     CameraFrameEffect,
     Color,
@@ -91,7 +90,6 @@ createOptions.features = [featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

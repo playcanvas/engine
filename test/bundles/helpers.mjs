@@ -117,7 +117,7 @@ export const createAppFrom = (pc, doc) => {
     const canvas = doc.createElement('canvas');
     const options = new pc.AppOptions();
     options.graphicsDevice = new pc.NullGraphicsDevice(canvas);
-    options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem];
+    options.componentSystems = [pc.RenderComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem];
     options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, pc.ScriptHandler];
     options.lightmapper = pc.Lightmapper;
     options.batchManager = pc.BatchManager;

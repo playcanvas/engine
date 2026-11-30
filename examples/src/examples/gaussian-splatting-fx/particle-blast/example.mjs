@@ -19,7 +19,6 @@ import {
     Asset,
     AssetListLoader,
     BinaryHandler,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Entity,
@@ -77,7 +76,6 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [CameraComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, JsonHandler, BinaryHandler];
 
 const app = new AppBase(canvas);

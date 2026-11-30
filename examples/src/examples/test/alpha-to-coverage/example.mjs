@@ -13,7 +13,6 @@ import {
     AssetListLoader,
     BLEND_NONE,
     BLEND_NORMAL,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ELEMENTTYPE_TEXT,
@@ -56,7 +55,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ElementComponentSystem
 ];

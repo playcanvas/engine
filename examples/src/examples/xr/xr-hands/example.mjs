@@ -1,7 +1,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -69,7 +68,6 @@ createOptions.xr = XrManager;
 createOptions.componentSystems = [
     RenderComponentSystem,
     ModelComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem
 ];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];

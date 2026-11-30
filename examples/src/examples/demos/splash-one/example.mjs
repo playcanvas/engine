@@ -66,7 +66,6 @@ import {
     AudioHandler,
     ContainerHandler,
     ButtonComponentSystem,
-    CameraComponentSystem,
     CameraFrame,
     CLOUDTYPE_FLAT,
     CLOUDTYPE_NONE,
@@ -417,7 +416,6 @@ createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,

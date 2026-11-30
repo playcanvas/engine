@@ -24,7 +24,6 @@ import {
     Asset,
     AssetListLoader,
     COMPOSESLOT_LDR,
-    CameraComponentSystem,
     CameraFrame,
     CameraFrameEffect,
     Color,
@@ -88,7 +87,6 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

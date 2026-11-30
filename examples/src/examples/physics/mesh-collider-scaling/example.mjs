@@ -3,7 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CollisionComponentSystem,
     Color,
     ContainerHandler,
@@ -50,7 +49,6 @@ createOptions.graphicsDevice = device;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem

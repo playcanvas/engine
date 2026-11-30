@@ -10,7 +10,6 @@ import {
     AppOptions,
     BUFFERUSAGE_COPY_DST,
     BUFFERUSAGE_COPY_SRC,
-    CameraComponentSystem,
     Color,
     ComputeRadixSort,
     Entity,
@@ -130,7 +129,7 @@ let pendingVerification = null;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

@@ -14,7 +14,6 @@ import {
     BinaryHandler,
     BoundingBox,
     BoxGizmo,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -100,7 +99,6 @@ createOptions.features = [featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

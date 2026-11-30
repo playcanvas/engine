@@ -12,7 +12,6 @@ import {
     Asset,
     AssetListLoader,
     BLEND_NORMAL,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     DITHER_BAYER16,
@@ -76,7 +75,6 @@ device.maxPixelRatio = window.devicePixelRatio;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

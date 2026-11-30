@@ -13,7 +13,6 @@ import {
     BindGroupFormat,
     BindStorageBufferFormat,
     BindUniformBufferFormat,
-    CameraComponentSystem,
     Color,
     Compute,
     ComputeRadixSort,
@@ -65,7 +64,6 @@ document.body.appendChild(statusOverlay);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.componentSystems = [CameraComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

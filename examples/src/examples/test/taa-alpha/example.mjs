@@ -11,7 +11,6 @@ import {
     AssetListLoader,
     BLEND_NORMAL,
     CULLFACE_NONE,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Entity,
@@ -114,7 +113,6 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

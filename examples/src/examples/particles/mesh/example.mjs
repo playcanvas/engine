@@ -5,7 +5,6 @@ import {
     AssetListLoader,
     BLEND_NONE,
     CURVE_LINEAR,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -73,7 +72,6 @@ createOptions.features = [featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem
 ];

@@ -13,7 +13,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CameraFrame,
     CollisionComponentSystem,
     ContainerHandler,
@@ -82,7 +81,6 @@ createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,

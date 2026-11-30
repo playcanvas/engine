@@ -3,7 +3,6 @@ import {
     AppOptions,
     BLENDMODE_ONE_MINUS_DST_ALPHA,
     CULLFACE_NONE,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -62,7 +61,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
