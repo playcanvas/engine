@@ -45,6 +45,7 @@ import { ShaderUtils } from '../shader-lib/shader-utils.js';
 import { ParticleCPUUpdater } from './cpu-updater.js';
 import { ParticleGPUUpdater } from './gpu-updater.js';
 import { ParticleMaterial } from './particle-material.js';
+import { FEATURE_PARTICLES, hasFeature } from '../features/constants.js';
 const particleVerts = [
     [-1, -1],
     [1, -1],
@@ -240,6 +241,7 @@ class ParticleEmitter {
     colorParam = null;
 
     constructor(graphicsDevice, options) {
+        Debug.assert(hasFeature(graphicsDevice, FEATURE_PARTICLES), 'A particle emitter needs the particles feature to be installed.');
         this.graphicsDevice = graphicsDevice;
         const gd = graphicsDevice;
         const precision = 32;
@@ -1027,9 +1029,7 @@ class ParticleEmitter {
     addTime(delta, isOnStop) {
         const device = this.graphicsDevice;
 
-        // #if _PROFILER
         const startTime = now();
-        // #endif
 
         this.simTimeTotal += delta;
 
@@ -1105,9 +1105,7 @@ class ParticleEmitter {
             this.meshInstance.drawOrder = this.drawOrder;
         }
 
-        // #if _PROFILER
         this._addTimeTime += now() - startTime;
-        // #endif
     }
 
     _destroyResources() {
@@ -1162,6 +1160,9 @@ class ParticleEmitter {
         this.camera = null;
 
         this._destroyResources();
+
+        this._gpuUpdater.destroy();
+        this._gpuUpdater = null;
     }
 }
 

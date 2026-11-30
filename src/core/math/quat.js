@@ -35,34 +35,6 @@ import { Vec3 } from './vec3.js';
  */
 class Quat {
     /**
-     * The x component of the quaternion.
-     *
-     * @type {number}
-     */
-    x;
-
-    /**
-     * The y component of the quaternion.
-     *
-     * @type {number}
-     */
-    y;
-
-    /**
-     * The z component of the quaternion.
-     *
-     * @type {number}
-     */
-    z;
-
-    /**
-     * The w component of the quaternion.
-     *
-     * @type {number}
-     */
-    w;
-
-    /**
      * Creates a new Quat instance.
      *
      * @overload
@@ -91,16 +63,43 @@ class Quat {
      */
     constructor(x = 0, y = 0, z = 0, w = 1) {
         if (x.length === 4) {
-            this.x = x[0];
-            this.y = x[1];
-            this.z = x[2];
-            this.w = x[3];
-        } else {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.w = w;
+            w = x[3];
+            z = x[2];
+            y = x[1];
+            x = x[0];
         }
+
+        // Fields are assigned once here instead of declared as class fields. A declaration without
+        // an initializer stores undefined first, so V8 never unboxes the field as a double and
+        // every fractional write allocates a heap number.
+
+        /**
+         * The x component of the quaternion.
+         *
+         * @type {number}
+         */
+        this.x = x;
+
+        /**
+         * The y component of the quaternion.
+         *
+         * @type {number}
+         */
+        this.y = y;
+
+        /**
+         * The z component of the quaternion.
+         *
+         * @type {number}
+         */
+        this.z = z;
+
+        /**
+         * The w component of the quaternion.
+         *
+         * @type {number}
+         */
+        this.w = w;
     }
 
     /**
@@ -209,7 +208,8 @@ class Quat {
     /**
      * Gets the rotation axis and angle for a given quaternion. If a quaternion is created with
      * `setFromAxisAngle`, this method will return the same values as provided in the original
-     * parameter list OR functionally equivalent values.
+     * parameter list OR functionally equivalent values. The axis is unit length. For a quaternion
+     * with no rotation (up to rounding), the angle is 0 and the axis is the x axis.
      *
      * @param {Vec3} axis - The 3-dimensional vector to receive the axis of rotation.
      * @returns {number} Angle, in degrees, of the rotation.
@@ -224,9 +224,13 @@ class Quat {
      * console.log(v.toString());
      */
     getAxisAngle(axis) {
-        let rad = Math.acos(this.w) * 2;
-        const s = Math.sin(rad / 2);
-        if (s !== 0) {
+        // s is the length of the vector part, sin(angle / 2) for a unit quaternion. The angle and
+        // axis are derived from it rather than from acos(w), which is NaN when rounding leaves w
+        // just outside [-1, 1] and gives a zero length axis when w rounds to just inside it
+        const s = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
+        let rad = 0;
+        if (s > 1e-8) {
+            rad = Math.atan2(s, this.w) * 2;
             axis.x = this.x / s;
             axis.y = this.y / s;
             axis.z = this.z / s;
@@ -238,7 +242,7 @@ class Quat {
                 rad *= -1;
             }
         } else {
-            // If s is zero, return any axis (no rotation - axis does not matter)
+            // No rotation (w is close to 1 or -1), so any axis will do
             axis.x = 1;
             axis.y = 0;
             axis.z = 0;

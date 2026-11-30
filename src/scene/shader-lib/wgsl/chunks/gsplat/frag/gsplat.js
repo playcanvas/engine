@@ -7,7 +7,7 @@ export default /* wgsl */`
     #ifdef GSPLAT_STOCHASTIC
         varying @interpolate(flat, either) stochasticId: u32;
     #else
-        varying @interpolate(flat, either) id: f32;
+        varying id: f32;
     #endif
 #endif
 
@@ -16,13 +16,13 @@ export default /* wgsl */`
 #endif
 
 #ifdef PREPASS_PASS
-    varying @interpolate(flat, either) vLinearDepth: f32;
+    varying vLinearDepth: f32;
     #include "floatAsUintPS"
 #endif
 
 // the prepass declares this varying above, and the two passes are never generated as one
 #if defined(SCENE_TEXTURE_DEPTH) && !defined(PREPASS_PASS)
-    varying @interpolate(flat, either) vLinearDepth: f32;
+    varying vLinearDepth: f32;
 #endif
 
 #include "sceneTexturesPS"
@@ -39,7 +39,10 @@ fn normExp(x: half) -> half {
 }
 
 varying gaussianUV: half2;
-varying @interpolate(flat, either) gaussianColor: half4;
+// gaussianColor, id and vLinearDepth are constant across each splat, but deliberately not flat:
+// flat varyings cost 20-60% GPU time on Apple GPUs before Apple9 (M1, M2, A14-A16), and gain at
+// most a few percent elsewhere. See https://github.com/playcanvas/engine/issues/10085
+varying gaussianColor: half4;
 
 #if defined(GSPLAT_UNIFIED_ID) && defined(PICK_PASS)
     varying @interpolate(flat, either) vPickId: u32;
@@ -62,7 +65,20 @@ varying @interpolate(flat, either) gaussianColor: half4;
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var output: FragmentOutput;
 
-    let A: half = dot(gaussianUV, gaussianUV);
+    var A: half = dot(gaussianUV, gaussianUV);
+
+    // over-unity opacity (see gsplatHelpersVS): an alpha above 1 is 1 + the core radius, drawn with peak
+    // alpha 1 as the plain gaussian's falloff stretched from the core to the quad edge. Overdraw mode
+    // passes a scaled opacity instead, so it keeps the plain profile.
+    var peak: half = gaussianColor.a;
+    #ifndef GSPLAT_OVERDRAW
+        if (peak > half(1.0)) {
+            let core = f32(peak) - 1.0;
+            let c = max(0.0, sqrt(f32(A)) - core) / (1.0 - core);
+            A = half(c * c);
+            peak = half(1.0);
+        }
+    #endif
 
     // note: no early return after the discard - it would make the control flow non-uniform,
     // preventing user gsplatModifyPS chunks from using derivatives (fwidth etc.)
@@ -71,7 +87,7 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     }
 
     // evaluate alpha
-    var alpha: half = normExp(A) * gaussianColor.a;
+    var alpha: half = normExp(A) * peak;
 
     #if defined(SHADOW_PASS) || defined(PICK_PASS) || defined(PREPASS_PASS)
         if (alpha < half(uniform.alphaClip)) {

@@ -1,17 +1,18 @@
 import { Debug } from '../../core/debug.js';
 import { math } from '../../core/math/math.js';
-import { PIXELFORMAT_111110F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8 } from '../../platform/graphics/constants.js';
-import { FRAMERESOURCE_DEPTH, FRAMERESOURCE_PREPASSDEPTH } from './constants.js';
-import { BloomEffect } from './effects/bloom-effect.js';
-import { CasEffect } from './effects/cas-effect.js';
-import { ColorEnhanceEffect } from './effects/color-enhance-effect.js';
-import { ColorLutEffect } from './effects/color-lut-effect.js';
-import { DofEffect } from './effects/dof-effect.js';
-import { FringingEffect } from './effects/fringing-effect.js';
-import { GradingEffect } from './effects/grading-effect.js';
-import { SsaoEffect } from './effects/ssao-effect.js';
-import { VignetteEffect } from './effects/vignette-effect.js';
-import { VolumetricFogEffect } from './effects/volumetric-fog-effect.js';
+import { PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8 } from '../../platform/graphics/constants.js';
+import { FRAMERESOURCE_DEPTH, FRAMERESOURCE_PREPASSDEPTH, FRAMERESOURCE_SCENECOLORGRAB } from './constants.js';
+import { BloomEffect } from '../effects/bloom/bloom-effect.js';
+import { CasEffect } from '../effects/cas/cas-effect.js';
+import { ColorEnhanceEffect } from '../effects/color-enhance/color-enhance-effect.js';
+import { ColorLutEffect } from '../effects/color-lut/color-lut-effect.js';
+import { DofEffect } from '../effects/dof/dof-effect.js';
+import { FringingEffect } from '../effects/fringing/fringing-effect.js';
+import { GradingEffect } from '../effects/grading/grading-effect.js';
+import { SsaoEffect } from '../effects/ssao/ssao-effect.js';
+import { TaaEffect } from '../effects/taa/taa-effect.js';
+import { VignetteEffect } from '../effects/vignette/vignette-effect.js';
+import { VolumetricFogEffect } from '../effects/volumetric-fog/volumetric-fog-effect.js';
 import { CameraFrameOptions, FramePassCameraFrame } from './frame-pass-camera-frame.js';
 
 /**
@@ -19,7 +20,6 @@ import { CameraFrameOptions, FramePassCameraFrame } from './frame-pass-camera-fr
  * @import { AppBase } from '../../framework/app-base.js'
  * @import { CameraComponent } from '../../framework/components/camera/component.js'
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
- * @import { LightComponent } from '../../framework/components/light/component.js'
  */
 
 /**
@@ -38,10 +38,10 @@ const builtinDebugViews = ['scene', 'depth', 'depthmissing'];
  * preference. First format from this list that is supported by the hardware is used. When none of
  * the formats are supported, {@link PIXELFORMAT_RGBA8} is used, but this automatically disables
  * bloom effect, which requires HDR format. The list can contain the following formats:
- * {@link PIXELFORMAT_111110F}, {@link PIXELFORMAT_RGBA16F}, {@link PIXELFORMAT_RGBA32F} and {@link
+ * {@link PIXELFORMAT_RG11B10F}, {@link PIXELFORMAT_RGBA16F}, {@link PIXELFORMAT_RGBA32F} and {@link
  * PIXELFORMAT_RGBA8}. Typically the default option should be used, which prefers the faster formats,
  * but if higher dynamic range is needed, the list can be adjusted to prefer higher precision formats.
- * Defaults to [{@link PIXELFORMAT_111110F}, {@link PIXELFORMAT_RGBA16F}, {@link PIXELFORMAT_RGBA32F}].
+ * Defaults to [{@link PIXELFORMAT_RG11B10F}, {@link PIXELFORMAT_RGBA16F}, {@link PIXELFORMAT_RGBA32F}].
  * @property {boolean} stencil - Whether the render buffer has a stencil buffer. Defaults to false.
  * @property {number} renderTargetScale - The scale of the render target, 0.1-1 range. This allows the
  * scene to be rendered to a lower resolution render target as an optimization. The post-processing
@@ -62,23 +62,14 @@ const builtinDebugViews = ['scene', 'depth', 'depthmissing'];
  * - {@link TONEMAP_ACES}
  * - {@link TONEMAP_ACES2}
  * - {@link TONEMAP_NEUTRAL}
+ * - {@link TONEMAP_AGX}
+ * - {@link TONEMAP_AGX_PUNCHY}
  *
  * Defaults to {@link TONEMAP_LINEAR}.
  * @property {number} sharpness - The sharpening intensity, 0-1 range. This can be used to increase
  * the sharpness of the rendered image. Often used to counteract the blurriness of the TAA effect,
  * but also blurriness caused by rendering to a lower resolution render target by using
  * rendering.renderTargetScale property. Defaults to 0.
- */
-
-/**
- * @typedef {Object} Taa
- * Properties related to temporal anti-aliasing (TAA), which is a technique used to reduce aliasing
- * in the rendered image by blending multiple frames together over time.
- * @property {boolean} enabled - Whether TAA is enabled. Defaults to false.
- * @property {number} jitter - The intensity of the camera jitter, 0-1 range. The larger the value,
- * the more jitter is applied to the camera, making the anti-aliasing effect more pronounced. This
- * also makes the image more blurry, and rendering.sharpness parameter can be used to counteract.
- * Defaults to 1.
  */
 
 /**
@@ -115,7 +106,7 @@ class CameraFrame {
      * @type {Rendering}
      */
     rendering = {
-        renderFormats: [PIXELFORMAT_111110F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F],
+        renderFormats: [PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F],
         stencil: false,
         renderTargetScale: 1.0,
         samples: 1,
@@ -201,6 +192,15 @@ class CameraFrame {
     _activeEffects = [];
 
     /**
+     * The time the application advanced by in its updates since the camera frame last rendered, in
+     * seconds, handed to the effects as the time of the frame. See {@link CameraFrameEffectContext}.
+     *
+     * @type {number}
+     * @ignore
+     */
+    _frameTime = 0;
+
+    /**
      * The sharpening effect, whose sharpness is exposed as `rendering.sharpness`.
      *
      * @type {CasEffect}
@@ -209,14 +209,12 @@ class CameraFrame {
     _cas;
 
     /**
-     * Taa settings.
+     * The temporal anti-aliasing effect, registered with this camera frame. Its parameters are
+     * assigned directly.
      *
-     * @type {Taa}
+     * @type {TaaEffect}
      */
-    taa = {
-        enabled: false,
-        jitter: 1
-    };
+    taa;
 
     /**
      * The fringing effect, registered with this camera frame. Its parameters are assigned
@@ -266,6 +264,15 @@ class CameraFrame {
     options = new CameraFrameOptions();
 
     /**
+     * The camera component the camera frame renders, for example for the passes of an effect
+     * which depend on the camera.
+     *
+     * @type {CameraComponent}
+     * @readonly
+     */
+    cameraComponent;
+
+    /**
      * @type {FramePassCameraFrame|null}
      * @ignore
      */
@@ -283,10 +290,13 @@ class CameraFrame {
         Debug.assert(cameraComponent, 'CameraFrame: cameraComponent must be defined');
 
         // the built-in effects, registered in the order they are applied within their slot. The
-        // camera frame constructs them and so destroys them, unlike the effects added to it.
+        // camera frame constructs them and so destroys them, unlike the effects added to it. The
+        // fringing applies before the sharpening, as it replaces the red and blue channels with new
+        // samples of the scene texture, which would discard the sharpening of those channels.
         const device = app.graphicsDevice;
-        this._cas = new CasEffect(device);
+        this.taa = new TaaEffect(device);
         this.fringing = new FringingEffect(device);
+        this._cas = new CasEffect(device);
         this.dof = new DofEffect(device);
         this.ssao = new SsaoEffect(device);
         this.volumetricFog = new VolumetricFogEffect(device);
@@ -295,7 +305,7 @@ class CameraFrame {
         this.grading = new GradingEffect(device);
         this.colorLUT = new ColorLutEffect(device);
         this.vignette = new VignetteEffect(device);
-        this._builtInEffects = [this._cas, this.fringing, this.dof, this.ssao, this.volumetricFog, this.bloom, this.colorEnhance, this.grading, this.colorLUT, this.vignette];
+        this._builtInEffects = [this.taa, this.fringing, this._cas, this.dof, this.ssao, this.volumetricFog, this.bloom, this.colorEnhance, this.grading, this.colorLUT, this.vignette];
         this._builtInEffects.forEach(effect => this.addEffect(effect));
 
         // rendering.sharpness is the sharpening effect's parameter, forwarded to it so that the
@@ -315,6 +325,11 @@ class CameraFrame {
         this.cameraLayersChanged = cameraComponent.on('set:layers', () => {
             if (this.renderPassCamera) this.renderPassCamera.layersDirty = true;
         });
+
+        // the time of the frames is the time of the application, so it is scaled and paused with it
+        this._appUpdate = app.on('update', (dt) => {
+            this._frameTime += dt;
+        });
     }
 
     /**
@@ -331,6 +346,7 @@ class CameraFrame {
         this.effects.length = 0;
 
         this.cameraLayersChanged.off();
+        this._appUpdate.off();
     }
 
     /**
@@ -374,7 +390,8 @@ class CameraFrame {
 
     /**
      * Registers an effect with this camera frame, applying it before another registered effect
-     * when both share a compose slot. The effect is applied from the next call to
+     * when both share a compose slot, and running its passes before those of the other effect at
+     * the stages of the frame they share. The effect is applied from the next call to
      * {@link CameraFrame#update}.
      *
      * @param {CameraFrameEffect} effect - The effect to add.
@@ -468,13 +485,23 @@ class CameraFrame {
         const active = this._activeEffects;
         active.length = 0;
         const { effects, renderPassCamera } = this;
+        let cameraJitter = 0;
+        let rendersSky = false;
         for (let i = 0; i < effects.length; i++) {
             const effect = effects[i];
             if (effect.active && (!effect._ownsPasses || renderPassCamera?.hasEffectPasses(effect))) {
                 active.push(effect);
                 effect.update();
+                cameraJitter = Math.max(cameraJitter, effect.cameraJitter);
+                rendersSky ||= effect.rendersSky;
             }
         }
+
+        // the camera is jittered for the effects taking part which need it, such as TAA
+        this.cameraComponent.jitter = cameraJitter;
+
+        // the camera renders the sky of the scene unless an effect taking part renders it instead
+        this.cameraComponent.camera.skyVisible = !rendersSky;
 
         const composePass = this.renderPassCamera?.composePass;
         if (composePass) {
@@ -488,24 +515,31 @@ class CameraFrame {
         // settings can have changed while the camera frame was disabled, which update ignores
         this.updateOptions();
         this.renderPassCamera = this.createRenderPass();
-        this.cameraComponent.framePasses = [this.renderPassCamera];
+
+        // add the pass to the frame passes of the camera, keeping those added by others. The list is
+        // assigned, for the camera to update its rendering
+        const cameraComponent = this.cameraComponent;
+        cameraComponent.framePasses = [...cameraComponent.framePasses, this.renderPassCamera];
         this._applyEffects();
     }
 
     disable() {
         const cameraComponent = this.cameraComponent;
-        cameraComponent.framePasses?.forEach((renderPass) => {
-            renderPass.destroy();
-        });
-        cameraComponent.framePasses = [];
+
+        // remove and destroy only the pass the camera frame added, as other frame passes of the camera
+        // are owned by whoever added them. The list is assigned, for the camera to update its rendering
+        const renderPassCamera = this.renderPassCamera;
+        cameraComponent.framePasses = cameraComponent.framePasses.filter(pass => pass !== renderPassCamera);
+        renderPassCamera?.destroy();
+        this.renderPassCamera = null;
         cameraComponent.rendering = null;
 
         cameraComponent.jitter = 0;
+        cameraComponent.camera.exposureScale = 1;
+        cameraComponent.camera.skyVisible = true;
 
         // disable SSAO included in the lighting pass
         cameraComponent.shaderParams.ssaoEnabled = false;
-
-        this.renderPassCamera = null;
     }
 
     /**
@@ -513,6 +547,7 @@ class CameraFrame {
      * pass, typically one that extends `FramePassCameraFrame`.
      *
      * @returns {FramePassCameraFrame} - The frame pass.
+     * @ignore
      */
     createRenderPass() {
         return new FramePassCameraFrame(this.app, this, this.cameraComponent, this.options);
@@ -545,12 +580,10 @@ class CameraFrame {
 
     updateOptions() {
 
-        const { options, rendering, taa } = this;
+        const { options, rendering } = this;
         options.stencil = rendering.stencil;
         options.samples = rendering.samples;
-        options.sceneColorMap = rendering.sceneColorMap;
         options.prepassEnabled = rendering.sceneDepthMap;
-        options.taaEnabled = taa.enabled;
         options.formats = rendering.renderFormats.slice();
 
         // the scene format, chosen before the effects are asked whether they are active, as an
@@ -560,11 +593,12 @@ class CameraFrame {
         // the active registered effects owning passes, the resources they require and what else
         // their passes depend on - the frame passes are rebuilt when this changes. The effects are
         // identified by instance, so that replacing one with a new instance of the same id builds
-        // the passes of the new one. The scene depth is rendered for any active effect requiring
-        // it, those without passes included.
+        // the passes of the new one. The scene depth and the copy of the scene color are rendered
+        // for any active effect requiring them, those without passes included.
         let effectPasses = '';
         let depthRequired = false;
         let prepassDepthRequired = false;
+        let colorGrabRequired = false;
         const { effects } = this;
         for (let i = 0; i < effects.length; i++) {
             const effect = effects[i];
@@ -572,6 +606,7 @@ class CameraFrame {
                 const { requires } = effect;
                 depthRequired ||= requires.includes(FRAMERESOURCE_DEPTH);
                 prepassDepthRequired ||= requires.includes(FRAMERESOURCE_PREPASSDEPTH);
+                colorGrabRequired ||= requires.includes(FRAMERESOURCE_SCENECOLORGRAB);
                 if (effect._ownsPasses) {
                     effectPasses += `${effect._uid}:${requires}:${effect.buildKey()};`;
                 }
@@ -580,6 +615,7 @@ class CameraFrame {
         options.effectPasses = effectPasses;
         options.depthRequired = depthRequired;
         options.prepassDepthRequired = prepassDepthRequired;
+        options.sceneColorMap = rendering.sceneColorMap || colorGrabRequired;
     }
 
     /**
@@ -609,8 +645,7 @@ class CameraFrame {
 
         if (!this._enabled) return;
 
-        const cameraComponent = this.cameraComponent;
-        const { options, renderPassCamera, rendering, taa } = this;
+        const { options, renderPassCamera, rendering } = this;
 
         // options that can cause the passes to be re-created
         this.updateOptions();
@@ -621,9 +656,6 @@ class CameraFrame {
 
         renderPassCamera.renderTargetScale = math.clamp(rendering.renderTargetScale, 0.1, 1);
         composePass.toneMapping = rendering.toneMapping;
-
-        // enable camera jitter if taa is enabled
-        cameraComponent.jitter = taa.enabled ? taa.jitter : 0;
 
         // the effects apply their parameters, and the frames rendered from now use them
         this._applyEffects();

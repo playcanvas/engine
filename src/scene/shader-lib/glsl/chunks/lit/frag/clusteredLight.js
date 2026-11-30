@@ -89,12 +89,6 @@ struct ClusterLightSpotData {
     float outerConeAngleCos;
 };
 
-// Area light dimensions and orientation, decoded on demand only for non-punctual lights.
-struct ClusterLightAreaData {
-    vec3 halfWidth;
-    vec3 halfHeight;
-};
-
 // Shadow bias parameters, decoded on demand only when the light casts shadows.
 struct ClusterLightShadowData {
     float shadowBias;
@@ -184,12 +178,9 @@ vec3 decodeClusterLightOmniAtlasViewport(int lightIndex) {
     return sampleLightTextureF(lightIndex, {CLUSTER_TEXTURE_PROJ_MAT_0}).xyz;
 }
 
-ClusterLightAreaData decodeClusterLightAreaData(int lightIndex) {
-    return ClusterLightAreaData(
-        sampleLightTextureF(lightIndex, {CLUSTER_TEXTURE_AREA_DATA_WIDTH}).xyz,
-        sampleLightTextureF(lightIndex, {CLUSTER_TEXTURE_AREA_DATA_HEIGHT}).xyz
-    );
-}
+#ifdef CLUSTER_AREALIGHTS
+    #include "clusteredLightAreaPS"
+#endif
 
 mat4 decodeClusterLightProjectionMatrixData(int lightIndex) {
     // shadow matrix
@@ -235,8 +226,18 @@ void evaluateLight(
 ) {
 
     vec3 cookieAttenuation = vec3(1.0);
-    float diffuseAttenuation = 1.0;
     float falloffAttenuation = 1.0;
+
+    #ifdef CLUSTER_AREALIGHTS
+        // LTC evaluations of an area light
+        ClusterAreaLightLobes areaLobes = ClusterAreaLightLobes(0.0, 0.0, 0.0, 0.0);
+    #endif
+
+    #ifdef LIT_DIFFUSE_TRANSMISSION
+        // the whole attenuation of the light arriving at the back of the surface, which the diffuse
+        // transmission lets through
+        float transmissionAttenuation = 0.0;
+    #endif
 
     // evaluate omni part of the light
     vec3 lightDirW = evalOmniLight(light.position);
@@ -246,21 +247,7 @@ void evaluateLight(
 
     // distance attenuation
     if (light.shape != {LIGHTSHAPE_PUNCTUAL}) { // area light
-
-        // area lights
-        ClusterLightAreaData areaData = decodeClusterLightAreaData(light.lightIndex);
-
-        // handle light shape
-        if (light.shape == {LIGHTSHAPE_RECT}) {
-            calcRectLightValues(light.position, areaData.halfWidth, areaData.halfHeight);
-        } else if (light.shape == {LIGHTSHAPE_DISK}) {
-            calcDiskLightValues(light.position, areaData.halfWidth, areaData.halfHeight);
-        } else { // sphere
-            calcSphereLightValues(light.position, areaData.halfWidth, areaData.halfHeight);
-        }
-
-        falloffAttenuation = getFalloffWindow(light.range, lightDirW);
-
+        falloffAttenuation = prepareClusterAreaLight(light, lightDirW);
     } else
 
     #endif
@@ -279,32 +266,45 @@ void evaluateLight(
 
         if (light.shape != {LIGHTSHAPE_PUNCTUAL}) { // area light
 
-            // handle light shape
-            if (light.shape == {LIGHTSHAPE_RECT}) {
-                diffuseAttenuation = getRectLightDiffuse(worldNormal, viewDir, lightDirW, lightDirNormW) * 16.0;
-            } else if (light.shape == {LIGHTSHAPE_DISK}) {
-                diffuseAttenuation = getDiskLightDiffuse(worldNormal, viewDir, lightDirW, lightDirNormW) * 16.0;
-            } else { // sphere
-                diffuseAttenuation = getSphereLightDiffuse(worldNormal, viewDir, lightDirW, lightDirNormW) * 16.0;
-            }
+            areaLobes = evaluateClusterAreaLightLobes(light, worldNormal, viewDir, lightDirW, lightDirNormW, clearcoat_worldNormal);
+
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                transmissionAttenuation = areaLobes.transmission * falloffAttenuation;
+            #endif
 
         } else
 
         #endif
 
         {
-            falloffAttenuation *= getLightDiffuse(worldNormal, viewDir, lightDirNormW); 
+            // diffuse transmission, evaluated before the diffuse lighting multiplies into the
+            // falloff
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                transmissionAttenuation = falloffAttenuation * getLightDiffuse(-worldNormal, viewDir, lightDirNormW);
+            #endif
+
+            falloffAttenuation *= getLightDiffuse(worldNormal, viewDir, lightDirNormW);
         }
 
         // spot light falloff
         if (light.isSpot) {
             ClusterLightSpotData spotData = decodeClusterLightSpot();
-            falloffAttenuation *= getSpotEffect(light.direction, spotData.innerConeAngleCos, spotData.outerConeAngleCos, lightDirNormW);
+            float spotEffect = getSpotEffect(light.direction, spotData.innerConeAngleCos, spotData.outerConeAngleCos, lightDirNormW);
+            falloffAttenuation *= spotEffect;
+
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                transmissionAttenuation *= spotEffect;
+            #endif
         }
 
         #if defined(CLUSTER_COOKIES) || defined(CLUSTER_SHADOWS)
 
+        // with diffuse transmission, the light can also reach the surface from behind
+        #ifdef LIT_DIFFUSE_TRANSMISSION
+        if (max(falloffAttenuation, transmissionAttenuation) > 0.00001) {
+        #else
         if (falloffAttenuation > 0.00001) {
+        #endif
 
             // shadow / cookie
             if (light.shadowIntensity > 0.0 || light.cookieIntensity > 0.0) {
@@ -328,7 +328,7 @@ void evaluateLight(
                     vec4 cookieChannelMask = decodeClusterLightCookieData();
 
                     if (light.isSpot) {
-                        cookieAttenuation = getCookie2DClustered(TEXTURE_PASS(cookieAtlasTexture), lightProjectionMatrix, vPositionW, light.cookieIntensity, cookieChannelMask);
+                        cookieAttenuation = getCookie2DClustered(TEXTURE_PASS(cookieAtlasTexture), lightProjectionMatrix, litArgs_worldPosition, light.cookieIntensity, cookieChannelMask);
                     } else {
                         cookieAttenuation = getCookieCubeClustered(TEXTURE_PASS(cookieAtlasTexture), lightDirW, light.cookieIntensity, cookieChannelMask, shadowTextureResolution, shadowEdgePixels, omniAtlasViewport);
                     }
@@ -344,11 +344,20 @@ void evaluateLight(
 
                     vec4 shadowParams = vec4(shadowTextureResolution, shadowData.shadowNormalBias, shadowData.shadowBias, 1.0 / light.range);
 
+                    // The normal offset moves the sample off the surface, towards the light. A
+                    // surface with diffuse transmission is also lit from behind, so the side
+                    // facing the light is used
+                    #ifdef LIT_DIFFUSE_TRANSMISSION
+                        vec3 shadowNormal = faceforward(geometricNormal, lightDirNormW, geometricNormal);
+                    #else
+                        vec3 shadowNormal = geometricNormal;
+                    #endif
+
                     if (light.isSpot) {
 
                         // spot shadow
-                        vec3 shadowCoord = getShadowCoordPerspZbufferNormalOffset(lightProjectionMatrix, shadowParams, geometricNormal);
-                        
+                        vec3 shadowCoord = getShadowCoordPerspZbufferNormalOffset(lightProjectionMatrix, shadowParams, shadowNormal);
+
                         #if defined(CLUSTER_SHADOW_TYPE_PCF1)
                             float shadow = getShadowSpotClusteredPCF1(SHADOWMAP_PASS(shadowAtlasTexture), shadowCoord, shadowParams);
                         #elif defined(CLUSTER_SHADOW_TYPE_PCF3)
@@ -360,10 +369,14 @@ void evaluateLight(
                         #endif
                         falloffAttenuation *= mix(1.0, shadow, light.shadowIntensity);
 
+                        #ifdef LIT_DIFFUSE_TRANSMISSION
+                            transmissionAttenuation *= mix(1.0, shadow, light.shadowIntensity);
+                        #endif
+
                     } else {
 
                         // omni shadow
-                        vec3 dir = normalOffsetPointShadow(shadowParams, light.position, lightDirW, lightDirNormW, geometricNormal);  // normalBias adjusted for distance
+                        vec3 dir = normalOffsetPointShadow(shadowParams, light.position, lightDirW, lightDirNormW, shadowNormal);  // normalBias adjusted for distance
 
                         #if defined(CLUSTER_SHADOW_TYPE_PCF1)
                             float shadow = getShadowOmniClusteredPCF1(SHADOWMAP_PASS(shadowAtlasTexture), shadowParams, omniAtlasViewport, shadowEdgePixels, dir);
@@ -373,6 +386,10 @@ void evaluateLight(
                             float shadow = getShadowOmniClusteredPCF5(SHADOWMAP_PASS(shadowAtlasTexture), shadowParams, omniAtlasViewport, shadowEdgePixels, dir);
                         #endif
                         falloffAttenuation *= mix(1.0, shadow, light.shadowIntensity);
+
+                        #ifdef LIT_DIFFUSE_TRANSMISSION
+                            transmissionAttenuation *= mix(1.0, shadow, light.shadowIntensity);
+                        #endif
                     }
                 }
 
@@ -387,51 +404,10 @@ void evaluateLight(
 
         if (light.shape != {LIGHTSHAPE_PUNCTUAL}) { // area light
 
-            // area light diffuse
-            {
-                vec3 areaDiffuse = (diffuseAttenuation * falloffAttenuation) * light.color * cookieAttenuation;
-
-                #if defined(LIT_SPECULAR)
-                    areaDiffuse = mix(areaDiffuse, vec3(0), dLTCSpecFres);
-                #endif
-
-                // area light diffuse - it does not mix diffuse lighting into specular attenuation
-                dDiffuseLight += areaDiffuse;
-            }
-
-            // specular and clear coat are material settings and get included by a define based on the material
-            #ifdef LIT_SPECULAR
-
-                // area light specular
-                float areaLightSpecular;
-
-                if (light.shape == {LIGHTSHAPE_RECT}) {
-                    areaLightSpecular = getRectLightSpecular(worldNormal, viewDir);
-                } else if (light.shape == {LIGHTSHAPE_DISK}) {
-                    areaLightSpecular = getDiskLightSpecular(worldNormal, viewDir);
-                } else { // sphere
-                    areaLightSpecular = getSphereLightSpecular(worldNormal, viewDir);
-                }
-
-                dSpecularLight += dLTCSpecFres * areaLightSpecular * falloffAttenuation * light.color * cookieAttenuation;
-
-                #ifdef LIT_CLEARCOAT
-
-                    // area light specular clear coat
-                    float areaLightSpecularCC;
-
-                    if (light.shape == {LIGHTSHAPE_RECT}) {
-                        areaLightSpecularCC = getRectLightSpecular(clearcoat_worldNormal, viewDir);
-                    } else if (light.shape == {LIGHTSHAPE_DISK}) {
-                        areaLightSpecularCC = getDiskLightSpecular(clearcoat_worldNormal, viewDir);
-                    } else { // sphere
-                        areaLightSpecularCC = getSphereLightSpecular(clearcoat_worldNormal, viewDir);
-                    }
-
-                    ccSpecularLight += ccLTCSpecFres * areaLightSpecularCC * falloffAttenuation * light.color  * cookieAttenuation;
-
-                #endif
-
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                addClusterAreaLight(areaLobes, falloffAttenuation, transmissionAttenuation, light.color * cookieAttenuation);
+            #else
+                addClusterAreaLight(areaLobes, falloffAttenuation, 0.0, light.color * cookieAttenuation);
             #endif
 
         } else
@@ -451,6 +427,18 @@ void evaluateLight(
                 #endif
 
                 dDiffuseLight += punctualDiffuse;
+
+                #ifdef LIT_DIFFUSE_TRANSMISSION
+                    vec3 punctualTransmission = transmissionAttenuation * light.color * cookieAttenuation;
+
+                    #if defined(CLUSTER_AREALIGHTS)
+                    #if defined(LIT_SPECULAR)
+                        punctualTransmission = mix(punctualTransmission, vec3(0), specularity);
+                    #endif
+                    #endif
+
+                    dDiffuseTransmissionLight += punctualTransmission;
+                #endif
             }
    
             // specular and clear coat are material settings and get included by a define based on the material
@@ -575,7 +563,7 @@ void addClusteredLights(
         return;
 
     // world space position to 3d integer cell coordinates in the cluster structure
-    ivec3 cellCoords = ivec3(floor((vPositionW - clusterBoundsMin) * clusterCellsCountByBoundsSize));
+    ivec3 cellCoords = ivec3(floor((litArgs_worldPosition - clusterBoundsMin) * clusterCellsCountByBoundsSize));
 
     // no lighting when cell coordinate is out of range
     if (!(any(lessThan(cellCoords, ivec3(0))) || any(greaterThanEqual(cellCoords, clusterCellsMax)))) {

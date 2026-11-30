@@ -1,5 +1,6 @@
 import alphaTestPS from '../chunks/standard/frag/alphaTest.js';
 import ambientPS from '../chunks/lit/frag/ambient.js';
+import ambientModifierPS from '../chunks/lit/frag/ambientModifier.js';
 import anisotropyPS from '../chunks/standard/frag/anisotropy.js';
 import aoPS from '../chunks/standard/frag/ao.js';
 import aoDiffuseOccPS from '../chunks/lit/frag/aoDiffuseOcc.js';
@@ -10,13 +11,12 @@ import basePS from '../chunks/lit/frag/base.js';
 import baseNineSlicedPS from '../chunks/lit/frag/baseNineSliced.js';
 import baseNineSlicedTiledPS from '../chunks/lit/frag/baseNineSlicedTiled.js';
 import bayerPS from '../chunks/common/frag/bayer.js';
-import blurVSMPS from '../chunks/lit/frag/blurVSM.js';
 import clearCoatPS from '../chunks/standard/frag/clearCoat.js';
 import clearCoatGlossPS from '../chunks/standard/frag/clearCoatGloss.js';
 import clearCoatNormalPS from '../chunks/standard/frag/clearCoatNormal.js';
+import clipPlanesPS from '../chunks/common/frag/clipPlanes.js';
 import clusteredLightUtilsPS from '../chunks/lit/frag/clusteredLightUtils.js';
 import clusteredLightCookiesPS from '../chunks/lit/frag/clusteredLightCookies.js';
-import clusteredLightShadowsPS from '../chunks/lit/frag/clusteredLightShadows.js';
 import clusteredLightPS from '../chunks/lit/frag/clusteredLight.js';
 import combinePS from '../chunks/lit/frag/combine.js';
 import cookieBlit2DPS from '../chunks/internal/frag/cookie-blit-2d.js';
@@ -30,6 +30,8 @@ import debugProcessFrontendPS from '../chunks/lit/frag/debug-process-frontend.js
 import decodePS from '../chunks/common/frag/decode.js';
 import detailModesPS from '../chunks/standard/frag/detailModes.js';
 import diffusePS from '../chunks/standard/frag/diffuse.js';
+import diffuseTransmissionPS from '../chunks/standard/frag/diffuseTransmission.js';
+import diffuseTransmissionColorPS from '../chunks/standard/frag/diffuseTransmissionColor.js';
 import emissivePS from '../chunks/standard/frag/emissive.js';
 import encodePS from '../chunks/common/frag/encode.js';
 import endPS from '../chunks/lit/frag/end.js';
@@ -44,8 +46,6 @@ import fogPS from '../chunks/common/frag/fog.js';
 import fresnelSchlickPS from '../chunks/lit/frag/fresnelSchlick.js';
 import fullscreenQuadVS from '../chunks/common/vert/fullscreenQuad.js';
 import gammaPS from '../chunks/common/frag/gamma.js';
-import gles3PS from '../../../../platform/graphics/shader-chunks/frag/gles3.js';
-import gles3VS from '../../../../platform/graphics/shader-chunks/vert/gles3.js';
 import glossPS from '../chunks/standard/frag/gloss.js';
 import quadVS from '../chunks/common/vert/quad.js';
 import immediateLinePS from '../chunks/internal/frag/immediateLine.js';
@@ -78,8 +78,6 @@ import litMainVS from '../chunks/lit/vert/litMain.js';
 import litOtherMainPS from '../chunks/lit/frag/pass-other/litOtherMain.js';
 import litShaderArgsPS from '../chunks/standard/frag/litShaderArgs.js';
 import litShaderCorePS from '../chunks/standard/frag/litShaderCore.js';
-import litShadowMainPS from '../chunks/lit/frag/pass-shadow/litShadowMain.js';
-import ltcPS from '../chunks/lit/frag/ltc.js';
 import metalnessPS from '../chunks/standard/frag/metalness.js';
 import msdfPS from '../chunks/common/frag/msdf.js';
 import metalnessModulatePS from '../chunks/lit/frag/metalnessModulate.js';
@@ -106,21 +104,15 @@ import reflectionCCPS from '../chunks/lit/frag/reflectionCC.js';
 import reflectionCubePS from '../chunks/lit/frag/reflectionCube.js';
 import reflectionEnvHQPS from '../chunks/lit/frag/reflectionEnvHQ.js';
 import reflectionEnvPS from '../chunks/lit/frag/reflectionEnv.js';
+import reflectionPlanarPS from '../chunks/lit/frag/reflectionPlanar.js';
 import reflectionSpherePS from '../chunks/lit/frag/reflectionSphere.js';
 import reflectionSheenPS from '../chunks/lit/frag/reflectionSheen.js';
 import refractionCubePS from '../chunks/lit/frag/refractionCube.js';
 import refractionDynamicPS from '../chunks/lit/frag/refractionDynamic.js';
 import reprojectPS from '../chunks/internal/frag/reproject.js';
 import reprojectVS from '../chunks/internal/vert/reproject.js';
+import reversibleTonemapPS from '../chunks/common/frag/reversibleTonemap.js';
 import screenDepthPS from '../chunks/common/frag/screenDepth.js';
-import shadowCascadesPS from '../chunks/lit/frag/lighting/shadowCascades.js';
-import shadowCasterPS from '../chunks/common/frag/shadow-caster.js';
-import shadowEVSMPS from '../chunks/lit/frag/lighting/shadowEVSM.js';
-import shadowPCF1PS from '../chunks/lit/frag/lighting/shadowPCF1.js';
-import shadowPCF3PS from '../chunks/lit/frag/lighting/shadowPCF3.js';
-import shadowPCF5PS from '../chunks/lit/frag/lighting/shadowPCF5.js';
-import shadowPCSSPS from '../chunks/lit/frag/lighting/shadowPCSS.js';
-import shadowSoftPS from '../chunks/lit/frag/lighting/shadowSoft.js';
 import skinBatchVS from '../chunks/common/vert/skinBatch.js';
 import skinVS from '../chunks/common/vert/skin.js';
 import skyboxPS from '../chunks/skybox/frag/skybox.js';
@@ -138,6 +130,7 @@ import thicknessPS from '../chunks/standard/frag/thickness.js';
 import tonemappingPS from '../chunks/common/frag/tonemapping/tonemapping.js';
 import tonemappingAcesPS from '../chunks/common/frag/tonemapping/tonemappingAces.js';
 import tonemappingAces2PS from '../chunks/common/frag/tonemapping/tonemappingAces2.js';
+import tonemappingAgxPS from '../chunks/common/frag/tonemapping/tonemappingAgx.js';
 import tonemappingFilmicPS from '../chunks/common/frag/tonemapping/tonemappingFilmic.js';
 import tonemappingHejlPS from '../chunks/common/frag/tonemapping/tonemappingHejl.js';
 import tonemappingLinearPS from '../chunks/common/frag/tonemapping/tonemappingLinear.js';
@@ -156,8 +149,6 @@ import uvSetVaryingVS from '../chunks/lit/vert/uvSetVarying.js';
 import uvTransformVS from '../chunks/lit/vert/uvTransform.js';
 import uvTransformUniformsPS from '../chunks/lit/vert/uvTransformUniforms.js';
 import viewDirPS from '../chunks/lit/frag/viewDir.js';
-import webgpuPS from '../../../../platform/graphics/shader-chunks/frag/webgpu.js';
-import webgpuVS from '../../../../platform/graphics/shader-chunks/vert/webgpu.js';
 
 /**
  * Object containing all default shader chunks used by shader generators.
@@ -169,6 +160,7 @@ import webgpuVS from '../../../../platform/graphics/shader-chunks/vert/webgpu.js
 const shaderChunksGLSL = {
     alphaTestPS,
     ambientPS,
+    ambientModifierPS,
     anisotropyPS,
     aoPS,
     aoDiffuseOccPS,
@@ -179,12 +171,11 @@ const shaderChunksGLSL = {
     baseNineSlicedPS,
     baseNineSlicedTiledPS,
     bayerPS,
-    blurVSMPS,
     clearCoatPS,
     clearCoatGlossPS,
     clearCoatNormalPS,
+    clipPlanesPS,
     clusteredLightCookiesPS,
-    clusteredLightShadowsPS,
     clusteredLightUtilsPS,
     clusteredLightPS,
     combinePS,
@@ -198,6 +189,8 @@ const shaderChunksGLSL = {
     debugProcessFrontendPS,
     detailModesPS,
     diffusePS,
+    diffuseTransmissionPS,
+    diffuseTransmissionColorPS,
     decodePS,
     emissivePS,
     encodePS,
@@ -215,8 +208,6 @@ const shaderChunksGLSL = {
     frontendDeclPS: '',  // empty chunk, supplied by the shader generator
     fullscreenQuadVS,
     gammaPS,
-    gles3PS,
-    gles3VS,
     glossPS,
     quadVS,
     immediateLinePS,
@@ -249,7 +240,6 @@ const shaderChunksGLSL = {
     litOtherMainPS,
     litShaderArgsPS,
     litShaderCorePS,
-    litShadowMainPS,
     litUserDeclarationPS: '',  // empty chunk allowing user to add custom code
     litUserDeclarationVS: '',  // empty chunk allowing user to add custom code
     litUserCodePS: '',  // empty chunk allowing user to add custom code
@@ -258,7 +248,6 @@ const shaderChunksGLSL = {
     litUserMainStartVS: '',  // empty chunk allowing user to add custom code
     litUserMainEndPS: '',  // empty chunk allowing user to add custom code
     litUserMainEndVS: '',  // empty chunk allowing user to add custom code
-    ltcPS,
     metalnessPS,
     metalnessModulatePS,
     morphPS,
@@ -285,21 +274,15 @@ const shaderChunksGLSL = {
     reflectionCubePS,
     reflectionEnvHQPS,
     reflectionEnvPS,
+    reflectionPlanarPS,
     reflectionSpherePS,
     reflectionSheenPS,
     refractionCubePS,
     refractionDynamicPS,
     reprojectPS,
     reprojectVS,
+    reversibleTonemapPS,
     screenDepthPS,
-    shadowCascadesPS,
-    shadowCasterPS,
-    shadowEVSMPS,
-    shadowPCF1PS,
-    shadowPCF3PS,
-    shadowPCF5PS,
-    shadowPCSSPS,
-    shadowSoftPS,
     skinBatchVS,
     skinVS,
     skyboxPS,
@@ -317,6 +300,7 @@ const shaderChunksGLSL = {
     tonemappingPS,
     tonemappingAcesPS,
     tonemappingAces2PS,
+    tonemappingAgxPS,
     tonemappingFilmicPS,
     tonemappingHejlPS,
     tonemappingLinearPS,
@@ -334,9 +318,7 @@ const shaderChunksGLSL = {
     uvSetVaryingVS,
     uvTransformVS,
     uvTransformUniformsPS,
-    viewDirPS,
-    webgpuPS,
-    webgpuVS
+    viewDirPS
 };
 
 export { shaderChunksGLSL };

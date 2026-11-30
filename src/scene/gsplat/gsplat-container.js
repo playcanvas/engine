@@ -114,6 +114,25 @@ class GSplatContainer extends GSplatResourceBase {
     }
 
     /**
+     * Sets the bounding box of the splats, in the local space of the container. Set it to the
+     * bounds of the splats written to the container, as it is used to cull them.
+     *
+     * @type {BoundingBox}
+     */
+    set aabb(value) {
+        this._aabb = value;
+    }
+
+    /**
+     * Gets the bounding box of the splats, in the local space of the container.
+     *
+     * @type {BoundingBox}
+     */
+    get aabb() {
+        return this._aabb;
+    }
+
+    /**
      * CPU-side xyz per splat. Allocated lazily on first read; GPU-only rendering can omit touching
      * this property to avoid the extra buffer.
      *
@@ -188,7 +207,7 @@ class GSplatContainer extends GSplatResourceBase {
         super.configureMaterial(material, workBufferModifier, formatDeclarations);
 
         // Inject format chunks
-        const chunks = this.device.isWebGPU ? material.shaderChunks.wgsl : material.shaderChunks.glsl;
+        const chunks = material.shaderChunks[this.device.shaderLanguage];
 
         // Set declarations (load functions for streams)
         chunks.set('gsplatContainerDeclarationsVS', this.format.getInputDeclarations());

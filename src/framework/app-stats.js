@@ -9,7 +9,7 @@
  * measurements are read-only; {@link user} holds writable application-defined counters.
  * Includes frame cadence, CPU phase timings, overall GPU frame timing, and estimated GPU resource
  * memory usage. CPU timings, GPU timings and memory statistics are available in all builds, subject
- * to graphics capabilities. Primitive counting requires a debug or profiler build; see each getter
+ * to graphics capabilities. Primitive counting requires a debug build; see each getter
  * for its availability.
  *
  * Durations are in milliseconds and memory sizes are in bytes. Values are the latest available
@@ -84,18 +84,21 @@ class AppStats {
             scriptPostUpdate: 0,
             animUpdateStart: 0,
             animUpdate: 0,
+            animEvaluated: 0,
+            animOffscreen: 0,
+            animIntervalSkipped: 0,
             cullTime: 0,
             sortTime: 0,
             skinTime: 0,
             morphTime: 0,
             instancingTime: 0, // deprecated
 
-            // #if _PROFILER
             primitives: 0,
-            // #endif
             gsplats: 0,
             gsplatSort: 0,
             gsplatBufferCopy: 0,
+            computeDispatches: 0,
+            computePasses: 0,
             shaders: 0,
             materials: 0,
             cameras: 0,
@@ -194,15 +197,37 @@ class AppStats {
     }
 
     /**
+     * Total compute dispatches submitted during the previous frame, including indirect dispatches,
+     * published at the start of the next application tick. Zero on devices without compute shader
+     * support. Available in all builds.
+     *
+     * @type {number}
+     */
+    get computeDispatchCount() {
+        return this.frame.computeDispatches;
+    }
+
+    /**
+     * Total compute passes recording the compute dispatches of the previous frame, published at
+     * the start of the next application tick. A compute pass can record several dispatches. Zero
+     * on devices without compute shader support. Available in all builds.
+     *
+     * @type {number}
+     */
+    get computePassCount() {
+        return this.frame.computePasses;
+    }
+
+    /**
      * Total primitives submitted during the previous frame, published at the start of the next
      * application tick. Counts triangles, lines and points across all passes, including instances
      * and CPU-authored multi-draw commands. Counts are calculated before GPU clipping and culling.
      *
-     * Available only in debug and profiler builds. Returns undefined in release and minified builds.
-     * This is an estimate from draw parameters: GPU-generated indirect draws are excluded, and
-     * primitive-restart indices in indexed strips are not inspected. No GPU readback is performed.
+     * Available only in debug builds. Returns 0 in all other builds. This is an estimate from draw
+     * parameters: GPU-generated indirect draws are excluded, and primitive-restart indices in
+     * indexed strips are not inspected. No GPU readback is performed.
      *
-     * @type {number|undefined}
+     * @type {number}
      */
     get primitiveCount() {
         return this.frame.primitives;
@@ -412,12 +437,18 @@ class AppStats {
         this.drawCalls.total = device._drawCallsPerFrame;
         device._drawCallsPerFrame = 0;
 
+        // compute dispatches, and the compute passes recording them
+        stats.computeDispatches = device._computeDispatchesPerFrame;
+        stats.computePasses = device._computePassesPerFrame;
+        device._computeDispatchesPerFrame = 0;
+        device._computePassesPerFrame = 0;
+
         stats.gsplats = renderer._gsplatCount;
         stats.gsplatBufferCopy = renderer._gsplatBufferCopy ?? 0;
     }
 
     /**
-     * Update detailed per-frame stats (profiler build only). Resets per-frame
+     * Update detailed per-frame stats. Resets per-frame
      * counters on the renderer and graphics device.
      *
      * @param {ForwardRenderer} renderer - The forward renderer.
@@ -435,7 +466,7 @@ class AppStats {
         stats.shadowMapTime = renderer._shadowMapTime;
         stats.depthMapTime = renderer._depthMapTime;
         stats.forwardTime = renderer._forwardTime;
-        // #if _PROFILER
+        // #if _DEBUG
         stats.primitives = device._primitiveCount;
         device._primitiveCount = 0;
         // #endif

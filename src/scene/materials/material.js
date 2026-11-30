@@ -178,7 +178,7 @@ class Material {
      * This requires a multi-sampled render target, and is silently ignored when rendering to a
      * single-sampled one. On WebGPU it additionally requires the first color attachment of the
      * render target to use a blendable format with an alpha channel, and is silently ignored
-     * otherwise - note that {@link PIXELFORMAT_111110F}, the default HDR format used by
+     * otherwise - note that {@link PIXELFORMAT_RG11B10F}, the default HDR format used by
      * {@link CameraFrame}, has no alpha channel.
      */
     alphaToCoverage = false;
@@ -1410,13 +1410,6 @@ class Material {
     }
 
     _setParameterSimple(name, data) {
-
-        Debug.call(() => {
-            if (data === undefined) {
-                Debug.warnOnce(`Material#setParameter: Attempting to set undefined data for parameter "${name}", this is likely not expected.`, this);
-            }
-        });
-
         const param = this.parameters[name];
         if (param) {
             param.data = data;
@@ -1451,6 +1444,9 @@ class Material {
         }
 
         Debug.call(() => {
+            if (data === undefined || data === null) {
+                Debug.warnOnce(`Material#setParameter: parameter '${name}' was set to ${data}. Use deleteParameter('${name}') to remove a parameter.`, this);
+            }
             if (this.getUniformBufferProperty(name)) {
                 Debug.warnOnce(`Material#setParameter: '${name}' is the uniform of a typed material property, stored in the material uniform buffer, and is ignored as a parameter. Set the material property instead.`, this);
             }

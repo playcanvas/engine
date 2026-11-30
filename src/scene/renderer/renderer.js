@@ -2,7 +2,6 @@ import { Debug, DebugHelper } from '../../core/debug.js';
 import { now } from '../../core/time.js';
 import { BlueNoise } from '../../core/math/blue-noise.js';
 import { Vec2 } from '../../core/math/vec2.js';
-import { Vec3 } from '../../core/math/vec3.js';
 import { Vec4 } from '../../core/math/vec4.js';
 import { Mat3 } from '../../core/math/mat3.js';
 import { Mat4 } from '../../core/math/mat4.js';
@@ -20,22 +19,19 @@ import { UniformBuffer } from '../../platform/graphics/uniform-buffer.js';
 import { BindGroup, DynamicBindGroup } from '../../platform/graphics/bind-group.js';
 import { UniformFormat, UniformBufferFormat } from '../../platform/graphics/uniform-buffer-format.js';
 import {
-    VIEW_CENTER, LIGHTTYPE_DIRECTIONAL, MASK_AFFECT_DYNAMIC, MASK_AFFECT_LIGHTMAPPED, MASK_BAKE
+    LIGHTTYPE_DIRECTIONAL, MASK_AFFECT_DYNAMIC, MASK_AFFECT_LIGHTMAPPED, MASK_BAKE
 } from '../constants.js';
 import { LightCube } from '../graphics/light-cube.js';
 import { getBlueNoiseTexture } from '../graphics/noise-textures.js';
 import { LightSlotUniforms } from '../lighting/light-slot-uniforms.js';
 import { LightTextureAtlas } from '../lighting/light-texture-atlas.js';
 import { Material } from '../materials/material.js';
-import { ShadowMapCache } from './shadow-map-cache.js';
-import { ShadowRendererLocal } from './shadow-renderer-local.js';
-import { ShadowRendererDirectional } from './shadow-renderer-directional.js';
-import { ShadowRenderer } from './shadow-renderer.js';
 import { WorldClustersAllocator } from './world-clusters-allocator.js';
 import { FramePassUpdateClustered } from './frame-pass-update-clustered.js';
 import { Culler } from './culler.js';
 import { MeshInstanceSorter } from './mesh-instance-sorter.js';
 import { Camera } from '../camera.js';
+import { MAX_CLIP_PLANES } from '../clip-planes.js';
 
 /**
  * @import { BindGroupFormat } from '../../platform/graphics/bind-group-format.js'
@@ -44,6 +40,7 @@ import { Camera } from '../camera.js';
  * @import { RenderView } from '../render-view.js'
  * @import { Layer } from '../layer.js'
  * @import { LayerComposition } from '../composition/layer-composition.js'
+ * @import { RenderPassForward } from './render-pass-forward.js'
  * @import { Light } from '../light.js'
  * @import { LightList } from '../lighting/light-list.js'
  * @import { MeshInstance } from '../mesh-instance.js'
@@ -51,6 +48,10 @@ import { Camera } from '../camera.js';
  * @import { Scene } from '../scene.js'
  * @import { Shader } from '../../platform/graphics/shader.js'
  * @import { GSplatDirector } from '../gsplat-unified/gsplat-director.js'
+ * @import { ShadowMapCache } from './shadow-map-cache.js'
+ * @import { ShadowRenderer } from './shadow-renderer.js'
+ * @import { ShadowRendererDirectional } from './shadow-renderer-directional.js'
+ * @import { ShadowRendererLocal } from './shadow-renderer-local.js'
  */
 
 let _skinUpdateIndex = 0;
@@ -72,34 +73,35 @@ const _tempClearOptions = {
     flags: 0
 };
 
-// helton sequence of 2d offsets for jittering
-const _haltonSequence = [
-    new Vec2(0.5, 0.333333),
-    new Vec2(0.25, 0.666667),
-    new Vec2(0.75, 0.111111),
-    new Vec2(0.125, 0.444444),
-    new Vec2(0.625, 0.777778),
-    new Vec2(0.375, 0.222222),
-    new Vec2(0.875, 0.555556),
-    new Vec2(0.0625, 0.888889),
-    new Vec2(0.5625, 0.037037),
-    new Vec2(0.3125, 0.370370),
-    new Vec2(0.8125, 0.703704),
-    new Vec2(0.1875, 0.148148),
-    new Vec2(0.6875, 0.481481),
-    new Vec2(0.4375, 0.814815),
-    new Vec2(0.9375, 0.259259),
-    new Vec2(0.03125, 0.592593)
-];
+// the radical inverse of an index in a base, an element of the Halton sequence
+const halton = (index, base) => {
+    let result = 0;
+    let fraction = 1 / base;
+    for (let i = index; i > 0; i = Math.floor(i / base)) {
+        result += (i % base) * fraction;
+        fraction /= base;
+    }
+    return result;
+};
+
+// Halton sequence of 2d offsets for jittering. It is long enough for the temporal upscaling to place
+// samples across all pixels it upscales a lower resolution pixel to, and starts with the offsets
+// the TAA used before it was extended.
+const _haltonSequence = Array.from({ length: 128 }, (_, i) => new Vec2(halton(i + 1, 2), halton(i + 1, 3)));
 
 const _tempProjMat0 = new Mat4();
 const _tempProjMat1 = new Mat4();
 const _tempProjMat4 = new Mat4();
 const _tempProjMat5 = new Mat4();
+const _tempViewProjMat = new Mat4();
 const _tempSet = new Set();
 
 const _tempMeshInstances = [];
 const _tempMeshInstancesSkinned = [];
+
+// the clipping uniforms of a camera that has not had clipping planes
+const _noClipPlanes = new Float32Array(MAX_CLIP_PLANES * 4);
+const _noClipParams = new Float32Array(2);
 
 /**
  * A view bind group holding textures, see {@link Renderer#setupViewBindGroup}.
@@ -155,9 +157,6 @@ class ViewUniformBuffer {
  * @ignore
  */
 class Renderer {
-    /** @type {boolean} */
-    clustersDebugRendered = false;
-
     /** @type {Scene} */
     scene;
 
@@ -198,6 +197,16 @@ class Renderer {
      * @type {Light[]}
      */
     localLights = [];
+
+    /**
+     * The last RenderPassForward scheduled for each camera in the frame being built. Filled in by
+     * the passes as they are added to the frame graph, to work out the first and the last of them
+     * rendering each camera.
+     *
+     * @type {Map<Camera, RenderPassForward>}
+     * @ignore
+     */
+    cameraLastPasses = new Map();
 
     /**
      * Formats of the view uniform buffer, by clustered lighting mode and then by the light layout
@@ -334,6 +343,37 @@ class Renderer {
     gsplatDirector = null;
 
     /**
+     * The shadow map cache, created when the shadows feature is installed.
+     *
+     * @type {ShadowMapCache|null}
+     */
+    shadowMapCache = null;
+
+    /**
+     * The shadow renderer, created when the shadows feature is installed. Null without it, and
+     * lights are then rendered without shadows.
+     *
+     * @type {ShadowRenderer|null}
+     */
+    shadowRenderer = null;
+
+    /**
+     * The renderer of the shadows of omni and spot lights, created when the shadows feature is
+     * installed.
+     *
+     * @type {ShadowRendererLocal|null}
+     */
+    _shadowRendererLocal = null;
+
+    /**
+     * The renderer of the shadows of directional lights, created when the shadows feature is
+     * installed.
+     *
+     * @type {ShadowRendererDirectional|null}
+     */
+    _shadowRendererDirectional = null;
+
+    /**
      * Create a new instance.
      *
      * @param {GraphicsDevice} graphicsDevice - The graphics device used by the renderer.
@@ -343,25 +383,21 @@ class Renderer {
         this.device = graphicsDevice;
         this.scene = scene;
 
+        // the render passes rendering the scene find the renderer through it
+        scene.renderer = this;
+
         // TODO: allocate only when the scene has clustered lighting enabled
         this.worldClustersAllocator = new WorldClustersAllocator(graphicsDevice);
 
         // texture atlas managing shadow map / cookie texture atlassing for omni and spot lights
         this.lightTextureAtlas = new LightTextureAtlas(graphicsDevice);
 
-        // shadows
-        this.shadowMapCache = new ShadowMapCache();
-        this.shadowRenderer = new ShadowRenderer(this, this.lightTextureAtlas);
-        this._shadowRendererLocal = new ShadowRendererLocal(this, this.shadowRenderer);
-        this._shadowRendererDirectional = new ShadowRendererDirectional(this, this.shadowRenderer);
-
         // visibility culling (lights, mesh instances, shadow casters)
         this.culler = new Culler(this);
 
         // clustered passes
         if (this.scene.clusteredLightingEnabled) {
-            this._renderPassUpdateClustered = new FramePassUpdateClustered(this.device, this, this.shadowRenderer,
-                this._shadowRendererLocal, this.lightTextureAtlas);
+            this._renderPassUpdateClustered = new FramePassUpdateClustered(this.device, this, this.lightTextureAtlas);
         }
 
         // timing
@@ -400,6 +436,8 @@ class Renderer {
         this.tbnBasis = scope.resolve('tbnBasis');
         this.cameraParams = new Float32Array(4);
         this.cameraParamsId = scope.resolve('camera_params');
+        this.cameraClipPlanesId = scope.resolve('camera_clipPlanes[0]');
+        this.cameraClipParamsId = scope.resolve('camera_clipParams');
         this.viewportSize = new Float32Array(4);
         this.viewportSizeId = scope.resolve('viewport_size');
         this.viewIndexId = scope.resolve('view_index');
@@ -425,11 +463,12 @@ class Renderer {
     }
 
     destroy() {
+        this.shadowRenderer?.destroy();
         this.shadowRenderer = null;
         this._shadowRendererLocal = null;
         this._shadowRendererDirectional = null;
 
-        this.shadowMapCache.destroy();
+        this.shadowMapCache?.destroy();
         this.shadowMapCache = null;
 
         this._renderPassUpdateClustered?.destroy();
@@ -445,6 +484,10 @@ class Renderer {
         this._viewTextureBindGroups.length = 0;
 
         this.meshInstanceSorter = null;
+
+        if (this.scene.renderer === this) {
+            this.scene.renderer = null;
+        }
     }
 
     /**
@@ -482,24 +525,27 @@ class Renderer {
         // flipping proj matrix
         const flipY = target?.flipY;
 
+        // a session's views arrive with its first XR frame, so the camera can be in a session with
+        // none yet, which renders as a single view (as renderForwardInternal treats it): an empty
+        // list would bind no view bind group at all
         let viewList = null;
-        if (camera.xrActive) {
+        if (camera.xrActive && camera.xrViews.length) {
             viewList = camera.xrViews;
 
             // refresh the derived per-view matrices for all views
             camera.updateViewTransforms();
         } else {
 
-            // Projection Matrix
-            let projMat = camera.projectionMatrix;
-            if (camera.calculateProjection) {
-                camera.calculateProjection(projMat, VIEW_CENTER);
-            }
-            let projMatSkybox = camera.getProjectionMatrixSkybox();
+            // Projection Matrix, including the flipY, the depth range and reverse-z
+            let projMat = camera._centerShaderProjection(flipY, _tempProjMat0);
 
-            const webgpu = this.device.isWebGPU;
-            projMat = Camera.applyShaderProjectionTransform(projMat, _tempProjMat0, flipY, webgpu);
-            projMatSkybox = Camera.applyShaderProjectionTransform(projMatSkybox, _tempProjMat1, flipY, webgpu);
+            // the skybox projection is always a built-in perspective one
+            let projMatSkybox = camera.getProjectionMatrixSkybox();
+            projMatSkybox = Camera.applyShaderProjectionTransform(projMatSkybox, _tempProjMat1, flipY, this.device.isWebGPU);
+            const reverseZ = camera.reverseZActive;
+            if (reverseZ) {
+                Camera.setReverseZDepth(projMatSkybox, true, camera.nearClip, camera.farClip);
+            }
 
             // camera jitter
             const { jitter } = camera;
@@ -537,13 +583,7 @@ class Renderer {
             this.projSkyboxId.setValue(projMatSkybox.data);
 
             // ViewInverse Matrix
-            if (camera.calculateTransform) {
-                camera.calculateTransform(viewInvMat, VIEW_CENTER);
-            } else {
-                const pos = camera._node.getPosition();
-                const rot = camera._node.getRotation();
-                viewInvMat.setTRS(pos, rot, Vec3.ONE);
-            }
+            camera._centerViewInverse(viewInvMat);
             this.viewInvId.setValue(viewInvMat.data);
 
             // View Matrix
@@ -564,7 +604,9 @@ class Renderer {
             // View Position (world space)
             this.dispatchViewPos(camera._node.getPosition());
 
-            camera.frustum.setFromMat4(viewProjMat);
+            // with reverse-z, from the view projection with its depth reversed back to the standard
+            // one, so that the frustum planes are those of a camera rendering without it
+            camera.frustum.setFromMat4(reverseZ ? Camera.reverseClipDepth(viewProjMat, _tempViewProjMat) : viewProjMat);
         }
 
         // set for all passes including XR, to keep the uniform fresh per render pass - it is
@@ -589,6 +631,12 @@ class Renderer {
         // camera params
         this.cameraParamsId.setValue(camera.fillShaderParams(this.cameraParams));
 
+        // the clipping planes of the camera, see Camera#clippingPlanes. The planes are in world
+        // space, so all views share them
+        const clipPlanes = camera._clipPlanes;
+        this.cameraClipPlanesId.setValue(clipPlanes.planesData ?? _noClipPlanes);
+        this.cameraClipParamsId.setValue(clipPlanes.paramsData ?? _noClipParams);
+
         // viewport size. In stereo XR the XR session reports the per-eye viewport directly,
         // which is correct for both side-by-side single-texture and multi-pass per-eye-view
         // layouts — preferred over inferring from target.width.
@@ -604,8 +652,8 @@ class Renderer {
         this.viewportSize[3] = 1 / viewportHeight;
         this.viewportSizeId.setValue(this.viewportSize);
 
-        // exposure
-        this.exposureId.setValue(this.scene.physicalUnits ? camera.getExposure() : this.scene.exposure);
+        // exposure, scaled by the effects adapting it to the scene
+        this.exposureId.setValue((this.scene.physicalUnits ? camera.getExposure() : this.scene.exposure) * camera.exposureScale);
 
         return viewList;
     }
@@ -672,9 +720,7 @@ class Renderer {
         const drawCallsCount = drawCalls.length;
         if (drawCallsCount === 0) return;
 
-        // #if _PROFILER
         const skinTime = now();
-        // #endif
 
         for (let i = 0; i < drawCallsCount; i++) {
             const si = drawCalls[i].skinInstance;
@@ -684,9 +730,7 @@ class Renderer {
             }
         }
 
-        // #if _PROFILER
         this._skinTime += now() - skinTime;
-        // #endif
     }
 
     /**
@@ -696,22 +740,25 @@ class Renderer {
      * @ignore
      */
     updateGpuSkinMatrices(drawCalls) {
-        // #if _PROFILER
         const skinTime = now();
-        // #endif
 
+        const renderVersion = this.device.renderVersion;
         for (const drawCall of drawCalls) {
             const skin = drawCall.skinInstance;
+            if (skin) {
+                // mark the hierarchy of the mesh, and of the skeleton, which can be located
+                // elsewhere, or above the mesh
+                drawCall.node.markDeformedRendered(renderVersion);
+                skin.rootBone?.markDeformedRendered(renderVersion);
 
-            if (skin && skin._dirty) {
-                skin.updateMatrixPalette(drawCall.node, _skinUpdateIndex);
-                skin._dirty = false;
+                if (skin._dirty) {
+                    skin.updateMatrixPalette(drawCall.node, _skinUpdateIndex);
+                    skin._dirty = false;
+                }
             }
         }
 
-        // #if _PROFILER
         this._skinTime += now() - skinTime;
-        // #endif
     }
 
     /**
@@ -721,20 +768,21 @@ class Renderer {
      * @ignore
      */
     updateMorphing(drawCalls) {
-        // #if _PROFILER
         const morphTime = now();
-        // #endif
 
+        const renderVersion = this.device.renderVersion;
         for (const drawCall of drawCalls) {
             const morphInst = drawCall.morphInstance;
-            if (morphInst && morphInst._dirty) {
-                morphInst.update();
+            if (morphInst) {
+                drawCall.node.markDeformedRendered(renderVersion);
+
+                if (morphInst._dirty) {
+                    morphInst.update();
+                }
             }
         }
 
-        // #if _PROFILER
         this._morphTime += now() - morphTime;
-        // #endif
     }
 
     /**
@@ -845,6 +893,10 @@ class Renderer {
                 new UniformFormat('textureBias', UNIFORMTYPE_FLOAT),
                 new UniformFormat('projectionFlipY', UNIFORMTYPE_FLOAT),
                 new UniformFormat('tbnBasis', UNIFORMTYPE_FLOAT),
+
+                // the clipping planes of the camera
+                new UniformFormat('camera_clipPlanes', UNIFORMTYPE_VEC4, MAX_CLIP_PLANES),
+                new UniformFormat('camera_clipParams', UNIFORMTYPE_VEC2),
 
                 // the fog of the camera or the scene, set per layer
                 new UniformFormat('fog_color', UNIFORMTYPE_VEC3),
@@ -1255,13 +1307,8 @@ class Renderer {
 
         // stats
         const stats = this.scene._stats;
-
-        // #if _PROFILER
-
         stats.dynamicLights = 0;
         stats.bakedLights = 0;
-
-        // #endif
 
         const count = comp.layerList.length;
         for (let i = 0; i < count; i++) {
@@ -1285,8 +1332,6 @@ class Renderer {
                             this.localLights.push(light);
                         }
 
-                        // #if _PROFILER
-
                         // if affects dynamic or baked objects in real-time
                         if ((light.mask & MASK_AFFECT_DYNAMIC) || (light.mask & MASK_AFFECT_LIGHTMAPPED)) {
                             stats.dynamicLights++;
@@ -1296,8 +1341,6 @@ class Renderer {
                         if (light.mask & MASK_BAKE) {
                             stats.bakedLights++;
                         }
-
-                        // #endif
                     }
                 }
             }
@@ -1385,9 +1428,7 @@ class Renderer {
             }
         }
 
-        // #if _PROFILER
         scene._stats.meshInstances = totalMeshInstances;
-        // #endif
 
         // update shaders if needed
         if (updateShaders) {
@@ -1419,9 +1460,7 @@ class Renderer {
      */
     updateLayerComposition(comp) {
 
-        // #if _PROFILER
         const layerCompositionUpdateTime = now();
-        // #endif
 
         const len = comp.layerList.length;
         const scene = this.scene;
@@ -1429,27 +1468,24 @@ class Renderer {
         for (let i = 0; i < len; i++) {
             const layer = comp.layerList[i];
             layer._shaderVersion = shaderVersion;
-            // #if _PROFILER
             layer._forwardDrawCalls = 0;
             layer._shadowDrawCalls = 0;
             layer._renderTime = 0;
-            // #endif
         }
 
         // update composition
         comp._update();
 
-        // #if _PROFILER
         this._layerCompositionUpdateTime += now() - layerCompositionUpdateTime;
-        // #endif
     }
 
     frameUpdate() {
 
-        this.clustersDebugRendered = false;
-
         // no valid shadows at the start of the frame
         this.culler.dirLightShadows.clear();
+
+        // no passes rendering the cameras scheduled yet
+        this.cameraLastPasses.clear();
     }
 }
 

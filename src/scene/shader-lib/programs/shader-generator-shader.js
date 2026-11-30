@@ -1,3 +1,4 @@
+import { Debug } from '../../../core/debug.js';
 import { hashCode } from '../../../core/hash.js';
 import { MapUtils } from '../../../core/map-utils.js';
 import { SEMANTIC_ATTR15, SEMANTIC_BLENDINDICES, SEMANTIC_BLENDWEIGHT, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../platform/graphics/constants.js';
@@ -26,6 +27,7 @@ class ShaderGeneratorShader extends ShaderGenerator {
         if (options.useMorphPosition)           key += '_morphp';
         if (options.useMorphNormal)             key += '_morphn';
         if (options.useMorphTextureBasedInt)    key += '_morphi';
+        if (options.useClipPlanes)              key += '_clip';
         if (options.useDualSourceBlending)       key += '_dualSource';
 
         return key;
@@ -67,6 +69,10 @@ class ShaderGeneratorShader extends ShaderGenerator {
             if (options.useMorphPosition) defines.set('MORPHING_POSITION', true);
             if (options.useMorphNormal) defines.set('MORPHING_NORMAL', true);
         }
+        if (options.useClipPlanes) {
+            defines.set('CLIP_PLANES', true);
+            defines.set('CLIP_PLANES_MESH', true);
+        }
     }
 
     createVertexDefinition(definitionOptions, options, sharedIncludes, wgsl) {
@@ -100,7 +106,18 @@ class ShaderGeneratorShader extends ShaderGenerator {
     createShaderDefinition(device, options) {
 
         const desc = options.shaderDesc;
-        const wgsl = device.isWebGPU && !!desc.vertexWGSL && !!desc.fragmentWGSL && (options.shaderChunks?.useWGSL ?? true);
+        const wgsl = device.shaderLanguage === SHADERLANGUAGE_WGSL && !!desc.vertexWGSL && !!desc.fragmentWGSL && (options.shaderChunks?.useWGSL ?? true);
+
+        Debug.call(() => {
+            if (device.isWebGPU && !wgsl) {
+                if (!desc.vertexWGSL || !desc.fragmentWGSL) {
+                    Debug.deprecated(`ShaderMaterial [${desc.uniqueName}] has no vertexWGSL and fragmentWGSL, so its GLSL code is transpiled to WGSL on WebGPU. GLSL shaders on WebGPU are deprecated and will be removed in Engine V3. Provide vertexWGSL and fragmentWGSL in the ShaderDesc.`);
+                } else {
+                    Debug.deprecated(`ShaderMaterial [${desc.uniqueName}] has shader chunk overrides [${[...options.shaderChunks.glsl.keys()].join(', ')}] provided only in GLSL, so its GLSL code is transpiled to WGSL on WebGPU. GLSL shaders on WebGPU are deprecated and will be removed in Engine V3. Provide WGSL versions of the chunk overrides using material.shaderChunks.wgsl.`);
+                }
+            }
+        });
+
         const definitionOptions = {
             name: `ShaderMaterial-${desc.uniqueName}`,
             shaderLanguage: wgsl ? SHADERLANGUAGE_WGSL : SHADERLANGUAGE_GLSL,

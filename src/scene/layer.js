@@ -357,14 +357,12 @@ class Layer {
 
     // --- Profiler ---
 
-    // #if _PROFILER
     _renderTime = 0;
 
     _forwardDrawCalls = 0;
 
     // deprecated, not useful on a layer anymore, could be moved to camera
     _shadowDrawCalls = 0;
-    // #endif
 
     /**
      * Create a new Layer instance.
@@ -751,7 +749,7 @@ class Layer {
 
         for (let i = 0; i < meshInstances.length; i++) {
             const mi = meshInstances[i];
-            if (mi.castShadow && !shadowCastersSet.has(mi)) {
+            if (mi.castShadows && !shadowCastersSet.has(mi)) {
                 shadowCastersSet.add(mi);
                 shadowCasters?.push(mi);
             }

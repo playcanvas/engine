@@ -91,12 +91,6 @@ struct ClusterLightSpotData {
     outerConeAngleCos: f32
 }
 
-// Area light dimensions and orientation, decoded on demand only for non-punctual lights.
-struct ClusterLightAreaData {
-    halfWidth: vec3f,
-    halfHeight: vec3f
-}
-
 // Shadow bias parameters, decoded on demand only when the light casts shadows.
 struct ClusterLightShadowData {
     shadowBias: f32,
@@ -186,12 +180,9 @@ fn decodeClusterLightOmniAtlasViewport(lightIndex: i32) -> vec3f {
     return sampleLightTextureF(lightIndex, {CLUSTER_TEXTURE_PROJ_MAT_0}).xyz;
 }
 
-fn decodeClusterLightAreaData(lightIndex: i32) -> ClusterLightAreaData {
-    return ClusterLightAreaData(
-        sampleLightTextureF(lightIndex, {CLUSTER_TEXTURE_AREA_DATA_WIDTH}).xyz,
-        sampleLightTextureF(lightIndex, {CLUSTER_TEXTURE_AREA_DATA_HEIGHT}).xyz
-    );
-}
+#ifdef CLUSTER_AREALIGHTS
+    #include "clusteredLightAreaPS"
+#endif
 
 fn decodeClusterLightProjectionMatrixData(lightIndex: i32) -> mat4x4f {
     // shadow matrix
@@ -238,8 +229,18 @@ fn evaluateLight(
 ) {
 
     var cookieAttenuation: vec3f = vec3f(1.0);
-    var diffuseAttenuation: f32 = 1.0;
     var falloffAttenuation: f32 = 1.0;
+
+    #ifdef CLUSTER_AREALIGHTS
+        // LTC evaluations of an area light
+        var areaLobes: ClusterAreaLightLobes;
+    #endif
+
+    #ifdef LIT_DIFFUSE_TRANSMISSION
+        // the whole attenuation of the light arriving at the back of the surface, which the diffuse
+        // transmission lets through
+        var transmissionAttenuation: f32 = 0.0;
+    #endif
 
     // evaluate omni part of the light
     let lightDirW: vec3f = evalOmniLight(light.position);
@@ -249,21 +250,7 @@ fn evaluateLight(
 
     // distance attenuation
     if (light.shape != {LIGHTSHAPE_PUNCTUAL}) { // area light
-
-        // area lights
-        let areaData: ClusterLightAreaData = decodeClusterLightAreaData(light.lightIndex);
-
-        // handle light shape
-        if (light.shape == {LIGHTSHAPE_RECT}) {
-            calcRectLightValues(light.position, areaData.halfWidth, areaData.halfHeight);
-        } else if (light.shape == {LIGHTSHAPE_DISK}) {
-            calcDiskLightValues(light.position, areaData.halfWidth, areaData.halfHeight);
-        } else { // sphere
-            calcSphereLightValues(light.position, areaData.halfWidth, areaData.halfHeight);
-        }
-
-        falloffAttenuation = getFalloffWindow(light.range, lightDirW);
-
+        falloffAttenuation = prepareClusterAreaLight(light, lightDirW);
     } else
 
     #endif
@@ -283,32 +270,45 @@ fn evaluateLight(
 
         if (light.shape != {LIGHTSHAPE_PUNCTUAL}) { // area light
 
-            // handle light shape
-            if (light.shape == {LIGHTSHAPE_RECT}) {
-                diffuseAttenuation = getRectLightDiffuse(worldNormal, viewDir, lightDirW, lightDirNormW) * 16.0;
-            } else if (light.shape == {LIGHTSHAPE_DISK}) {
-                diffuseAttenuation = getDiskLightDiffuse(worldNormal, viewDir, lightDirW, lightDirNormW) * 16.0;
-            } else { // sphere
-                diffuseAttenuation = getSphereLightDiffuse(worldNormal, viewDir, lightDirW, lightDirNormW) * 16.0;
-            }
+            areaLobes = evaluateClusterAreaLightLobes(light, worldNormal, viewDir, lightDirW, lightDirNormW, clearcoat_worldNormal);
+
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                transmissionAttenuation = areaLobes.transmission * falloffAttenuation;
+            #endif
 
         } else
 
         #endif
 
         {
+            // diffuse transmission, evaluated before the diffuse lighting multiplies into the
+            // falloff
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                transmissionAttenuation = falloffAttenuation * getLightDiffuse(-worldNormal, viewDir, lightDirNormW);
+            #endif
+
             falloffAttenuation = falloffAttenuation * getLightDiffuse(worldNormal, viewDir, lightDirNormW);
         }
 
         // spot light falloff
         if (light.isSpot) {
             let spotData: ClusterLightSpotData = decodeClusterLightSpot();
-            falloffAttenuation = falloffAttenuation * getSpotEffect(light.direction, spotData.innerConeAngleCos, spotData.outerConeAngleCos, lightDirNormW);
+            let spotEffect: f32 = getSpotEffect(light.direction, spotData.innerConeAngleCos, spotData.outerConeAngleCos, lightDirNormW);
+            falloffAttenuation = falloffAttenuation * spotEffect;
+
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                transmissionAttenuation = transmissionAttenuation * spotEffect;
+            #endif
         }
 
         #if defined(CLUSTER_COOKIES) || defined(CLUSTER_SHADOWS)
 
+        // with diffuse transmission, the light can also reach the surface from behind
+        #ifdef LIT_DIFFUSE_TRANSMISSION
+        if (max(falloffAttenuation, transmissionAttenuation) > 0.00001) {
+        #else
         if (falloffAttenuation > 0.00001) {
+        #endif
 
             // shadow / cookie
             if (light.shadowIntensity > 0.0 || light.cookieIntensity > 0.0) {
@@ -332,7 +332,7 @@ fn evaluateLight(
                     let cookieChannelMask: vec4f = decodeClusterLightCookieData();
 
                     if (light.isSpot) {
-                        cookieAttenuation = getCookie2DClustered(cookieAtlasTexture, cookieAtlasTextureSampler, lightProjectionMatrix, vPositionW, light.cookieIntensity, cookieChannelMask);
+                        cookieAttenuation = getCookie2DClustered(cookieAtlasTexture, cookieAtlasTextureSampler, lightProjectionMatrix, litArgs_worldPosition, light.cookieIntensity, cookieChannelMask);
                     } else {
                         cookieAttenuation = getCookieCubeClustered(cookieAtlasTexture, cookieAtlasTextureSampler, lightDirW, light.cookieIntensity, cookieChannelMask, shadowTextureResolution, shadowEdgePixels, omniAtlasViewport);
                     }
@@ -348,10 +348,19 @@ fn evaluateLight(
 
                     let shadowParams: vec4f = vec4f(shadowTextureResolution, shadowData.shadowNormalBias, shadowData.shadowBias, 1.0 / light.range);
 
+                    // The normal offset moves the sample off the surface, towards the light. A
+                    // surface with diffuse transmission is also lit from behind, so the side
+                    // facing the light is used
+                    #ifdef LIT_DIFFUSE_TRANSMISSION
+                        let shadowNormal: vec3f = faceForward(geometricNormal, lightDirNormW, geometricNormal);
+                    #else
+                        let shadowNormal: vec3f = geometricNormal;
+                    #endif
+
                     if (light.isSpot) {
 
                         // spot shadow
-                        let shadowCoord: vec3f = getShadowCoordPerspZbufferNormalOffset(lightProjectionMatrix, shadowParams, geometricNormal);
+                        let shadowCoord: vec3f = getShadowCoordPerspZbufferNormalOffset(lightProjectionMatrix, shadowParams, shadowNormal);
 
                         #if defined(CLUSTER_SHADOW_TYPE_PCF1)
                             let shadow: f32 = getShadowSpotClusteredPCF1(shadowAtlasTexture, shadowAtlasTextureSampler, shadowCoord, shadowParams);
@@ -364,10 +373,14 @@ fn evaluateLight(
                         #endif
                         falloffAttenuation = falloffAttenuation * mix(1.0, shadow, light.shadowIntensity);
 
+                        #ifdef LIT_DIFFUSE_TRANSMISSION
+                            transmissionAttenuation = transmissionAttenuation * mix(1.0, shadow, light.shadowIntensity);
+                        #endif
+
                     } else {
 
                         // omni shadow
-                        let dir: vec3f = normalOffsetPointShadow(shadowParams, light.position, lightDirW, lightDirNormW, geometricNormal);  // normalBias adjusted for distance
+                        let dir: vec3f = normalOffsetPointShadow(shadowParams, light.position, lightDirW, lightDirNormW, shadowNormal);  // normalBias adjusted for distance
 
                         #if defined(CLUSTER_SHADOW_TYPE_PCF1)
                             let shadow: f32 = getShadowOmniClusteredPCF1(shadowAtlasTexture, shadowAtlasTextureSampler, shadowParams, omniAtlasViewport, shadowEdgePixels, dir);
@@ -377,6 +390,10 @@ fn evaluateLight(
                             let shadow: f32 = getShadowOmniClusteredPCF5(shadowAtlasTexture, shadowAtlasTextureSampler, shadowParams, omniAtlasViewport, shadowEdgePixels, dir);
                         #endif
                         falloffAttenuation = falloffAttenuation * mix(1.0, shadow, light.shadowIntensity);
+
+                        #ifdef LIT_DIFFUSE_TRANSMISSION
+                            transmissionAttenuation = transmissionAttenuation * mix(1.0, shadow, light.shadowIntensity);
+                        #endif
                     }
                 }
 
@@ -391,51 +408,10 @@ fn evaluateLight(
 
         if (light.shape != {LIGHTSHAPE_PUNCTUAL}) { // area light
 
-            // area light diffuse
-            {
-                var areaDiffuse: vec3f = (diffuseAttenuation * falloffAttenuation) * light.color * cookieAttenuation;
-
-                #if defined(LIT_SPECULAR)
-                    areaDiffuse = mix(areaDiffuse, vec3f(0.0), dLTCSpecFres);
-                #endif
-
-                // area light diffuse - it does not mix diffuse lighting into specular attenuation
-                dDiffuseLight = dDiffuseLight + areaDiffuse;
-            }
-
-            // specular and clear coat are material settings and get included by a define based on the material
-            #ifdef LIT_SPECULAR
-
-                // area light specular
-                var areaLightSpecular: f32; // Use var because assigned in if/else
-
-                if (light.shape == {LIGHTSHAPE_RECT}) {
-                    areaLightSpecular = getRectLightSpecular(worldNormal, viewDir);
-                } else if (light.shape == {LIGHTSHAPE_DISK}) {
-                    areaLightSpecular = getDiskLightSpecular(worldNormal, viewDir);
-                } else { // sphere
-                    areaLightSpecular = getSphereLightSpecular(worldNormal, viewDir);
-                }
-
-                dSpecularLight = dSpecularLight + dLTCSpecFres * areaLightSpecular * falloffAttenuation * light.color * cookieAttenuation;
-
-                #ifdef LIT_CLEARCOAT
-
-                    // area light specular clear coat
-                    var areaLightSpecularCC: f32; // Use var because assigned in if/else
-
-                    if (light.shape == {LIGHTSHAPE_RECT}) {
-                        areaLightSpecularCC = getRectLightSpecular(clearcoat_worldNormal, viewDir);
-                    } else if (light.shape == {LIGHTSHAPE_DISK}) {
-                        areaLightSpecularCC = getDiskLightSpecular(clearcoat_worldNormal, viewDir);
-                    } else { // sphere
-                        areaLightSpecularCC = getSphereLightSpecular(clearcoat_worldNormal, viewDir);
-                    }
-
-                    ccSpecularLight = ccSpecularLight + ccLTCSpecFres * areaLightSpecularCC * falloffAttenuation * light.color  * cookieAttenuation;
-
-                #endif
-
+            #ifdef LIT_DIFFUSE_TRANSMISSION
+                addClusterAreaLight(areaLobes, falloffAttenuation, transmissionAttenuation, light.color * cookieAttenuation);
+            #else
+                addClusterAreaLight(areaLobes, falloffAttenuation, 0.0, light.color * cookieAttenuation);
             #endif
 
         } else
@@ -455,6 +431,18 @@ fn evaluateLight(
                 #endif
 
                 dDiffuseLight = dDiffuseLight + punctualDiffuse;
+
+                #ifdef LIT_DIFFUSE_TRANSMISSION
+                    var punctualTransmission: vec3f = transmissionAttenuation * light.color * cookieAttenuation;
+
+                    #if defined(CLUSTER_AREALIGHTS)
+                    #if defined(LIT_SPECULAR)
+                        punctualTransmission = mix(punctualTransmission, vec3f(0.0), specularity);
+                    #endif
+                    #endif
+
+                    dDiffuseTransmissionLight = dDiffuseTransmissionLight + punctualTransmission;
+                #endif
             }
 
             // specular and clear coat are material settings and get included by a define based on the material
@@ -583,7 +571,7 @@ fn addClusteredLights(
     }
 
     // world space position to 3d integer cell coordinates in the cluster structure
-    let cellCoords: vec3i = vec3i(floor((vPositionW - uniform.clusterBoundsMin) * uniform.clusterCellsCountByBoundsSize));
+    let cellCoords: vec3i = vec3i(floor((litArgs_worldPosition - uniform.clusterBoundsMin) * uniform.clusterCellsCountByBoundsSize));
 
     // no lighting when cell coordinate is out of range
     if (!(any(cellCoords < vec3i(0)) || any(cellCoords >= uniform.clusterCellsMax))) {

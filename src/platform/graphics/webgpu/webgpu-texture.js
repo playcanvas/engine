@@ -4,7 +4,7 @@ import { math } from '../../../core/math/math.js';
 import {
     pixelFormatInfo, isCompressedPixelFormat, getPixelFormatArrayType,
     ADDRESS_REPEAT, ADDRESS_CLAMP_TO_EDGE, ADDRESS_MIRRORED_REPEAT,
-    PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_DEPTHSTENCIL,
+    PIXELFORMAT_DEPTHSTENCIL, isFloat32PixelFormat,
     SAMPLETYPE_UNFILTERABLE_FLOAT, SAMPLETYPE_DEPTH,
     FILTER_NEAREST, FILTER_LINEAR, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR,
     FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR, isIntegerPixelFormat, SAMPLETYPE_INT, SAMPLETYPE_UINT,
@@ -305,8 +305,9 @@ class WebgpuTexture {
 
             } else {
 
-                // if the device cannot filter float textures, force nearest filtering
-                const forceNearest = !device.textureFloatFilterable && (texture.format === PIXELFORMAT_RGBA32F || texture.format === PIXELFORMAT_RGBA16F);
+                // 32-bit float formats are only filterable with the float32-filterable feature,
+                // 16-bit float formats are always filterable
+                const forceNearest = !device.textureFloatFilterable && isFloat32PixelFormat(texture.format);
 
                 if (forceNearest || this.texture.format === PIXELFORMAT_DEPTHSTENCIL || isIntegerPixelFormat(this.texture.format)) {
                     desc.magFilter = 'nearest';
@@ -515,7 +516,7 @@ class WebgpuTexture {
             texture.adjustVramSizeTracking(device._vram, texture._gpuSize);
 
             if (texture.releaseSourceAfterUpload) {
-                texture.releaseImageSources();
+                texture.releaseSources();
             }
         }
     }
@@ -562,7 +563,7 @@ class WebgpuTexture {
         device.wgpu.queue.copyExternalImageToTexture(src, dst, copySize);
     }
 
-    // upload a generic HTML element via the HTML-in-Canvas API (copyElementImageToTexture)
+    // upload a generic HTML element via the HTML-in-Canvas API
     uploadElementImage(device, element, mipLevel, index) {
 
         Debug.assert(mipLevel < this.desc.mipLevelCount, `Accessing mip level ${mipLevel} of texture with ${this.desc.mipLevelCount} mip levels`, this);
@@ -586,8 +587,13 @@ class WebgpuTexture {
 
         // scale the element's rendered image to the mip level's dimensions
         const source = { source: element };
-        const destination = { destination: dst, width, height };
-        device.wgpu.queue.copyElementImageToTexture(source, destination);
+        const queue = device.wgpu.queue;
+        if (queue.drawElementImageToTexture) {
+            queue.drawElementImageToTexture(source, { ...dst, size: { width, height } });
+        } else {
+            // Chrome 154 and earlier
+            queue.copyElementImageToTexture(source, { destination: dst, width, height });
+        }
     }
 
     uploadTypedArrayData(device, data, mipLevel, index) {

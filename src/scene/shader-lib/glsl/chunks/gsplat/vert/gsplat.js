@@ -5,16 +5,19 @@ export default /* glsl */`
 #include "gsplatCommonVS"
 
 varying mediump vec2 gaussianUV;
-flat varying mediump vec4 gaussianColor;
+// gaussianColor, id and vLinearDepth are constant across each splat, but deliberately not flat:
+// flat varyings cost 20-60% GPU time on Apple GPUs before Apple9 (M1, M2, A14-A16), and gain at
+// most a few percent elsewhere. See https://github.com/playcanvas/engine/issues/10085
+varying mediump vec4 gaussianColor;
 
 #ifndef DITHER_NONE
-    flat varying float id;
+    varying float id;
 #endif
 
 mediump vec4 discardVec = vec4(0.0, 0.0, 2.0, 1.0);
 
 #if defined(PREPASS_PASS) || defined(SCENE_TEXTURE_DEPTH)
-    flat varying float vLinearDepth;
+    varying float vLinearDepth;
 #endif
 
 #if defined(GSPLAT_UNIFIED_ID) && defined(PICK_PASS)
@@ -105,6 +108,12 @@ void main(void) {
 
     clipCorner(corner, clr.w);
 
+    // over-unity opacity (see gsplatHelpersVS): above 1, the alpha passed to the fragment shader is
+    // 1 + the core radius instead, drawn with peak alpha 1
+    if (clr.w > 1.0) {
+        clr.w = 1.0 + gsplatPlateauCore(clr.w);
+    }
+
     // write output
     #if GSPLAT_2DGS
         // 2DGS: Project world corner directly
@@ -119,7 +128,7 @@ void main(void) {
         // Overdraw visualization mode: color by elevation
         float t = clamp(modelCenter.y / 20.0, 0.0, 1.0);
         vec3 rampColor = textureLod(colorRamp, vec2(t, 0.5), 0.0).rgb;
-        clr.a *= (1.0 / 32.0) * colorRampIntensity;
+        clr.a = min(clr.a, 1.0) * (1.0 / 32.0) * colorRampIntensity;
         gaussianColor = vec4(rampColor, clr.a);
     #else
         gaussianColor = vec4(prepareOutputFromGamma(max(clr.xyz, 0.0), -center.view.z), clr.w);

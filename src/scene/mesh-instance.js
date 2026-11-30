@@ -14,10 +14,12 @@ import {
     SHADERDEF_LM, SHADERDEF_DIRLM, SHADERDEF_LMAMBIENT, SHADERDEF_INSTANCING, SHADERDEF_MORPH_TEXTURE_BASED_INT,
     SHADERDEF_INSTANCEINDEX, SHADERDEF_AFFECT_DYNAMIC, SHADERDEF_AFFECT_LIGHTMAPPED, SHADERDEF_BAKE,
     SHADERDEF_UV2, SHADERDEF_UV3, SHADERDEF_UV4, SHADERDEF_UV5, SHADERDEF_UV6, SHADERDEF_UV7,
+    SHADERDEF_CLIP,
     SHADOW_CASCADE_ALL,
     instanceLightmapUniformNames
 } from './constants.js';
 import { GraphNode } from './graph-node.js';
+import { ClipPlanes, MAX_CLIP_PLANES } from './clip-planes.js';
 import { lightMaskToShaderDefs, shaderDefsToLightMask } from './light-mask.js';
 import { getDefaultMaterial } from './materials/default-material.js';
 import { getMutatedOverrides, initMeshInstanceDebug, recordAppliedOverrides, warnMutatedOverrides } from './materials/material-debug.js';
@@ -62,6 +64,7 @@ import { isViewTexture } from './renderer/view-textures.js';
  * @import { TextureView } from '../platform/graphics/texture-view.js'
  * @import { UniformBufferFormat } from '../platform/graphics/uniform-buffer-format.js'
  * @import { Vec3 } from '../core/math/vec3.js'
+ * @import { Plane } from '../core/shape/plane.js'
  * @import { CameraComponent } from '../framework/components/camera/component.js';
  */
 
@@ -247,10 +250,10 @@ class ShaderInstance {
  * with {@link Layer#addMeshInstances}.
  *
  * Per-instance rendering state lives here rather than on the shared mesh or material:
- * {@link visible}, {@link castShadow} and `receiveShadow`, {@link cull} for frustum culling,
- * {@link drawOrder} for manual sorting, and {@link setParameter} for shader uniforms that override
- * the material's. {@link aabb} is the world-space bounds derived from the mesh bounds and the
- * node's transform, and can be assigned to override it.
+ * {@link visible}, {@link castShadows} and {@link receiveShadows}, {@link cull} for frustum
+ * culling, {@link drawOrder} for manual sorting, and {@link setParameter} for shader uniforms that
+ * override the material's. {@link aabb} is the world-space bounds derived from the mesh bounds and
+ * the node's transform, and can be assigned to override it.
  *
  * ### Instancing
  *
@@ -326,13 +329,15 @@ class MeshInstance {
      * casting without overhead of removing from scene. Note that this property does not add the
      * mesh instance to appropriate list of shadow casters on a {@link Layer}, but allows mesh to
      * be skipped from shadow casting while it is in the list already. Defaults to false.
+     *
+     * @type {boolean}
      */
-    castShadow = false;
+    castShadows = false;
 
     /**
      * Specifies a bitmask that controls which shadow cascades a mesh instance contributes
      * to when rendered with a {@link LIGHTTYPE_DIRECTIONAL} light source.
-     * This setting is only effective if the {@link castShadow} property is enabled.
+     * This setting is only effective if the {@link castShadows} property is enabled.
      * Defaults to {@link SHADOW_CASCADE_ALL}, which means the mesh casts shadows into all available cascades.
      *
      * @type {number}
@@ -421,7 +426,10 @@ class MeshInstance {
     id = PickerId.get();
 
     /**
-     * Custom function used to customize culling (e.g. for 2D UI elements).
+     * Custom function used to customize culling (e.g. for 2D UI elements), or to render the mesh
+     * instance for some cameras only. Called with the camera, it returns whether the camera renders
+     * the mesh instance. Only used when {@link MeshInstance#cull} is enabled, but then also for the
+     * cameras which do not frustum cull.
      *
      * @type {Function|null}
      * @ignore
@@ -580,6 +588,14 @@ class MeshInstance {
     _aabbMeshVer = -1;
 
     /**
+     * The skin update index of the skin instance the world space bounds were last evaluated for,
+     * or -1 when they do not depend on the skin.
+     *
+     * @private
+     */
+    _aabbSkinVer = -1;
+
+    /**
      * The slot of the mesh instance in the mesh instance storage of the device, or -1 when it has
      * none, see {@link GraphicsDevice#meshInstanceStorage}. Allocated on the first draw with a
      * shader reading it.
@@ -648,7 +664,7 @@ class MeshInstance {
     _morphInstance = null;
 
     /** @private */
-    _receiveShadow = true;
+    _receiveShadows = true;
 
     /** @private */
     _renderStyle = RENDERSTYLE_SOLID;
@@ -671,6 +687,15 @@ class MeshInstance {
      * @private
      */
     _shaderDefs = SHADERDEF_AFFECT_DYNAMIC;
+
+    /**
+     * The clipping of the mesh instance, see {@link MeshInstance#clippingPlanes}. Created on first
+     * use.
+     *
+     * @type {ClipPlanes|null}
+     * @private
+     */
+    _clipPlanes = null;
 
     /**
      * @type {CalculateSortDistanceCallback|null}
@@ -783,6 +808,7 @@ class MeshInstance {
     set renderStyle(renderStyle) {
         this._renderStyle = renderStyle;
         this.mesh.prepareRenderState(renderStyle);
+        Debug.call(() => this._warnMultiDrawRenderStyle());
     }
 
     /**
@@ -819,6 +845,10 @@ class MeshInstance {
             }
 
             this._mesh = mesh;
+
+            // the bounds version cached for the previous mesh does not apply to this one, whose
+            // version counter can hold the same value
+            this._aabbMeshVer = -1;
 
             if (mesh) {
                 mesh.incRefCount();
@@ -866,32 +896,44 @@ class MeshInstance {
             return this._updateAabbFunc(this._aabb);
         }
 
-        // use local space override aabb if specified
-        let localAabb = this._customAabb;
-        let toWorldSpace = !!localAabb;
+        const { node, _mesh: mesh, _skinInstance: skinInstance, _customAabb: customAabb } = this;
 
-        // otherwise evaluate local aabb
+        // The world space bounds only change when the node moves, the mesh bounds change, or - for a
+        // skinned mesh without custom bounds - the bone matrices are updated (once per frame by the
+        // renderer). Return the cached bounds when none of these changed, so that reading them for
+        // every camera, shadow camera and cascade evaluates them only once.
+        const nodeVer = node._aabbVer;
+        const meshVer = mesh ? mesh._aabbVer : -1;
+        const skinVer = (skinInstance && !customAabb) ? skinInstance._skinUpdateIndex : -1;
+        if (nodeVer === this._aabbVer && meshVer === this._aabbMeshVer && skinVer === this._aabbSkinVer) {
+            return this._aabb;
+        }
+
+        // use local space override aabb if specified, otherwise evaluate local aabb
+        let localAabb = customAabb;
         if (!localAabb) {
 
             localAabb = _tmpAabb;
 
-            if (this.skinInstance) {
+            if (skinInstance) {
 
                 // Initialize local bone AABBs if needed
-                if (!this.mesh.boneAabb) {
+                if (!mesh.boneAabb) {
                     const morphTargets = this._morphInstance ? this._morphInstance.morph._targets : null;
-                    this.mesh._initBoneAabbs(morphTargets);
+                    mesh._initBoneAabbs(morphTargets);
                 }
 
                 // evaluate local space bounds based on all active bones
-                const boneUsed = this.mesh.boneUsed;
+                const boneAabb = mesh.boneAabb;
+                const boneUsed = mesh.boneUsed;
+                const matrices = skinInstance.matrices;
                 let first = true;
 
-                for (let i = 0; i < this.mesh.boneAabb.length; i++) {
+                for (let i = 0; i < boneAabb.length; i++) {
                     if (boneUsed[i]) {
 
                         // transform bone AABB by bone matrix
-                        _tempBoneAabb.setFromTransformedAabb(this.mesh.boneAabb[i], this.skinInstance.matrices[i]);
+                        _tempBoneAabb.setFromTransformedAabb(boneAabb[i], matrices[i]);
 
                         // add them up
                         if (first) {
@@ -904,35 +946,31 @@ class MeshInstance {
                     }
                 }
 
-                toWorldSpace = true;
-
-            } else if (this.node._aabbVer !== this._aabbVer || this.mesh._aabbVer !== this._aabbMeshVer) {
+            } else {
 
                 // local space bounding box - either from mesh or empty
-                if (this.mesh) {
-                    localAabb.center.copy(this.mesh.aabb.center);
-                    localAabb.halfExtents.copy(this.mesh.aabb.halfExtents);
+                if (mesh) {
+                    localAabb.center.copy(mesh.aabb.center);
+                    localAabb.halfExtents.copy(mesh.aabb.halfExtents);
                 } else {
                     localAabb.center.set(0, 0, 0);
                     localAabb.halfExtents.set(0, 0, 0);
                 }
 
                 // update local space bounding box by morph targets
-                if (this.mesh && this.mesh.morph) {
-                    const morphAabb = this.mesh.morph.aabb;
+                if (mesh && mesh.morph) {
+                    const morphAabb = mesh.morph.aabb;
                     localAabb._expand(morphAabb.getMin(), morphAabb.getMax());
                 }
-
-                toWorldSpace = true;
-                this._aabbVer = this.node._aabbVer;
-                this._aabbMeshVer = this.mesh._aabbVer;
             }
         }
 
         // store world space bounding box
-        if (toWorldSpace) {
-            this._aabb.setFromTransformedAabb(localAabb, this.node.getWorldTransform());
-        }
+        this._aabb.setFromTransformedAabb(localAabb, node.getWorldTransform());
+
+        this._aabbVer = nodeVer;
+        this._aabbMeshVer = meshVer;
+        this._aabbSkinVer = skinVer;
 
         return this._aabb;
     }
@@ -1128,15 +1166,25 @@ class MeshInstance {
         return this._calculateSortDistance;
     }
 
-    set receiveShadow(val) {
-        if (this._receiveShadow !== val) {
-            this._receiveShadow = val;
+    /**
+     * Sets whether this mesh instance receives shadows. Defaults to true.
+     *
+     * @type {boolean}
+     */
+    set receiveShadows(val) {
+        if (this._receiveShadows !== val) {
+            this._receiveShadows = val;
             this._updateShaderDefs(val ? (this._shaderDefs & ~SHADERDEF_NOSHADOW) : (this._shaderDefs | SHADERDEF_NOSHADOW));
         }
     }
 
-    get receiveShadow() {
-        return this._receiveShadow;
+    /**
+     * Gets whether this mesh instance receives shadows.
+     *
+     * @type {boolean}
+     */
+    get receiveShadows() {
+        return this._receiveShadows;
     }
 
     set batching(val) {
@@ -1155,6 +1203,8 @@ class MeshInstance {
      */
     set skinInstance(val) {
         this._skinInstance = val;
+        this._aabbSkinVer = -1;
+        this._aabbVer = -1;
         this._updateShaderDefs(val ? (this._shaderDefs | SHADERDEF_SKIN) : (this._shaderDefs & ~SHADERDEF_SKIN));
         this._setupSkinUpdate();
     }
@@ -1236,6 +1286,141 @@ class MeshInstance {
      */
     get mask() {
         return shaderDefsToLightMask(this._shaderDefs);
+    }
+
+    /**
+     * Sets the planes that clip this mesh instance, in world space. The parts of the mesh behind
+     * any of the planes - on the side opposite to the plane normal - are not rendered, which cuts
+     * the mesh open along the planes. Use {@link clipIntersection} to clip only the parts behind
+     * all of the planes instead. Up to 8 planes are supported, and any more are ignored. Defaults
+     * to an empty array.
+     *
+     * The clipped parts are removed from every render pass: they cast no shadows, write no depth
+     * and cannot be picked with a {@link Picker}. The planes are copied, so changing a plane after
+     * the assignment has no effect until the array is assigned again. Only the first plane a mesh
+     * instance is given compiles new shaders - moving the planes or changing their number does not.
+     *
+     * The planes of the camera clip the mesh instance as well, see
+     * {@link CameraComponent#clippingPlanes}. Each set of planes clips with its own
+     * {@link clipIntersection}, and a part that either set clips is not rendered.
+     *
+     * A {@link RenderComponent} writes the clipping of its mesh instances, its planes and mode
+     * together, also when it has no planes: when its {@link RenderComponent#clippingPlanes} or
+     * {@link RenderComponent#clipIntersection} are assigned, and when it gets new mesh instances,
+     * such as when its asset loads or its type changes. Planes assigned to one of its mesh
+     * instances directly last until the component next writes its clipping. A batched mesh instance
+     * is drawn by its batch, so planes assigned to it apply once its batch group is rebuilt, see
+     * {@link BatchManager#markGroupDirty}. {@link RenderComponent#clippingPlanes} rebuilds the
+     * batch group itself. Cloning an entity copies the clipping of its render component, but not
+     * planes assigned to its mesh instances directly.
+     *
+     * {@link StandardMaterial} is clipped. The shader of a {@link ShaderMaterial} is clipped when
+     * its fragment shader includes the `clipPlanesPS` chunk and calls `applyClipPlanes` with the
+     * world space position of the fragment, both inside a `#ifdef CLIP_PLANES` block.
+     *
+     * Note that a cut through a closed mesh exposes its inside, which consists of the back faces
+     * of the mesh. These are not rendered unless the material renders both sides, see
+     * {@link Material#cull}.
+     *
+     * @type {Plane[]}
+     * @example
+     * // keep only the part of the mesh below a height of 1
+     * meshInstance.clippingPlanes = [
+     *     new Plane().setFromPointNormal(new Vec3(0, 1, 0), Vec3.DOWN)
+     * ];
+     */
+    set clippingPlanes(value) {
+        Debug.assert(!value || value.length <= MAX_CLIP_PLANES,
+            `MeshInstance#clippingPlanes supports up to ${MAX_CLIP_PLANES} planes, the rest are ` +
+            'ignored.', this);
+        if (this._clipPlanes || value?.length) {
+            (this._clipPlanes ??= new ClipPlanes()).set(value);
+            this._updateClipPlanes();
+        }
+    }
+
+    /**
+     * Gets the planes that clip this mesh instance, in world space. These are copies of the
+     * assigned planes, and changing them has no effect until the array is assigned again.
+     *
+     * @type {Plane[]}
+     */
+    get clippingPlanes() {
+        return (this._clipPlanes ??= new ClipPlanes()).returned;
+    }
+
+    /**
+     * Gets whether the mesh instance has clipping planes, as last assigned. Changes to the planes
+     * returned by {@link clippingPlanes} do not count until they are assigned.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    get clipped() {
+        return (this._shaderDefs & SHADERDEF_CLIP) !== 0;
+    }
+
+    /**
+     * Sets whether only the parts of the mesh behind all of the {@link clippingPlanes} are clipped,
+     * instead of the parts behind any of them. With two planes this cuts a wedge out of the mesh,
+     * and with three a corner, as a cutaway does. Defaults to false.
+     *
+     * @type {boolean}
+     */
+    set clipIntersection(value) {
+        if (this.clipIntersection !== value) {
+            (this._clipPlanes ??= new ClipPlanes()).intersection = value;
+
+            // the uniforms are written from the planes as they were assigned, so changes to the
+            // returned planes stay unapplied
+            this._updateClipPlanes();
+        }
+    }
+
+    /**
+     * Gets whether only the parts of the mesh behind all of the {@link clippingPlanes} are
+     * clipped.
+     *
+     * @type {boolean}
+     */
+    get clipIntersection() {
+        return this._clipPlanes?.intersection ?? false;
+    }
+
+    /**
+     * Gives the mesh instance the clipping of its render component, the planes as assigned and the
+     * mode together, replacing its own. Null removes its clipping.
+     *
+     * @param {ClipPlanes|null} clipPlanes - The clipping of the render component.
+     * @ignore
+     */
+    _setClipPlanes(clipPlanes) {
+        if (this._clipPlanes || clipPlanes) {
+            (this._clipPlanes ??= new ClipPlanes()).copy(clipPlanes);
+            this._updateClipPlanes();
+        }
+    }
+
+    /**
+     * Writes the clipping into the uniforms the shader reads, and enables the clipping shader code
+     * when there is any plane.
+     *
+     * @private
+     */
+    _updateClipPlanes() {
+        const clipPlanes = this._clipPlanes;
+        if (clipPlanes.assigned.length > 0) {
+            clipPlanes.updateUniforms();
+
+            // set again to apply the new contents of the arrays
+            this.setParameter('clipPlanes[0]', clipPlanes.planesData);
+            this.setParameter('clipParams', clipPlanes.paramsData);
+            this._updateShaderDefs(this._shaderDefs | SHADERDEF_CLIP);
+        } else {
+            this.deleteParameter('clipPlanes[0]');
+            this.deleteParameter('clipParams');
+            this._updateShaderDefs(this._shaderDefs & ~SHADERDEF_CLIP);
+        }
     }
 
     /**
@@ -1432,6 +1617,35 @@ class MeshInstance {
      * {@link GraphicsDevice#supportsIndirectDraw}), and ignored on other platforms, where the
      * mesh instance renders as a normal draw call.
      *
+     * Each slot in {@link GraphicsDevice#indirectDrawBuffer} is 20 bytes. The engine issues an
+     * indexed draw (`drawIndexedIndirect`) for a mesh with an index buffer, and a non-indexed draw
+     * (`drawIndirect`) for a mesh without one, and the two read a different layout from the slot:
+     *
+     * ```wgsl
+     * // mesh with an index buffer: all five words are read
+     * struct DrawIndexedIndirectArgs {
+     *     indexCount: u32,
+     *     instanceCount: u32,
+     *     firstIndex: u32,
+     *     baseVertex: i32,
+     *     firstInstance: u32
+     * };
+     *
+     * // mesh without an index buffer: only the first four words are read
+     * struct DrawIndirectArgs {
+     *     vertexCount: u32,
+     *     instanceCount: u32,
+     *     firstVertex: u32,
+     *     firstInstance: u32,
+     *     unused: u32 // keeps the 20-byte slot stride
+     * };
+     * ```
+     *
+     * A non-zero `firstInstance` requires {@link GraphicsDevice#supportsIndirectFirstInstance},
+     * otherwise the GPU skips the draw. The shader reads it as part of the instance index
+     * (`pcInstanceIndex` in WGSL), which makes it suitable for passing a per-draw value. Note that
+     * `baseVertex` is added to each index, so it offsets the vertex index the shader receives.
+     *
      * @param {CameraComponent|null} camera - Camera component to set indirect data for, or
      * null if the indirect slot should be used for all cameras.
      * @param {number} slot - Slot in the buffer to set the draw call parameters. Allocate a slot
@@ -1483,9 +1697,30 @@ class MeshInstance {
         } else {
             cmd = this._allocDrawCommands(key, true);
             cmd.allocate(maxCount);
+            Debug.call(() => this._warnMultiDrawRenderStyle());
         }
         return cmd;
     }
+
+    // #if _DEBUG
+    /**
+     * Warns when multi-draw is combined with a render style other than solid. The sub-draws are
+     * ranges of the solid index buffer, which the wireframe and points render styles do not use.
+     * Both can only change through their setters, so checking there catches every combination.
+     *
+     * @private
+     */
+    _warnMultiDrawRenderStyle() {
+        if (this._renderStyle !== RENDERSTYLE_SOLID && this.drawCommands) {
+            for (const cmd of this.drawCommands.values()) {
+                if (cmd.multiDraw) {
+                    Debug.warnOnce('MeshInstance: multi-draw is only supported with RENDERSTYLE_SOLID. Its sub-draws are ranges of the solid index buffer, so wireframe and points render incorrectly.', this);
+                    return;
+                }
+            }
+        }
+    }
+    // #endif
 
     /**
      * Returns the cached draw commands for a key, allocating them when missing. A cached set of
@@ -1503,8 +1738,17 @@ class MeshInstance {
         // lazy map allocation
         const cmds = this.drawCommands ??= new Map();
 
+        // multi-draw commands are written for the index size of the current mesh index buffer, which
+        // WebGL uses for byte offsets, and WebGPU to pick the indexed or non-indexed command layout
+        let indexSizeBytes = 0;
+        if (multiDraw) {
+            const indexFormat = this.mesh.indexBuffer?.[0]?.format;
+            indexSizeBytes = (indexFormat !== undefined) ? indexFormatByteSize[indexFormat] : 0;
+        }
+
+        // release cached commands of the other kind, or written for a different index size
         let cmd = cmds.get(key);
-        if (cmd && cmd.multiDraw !== multiDraw) {
+        if (cmd && (cmd.multiDraw !== multiDraw || cmd.indexSizeBytes !== indexSizeBytes)) {
             cmd.destroy();
             cmd = undefined;
         }
@@ -1515,12 +1759,6 @@ class MeshInstance {
             // mesh instance storage would take for the slot
             this._updateShaderDefs(this._applyInstanceIndexDef(this._shaderDefs));
 
-            // multi-draw on WebGL needs the index size of the current mesh index buffer
-            let indexSizeBytes = 0;
-            if (multiDraw) {
-                const indexFormat = this.mesh.indexBuffer?.[0]?.format;
-                indexSizeBytes = (indexFormat !== undefined) ? indexFormatByteSize[indexFormat] : 0;
-            }
             cmd = new DrawCommands(this.mesh.device, indexSizeBytes);
             cmd.multiDraw = multiDraw;
             cmds.set(key, cmd);
@@ -1568,7 +1806,9 @@ class MeshInstance {
      * is typically needed when generating indirect draw call parameters using Compute shader. These
      * can be provided to the Compute shader using vec4i uniform. The values are based on
      * {@link Mesh#primitive}, stored in this order: [count, base, baseVertex, 0]. The last value is
-     * always zero and is reserved for future use.
+     * always zero and is reserved for future use. Note that this is not the layout of an indirect
+     * draw command, and the reserved value is not `firstInstance`. See {@link setIndirect} for the
+     * layout of the command.
      */
     getIndirectMetaData() {
         const prim = this.mesh?.primitive[this.renderStyle];
@@ -1576,7 +1816,7 @@ class MeshInstance {
         data[0] = prim.count;
         data[1] = prim.base;
         data[2] = prim.baseVertex;
-        // data[3] is padding, can be used for first instance in the future
+        // data[3] is reserved
         return data;
     }
 
@@ -1626,6 +1866,9 @@ class MeshInstance {
         Debug.call(() => {
             if (arguments[2] !== undefined) {
                 Debug.removed('MeshInstance#setParameter: the "passFlags" argument has been removed and is ignored.');
+            }
+            if (data === undefined || data === null) {
+                Debug.warnOnce(`MeshInstance#setParameter: parameter '${name}' was set to ${data}. Use deleteParameter('${name}') to remove a parameter.`, this);
             }
             if (this._material?._usesViewTextures && isViewTexture(name)) {
                 Debug.warnOnce(`MeshInstance#setParameter: '${name}' is a texture the renderer supplies once per pass, and a value set per mesh instance is ignored on WebGPU.`, this);
@@ -1878,7 +2121,9 @@ class MeshInstance {
 
         for (let i = 0; i < textureOverrides.length; i++) {
             const override = textureOverrides[i];
-            bindGroup.setTextureAt(override.textureSlot, override.data);
+            if (override.data) {
+                bindGroup.setTextureAt(override.textureSlot, override.data);
+            }
         }
 
         // (re)built when dirty: on creation, which needs the uploaded buffer, and after a lost
@@ -1928,10 +2173,11 @@ class MeshInstance {
                 this._customAabb = aabb.clone();
             }
         } else {
-            // no override, force refresh the actual one
             this._customAabb = null;
-            this._aabbVer = -1;
         }
+
+        // the bounds source changed, force a refresh of the world space bounds
+        this._aabbVer = -1;
 
         this._setupSkinUpdate();
     }
@@ -1943,6 +2189,50 @@ class MeshInstance {
             this._skinInstance._updateBeforeCull = !this._customAabb;
         }
     }
+
+    // ---- deprecated block start ----
+
+    /**
+     * @type {boolean}
+     * @deprecated Use {@link MeshInstance#castShadows} instead.
+     * @ignore
+     */
+    set castShadow(value) {
+        Debug.deprecated('MeshInstance#castShadow is deprecated. Use MeshInstance#castShadows instead.');
+        this.castShadows = value;
+    }
+
+    /**
+     * @type {boolean}
+     * @deprecated Use {@link MeshInstance#castShadows} instead.
+     * @ignore
+     */
+    get castShadow() {
+        Debug.deprecated('MeshInstance#castShadow is deprecated. Use MeshInstance#castShadows instead.');
+        return this.castShadows;
+    }
+
+    /**
+     * @type {boolean}
+     * @deprecated Use {@link MeshInstance#receiveShadows} instead.
+     * @ignore
+     */
+    set receiveShadow(value) {
+        Debug.deprecated('MeshInstance#receiveShadow is deprecated. Use MeshInstance#receiveShadows instead.');
+        this.receiveShadows = value;
+    }
+
+    /**
+     * @type {boolean}
+     * @deprecated Use {@link MeshInstance#receiveShadows} instead.
+     * @ignore
+     */
+    get receiveShadow() {
+        Debug.deprecated('MeshInstance#receiveShadow is deprecated. Use MeshInstance#receiveShadows instead.');
+        return this.receiveShadows;
+    }
+
+    // ---- deprecated block end ----
 }
 
 export { MeshInstance };

@@ -1,6 +1,8 @@
 import { expect } from 'chai';
 import { spy } from 'sinon';
 
+import { featureShadowsWebgl } from '../../../src/scene/features/feature-shadows.js';
+import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
 import { Scene } from '../../../src/scene/scene.js';
 import { createGraphicsDevice } from '../../device.mjs';
@@ -20,6 +22,14 @@ describe('Renderer destruction', function () {
         renderer?.destroy();
         scene.destroy();
         device.destroy();
+    });
+
+    it('is the renderer of its scene until it is destroyed', function () {
+        expect(scene.renderer).to.equal(renderer);
+
+        renderer.destroy();
+        renderer = null;
+        expect(scene.renderer).to.be.null;
     });
 
     it('releases the empty and shared layer cluster textures before device destruction', function () {
@@ -91,6 +101,23 @@ describe('Renderer destruction', function () {
             expect(destroys[i].calledOnceWithExactly(device)).to.be.true;
             expect(textures[i].device).to.be.null;
         }
+    });
+
+    it('destroys both passes of the clustered lighting update', function () {
+        // the shadow pass is created on the first update once shadows are installed
+        installFeatures({ graphicsDevice: device, renderer }, [featureShadowsWebgl]);
+        const updatePass = renderer._renderPassUpdateClustered;
+        expect(updatePass).to.exist;
+        updatePass.update(true, false, [], []);
+        const { cookiesRenderPass, shadowRenderPass } = updatePass;
+        expect(shadowRenderPass).to.exist;
+        const destroys = [cookiesRenderPass, shadowRenderPass].map(pass => spy(pass, 'destroy'));
+
+        renderer.destroy();
+        renderer = null;
+
+        destroys.forEach(destroy => expect(destroy.calledOnce).to.be.true);
+        expect(updatePass.beforePasses).to.have.length(0);
     });
 
     it('can destroy a renderer before any clusters are allocated', function () {

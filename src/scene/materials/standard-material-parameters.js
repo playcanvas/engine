@@ -39,7 +39,6 @@ const standardMaterialParameterTypes = {
     ..._textureParameter('specular'),
     occludeSpecular: 'enum:occludeSpecular',
     specularityFactor: 'number',
-    specularityFactorTint: 'boolean',
     ..._textureParameter('specularityFactor'),
 
     useMetalness: 'boolean',
@@ -73,7 +72,10 @@ const standardMaterialParameterTypes = {
     sheenGlossInvert: 'boolean',
     ..._textureParameter('sheenGloss'),
 
-    fresnelModel: 'number',
+    diffuseTransmission: 'number',
+    ..._textureParameter('diffuseTransmission'),
+    diffuseTransmissionColor: 'rgb',
+    ..._textureParameter('diffuseTransmissionColor'),
 
     emissive: 'rgb',
     ..._textureParameter('emissive'),
@@ -184,6 +186,7 @@ for (const key in standardMaterialParameterTypes) {
 }
 
 const standardMaterialRemovedParameters = {
+    fresnelModel: 'number',
     aoMapVertexColor: 'boolean',
     diffuseMapTint: 'boolean',
     diffuseMapVertexColor: 'boolean',
@@ -204,6 +207,7 @@ const standardMaterialRemovedParameters = {
     useGamma: 'boolean',
     useGammaTonemap: 'boolean',
     sheenGlossTint: 'boolean',
+    specularityFactorTint: 'boolean',
     anisotropy: 'boolean'
 };
 

@@ -49,6 +49,10 @@ import { RenderPassShadowLocalNonClustered } from '../../scene/renderer/render-p
  * @import { ForwardRenderer } from '../../scene/renderer/forward-renderer.js'
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  * @import { Scene } from '../../scene/scene.js'
+ * @import { ShadowMapCache } from '../../scene/renderer/shadow-map-cache.js'
+ * @import { ShadowRenderer } from '../../scene/renderer/shadow-renderer.js'
+ * @import { ShadowRendererDirectional } from '../../scene/renderer/shadow-renderer-directional.js'
+ * @import { ShadowRendererLocal } from '../../scene/renderer/shadow-renderer-local.js'
  */
 
 const MAX_LIGHTMAP_SIZE = 2048;
@@ -80,7 +84,33 @@ class Lightmapper {
         this.scene = scene;
         this.renderer = renderer;
         this.assets = assets;
-        this.shadowMapCache = renderer.shadowMapCache;
+
+        // baking renders the shadows of all light types, so both shadows features must be installed
+        Debug.assert(renderer._shadowRendererDirectional && renderer._shadowRendererLocal, 'The lightmapper needs the directional and local shadows features to be installed');
+
+        /**
+         * @type {ShadowMapCache}
+         * @private
+         */
+        this.shadowMapCache = /** @type {ShadowMapCache} */ (renderer.shadowMapCache);
+
+        /**
+         * @type {ShadowRenderer}
+         * @private
+         */
+        this.shadowRenderer = /** @type {ShadowRenderer} */ (renderer.shadowRenderer);
+
+        /**
+         * @type {ShadowRendererLocal}
+         * @private
+         */
+        this.shadowRendererLocal = /** @type {ShadowRendererLocal} */ (renderer._shadowRendererLocal);
+
+        /**
+         * @type {ShadowRendererDirectional}
+         * @private
+         */
+        this.shadowRendererDirectional = /** @type {ShadowRendererDirectional} */ (renderer._shadowRendererDirectional);
 
         this._tempSet = new Set();
         this._initCalled = false;
@@ -185,6 +215,9 @@ class Lightmapper {
             lightingParams.cookieAtlasResolution = srcParams.cookieAtlasResolution;
 
             lightingParams.areaLightsEnabled = srcParams.areaLightsEnabled;
+            lightingParams.areaLightRectEnabled = srcParams.areaLightRectEnabled;
+            lightingParams.areaLightDiskEnabled = srcParams.areaLightDiskEnabled;
+            lightingParams.areaLightSphereEnabled = srcParams.areaLightSphereEnabled;
 
             // some custom lightmapping params - we bake single light a time
             lightingParams.cells = new Vec3(3, 3, 3);
@@ -196,8 +229,8 @@ class Lightmapper {
             // render pass for clustered local light shadows
             this.shadowLocalClusteredPass = new RenderPassShadowLocalClustered(
                 device,
-                this.renderer.shadowRenderer,
-                this.renderer._shadowRendererLocal
+                this.shadowRenderer,
+                this.shadowRendererLocal
             );
         }
     }
@@ -287,9 +320,7 @@ class Lightmapper {
 
     createTexture(size, name) {
         return new Texture(this.device, {
-            // #if _PROFILER
             profilerHint: TEXHINT_LIGHTMAP,
-            // #endif
             width: size,
             height: size,
             format: this.scene.lightmapPixelFormat,
@@ -520,12 +551,10 @@ class Lightmapper {
         // update skybox
         this.scene._updateSkyMesh();
 
-        // #if _PROFILER
         device.fire('lightmapper:start', {
             timestamp: startTime,
             target: this
         });
-        // #endif
 
         this.stats.renderPasses = 0;
         this.stats.shadowMapTime = 0;
@@ -563,7 +592,7 @@ class Lightmapper {
         // bake nodes
         if (bakeNodes.length > 0) {
 
-            this.renderer.shadowRenderer.frameUpdate();
+            this.shadowRenderer.frameUpdate();
 
             // disable lightmapping
             const passCount = mode === BAKE_COLORDIR ? 2 : 1;
@@ -598,12 +627,10 @@ class Lightmapper {
         this.stats.fboTime = device._renderTargetCreationTime - startFboTime;
         this.stats.lightmapCount = bakeNodes.length;
 
-        // #if _PROFILER
         device.fire('lightmapper:end', {
             timestamp: nowTime,
             target: this
         });
-        // #endif
     }
 
     // this allocates lightmap textures and render targets.
@@ -798,7 +825,7 @@ class Lightmapper {
         } else {
 
             // for other light types, test if light affects the node
-            if (!bakeLight.lightBounds.intersects(bakeNode.bounds)) {
+            if (!bakeLight.lightBounds.intersectsBoundingBox(bakeNode.bounds)) {
                 lightAffectsNode = false;
             }
         }
@@ -843,15 +870,15 @@ class Lightmapper {
             }
 
             if (light.type === LIGHTTYPE_DIRECTIONAL) {
-                this.renderer._shadowRendererDirectional.prepareShadowMap(light, this.camera);
-                this.renderer._shadowRendererDirectional.cull(light, comp, this.camera, casters);
+                this.shadowRendererDirectional.prepareShadowMap(light, this.camera);
+                this.shadowRendererDirectional.cull(light, comp, this.camera, casters);
 
-                const shadowPass = this.renderer._shadowRendererDirectional.getLightRenderPass(light, this.camera);
+                const shadowPass = this.shadowRendererDirectional.getLightRenderPass(light, this.camera);
                 shadowPass?.render();
 
             } else {
 
-                this.renderer._shadowRendererLocal.cull(light, comp, casters);
+                this.shadowRendererLocal.cull(light, comp, casters);
 
                 if (isClustered) {
                     // Clustered mode: use a single render pass for all faces to the shadow atlas
@@ -866,7 +893,7 @@ class Lightmapper {
                     for (let face = 0; face < faceCount; face++) {
                         const renderPass = new RenderPassShadowLocalNonClustered(
                             this.device,
-                            this.renderer.shadowRenderer,
+                            this.shadowRenderer,
                             light,
                             face,
                             applyVsm
@@ -1111,16 +1138,13 @@ class Lightmapper {
                             clusteredLightingEnabled ? this.worldClusters : null,
                             rcv, lightList);
                         renderPass.init(tempRT);
-                        renderPass.colorOps.clear = true;
-                        renderPass.colorOps.clearValue.copy(this.camera.clearColor);
+                        renderPass.setClearColor(this.camera.clearColor);
                         renderPass.render();
                         renderPass.destroy();
 
-                        // #if _PROFILER
                         this.stats.shadowMapTime += this.renderer._shadowMapTime;
                         this.stats.forwardTime += this.renderer._forwardTime;
                         this.stats.renderPasses++;
-                        // #endif
 
                         // temp render target now has lightmap, store it for the node
                         bakeNode.renderTargets[pass] = tempRT;

@@ -49,14 +49,12 @@ const STRIP_FUNCTIONS = [
 const BANNER = {
     dbg: ' (DEBUG)',
     rel: ' (RELEASE)',
-    prf: ' (PROFILE)',
     min: ' (RELEASE)'
 };
 
 const OUT_PREFIX = {
     dbg: 'playcanvas.dbg',
     rel: 'playcanvas',
-    prf: 'playcanvas.prf',
     min: 'playcanvas.min'
 };
 
@@ -81,7 +79,7 @@ const PRUNABLE_IMPORTS = new Set([
 const compactIndent = code => code.replace(/^ +/gm, spaces => spaces.replace(/ {2}/g, '\t'));
 
 const shouldCompactIndent = ({ buildType, sourcemaps }) => {
-    return !sourcemaps && (buildType === 'rel' || buildType === 'prf');
+    return !sourcemaps && buildType === 'rel';
 };
 
 const parseModule = source => parse(source, {
@@ -99,20 +97,12 @@ const getJSCCOptions = (type) => {
         dbg: {
             values: {
                 ...base,
-                _DEBUG: 1,
-                _PROFILER: 1
+                _DEBUG: 1
             },
             keepLines: true
         },
         rel: {
             values: base,
-            keepLines: false
-        },
-        prf: {
-            values: {
-                ...base,
-                _PROFILER: 1
-            },
             keepLines: false
         }
     }[type];
@@ -193,13 +183,12 @@ const getBundledOptions = ({
     metafile = false
 }) => {
     const isUMD = moduleFormat === 'umd';
-    const isDebug = buildType === 'dbg';
     const isMin = buildType === 'min';
     const prefix = OUT_PREFIX[buildType];
     const file = `${prefix}${isUMD ? '.js' : '.mjs'}`;
     const outfile = `${dir}/${file}`;
     const banner = getBanner(BANNER[buildType]);
-    const preserveClassFields = moduleFormat === 'esm' && (buildType === 'rel' || buildType === 'prf');
+    const preserveClassFields = moduleFormat === 'esm' && buildType === 'rel';
 
     return {
         entryPoints: [input],
@@ -210,8 +199,13 @@ const getBundledOptions = ({
         target: TARGET,
         metafile,
         ...(preserveClassFields ? { supported: CLASS_FIELD_SUPPORT } : {}),
-        sourcemap: sourcemaps ? true : isDebug ? 'inline' : false,
-        minify: isMin,
+        sourcemap: sourcemaps,
+        minifyWhitespace: isMin,
+        minifySyntax: isMin,
+        // esbuild names identifiers by use count across the whole bundle, so a small change renames
+        // most of it and swings the compressed size. The build-size workflow sets this to measure
+        // the code itself, free of that churn
+        minifyIdentifiers: isMin && !process.env.ENGINE_BUILD_NO_MANGLE,
         drop: isMin ? ['console'] : undefined,
         legalComments: 'none',
         banner: {
@@ -422,7 +416,7 @@ const getUnbundledContext = ({
         outDir: path.resolve(`${dir}/${prefix}`),
         sourcemaps,
         compact: shouldCompactIndent({ buildType, sourcemaps }),
-        preserveClassFields: buildType === 'rel' || buildType === 'prf',
+        preserveClassFields: buildType === 'rel',
         isDebug,
         jscc,
         strip: !isDebug ? createStripTransform(STRIP_FUNCTIONS) : null

@@ -13,9 +13,10 @@ import {
     CLEARFLAG_COLOR, CLEARFLAG_DEPTH,
     INDEXFORMAT_UINT16,
     SEMANTIC_POSITION, TYPE_FLOAT32,
-    PIXELFORMAT_111110F, PIXELFORMAT_R16F, PIXELFORMAT_R32F, PIXELFORMAT_RG16F, PIXELFORMAT_RG32F,
+    PIXELFORMAT_RG11B10F, PIXELFORMAT_R16F, PIXELFORMAT_R32F, PIXELFORMAT_RG16F, PIXELFORMAT_RG32F,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F,
     DISPLAYFORMAT_LDR,
+    SHADERLANGUAGE_GLSL,
     semanticToLocation,
     FRONTFACE_CCW
 } from './constants.js';
@@ -39,6 +40,7 @@ import { UniformBuffer } from './uniform-buffer.js';
  * @import { MeshInstanceStorage } from './mesh-instance-storage.js'
  * @import { RenderTarget } from './render-target.js'
  * @import { Shader } from './shader.js'
+ * @import { ShaderChunkCollection } from './shader-chunk-collection.js'
  * @import { Texture } from './texture.js'
  * @import { DrawCommands } from './draw-commands.js';
  */
@@ -289,6 +291,17 @@ class GraphicsDevice extends EventHandler {
     supportsIndirectDraw = false;
 
     /**
+     * True if indirect draw commands can use a non-zero `firstInstance` (WebGPU only, requires the
+     * `indirect-first-instance` feature). When false, the GPU skips any indirect draw whose
+     * `firstInstance` is not zero. This applies to {@link DrawCommands#add} on WebGPU, and to the
+     * commands written for {@link MeshInstance#setIndirect}.
+     *
+     * @type {boolean}
+     * @readonly
+     */
+    supportsIndirectFirstInstance = false;
+
+    /**
      * True if the vertex shaders can read the model and normal matrices of a mesh instance from
      * a storage buffer the device holds, see {@link GraphicsDevice#meshInstanceStorage} (WebGPU
      * only).
@@ -315,6 +328,62 @@ class GraphicsDevice extends EventHandler {
      * @type {boolean}
      */
     supportsCompute = false;
+
+    /**
+     * The shading language the engine generates its shaders in on this device,
+     * {@link SHADERLANGUAGE_GLSL} or {@link SHADERLANGUAGE_WGSL}. Shader code selects the language
+     * using this instead of the type of the device, so that the null device can generate either.
+     *
+     * @type {string}
+     * @ignore
+     */
+    shaderLanguage = SHADERLANGUAGE_GLSL;
+
+    /**
+     * The platform chunks added to every GLSL vertex and fragment shader: `vertexHeader`,
+     * `fragmentHeader` and `shared`. Null when the device cannot run GLSL shaders. Each device
+     * implementation imports only its own chunks, so the chunks of other devices can be dropped by
+     * tree-shaking.
+     *
+     * @type {ShaderChunkCollection|null}
+     * @ignore
+     */
+    platformChunksGLSL = null;
+
+    /**
+     * The platform chunks added to every WGSL vertex and fragment shader: `vertexHeader`,
+     * `fragmentHeader`, `shared` and `halfTypes`. Null when the device cannot run WGSL shaders.
+     *
+     * @type {ShaderChunkCollection|null}
+     * @ignore
+     */
+    platformChunksWGSL = null;
+
+    /**
+     * The built-in includes available to every compute shader, keyed by include name. Null when the
+     * device does not support compute shaders.
+     *
+     * @type {ShaderChunkCollection|null}
+     * @ignore
+     */
+    computeChunks = null;
+
+    /**
+     * The features installed on the device, so that each is installed once.
+     *
+     * @type {Set<object>}
+     * @ignore
+     */
+    features = new Set();
+
+    /**
+     * The names of the features installed on the device, recorded in debug builds only. Debug
+     * checks ask for a feature by name, so that they do not import, and bundle, the feature itself.
+     *
+     * @type {Set<string>}
+     * @ignore
+     */
+    featureNames = new Set();
 
     /**
      * True if the device can read from StorageTexture in the compute shader. By default, the
@@ -476,6 +545,39 @@ class GraphicsDevice extends EventHandler {
     shaders = [];
 
     /**
+     * True while a precompile pass renders, see {@link GraphicsDevice#startPrecompilePass}.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    _precompilePass = false;
+
+    /**
+     * True when a precompile, see {@link AppBase#precompile}, needs a warm-up step to fully compile
+     * the shaders. On some backends a shader is not fully compiled when its compilation reports
+     * completion - the browser finishes compiling it the first time it is used for a draw, which
+     * then causes a stall during rendering. For example, WebGL in Chrome on macOS translates it
+     * to Metal, and compiles it for the GPU only when it first draws with it.
+     *
+     * On such a device, once the shaders have compiled, the precompile renders the frame once more
+     * with the draws enabled - the warm-up - so that this last step happens during loading instead.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    precompileNeedsWarmup = false;
+
+    /**
+     * True while the warm-up of a precompile renders, see
+     * {@link GraphicsDevice#precompileNeedsWarmup}. The precompile passes then draw, while
+     * otherwise they skip the draws.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    precompileWarmup = false;
+
+    /**
      * A set of currently created textures.
      *
      * @type {Set<Texture>}
@@ -527,6 +629,15 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     usesMeshBindGroups = false;
+
+    /**
+     * True if the device supports rendering with a reversed depth buffer, see
+     * {@link CameraComponent#reverseZ}. Supported on WebGPU.
+     *
+     * @type {boolean}
+     * @readonly
+     */
+    supportsReverseZ = false;
 
     /**
      * True if the device supports clip distances (WebGPU only). Clip distances allow you to restrict
@@ -610,8 +721,9 @@ class GraphicsDevice extends EventHandler {
 
     /**
      * True if HTML elements (e.g. `<div>`) can be used as texture sources via the HTML-in-Canvas
-     * API. When supported, an HTML element appended to a canvas with the `layoutsubtree` attribute
-     * can be passed to {@link Texture#setSource} and rendered as a live texture in the 3D scene.
+     * API. When supported, an HTML element with the `drawable` attribute, appended to a canvas with
+     * the `content="drawable"` attribute, can be passed to {@link Texture#setSource} and rendered as
+     * a live texture in the 3D scene.
      *
      * @type {boolean}
      * @readonly
@@ -635,7 +747,7 @@ class GraphicsDevice extends EventHandler {
     textureHalfFloatRenderable;
 
     /**
-     * True if small-float textures with format {@link PIXELFORMAT_111110F} can be used as a frame
+     * True if small-float textures with format {@link PIXELFORMAT_RG11B10F} can be used as a frame
      * buffer. This is always true on WebGL2, but optional on WebGPU device.
      *
      * @type {boolean}
@@ -810,11 +922,9 @@ class GraphicsDevice extends EventHandler {
         this.buffers = new Set();
 
         this._vram = {
-            // #if _PROFILER
             texShadow: 0,
             texAsset: 0,
             texLightmap: 0,
-            // #endif
             tex: 0,
             vb: 0,
             ib: 0,
@@ -835,6 +945,8 @@ class GraphicsDevice extends EventHandler {
         // Profiler stats
         this._drawCallsPerFrame = 0;
         this._shaderSwitchesPerFrame = 0;
+        this._computeDispatchesPerFrame = 0;
+        this._computePassesPerFrame = 0;
 
         this._primitiveCount = 0;
         this._renderTargetCreationTime = 0;
@@ -1360,15 +1472,26 @@ class GraphicsDevice extends EventHandler {
     // ---- deprecated block end ----
 
     /**
-     * Sets the specified stencil state. If both stencilFront and stencilBack are null, stencil
-     * operation is disabled.
+     * Sets the specified stencil state. If both stencilFront and stencilBack are null or not
+     * specified, stencil operation is disabled.
      *
-     * @param {StencilParameters} [stencilFront] - The front stencil parameters. Defaults to
-     * {@link StencilParameters.DEFAULT} if not specified.
-     * @param {StencilParameters} [stencilBack] - The back stencil parameters. Defaults to
-     * {@link StencilParameters.DEFAULT} if not specified.
+     * @param {StencilParameters|null} [stencilFront] - The front stencil parameters. Defaults to
+     * {@link StencilParameters.DEFAULT} if not specified, while stencilBack is.
+     * @param {StencilParameters|null} [stencilBack] - The back stencil parameters. Defaults to
+     * {@link StencilParameters.DEFAULT} if not specified, while stencilFront is.
      */
     setStencilState(stencilFront, stencilBack) {
+        Debug.assert(false);
+    }
+
+    /**
+     * Generates the mipmaps of a texture from its top level, with the filter the texture specifies
+     * by {@link Texture#mipmapFilter}.
+     *
+     * @param {Texture} texture - The texture.
+     * @ignore
+     */
+    generateMipmaps(texture) {
         Debug.assert(false);
     }
 
@@ -1402,6 +1525,17 @@ class GraphicsDevice extends EventHandler {
      */
     setDepthState(depthState) {
         Debug.assert(false);
+    }
+
+    /**
+     * Sets whether the current render pass renders into a reversed depth buffer, see
+     * {@link RenderPass#reverseZ}. Called by the render pass when it renders.
+     *
+     * @param {boolean} reverseZ - True for a reversed depth buffer.
+     * @ignore
+     */
+    setReverseZ(reverseZ) {
+        Debug.assert(!reverseZ || this.supportsReverseZ, 'Reverse-z is not supported by the graphics device.');
     }
 
     /**
@@ -1440,8 +1574,10 @@ class GraphicsDevice extends EventHandler {
      * @param {DepthState} [depthState] - Depth state. Defaults to {@link DepthState.NODEPTH}.
      * @param {number} [cullMode] - Cull mode. Defaults to {@link CULLFACE_NONE}.
      * @param {number} [frontFace] - Front face winding. Defaults to {@link FRONTFACE_CCW}.
-     * @param {StencilParameters} [stencilFront] - Front stencil parameters.
-     * @param {StencilParameters} [stencilBack] - Back stencil parameters.
+     * @param {StencilParameters|null} [stencilFront] - Front stencil parameters. When neither the
+     * front nor the back stencil parameters are specified, stencil operation is disabled, see
+     * {@link GraphicsDevice#setStencilState}.
+     * @param {StencilParameters|null} [stencilBack] - Back stencil parameters.
      */
     setDrawStates(blendState = BlendState.NOBLEND, depthState = DepthState.NODEPTH,
         cullMode = CULLFACE_NONE, frontFace = FRONTFACE_CCW,
@@ -1499,6 +1635,51 @@ class GraphicsDevice extends EventHandler {
     }
 
     /**
+     * Starts a precompile pass: the rendering until {@link GraphicsDevice#endPrecompilePass}
+     * compiles the shaders and the render pipelines it needs, without rendering anything, see
+     * {@link AppBase#precompile}. Shaders and pipelines which are not ready yet are compiled in
+     * parallel, and their draws are skipped instead of waiting for them.
+     *
+     * @param {RenderTarget|null} renderTarget - The render target the rendering is for, or null
+     * for the back buffer. It is not rendered to.
+     * @ignore
+     */
+    startPrecompilePass(renderTarget) {
+    }
+
+    /**
+     * Ends a precompile pass started by {@link GraphicsDevice#startPrecompilePass}.
+     *
+     * @ignore
+     */
+    endPrecompilePass() {
+    }
+
+    /**
+     * Ends a frame which only precompiled, without rendering, see {@link AppBase#precompile}. The
+     * frame does not start or end as a rendered frame does, as that would present an empty frame,
+     * but the work recorded during it, such as compute dispatches, is completed as at the end of
+     * a frame.
+     *
+     * @ignore
+     */
+    precompileFrameEnd() {
+        // expire frame-scoped draw commands, as frameEnd does
+        this.drawCommandsVersion++;
+    }
+
+    /**
+     * Returns the number of shaders and render pipelines still compiling, see
+     * {@link AppBase#precompile}. Zero on devices which cannot tell.
+     *
+     * @returns {number} The number of shaders and render pipelines still compiling.
+     * @ignore
+     */
+    getPrecompilePendingCount() {
+        return 0;
+    }
+
+    /**
      * Retrieves the first available slot in the {@link indirectDrawBuffer} used for indirect
      * rendering, which can be utilized by a {@link Compute} shader to generate indirect draw
      * parameters and by {@link MeshInstance#setIndirect} to configure indirect draw calls.
@@ -1519,7 +1700,9 @@ class GraphicsDevice extends EventHandler {
      * Returns the buffer used to store arguments for indirect draw calls. The size of the buffer is
      * controlled by the {@link maxIndirectDrawCount} property. This buffer can be passed to a
      * {@link Compute} shader along with a slot obtained by calling {@link getIndirectDrawSlot}, in
-     * order to prepare indirect draw parameters. Also see {@link MeshInstance#setIndirect}.
+     * order to prepare indirect draw parameters. Also see {@link MeshInstance#setIndirect}. The
+     * buffer can also be read back, see {@link StorageBuffer#read}, for example to inspect the
+     * parameters a compute shader wrote.
      *
      * Only available on WebGPU, returns null on other platforms.
      *
@@ -1547,7 +1730,8 @@ class GraphicsDevice extends EventHandler {
      * Returns the buffer used to store arguments for indirect compute dispatch calls. The size of
      * the buffer is controlled by the {@link maxIndirectDispatchCount} property. This buffer can
      * be passed to a {@link Compute} shader along with a slot obtained by calling
-     * {@link getIndirectDispatchSlot}, in order to prepare indirect dispatch parameters.
+     * {@link getIndirectDispatchSlot}, in order to prepare indirect dispatch parameters. The
+     * buffer can also be read back, see {@link StorageBuffer#read}.
      *
      * Only available on WebGPU, returns null on other platforms.
      *
@@ -1579,20 +1763,16 @@ class GraphicsDevice extends EventHandler {
 
         if (target.initialized) return;
 
-        // #if _PROFILER
         const startTime = now();
         this.fire('fbo:create', {
             timestamp: startTime,
             target: this
         });
-        // #endif
 
         target.init();
         this.targets.add(target);
 
-        // #if _PROFILER
         this._renderTargetCreationTime += now() - startTime;
-        // #endif
     }
 
     /**
@@ -1618,7 +1798,7 @@ class GraphicsDevice extends EventHandler {
      * using the currently set index buffer and false otherwise.
      * @param {IndexBuffer} [indexBuffer] - The index buffer to use for the draw call.
      * @param {number} [numInstances] - The number of instances to render when using instancing.
-     * Defaults to 1.
+     * Zero renders nothing, unless draw commands are provided. Defaults to 1.
      * @param {DrawCommands} [drawCommands] - The draw commands to use for the draw call.
      * @param {boolean} [first] - True if this is the first draw call in a sequence of draw calls.
      * When set to true, vertex and index buffers related state is set up. Defaults to true.
@@ -1671,7 +1851,7 @@ class GraphicsDevice extends EventHandler {
 
     /**
      * Reports whether a texture source is a generic HTML element (not image, canvas, or video).
-     * Used for the HTML-in-Canvas proposal (texElementImage2D).
+     * Used for the HTML-in-Canvas API.
      *
      * @param {*} texture - Texture source data.
      * @returns {boolean} True if the texture is an HTMLElement that is not an image, canvas, or
@@ -1933,7 +2113,7 @@ class GraphicsDevice extends EventHandler {
      *
      * @param {number[]} [formats] - An array of pixel formats to check for support. Can contain:
      *
-     * - {@link PIXELFORMAT_111110F}
+     * - {@link PIXELFORMAT_RG11B10F}
      * - {@link PIXELFORMAT_R16F}
      * - {@link PIXELFORMAT_R32F}
      * - {@link PIXELFORMAT_RG16F}
@@ -1955,12 +2135,12 @@ class GraphicsDevice extends EventHandler {
      * @returns {number|undefined} The first supported renderable HDR format or undefined if none is
      * supported.
      */
-    getRenderableHdrFormat(formats = [PIXELFORMAT_111110F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F], filterable = true, samples = 1, blendable = false) {
+    getRenderableHdrFormat(formats = [PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F], filterable = true, samples = 1, blendable = false) {
         for (let i = 0; i < formats.length; i++) {
             const format = formats[i];
             switch (format) {
 
-                case PIXELFORMAT_111110F: {
+                case PIXELFORMAT_RG11B10F: {
                     if (this.textureRG11B10Renderable) {
                         return format;
                     }

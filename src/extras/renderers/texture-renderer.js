@@ -1,8 +1,8 @@
 import { Debug } from '../../core/debug.js';
 import {
     CULLFACE_NONE, FILTER_NEAREST, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR, PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL,
-    PIXELFORMAT_R8, PIXELFORMAT_R16F, PIXELFORMAT_R32F, PIXELFORMAT_RG32F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA32F,
-    PRIMITIVE_TRISTRIP, isIntegerPixelFormat, isSrgbPixelFormat
+    PIXELFORMAT_R8, PIXELFORMAT_R16F, PIXELFORMAT_R32F,
+    PRIMITIVE_TRISTRIP, isFloat32PixelFormat, isIntegerPixelFormat, isSrgbPixelFormat
 } from '../../platform/graphics/constants.js';
 import { BLEND_NORMAL, EVENT_POSTRENDER_LAYER, EVENT_PRERENDER_LAYER } from '../../scene/constants.js';
 import { GraphNode } from '../../scene/graph-node.js';
@@ -240,8 +240,7 @@ class TextureRenderer {
             Debug.warnOnce('TextureRenderer cannot display comparison depth textures on WebGL2.');
             return;
         }
-        const unfilterable = !device.textureFloatFilterable &&
-            (format === PIXELFORMAT_R32F || format === PIXELFORMAT_RG32F || format === PIXELFORMAT_RGB32F || format === PIXELFORMAT_RGBA32F);
+        const unfilterable = !device.textureFloatFilterable && isFloat32PixelFormat(format);
         // WebGL still checks sampler completeness for texelFetch, even though no filtering occurs.
         // Do not change caller-owned sampler state just to make a debug preview render.
         if (device.isWebGL2 && (depth || unfilterable)) {
@@ -316,7 +315,7 @@ class TextureRenderer {
             // blended so the quad counts as transparent: layers such as UI only render that sub-layer
             material.blendType = BLEND_NORMAL;
             const meshInstance = new MeshInstance(this._mesh, material, new GraphNode(`Debug texture ${pool.slots.length}`));
-            meshInstance.castShadow = false;
+            meshInstance.castShadows = false;
             meshInstance.pick = false;
             meshInstance.cull = false;
             meshInstance.shaderPassMask = 0;
@@ -346,7 +345,11 @@ class TextureRenderer {
             slot.channelIndices.set(channelIndices);
             slot.material.setParameter('textureChannels', slot.channelIndices);
         }
-        slot.material.setParameter('colorMap', texture);
+        if (texture) {
+            slot.material.setParameter('colorMap', texture);
+        } else {
+            slot.material.deleteParameter('colorMap');
+        }
         slot.texture = texture;
         const meshInstance = slot.meshInstance;
         meshInstance.node.setLocalPosition(2 * x + width - 1, 1 - 2 * y - height, 0);
@@ -412,7 +415,7 @@ class TextureRenderer {
                 slot.meshInstance.visible = false;
                 slot.meshInstance.shaderPassMask = 0;
                 // A dormant debug renderer must not keep caller-owned textures alive.
-                slot.material.setParameter('colorMap', null);
+                slot.material.deleteParameter('colorMap');
                 slot.texture = null;
             }
             pool.used = 0;

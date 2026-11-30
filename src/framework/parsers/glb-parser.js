@@ -14,7 +14,7 @@ import {
     INDEXFORMAT_UINT8, INDEXFORMAT_UINT16, INDEXFORMAT_UINT32,
     SEMANTIC_POSITION, SEMANTIC_NORMAL, SEMANTIC_TANGENT, SEMANTIC_COLOR, SEMANTIC_BLENDINDICES, SEMANTIC_BLENDWEIGHT,
     SEMANTIC_TEXCOORD0, SEMANTIC_TEXCOORD1, SEMANTIC_TEXCOORD2, SEMANTIC_TEXCOORD3, SEMANTIC_TEXCOORD4, SEMANTIC_TEXCOORD5, SEMANTIC_TEXCOORD6, SEMANTIC_TEXCOORD7,
-    TYPE_FLOAT32
+    TYPE_FLOAT32, TYPE_UINT8, TYPE_UINT16
 } from '../../platform/graphics/constants.js';
 import { IndexBuffer } from '../../platform/graphics/index-buffer.js';
 import { Texture } from '../../platform/graphics/texture.js';
@@ -48,6 +48,9 @@ import { createInstancing } from './glb/extensions/ext-mesh-gpu-instancing.js';
 import { createDracoMesh } from './glb/extensions/khr-draco-mesh-compression.js';
 import { createLights } from './glb/extensions/khr-lights-punctual.js';
 import { createVariants, registerMeshVariants } from './glb/extensions/khr-materials-variants.js';
+import {
+    decodeMeshoptBufferView, getMeshoptCompression, skipMeshoptFallbackBuffer
+} from './glb/extensions/meshopt-compression.js';
 import { getTextureSource } from './glb/extensions/texture-source.js';
 import { glbMaterialExtensions } from './glb/extensions/index.js';
 import { extractTextureTransform } from './glb/extensions/khr-texture-transform.js';
@@ -290,23 +293,58 @@ const createVertexBufferInternal = (device, sourceDesc) => {
         // copy data and interleave
         for (i = 0; i < vertexBuffer.format.elements.length; ++i) {
             target = vertexBuffer.format.elements[i];
-            targetStride = target.stride / 4;
-
             source = sourceDesc[target.name];
-            sourceStride = source.stride / 4;
-            // ensure we don't go beyond the end of the arraybuffer when dealing with
-            // interlaced vertex formats
-            sourceArray = new Uint32Array(source.buffer, source.offset, (source.count - 1) * sourceStride + (source.size + 3) / 4);
 
-            let src = 0;
-            let dst = target.offset / 4;
-            const kend = Math.floor((source.size + 3) / 4);
-            for (j = 0; j < numVertices; ++j) {
-                for (k = 0; k < kend; ++k) {
-                    targetArray[dst + k] = sourceArray[src + k];
+            if ((source.stride % 4) === 0 && (source.offset % 4) === 0) {
+                targetStride = target.stride / 4;
+                sourceStride = source.stride / 4;
+                // ensure we don't go beyond the end of the arraybuffer when dealing with
+                // interlaced vertex formats
+                sourceArray = new Uint32Array(source.buffer, source.offset, (source.count - 1) * sourceStride + (source.size + 3) / 4);
+
+                let src = 0;
+                let dst = target.offset / 4;
+                const kend = Math.floor((source.size + 3) / 4);
+                for (j = 0; j < numVertices; ++j) {
+                    for (k = 0; k < kend; ++k) {
+                        targetArray[dst + k] = sourceArray[src + k];
+                    }
+                    src += sourceStride;
+                    dst += targetStride;
                 }
-                src += sourceStride;
-                dst += targetStride;
+            } else {
+                // the glTF spec requires vertex attributes to be 4-byte aligned, but some exporters
+                // write tightly packed data such as a uint8 VEC3 color with a stride of 3 bytes, which
+                // cannot be copied in 32-bit words, so copy it byte by byte instead
+                const sourceBytes = new Uint8Array(source.buffer, source.offset, (source.count - 1) * source.stride + source.size);
+                const targetBytes = new Uint8Array(vertexData);
+
+                let src = 0;
+                let dst = target.offset;
+                for (j = 0; j < numVertices; ++j) {
+                    for (k = 0; k < source.size; ++k) {
+                        targetBytes[dst + k] = sourceBytes[src + k];
+                    }
+                    src += source.stride;
+                    dst += target.stride;
+                }
+            }
+
+            // an RGB color widened to RGBA for WebGPU gets an opaque alpha, matching WebGL where a
+            // missing alpha component reads as 1
+            if (target.name === SEMANTIC_COLOR && source.components === 3 && target.numComponents === 4 && target.normalize) {
+                const alpha = target.dataType === TYPE_UINT8 ? 0xff : (target.dataType === TYPE_UINT16 ? 0xffff : 0);
+                if (alpha) {
+                    const TypedArray = typedArrayTypes[target.dataType];
+                    const bytesPerComponent = typedArrayTypesByteSize[target.dataType];
+                    const targetComponents = new TypedArray(vertexData);
+                    const elementStride = target.stride / bytesPerComponent;
+                    let dst = target.offset / bytesPerComponent + 3;
+                    for (j = 0; j < numVertices; ++j) {
+                        targetComponents[dst] = alpha;
+                        dst += elementStride;
+                    }
+                }
             }
         }
     }
@@ -1321,7 +1359,8 @@ const createResources = async (device, gltf, bufferViews, textures, options, app
     return result;
 };
 
-const applySampler = (texture, gltfSampler) => {
+// resolve a glTF sampler to texture sampling state, using the glTF defaults for omitted values
+const getSamplerState = (gltfSampler) => {
     const getFilter = (filter, defaultValue) => {
         switch (filter) {
             case 9728: return FILTER_NEAREST;
@@ -1343,12 +1382,20 @@ const applySampler = (texture, gltfSampler) => {
         }
     };
 
+    return {
+        minFilter: getFilter(gltfSampler?.minFilter, FILTER_LINEAR_MIPMAP_LINEAR),
+        magFilter: getFilter(gltfSampler?.magFilter, FILTER_LINEAR),
+        addressU: getWrap(gltfSampler?.wrapS, ADDRESS_REPEAT),
+        addressV: getWrap(gltfSampler?.wrapT, ADDRESS_REPEAT)
+    };
+};
+
+const applySampler = (texture, samplerState) => {
     if (texture) {
-        gltfSampler = gltfSampler ?? { };
-        texture.minFilter = getFilter(gltfSampler.minFilter, FILTER_LINEAR_MIPMAP_LINEAR);
-        texture.magFilter = getFilter(gltfSampler.magFilter, FILTER_LINEAR);
-        texture.addressU = getWrap(gltfSampler.wrapS, ADDRESS_REPEAT);
-        texture.addressV = getWrap(gltfSampler.wrapT, ADDRESS_REPEAT);
+        texture.minFilter = samplerState.minFilter;
+        texture.magFilter = samplerState.magFilter;
+        texture.addressU = samplerState.addressU;
+        texture.addressV = samplerState.addressV;
     }
 };
 
@@ -1519,7 +1566,11 @@ const createTextures = (gltf, images, options) => {
     const processAsync = options?.texture?.processAsync;
     const postprocess = options?.texture?.postprocess;
 
-    const seenImages = new Set();
+    // sampling state is stored on the texture, so an image used with several sampling states
+    // needs a texture (and GPU memory) for each of them. glTF textures which use the same image
+    // with the same sampling state share one texture asset instead. maps an image index to a
+    // Map of sampling state key to the promise of its texture asset.
+    const imageTextures = new Map();
 
     return gltf.textures.map((gltfTexture) => {
         if (preprocess) {
@@ -1549,14 +1600,30 @@ const createTextures = (gltf, images, options) => {
             gltfImageIndex = gltfImageIndex ??
                 getTextureSource(gltfTexture);
 
-            const cloneAsset = seenImages.has(gltfImageIndex);
-            seenImages.add(gltfImageIndex);
+            // key on the resolved state rather than the sampler index, as different samplers
+            // (or none) can resolve to the same state
+            const samplerState = getSamplerState(gltf.samplers?.[gltfTexture.sampler]);
+            const samplerKey = `${samplerState.minFilter}-${samplerState.magFilter}-${samplerState.addressU}-${samplerState.addressV}`;
 
-            return images[gltfImageIndex].then((imageAsset) => {
-                const asset = cloneAsset ? cloneTextureAsset(imageAsset) : imageAsset;
-                applySampler(asset.resource, (gltf.samplers ?? [])[gltfTexture.sampler]);
-                return asset;
-            });
+            let textures = imageTextures.get(gltfImageIndex);
+            if (!textures) {
+                textures = new Map();
+                imageTextures.set(gltfImageIndex, textures);
+            }
+
+            let texturePromise = textures.get(samplerKey);
+            if (!texturePromise) {
+                // the first sampling state of an image uses the image asset itself
+                const cloneAsset = textures.size > 0;
+                texturePromise = images[gltfImageIndex].then((imageAsset) => {
+                    const asset = cloneAsset ? cloneTextureAsset(imageAsset) : imageAsset;
+                    applySampler(asset.resource, samplerState);
+                    return asset;
+                });
+                textures.set(samplerKey, texturePromise);
+            }
+
+            return texturePromise;
         });
 
         if (postprocess) {
@@ -1606,6 +1673,9 @@ const loadBuffers = (gltf, binaryChunk, urlBase, options) => {
         promise = promise.then((arrayBuffer) => {
             if (arrayBuffer) {
                 return arrayBuffer;
+            } else if (skipMeshoptFallbackBuffer(gltfBuffer, i)) {
+                // the buffer views using it are decoded from compressed data instead
+                return null;
             } else if (gltfBuffer.hasOwnProperty('uri')) {
                 if (isDataURI(gltfBuffer.uri)) {
                     // convert base64 to raw binary data held in a string
@@ -1655,20 +1725,7 @@ const loadBuffers = (gltf, binaryChunk, urlBase, options) => {
 
 // parse the gltf chunk, returns the gltf json
 const parseGltf = (gltfChunk, callback) => {
-    const decodeBinaryUtf8 = (array) => {
-        if (typeof TextDecoder !== 'undefined') {
-            return new TextDecoder().decode(array);
-        }
-
-        let str = '';
-        for (let i = 0; i < array.length; i++) {
-            str += String.fromCharCode(array[i]);
-        }
-
-        return decodeURIComponent(escape(str));
-    };
-
-    const gltf = JSON.parse(decodeBinaryUtf8(gltfChunk));
+    const gltf = JSON.parse(new TextDecoder().decode(gltfChunk));
 
     // check gltf version
     if (gltf.asset && gltf.asset.version && parseFloat(gltf.asset.version) < 2) {
@@ -1801,8 +1858,19 @@ const createBufferViews = (gltf, buffers, options) => {
                 return buffer;
             }
 
+            const decoded = decodeMeshoptBufferView(gltfBufferView, buffers);
+            if (decoded) {
+                return decoded;
+            }
+
             // convert buffer to typed array
             return buffers[gltfBufferView.buffer].then((buffer) => {
+                if (!buffer) {
+                    const reason = getMeshoptCompression(gltfBufferView) ?
+                        'is meshopt compressed, call meshoptInitialize to load it' :
+                        `references buffer ${gltfBufferView.buffer}, which has no data`;
+                    throw new Error(`glTF buffer view ${i} ${reason}`);
+                }
                 return new Uint8Array(buffer.buffer,
                     buffer.byteOffset + (gltfBufferView.byteOffset || 0),
                     gltfBufferView.byteLength);
