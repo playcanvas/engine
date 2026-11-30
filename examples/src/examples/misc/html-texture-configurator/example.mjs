@@ -23,7 +23,6 @@ import {
     Asset,
     AssetListLoader,
     BLEND_PREMULTIPLIED,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -205,12 +204,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ScriptHandler, ContainerHandler];
 
 const app = new AppBase(canvas);

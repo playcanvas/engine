@@ -6,7 +6,6 @@ import {
     AppBase,
     AppOptions,
     AudioListenerComponentSystem,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -57,7 +56,6 @@ createOptions.features = [featureAnim, featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     AudioListenerComponentSystem,

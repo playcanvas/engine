@@ -8,7 +8,6 @@ import {
     AssetListLoader,
     BUFFERUSAGE_COPY_DST,
     BUFFERUSAGE_VERTEX,
-    CameraComponentSystem,
     Compute,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -66,7 +65,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ScriptHandler];
 
 const app = new AppBase(canvas);

@@ -16,7 +16,6 @@ import {
     Asset,
     AssetListLoader,
     BLEND_PREMULTIPLIED,
-    CameraComponentSystem,
     CanvasFont,
     Color,
     ELEMENTTYPE_IMAGE,
@@ -51,7 +50,7 @@ const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] })
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [CameraComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+options.componentSystems = [ScreenComponentSystem, ElementComponentSystem];
 options.resourceHandlers = [TextureHandler, FontHandler];
 const app = new AppBase(canvas);
 app.init(options);

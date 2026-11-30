@@ -15,7 +15,6 @@ import {
     Asset,
     AssetListLoader,
     AudioHandler,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -98,7 +97,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
 createOptions.soundManager = new SoundManager();
-createOptions.componentSystems = [CameraComponentSystem, SpriteComponentSystem, SoundComponentSystem];
+createOptions.componentSystems = [SpriteComponentSystem, SoundComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, TextureAtlasHandler, AudioHandler, JsonHandler];
 
 const app = new AppBase(canvas);

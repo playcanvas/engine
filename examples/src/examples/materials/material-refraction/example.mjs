@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     BLEND_NORMAL,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -51,7 +50,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);

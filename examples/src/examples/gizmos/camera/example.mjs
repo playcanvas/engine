@@ -5,7 +5,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     CameraGizmo,
     Color,
     Entity,
@@ -48,12 +47,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

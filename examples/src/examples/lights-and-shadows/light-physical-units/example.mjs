@@ -14,7 +14,6 @@ import {
     Asset,
     AssetListLoader,
     CULLFACE_NONE,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -71,12 +70,7 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);

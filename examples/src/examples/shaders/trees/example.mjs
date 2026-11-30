@@ -13,7 +13,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -60,7 +59,7 @@ const shaderChunks = device.isWebGPU ? shaderChunksWgsl : shaderChunksGlsl;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
 
 const app = new AppBase(canvas);

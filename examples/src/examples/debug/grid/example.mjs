@@ -9,7 +9,6 @@ import {
     AppBase,
     AppOptions,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -58,12 +57,7 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -7,7 +7,6 @@ import {
     AppBase,
     AppOptions,
     Asset,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -35,7 +34,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [CameraComponentSystem, SpriteComponentSystem];
+options.componentSystems = [SpriteComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(options);

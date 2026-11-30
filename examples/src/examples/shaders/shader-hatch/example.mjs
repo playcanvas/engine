@@ -24,7 +24,6 @@ import {
     Asset,
     AssetListLoader,
     CULLFACE_NONE,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     DomeGeometry,
@@ -92,12 +91,7 @@ createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.features = [featureAnim];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
 

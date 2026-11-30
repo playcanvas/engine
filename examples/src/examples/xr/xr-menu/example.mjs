@@ -14,7 +14,6 @@ import {
     AudioHandler,
     AudioListenerComponentSystem,
     ButtonComponentSystem,
-    CameraComponentSystem,
     CollisionComponentSystem,
     ContainerHandler,
     ElementComponentSystem,
@@ -132,7 +131,6 @@ createOptions.soundManager = new SoundManager();
 createOptions.componentSystems = [
     AudioListenerComponentSystem,
     ButtonComponentSystem,
-    CameraComponentSystem,
     CollisionComponentSystem,
     ElementComponentSystem,
     LightComponentSystem,

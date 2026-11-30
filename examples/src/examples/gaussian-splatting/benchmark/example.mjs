@@ -17,7 +17,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -758,12 +757,7 @@ async function runBenchmark(config, colIndex, budgetIndices) {
     createOptions.graphicsDevice = device;
     createOptions.features = [featureGsplat];
 
-    createOptions.componentSystems = [
-        RenderComponentSystem,
-        CameraComponentSystem,
-        LightComponentSystem,
-        ScriptComponentSystem
-    ];
+    createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
     createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
 
     const app = new AppBase(canvas);

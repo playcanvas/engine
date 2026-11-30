@@ -1,7 +1,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     CollisionComponentSystem,
     Color,
     EVENT_MOUSEDOWN,
@@ -58,7 +57,6 @@ createOptions.mouse = new Mouse(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem,

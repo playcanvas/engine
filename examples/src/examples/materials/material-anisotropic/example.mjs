@@ -3,7 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
@@ -48,12 +47,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, FontHandler];
 
 const app = new AppBase(canvas);

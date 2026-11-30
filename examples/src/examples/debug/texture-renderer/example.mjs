@@ -6,7 +6,6 @@ import {
     ADDRESS_CLAMP_TO_EDGE,
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -36,7 +35,7 @@ const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] })
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+options.componentSystems = [RenderComponentSystem, LightComponentSystem];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

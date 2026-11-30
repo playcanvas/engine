@@ -19,7 +19,6 @@ import {
     AssetListLoader,
     BLEND_ADDITIVE,
     BLEND_NORMAL,
-    CameraComponentSystem,
     CameraFrame,
     CameraFrameEffect,
     Color,
@@ -89,12 +88,7 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.features = [featureParticles];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);

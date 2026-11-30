@@ -24,7 +24,6 @@ import {
     BLEND_NONE,
     BoundingBox,
     CURVE_SMOOTHSTEP,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -88,12 +87,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
 
 const app = new AppBase(canvas);

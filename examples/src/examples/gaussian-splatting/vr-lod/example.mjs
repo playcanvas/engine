@@ -31,7 +31,6 @@ import {
     Asset,
     AssetListLoader,
     ButtonComponentSystem,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     ElementComponentSystem,
@@ -96,7 +95,6 @@ createOptions.features = [featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     // UI systems required by the in-XR HUD (XrMenu builds screen/element/button components).

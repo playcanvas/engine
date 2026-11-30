@@ -1,7 +1,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     Entity,
@@ -60,7 +59,7 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
 
 const app = new AppBase(canvas);

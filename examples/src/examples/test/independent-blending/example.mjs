@@ -33,7 +33,6 @@ import {
     BLENDMODE_SRC_ALPHA,
     BlendState,
     CULLFACE_NONE,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -68,7 +67,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const appOptions = new AppOptions();
 appOptions.graphicsDevice = device;
-appOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem];
+appOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(appOptions);

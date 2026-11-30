@@ -3,7 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     CollisionComponentSystem,
     Color,
     ContainerHandler,
@@ -75,7 +74,6 @@ createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.componentSystems = [
     ModelComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,

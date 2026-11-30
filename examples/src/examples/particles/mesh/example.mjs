@@ -5,7 +5,6 @@ import {
     AssetListLoader,
     BLEND_NONE,
     CURVE_LINEAR,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -71,12 +70,7 @@ createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.features = [featureParticles];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);

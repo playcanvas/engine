@@ -3,7 +3,6 @@ import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { AudioListenerComponentSystem } from '../src/framework/components/audio-listener/system.js';
 import { ButtonComponentSystem } from '../src/framework/components/button/system.js';
-import { CameraComponentSystem } from '../src/framework/components/camera/system.js';
 import { CollisionComponentSystem } from '../src/framework/components/collision/system.js';
 import { ElementComponentSystem } from '../src/framework/components/element/system.js';
 import { JointComponentSystem } from '../src/framework/components/joint/system.js';
@@ -67,7 +66,6 @@ const componentSystems = [
     JointComponentSystem,
     ModelComponentSystem,
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     SoundComponentSystem,

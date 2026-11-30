@@ -12,7 +12,6 @@ import {
     BLEND_NORMAL,
     BLEND_SCREEN,
     CULLFACE_NONE,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -66,7 +65,6 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     ElementComponentSystem,
     ScriptComponentSystem,
     LightComponentSystem

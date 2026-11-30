@@ -3,7 +3,6 @@ import {
     AppOptions,
     AssetListLoader,
     BAKE_COLOR,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -48,12 +47,7 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.lightmapper = Lightmapper;
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

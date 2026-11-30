@@ -3,7 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
@@ -46,7 +45,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ElementComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, FontHandler];
 
 const app = new AppBase(canvas);

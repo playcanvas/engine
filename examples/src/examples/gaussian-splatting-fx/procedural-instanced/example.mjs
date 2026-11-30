@@ -7,7 +7,6 @@ import {
     AppBase,
     AppOptions,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -48,7 +47,7 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

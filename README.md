@@ -46,7 +46,6 @@ const options = new pc.AppOptions();
 options.graphicsDevice = device;
 options.componentSystems = [
   pc.RenderComponentSystem,
-  pc.CameraComponentSystem,
   pc.LightComponentSystem
 ];
 const app = new pc.AppBase(canvas);

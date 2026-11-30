@@ -15,7 +15,6 @@ import {
     Asset,
     AssetListLoader,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     ELEMENTTYPE_GROUP,
@@ -72,7 +71,6 @@ createOptions.graphicsDevice = device;
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,

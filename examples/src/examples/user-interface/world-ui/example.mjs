@@ -10,7 +10,6 @@ import {
     Asset,
     AssetListLoader,
     ButtonComponentSystem,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
@@ -55,7 +54,6 @@ createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,

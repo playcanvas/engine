@@ -5,7 +5,6 @@ import {
     AssetListLoader,
     AudioHandler,
     AudioListenerComponentSystem,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     EnvLighting,
@@ -52,7 +51,6 @@ createOptions.features = [featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     SoundComponentSystem,
     AudioListenerComponentSystem,

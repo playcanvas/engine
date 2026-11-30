@@ -177,7 +177,7 @@ Each example consists of two modules to define its behavior:
 ### `example.mjs`
 
 ```js
-import { AppBase, AppOptions, CameraComponentSystem, RenderComponentSystem, createGraphicsDevice } from 'playcanvas';
+import { AppBase, AppOptions, RenderComponentSystem, createGraphicsDevice } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
 
@@ -188,7 +188,7 @@ const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] })
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

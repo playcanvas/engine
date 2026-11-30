@@ -30,7 +30,6 @@ import {
     Asset,
     AssetListLoader,
     BoundingBox,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     ELEMENTTYPE_TEXT,
@@ -95,7 +94,6 @@ createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ElementComponentSystem

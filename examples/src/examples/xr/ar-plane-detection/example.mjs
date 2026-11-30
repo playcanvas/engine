@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     BLEND_PREMULTIPLIED,
-    CameraComponentSystem,
     Color,
     ContainerHandler,
     ELEMENTTYPE_TEXT,
@@ -87,7 +86,6 @@ createOptions.elementInput = new ElementInput(canvas);
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem

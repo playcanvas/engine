@@ -20,7 +20,6 @@ import {
     BLEND_ADDITIVE,
     BoundingBox,
     CULLFACE_NONE,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Compute,
@@ -99,12 +98,7 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.features = [featureAnim];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, TextureHandler, ContainerHandler];
 
 const app = new AppBase(canvas);

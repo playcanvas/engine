@@ -46,6 +46,7 @@ import { featureShadowsWebgl, featureShadowsWebgpu } from '../scene/features/fea
 import { hasFeature } from '../scene/features/constants.js';
 import { installFeatures } from '../scene/features/install-features.js';
 import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../scene/features/feature-core-chunks.js';
+import { CameraComponentSystem } from './components/camera/system.js';
 
 /**
  * @import { AppOptions } from './app-options.js'
@@ -110,6 +111,16 @@ let app = null;
  * @ignore
  */
 const DEVTOOLS_PROTOCOL = 1;
+
+/**
+ * The component systems every application has, created whether or not the app lists them. The
+ * camera system is one of them, as layers render the scene through camera components, and
+ * {@link ElementInput} reads the cameras of the camera system.
+ *
+ * @type {typeof ComponentSystem[]}
+ * @ignore
+ */
+const coreSystems = [CameraComponentSystem];
 
 /**
  * AppBase represents the base functionality for all PlayCanvas applications. It is responsible for
@@ -672,11 +683,11 @@ class AppBase extends EventHandler {
         // errors
         this.loader.enableRetry();
 
-        // create the component systems of the features and the listed ones, each once, in their
-        // ComponentSystem.order, as it decides the order in which they handle the per-frame
-        // events. The sort is stable, so systems of the same order keep their order: those of
-        // features first, then the listed ones
-        const systems = [...new Set([...featureSystems, ...componentSystems])];
+        // create the core component systems, those of the features and the listed ones, each
+        // once, in their ComponentSystem.order, as it decides the order in which they handle the
+        // per-frame events. The sort is stable, so systems of the same order keep their order:
+        // the core ones first, then those of features, then the listed ones
+        const systems = [...new Set([...coreSystems, ...featureSystems, ...componentSystems])];
         systems.sort((a, b) => a.order - b.order);
         systems.forEach((componentSystem) => {
             this.systems.add(new componentSystem(this));

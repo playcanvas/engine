@@ -13,7 +13,6 @@ import {
     AppOptions,
     AutoExposureEffect,
     BoundingBox,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     Entity,
@@ -56,7 +55,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [CameraComponentSystem, RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

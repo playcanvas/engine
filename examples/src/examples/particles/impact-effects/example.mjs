@@ -13,7 +13,6 @@ import {
     AssetListLoader,
     BoundingBox,
     CUBEPROJ_BOX,
-    CameraComponentSystem,
     CameraFrame,
     CollisionComponentSystem,
     Color,
@@ -99,7 +98,6 @@ createOptions.features = [featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,

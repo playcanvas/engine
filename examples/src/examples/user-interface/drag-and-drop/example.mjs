@@ -9,7 +9,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
@@ -51,7 +50,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
-createOptions.componentSystems = [CameraComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [ScreenComponentSystem, ElementComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, TextureAtlasHandler, FontHandler];
 
 const app = new AppBase(canvas);

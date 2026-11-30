@@ -14,7 +14,6 @@
 import {
     AppBase,
     AppOptions,
-    CameraComponentSystem,
     Color,
     Entity,
     FILTER_LINEAR,
@@ -54,7 +53,6 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [CameraComponentSystem];
 const app = new AppBase(canvas);
 app.init(options);
 const renderer = new TextureRenderer(app);

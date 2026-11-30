@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     BLEND_NORMAL,
-    CameraComponentSystem,
     Color,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -46,12 +45,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, FontHandler];
 
 const app = new AppBase(canvas);

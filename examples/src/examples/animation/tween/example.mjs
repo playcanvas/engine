@@ -11,7 +11,6 @@ import {
     AssetListLoader,
     BoundingBox,
     CULLFACE_NONE,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ELEMENTTYPE_TEXT,
@@ -65,7 +64,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.componentSystems = [
     RenderComponentSystem,
-    CameraComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ElementComponentSystem

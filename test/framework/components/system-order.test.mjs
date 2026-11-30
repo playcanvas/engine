@@ -107,10 +107,27 @@ describe('Component system order', function () {
     it('creates the listed systems in their order, whatever order they are listed in', function () {
         // the systems installed by features, which assert when listed
         const featureSystems = [AnimComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem];
-        const listed = engineOrder.filter(system => !featureSystems.includes(system));
+        const created = engineOrder.filter(system => !featureSystems.includes(system));
+        // the core camera system is created without being listed
+        const listed = created.filter(system => system !== CameraComponentSystem);
         app = createMinimalApp({ componentSystems: [...listed].reverse() });
 
-        expect(systemTypes()).to.deep.equal(listed);
+        expect(systemTypes()).to.deep.equal(created);
+    });
+
+    it('creates the core camera system when no systems are listed', function () {
+        app = createMinimalApp({});
+
+        expect(systemTypes()).to.deep.equal([CameraComponentSystem]);
+        expect(app.systems.camera).to.be.an.instanceof(CameraComponentSystem);
+    });
+
+    it('creates a core system that is also listed once', function () {
+        app = createMinimalApp({
+            componentSystems: [ScriptComponentSystem, CameraComponentSystem]
+        });
+
+        expect(systemTypes()).to.deep.equal([CameraComponentSystem, ScriptComponentSystem]);
     });
 
     it('creates the systems of features in their order among the listed systems', function () {
@@ -122,6 +139,7 @@ describe('Component system order', function () {
         expect(systemTypes()).to.deep.equal([
             RigidBodyComponentSystem,
             AnimComponentSystem,
+            CameraComponentSystem,
             ScriptComponentSystem,
             SoundComponentSystem,
             ParticleSystemComponentSystem
@@ -140,7 +158,7 @@ describe('Component system order', function () {
             componentSystems: [ParticleSystemComponentSystem, ScriptComponentSystem]
         });
 
-        expect(systemTypes()).to.deep.equal([ScriptComponentSystem, ParticleSystemComponentSystem]);
+        expect(systemTypes()).to.deep.equal([CameraComponentSystem, ScriptComponentSystem, ParticleSystemComponentSystem]);
     });
 
     describe('custom systems', function () {
@@ -175,6 +193,7 @@ describe('Component system order', function () {
             });
 
             expect(systemTypes()).to.deep.equal([
+                CameraComponentSystem,
                 ScriptComponentSystem,
                 SecondComponentSystem,
                 FirstComponentSystem,
@@ -187,7 +206,12 @@ describe('Component system order', function () {
                 componentSystems: [ScriptComponentSystem, EarlyComponentSystem, LightComponentSystem]
             });
 
-            expect(systemTypes()).to.deep.equal([LightComponentSystem, EarlyComponentSystem, ScriptComponentSystem]);
+            expect(systemTypes()).to.deep.equal([
+                CameraComponentSystem,
+                LightComponentSystem,
+                EarlyComponentSystem,
+                ScriptComponentSystem
+            ]);
         });
     });
 
@@ -218,7 +242,7 @@ describe('Component system order', function () {
             record(CameraComponent, 'camera');
             record(ScriptComponent, 'script');
             app = createMinimalApp({
-                componentSystems: [RenderComponentSystem, CameraComponentSystem, ScriptComponentSystem]
+                componentSystems: [RenderComponentSystem, ScriptComponentSystem]
             });
 
             const entity = new Entity('Entity', app);

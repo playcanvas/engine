@@ -14,7 +14,6 @@ import {
     BinaryHandler,
     BoundingBox,
     BoxGizmo,
-    CameraComponentSystem,
     CameraFrame,
     Color,
     ContainerHandler,
@@ -98,12 +97,7 @@ createOptions.batchManager = BatchManager;
 
 createOptions.features = [featureAnim];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CameraComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, BinaryHandler];
 
 const app = new AppBase(canvas);

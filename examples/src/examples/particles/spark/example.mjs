@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     CURVE_LINEAR,
-    CameraComponentSystem,
     Color,
     Curve,
     CurveSet,
@@ -39,7 +38,7 @@ createOptions.graphicsDevice = device;
 
 createOptions.features = [featureParticles];
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
