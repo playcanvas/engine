@@ -57,11 +57,7 @@ createOptions.keyboard = new Keyboard(window);
 
 createOptions.features = [featureGsplat];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

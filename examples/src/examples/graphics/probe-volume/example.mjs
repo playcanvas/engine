@@ -97,11 +97,7 @@ createOptions.batchManager = BatchManager;
 
 createOptions.features = [featureAnim];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, BinaryHandler];
 
 const app = new AppBase(canvas);

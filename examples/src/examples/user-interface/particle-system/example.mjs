@@ -56,11 +56,7 @@ createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.features = [featureParticles];
 
-createOptions.componentSystems = [
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    ButtonComponentSystem
-];
+createOptions.componentSystems = [ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, TextureAtlasHandler, FontHandler];
 
 const app = new AppBase(canvas);

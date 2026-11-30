@@ -47,11 +47,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    LightComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, FontHandler];
 
 const app = new AppBase(canvas);

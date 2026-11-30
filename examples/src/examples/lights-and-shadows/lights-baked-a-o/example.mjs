@@ -67,11 +67,7 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.lightmapper = Lightmapper;
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, TextureHandler, ContainerHandler, CubemapHandler];
 
 const app = new AppBase(canvas);

@@ -757,11 +757,7 @@ async function runBenchmark(config, colIndex, budgetIndices) {
     createOptions.graphicsDevice = device;
     createOptions.features = [featureGsplat];
 
-    createOptions.componentSystems = [
-        RenderComponentSystem,
-        LightComponentSystem,
-        ScriptComponentSystem
-    ];
+    createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
     createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
 
     const app = new AppBase(canvas);
