@@ -107,5 +107,15 @@ describe('I18n feature', function () {
             const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
             expect(failed).to.include('Localization assets need featureI18n, listed in AppOptions#features.');
         });
+
+        it('does not assert for an empty list of localization assets without the feature', function () {
+            createAppWithoutI18n();
+            const assert = sinon.stub(Debug, 'assert');
+
+            app._parseApplicationProperties({ i18nAssets: [], libraries: [] }, () => {});
+
+            const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
+            expect(failed).to.deep.equal([]);
+        });
     });
 });

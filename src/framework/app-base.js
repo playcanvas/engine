@@ -1015,8 +1015,9 @@ class AppBase extends EventHandler {
         }
 
         // set localization assets
+        // an empty list, the default of projects that are not localized, needs no feature
         if (props.i18nAssets) {
-            Debug.assert(this._i18n, 'Localization assets need featureI18n, listed in AppOptions#features.');
+            Debug.assert(this._i18n || props.i18nAssets.length === 0, 'Localization assets need featureI18n, listed in AppOptions#features.');
             if (this._i18n) {
                 this._i18n.assets = props.i18nAssets;
             }
