@@ -81,9 +81,8 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = deviceType === DEVICETYPE_NULL ?
-    new NullGraphicsDevice(canvas) :
-    await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
 // Enable GPU timing (timestamp queries) so the HUD can show total GPU time per frame
 // (sum of all compute + render passes), same source MiniStats uses.

@@ -71,9 +71,8 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = deviceType === DEVICETYPE_NULL ?
-    new NullGraphicsDevice(canvas) :
-    await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);

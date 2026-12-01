@@ -56,9 +56,8 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = deviceType === DEVICETYPE_NULL ?
-    new NullGraphicsDevice(canvas) :
-    await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 const options = new AppOptions();
 options.graphicsDevice = device;
 const app = new AppBase(canvas);

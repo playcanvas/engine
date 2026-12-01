@@ -196,9 +196,8 @@ const gfxOptions = {
 };
 
 // createGraphicsDevice creates WebGPU and WebGL 2 devices, and the null device is created directly
-const device = deviceType === DEVICETYPE_NULL ?
-    new NullGraphicsDevice(canvas) :
-    await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;

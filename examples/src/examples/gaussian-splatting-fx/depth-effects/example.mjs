@@ -60,9 +60,8 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = deviceType === DEVICETYPE_NULL ?
-    new NullGraphicsDevice(canvas) :
-    await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // The scene depth is stored as the reciprocal of the distance, in the widest float format the device

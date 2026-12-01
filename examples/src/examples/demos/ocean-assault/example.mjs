@@ -96,9 +96,8 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = deviceType === DEVICETYPE_NULL ?
-    new NullGraphicsDevice(canvas) :
-    await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 // the canvas has every pixel of the screen, so that a pixel of the game is a whole number of them
 device.maxPixelRatio = window.devicePixelRatio;
 

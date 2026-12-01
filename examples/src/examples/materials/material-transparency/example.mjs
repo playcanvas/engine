@@ -48,9 +48,8 @@ const gfxOptions = {
     displayFormat: DISPLAYFORMAT_LDR_SRGB
 };
 
-const device = deviceType === DEVICETYPE_NULL ?
-    new NullGraphicsDevice(canvas) :
-    await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
 // Make dithering more pronounced by rendering to lower resolution
 device.maxPixelRatio = 1;
