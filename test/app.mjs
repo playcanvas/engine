@@ -20,6 +20,7 @@ import { SoundComponentSystem } from '../src/framework/components/sound/system.j
 import { SpriteComponentSystem } from '../src/framework/components/sprite/system.js';
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
 import { featureAnim } from '../src/framework/features/feature-anim.js';
+import { featureBundles } from '../src/framework/features/feature-bundles.js';
 import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
 import { featureI18n } from '../src/framework/features/feature-i18n.js';
 import { featureParticles } from '../src/framework/features/feature-particles.js';
@@ -57,6 +58,7 @@ import { BatchManager } from '../src/scene/batching/batch-manager.js';
 // any component or load any asset type without registering it first
 const features = [
     featureAnim,
+    featureBundles,
     featureParticles,
     featureGsplat,
     featureI18n

@@ -37,7 +37,6 @@ import { SceneRegistry } from './scene-registry.js';
 import { script } from './script.js';
 import { AppStats } from './app-stats.js';
 import { getApplication, setApplication } from './globals.js';
-import { featureBundles } from './features/feature-bundles.js';
 import { FEATURE_BUNDLES } from './features/constants.js';
 import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../scene/features/feature-directional-pcss.js';
 import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../scene/features/feature-area-lights.js';
@@ -641,8 +640,7 @@ class AppBase extends EventHandler {
         installFeatures(this, [
             featureShadowsWebgl, featureShadowsWebgpu,
             featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu,
-            featureAreaLightsWebgl, featureAreaLightsWebgpu,
-            featureBundles
+            featureAreaLightsWebgl, featureAreaLightsWebgpu
         ]);
 
         // the features the application requires, and the component systems they bring
@@ -1103,7 +1101,7 @@ class AppBase extends EventHandler {
         // then add bundles
         for (const id in assets) {
             if (assets[id].type === 'bundle') {
-                Debug.assert(hasFeature(this.graphicsDevice, FEATURE_BUNDLES), `Bundle asset [${assets[id].name}] needs the bundles feature to be installed.`);
+                Debug.assert(hasFeature(this.graphicsDevice, FEATURE_BUNDLES), `Bundle asset [${assets[id].name}] needs featureBundles, listed in AppOptions#features.`);
                 bundlesIndex[id] = true;
                 list.push(assets[id]);
             }
