@@ -1,14 +1,11 @@
-import { Debug } from '../../core/debug.js';
 import { DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE, DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE } from './constants.js';
-import { getCanvasNavigatorGpu } from './webgpu/navigator-gpu.js';
-import { WebgpuGraphicsDevice } from './webgpu/webgpu-graphics-device.js';
-import { WebglGraphicsDevice } from './webgl/webgl-graphics-device.js';
+import { createGraphicsDeviceFrom } from './graphics-device-create-core.js';
+import { createWebglDevice } from './graphics-device-create-webgl.js';
+import { createWebgpuDevice } from './graphics-device-create-webgpu.js';
 
 /**
  * @import { GraphicsDevice } from './graphics-device.js'
  */
-
-const supportedDeviceTypes = [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE];
 
 /**
  * Creates a WebGPU or WebGL 2 graphics device. To create a device that renders nothing, such as
@@ -17,12 +14,15 @@ const supportedDeviceTypes = [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICET
  * @param {HTMLCanvasElement} canvas - The canvas element.
  * @param {object} [options] - Graphics device options.
  * @param {string[]} [options.deviceTypes] - An array of DEVICETYPE_*** constants, defining the
- * order in which the devices are attempted to get created. Defaults to an empty array. If the
- * specified array does not contain {@link DEVICETYPE_WEBGL2}, it is internally added to its end.
- * Typically, you'd only specify {@link DEVICETYPE_WEBGPU}, or leave it empty. Use
- * {@link DEVICETYPE_WEBGPU_BARE} or {@link DEVICETYPE_WEBGL2_BARE} to create a device without
- * optional features and with the limits of the least capable devices, useful for testing on
- * constrained devices. Other device types, including {@link DEVICETYPE_NULL}, are ignored.
+ * order in which the devices are attempted to get created. Defaults to
+ * `[DEVICETYPE_WEBGPU, DEVICETYPE_WEBGL2]`, which creates a WebGPU device where the browser
+ * supports it, and a WebGL 2 device otherwise. If the specified array does not contain
+ * {@link DEVICETYPE_WEBGL2}, it is internally added to its end, so WebGL 2 is always attempted
+ * last. Specify `[DEVICETYPE_WEBGL2]` to create a WebGL 2 device only, or
+ * `[DEVICETYPE_WEBGL2, DEVICETYPE_WEBGPU]` to prefer WebGL 2. Use {@link DEVICETYPE_WEBGPU_BARE}
+ * or {@link DEVICETYPE_WEBGL2_BARE} to create a device without optional features and with the
+ * limits of the least capable devices, useful for testing on constrained devices. Other device
+ * types, including {@link DEVICETYPE_NULL}, are ignored.
  * @param {boolean} [options.antialias] - Boolean that indicates whether or not to perform
  * anti-aliasing if possible. Defaults to true.
  * @param {boolean} [options.alpha] - Boolean that indicates whether the canvas composites with
@@ -84,70 +84,16 @@ const supportedDeviceTypes = [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICET
  * @category Graphics
  */
 function createGraphicsDevice(canvas, options = {}) {
-
-    // a copy, so that the fallback added below does not modify the array passed in
-    const deviceTypes = (options.deviceTypes ?? []).filter((deviceType) => {
-        const supported = supportedDeviceTypes.includes(deviceType);
-        Debug.call(() => {
-            if (!supported) {
-                Debug.warnOnce(`createGraphicsDevice does not create a device of type '${deviceType}', which is ignored. To create a null device, use new NullGraphicsDevice() instead.`);
-            }
-        });
-        return supported;
-    });
-
-    // automatically added fallback, so the promise rejects only when WebGL 2 is not available either
-    if (!deviceTypes.includes(DEVICETYPE_WEBGL2)) {
-        deviceTypes.push(DEVICETYPE_WEBGL2);
-    }
-
-    // make a list of device creation functions in priority order
-    const deviceCreateFuncs = [];
-    for (let i = 0; i < deviceTypes.length; i++) {
-        const deviceType = deviceTypes[i];
-
-        if ((deviceType === DEVICETYPE_WEBGPU || deviceType === DEVICETYPE_WEBGPU_BARE) && getCanvasNavigatorGpu(canvas)) {
-            const featureLevel = deviceType === DEVICETYPE_WEBGPU_BARE ? 'bare' : undefined;
-            deviceCreateFuncs.push(() => {
-                const device = new WebgpuGraphicsDevice(canvas, { ...options, featureLevel });
-                return device.initWebGpu();
-            });
-        }
-
-        if (deviceType === DEVICETYPE_WEBGL2 || deviceType === DEVICETYPE_WEBGL2_BARE) {
-            deviceCreateFuncs.push(() => {
-                return new WebglGraphicsDevice(canvas, { ...options, deviceType });
-            });
-        }
-    }
-
-    // execute each device creation function returning the first successful result
-    return new Promise((resolve, reject) => {
-        let attempt = 0;
-        const errors = [];
-        const next = () => {
-            if (attempt >= deviceCreateFuncs.length) {
-                reject(new AggregateError(errors, 'Failed to create a graphics device'));
-            } else {
-                // create the device inside a promise, so that a synchronous throw (as from the
-                // WebGL device when WebGL 2 is unavailable) is handled below as a rejection,
-                // rather than escaping from next
-                new Promise((resolveAttempt) => {
-                    resolveAttempt(deviceCreateFuncs[attempt++]());
-                }).then((device) => {
-                    if (device) {
-                        resolve(device);
-                    } else {
-                        next();
-                    }
-                }).catch((err) => {
-                    console.log(err);
-                    errors.push(err);
-                    next();
-                });
-            }
-        };
-        next();
+    return createGraphicsDeviceFrom(canvas, options, {
+        entry: 'playcanvas',
+        creators: new Map([
+            [DEVICETYPE_WEBGPU, createWebgpuDevice],
+            [DEVICETYPE_WEBGPU_BARE, createWebgpuDevice],
+            [DEVICETYPE_WEBGL2, createWebglDevice],
+            [DEVICETYPE_WEBGL2_BARE, createWebglDevice]
+        ]),
+        defaultDeviceTypes: [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGL2],
+        fallbackDeviceType: DEVICETYPE_WEBGL2
     });
 }
 

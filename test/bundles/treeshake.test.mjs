@@ -341,6 +341,34 @@ describe('build / treeshake', function () {
         expect(withNull.some(path => path.endsWith('/null/null-graphics-device.js')), 'bundled null device').to.equal(true);
     });
 
+    it('createGraphicsDevice for one device does not retain the device of the other', async function () {
+        const deviceModules = async (module) => {
+            const createModule = fileURLToPath(new URL(`../../build/playcanvas/src/platform/graphics/${module}`, import.meta.url));
+            const result = await bundle(`
+                import { createGraphicsDevice } from ${JSON.stringify(createModule)};
+                globalThis.__createGraphicsDevice = createGraphicsDevice;
+            `);
+            const output = Object.values(result.metafile.outputs)[0];
+            const inputs = Object.keys(output.inputs);
+            return {
+                webgl: inputs.filter(path => path.includes('/platform/graphics/webgl/')),
+                webgpu: inputs.filter(path => path.includes('/platform/graphics/webgpu/'))
+            };
+        };
+
+        const webgl = await deviceModules('graphics-device-create-webgl.js');
+        expect(webgl.webgl, 'WebGL device modules').to.not.be.empty;
+        expect(webgl.webgpu, 'retained WebGPU device modules').to.deep.equal([]);
+
+        const webgpu = await deviceModules('graphics-device-create-webgpu.js');
+        expect(webgpu.webgpu, 'WebGPU device modules').to.not.be.empty;
+        expect(webgpu.webgl, 'retained WebGL device modules').to.deep.equal([]);
+
+        const root = await deviceModules('graphics-device-create.js');
+        expect(root.webgl, 'WebGL device modules of the root').to.not.be.empty;
+        expect(root.webgpu, 'WebGPU device modules of the root').to.not.be.empty;
+    });
+
     it('deprecated shims survive tree-shaking and still apply', async function () {
         // representative shims of each kind: class members (shininess), the computed-name alias
         // and tint loops (sheenGlossiness, diffuseTint), the options forwarding loop (refraction)
