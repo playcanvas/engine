@@ -99,14 +99,21 @@ describe('createGraphicsDevice', function () {
         });
 
         it('attempts the default device types when it is the only device type requested', async function () {
-            // WebGPU is not available here, so of the defaults only WebGL is attempted
-            const deviceTypes = [DEVICETYPE_NULL];
-            const result = await settle(createGraphicsDevice(canvas, { deviceTypes }));
-            expectFailure(result, ['WebGL not supported']);
-            expect(warnOnce.calledOnce).to.be.true;
+            // a stubbed WebGPU, so that the outcome does not depend on the WebGPU of the test run
+            const context = {};
+            const initWebGpu = exposeWebgpu(context);
+            initWebGpu.rejects(new Error('No WebGPU adapter'));
+            try {
+                const deviceTypes = [DEVICETYPE_NULL];
+                const result = await settle(createGraphicsDevice(canvas, { deviceTypes }));
+                expectFailure(result, ['No WebGPU adapter', 'WebGL not supported']);
+                expect(warnOnce.calledOnce).to.be.true;
 
-            // the array passed in is not modified
-            expect(deviceTypes).to.deep.equal([DEVICETYPE_NULL]);
+                // the array passed in is not modified
+                expect(deviceTypes).to.deep.equal([DEVICETYPE_NULL]);
+            } finally {
+                restoreWindow(context);
+            }
         });
 
     });
