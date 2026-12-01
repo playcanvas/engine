@@ -53,6 +53,30 @@
       "import": "./build/playcanvas.dbg/src/index.js",
       "require": "./build/playcanvas.dbg.js"
     },
+    "./webgl": {
+      "types": "./build/playcanvas-webgl.d.ts",
+      "development": {
+        "import": "./build/playcanvas.dbg/src/index-webgl.js"
+      },
+      "production": {
+        "import": "./build/playcanvas/src/index-webgl.js"
+      },
+      "default": {
+        "import": "./build/playcanvas/src/index-webgl.js"
+      }
+    },
+    "./webgpu": {
+      "types": "./build/playcanvas-webgpu.d.ts",
+      "development": {
+        "import": "./build/playcanvas.dbg/src/index-webgpu.js"
+      },
+      "production": {
+        "import": "./build/playcanvas/src/index-webgpu.js"
+      },
+      "default": {
+        "import": "./build/playcanvas/src/index-webgpu.js"
+      }
+    },
     "./build/*": "./build/*",
     "./scripts/*": "./scripts/*"
   },

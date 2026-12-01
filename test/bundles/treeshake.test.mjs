@@ -369,6 +369,43 @@ describe('build / treeshake', function () {
         expect(root.webgpu, 'WebGPU device modules of the root').to.not.be.empty;
     });
 
+    // an application built from the entry point of one device. AppBase still installs the core
+    // shader chunks of both languages, so only the device classes and the chunks of the features
+    // bound by the entry point are checked here.
+    it('an application built from a device entry point does not retain the other device', async function () {
+        const appModules = async (file) => {
+            const entry = fileURLToPath(new URL(`../../build/playcanvas/src/${file}`, import.meta.url));
+            const result = await bundle(`
+                import { AppBase, AppOptions, createGraphicsDevice, featureGsplat, featureParticles } from ${JSON.stringify(entry)};
+                createGraphicsDevice(document.createElement('canvas')).then((device) => {
+                    const options = new AppOptions();
+                    options.graphicsDevice = device;
+                    options.features = [featureParticles, featureGsplat];
+                    new AppBase(document.createElement('canvas')).init(options);
+                });
+            `);
+            const output = Object.values(result.metafile.outputs)[0];
+            const inputs = Object.keys(output.inputs);
+            const has = name => inputs.some(path => path.includes(name));
+            return {
+                webglDevice: has('/platform/graphics/webgl/'),
+                webgpuDevice: has('/platform/graphics/webgpu/'),
+                glslFeatureChunks: has('/particle-chunks-glsl.js') || has('/gsplat-chunks-glsl.js'),
+                wgslFeatureChunks: has('/particle-chunks-wgsl.js') || has('/gsplat-chunks-wgsl.js')
+            };
+        };
+
+        expect(await appModules('index-webgl.js')).to.deep.equal({
+            webglDevice: true, webgpuDevice: false, glslFeatureChunks: true, wgslFeatureChunks: false
+        });
+        expect(await appModules('index-webgpu.js')).to.deep.equal({
+            webglDevice: false, webgpuDevice: true, glslFeatureChunks: false, wgslFeatureChunks: true
+        });
+        expect(await appModules('index.js')).to.deep.equal({
+            webglDevice: true, webgpuDevice: true, glslFeatureChunks: true, wgslFeatureChunks: true
+        });
+    });
+
     it('deprecated shims survive tree-shaking and still apply', async function () {
         // representative shims of each kind: class members (shininess), the computed-name alias
         // and tint loops (sheenGlossiness, diffuseTint), the options forwarding loop (refraction)

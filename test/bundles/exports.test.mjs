@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { expect } from 'chai';
 
 import {
@@ -43,6 +45,55 @@ describe('build / exports', function () {
         ESM_TARGETS.forEach((t) => {
             it(t.name, async function () {
                 expect(exportNames(await loadEsm(t.path))).to.deep.equal(source);
+            });
+        });
+    });
+
+    // the 'playcanvas/webgl' and 'playcanvas/webgpu' entry points export the names of the root entry
+    // point, with the device-specific ones bound to their device, and share all other modules
+    describe('device entry points', function () {
+        const build = p => fileURLToPath(new URL(`../../build/${p}`, import.meta.url));
+
+        const entries = [
+            {
+                specifier: 'playcanvas/webgl',
+                file: 'index-webgl.js',
+                create: 'graphics-device-create-webgl.js',
+                particles: 'featureParticlesWebgl',
+                gsplat: 'featureGsplatWebgl'
+            },
+            {
+                specifier: 'playcanvas/webgpu',
+                file: 'index-webgpu.js',
+                create: 'graphics-device-create-webgpu.js',
+                particles: 'featureParticlesWebgpu',
+                gsplat: 'featureGsplatWebgpu'
+            }
+        ];
+
+        entries.forEach((entry) => {
+            it(`${entry.specifier} resolves to the esm tree through the package exports`, function () {
+                expect(fileURLToPath(import.meta.resolve(entry.specifier))).to.equal(build(`playcanvas/src/${entry.file}`));
+            });
+
+            ['playcanvas', 'playcanvas.dbg'].forEach((tree) => {
+                it(`${tree}/src/${entry.file} binds the device-specific exports to its device`, async function () {
+                    const ns = await loadEsm(build(`${tree}/src/${entry.file}`));
+                    const root = await loadEsm(build(`${tree}/src/index.js`));
+                    const create = await loadEsm(build(`${tree}/src/platform/graphics/${entry.create}`));
+                    const particles = await loadEsm(build(`${tree}/src/framework/features/feature-particles.js`));
+                    const gsplat = await loadEsm(build(`${tree}/src/framework/features/feature-gsplat.js`));
+
+                    expect(exportNames(ns)).to.deep.equal(source);
+                    expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.equal(create.createGraphicsDevice);
+                    expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.not.equal(root.createGraphicsDevice);
+                    expect(ns.featureParticles, 'featureParticles').to.equal(particles[entry.particles]);
+                    expect(ns.featureGsplat, 'featureGsplat').to.equal(gsplat[entry.gsplat]);
+
+                    // the same module instances as the root entry point
+                    expect(ns.Entity).to.equal(root.Entity);
+                    expect(ns.AppBase).to.equal(root.AppBase);
+                });
             });
         });
     });

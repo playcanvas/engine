@@ -1,0 +1,12 @@
+// The WebGPU entry point, imported as 'playcanvas/webgpu'. It exports everything the root entry
+// point does, with the device-specific names below bound to WebGPU, so that an application built
+// from it does not bundle the WebGL device, nor the GLSL shader chunks of these features. Its
+// createGraphicsDevice has no WebGL fallback, so this entry point is for applications that require
+// WebGPU.
+
+// the explicit exports take precedence over the same names of the star export, as intended
+/* eslint-disable import/export */
+export * from './index.js';
+export { createGraphicsDevice } from './platform/graphics/graphics-device-create-webgpu.js';
+export { featureParticlesWebgpu as featureParticles } from './framework/features/feature-particles.js';
+export { featureGsplatWebgpu as featureGsplat } from './framework/features/feature-gsplat.js';
