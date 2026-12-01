@@ -47,6 +47,12 @@ describe('Bundles feature', function () {
     describe('application', function () {
         let app;
 
+        // an application without the bundles feature
+        const createAppWithoutBundles = () => {
+            app.destroy();
+            app = createApp({ appOptions: { features: [] } });
+        };
+
         beforeEach(function () {
             jsdomSetup();
             app = createApp();
@@ -58,16 +64,21 @@ describe('Bundles feature', function () {
             jsdomTeardown();
         });
 
-        it('is installed by the application', function () {
+        it('is installed when listed in the features of the application', function () {
             expect(hasFeature(app.graphicsDevice, FEATURE_BUNDLES)).to.equal(true);
             expect(app.bundles).to.be.an.instanceof(BundleRegistry);
             expect(app.loader.getHandler('bundle')).to.be.an.instanceof(BundleHandler);
         });
 
-        it('loads assets directly without the bundle registry', function () {
-            // as if the application did not install the bundles feature
-            app.bundles.destroy();
-            app.bundles = null;
+        it('is not installed when not listed', function () {
+            createAppWithoutBundles();
+            expect(hasFeature(app.graphicsDevice, FEATURE_BUNDLES)).to.equal(false);
+            expect(app.bundles).to.equal(null);
+            expect(app.loader.getHandler('bundle')).to.equal(undefined);
+        });
+
+        it('loads assets directly without the feature', function () {
+            createAppWithoutBundles();
 
             const load = sinon.stub(app.loader.getHandler('text'), 'load');
             const asset = new Asset('text', 'text', { filename: 'test.txt', url: 'test/assets/test.txt' });
@@ -79,7 +90,7 @@ describe('Bundles feature', function () {
         });
 
         it('asserts when a bundle asset is parsed without the feature', function () {
-            app.graphicsDevice.featureNames.delete(FEATURE_BUNDLES);
+            createAppWithoutBundles();
             const assert = sinon.stub(Debug, 'assert');
 
             app._parseAssets({
@@ -87,7 +98,7 @@ describe('Bundles feature', function () {
             });
 
             const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
-            expect(failed).to.include('Bundle asset [my bundle] needs the bundles feature to be installed.');
+            expect(failed).to.include('Bundle asset [my bundle] needs featureBundles, listed in AppOptions#features.');
         });
     });
 });

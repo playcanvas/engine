@@ -9,10 +9,15 @@ import { FEATURE_BUNDLES } from './constants.js';
  */
 
 /**
- * Asset bundles: loading assets from bundle assets, tar archives of their files.
+ * Asset bundles: the loading of `bundle` assets, tar archives of the files of other assets, and
+ * the loading of those assets from their bundles. Add it to {@link AppOptions#features} to use
+ * bundle assets. Without it, assets load from their own files.
  *
  * @type {Feature}
- * @ignore
+ * @category Asset
+ * @example
+ * const options = new AppOptions();
+ * options.features = [featureBundles];
  */
 export const featureBundles = /* #__PURE__ */ new Feature({
     // creates the bundle registry of the application, and registers the handler of bundle

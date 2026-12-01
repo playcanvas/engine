@@ -138,6 +138,29 @@ describe('build / treeshake', function () {
         expect(retained, 'retained asset bundle modules').to.deep.equal([]);
     });
 
+    it('AppBase does not retain asset bundles, which the bundles feature brings', async function () {
+        const retainedBundles = inputs => inputs.filter(path => path.includes('/framework/bundle/') ||
+            path.endsWith('/handlers/bundle.js') ||
+            path.endsWith('/handlers/untar.js') ||
+            path.endsWith('/features/feature-bundles.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retainedBundles(inputs), 'retained asset bundle modules').to.deep.equal([]);
+
+        // and the bundles feature does bring them
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureBundles } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureBundles };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/framework/bundle/bundle-registry.js')), 'bundle registry').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/handlers/bundle.js')), 'bundle handler').to.equal(true);
+    });
+
     // localization is brought by the i18n feature, so text elements and localized assets alone do
     // not retain it
     it('text elements do not retain localization, which the i18n feature brings', async function () {
