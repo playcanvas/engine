@@ -12,6 +12,7 @@ import {
     BUTTON_TRANSITION_MODE_SPRITE_CHANGE,
     ButtonComponentSystem,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -19,6 +20,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FontHandler,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
@@ -42,7 +44,12 @@ const assets = {
     ui: new Asset('ui', 'textureatlas', { url: './assets/ui/ui-atlas.png' }, uiAtlasData)
 };
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

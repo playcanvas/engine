@@ -18,12 +18,14 @@ import {
     AppOptions,
     CULLFACE_NONE,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_NEAREST,
     LAYERID_UI,
     LAYERID_WORLD,
+    NullGraphicsDevice,
     PIXELFORMAT_DEPTH,
     PIXELFORMAT_DEPTH16,
     PIXELFORMAT_DEPTHSTENCIL,
@@ -42,9 +44,12 @@ import { data, deviceType } from 'examples/context';
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType]
-});
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const appOptions = new AppOptions();

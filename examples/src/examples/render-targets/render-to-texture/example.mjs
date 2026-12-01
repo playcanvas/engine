@@ -16,11 +16,13 @@ import {
     ContainerHandler,
     Curve,
     CurveSet,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     Layer,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_SRGBA8,
     PROJECTION_ORTHOGRAPHIC,
     PROJECTION_PERSPECTIVE,
@@ -74,7 +76,7 @@ const assets = {
     )
 };
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType],
 
     // Request the main back-buffer's MSAA color and depth attachments to be allocated as transient
@@ -85,7 +87,10 @@ const device = await createGraphicsDevice(canvas, {
     // WebGPU-only hints and are silently ignored on WebGL2 or where the feature is unsupported.
     transientColor: true,
     transientDepth: true
-});
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

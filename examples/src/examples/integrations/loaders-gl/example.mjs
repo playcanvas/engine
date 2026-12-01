@@ -5,11 +5,13 @@ import {
     CULLFACE_NONE,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     LightComponentSystem,
     Mesh,
     MeshInstance,
+    NullGraphicsDevice,
     PRIMITIVE_POINTS,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -55,7 +57,8 @@ const gfxOptions = {
 };
 
 /** @type {GraphicsDevice} */
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

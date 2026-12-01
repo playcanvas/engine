@@ -9,9 +9,11 @@ import {
     AssetListLoader,
     BoundingBox,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     LightComponentSystem,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScriptComponentSystem,
@@ -52,7 +54,8 @@ const assets = {
     statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' })
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

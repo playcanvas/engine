@@ -3,12 +3,14 @@ import {
     AppOptions,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
     Keyboard,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_LA8,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -56,7 +58,8 @@ const gfxOptions = {
     alpha: true
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = window.devicePixelRatio;
 
 /** GLSL-only depth plane; keep disabled on WebGPU until WGSL shaders are added. */

@@ -14,6 +14,7 @@ import {
     Color,
     Curve,
     CurveSet,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
@@ -23,6 +24,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FontHandler,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
@@ -48,7 +50,12 @@ const assets = {
     spark: new Asset('spark', 'texture', { url: './assets/textures/spark.png' }, { srgb: true })
 };
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

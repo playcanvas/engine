@@ -8,8 +8,10 @@ import {
     ADDRESS_CLAMP_TO_EDGE,
     AppBase,
     AppOptions,
+    DEVICETYPE_NULL,
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
+    NullGraphicsDevice,
     PIXELFORMAT_R8,
     PIXELFORMAT_RG8,
     PIXELFORMAT_RGBA8,
@@ -27,7 +29,8 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // Create device info overlay (top center)

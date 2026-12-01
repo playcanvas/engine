@@ -24,6 +24,7 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     EnvLighting,
     FILLMODE_FILL_WINDOW,
@@ -38,6 +39,7 @@ import {
     LightComponentSystem,
     MiniStats,
     Mouse,
+    NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -102,7 +104,8 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;

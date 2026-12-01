@@ -10,6 +10,7 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     EVENT_MOUSEDOWN,
     EVENT_TOUCHSTART,
     Entity,
@@ -17,6 +18,7 @@ import {
     GSPLAT_RENDERER_AUTO,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     PROJECTION_PERSPECTIVE,
     Picker,
@@ -49,7 +51,8 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

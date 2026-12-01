@@ -12,6 +12,7 @@ import {
     ButtonComponentSystem,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
@@ -22,6 +23,7 @@ import {
     FontHandler,
     Layer,
     LightComponentSystem,
+    NullGraphicsDevice,
     PIXELFORMAT_SRGBA8,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
@@ -52,7 +54,12 @@ const assets = {
     knight: new Asset('knight', 'container', { url: './assets/models/knight.glb' })
 };
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

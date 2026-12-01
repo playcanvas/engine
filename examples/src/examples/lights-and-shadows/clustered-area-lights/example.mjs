@@ -13,6 +13,7 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     DISPLAYFORMAT_HDR,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -23,6 +24,7 @@ import {
     LIGHTSHAPE_SPHERE,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScriptComponentSystem,
@@ -52,12 +54,15 @@ const assets = {
     gloss: new Asset('gloss', 'texture', { url: './assets/textures/seaside-rocks01-gloss.jpg' })
 };
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType],
 
     // Enable HDR rendering if supported
     displayFormat: DISPLAYFORMAT_HDR
-});
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

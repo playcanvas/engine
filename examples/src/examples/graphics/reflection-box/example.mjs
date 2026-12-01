@@ -19,6 +19,7 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     EnvLighting,
     FILLMODE_FILL_WINDOW,
@@ -26,6 +27,7 @@ import {
     Layer,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -62,9 +64,12 @@ const assets = {
     cubemapRenderer: new Asset('cubemapRenderer', 'script', { url: './scripts/utils/cubemap-renderer.js' })
 };
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType]
-});
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

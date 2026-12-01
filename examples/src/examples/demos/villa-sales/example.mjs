@@ -17,11 +17,13 @@ import {
     CULLFACE_BACK,
     CameraFrame,
     CameraFrameEffect,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FRAMERESOURCE_DEPTH,
     Layer,
     MiniStats,
+    NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -46,12 +48,15 @@ import { data, deviceType } from 'examples/context';
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType],
 
     // splats do not benefit from antialiasing, and the scene depth cannot be multi sampled
     antialias: false
-});
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

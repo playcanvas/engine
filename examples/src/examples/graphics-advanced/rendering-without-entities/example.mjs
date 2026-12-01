@@ -18,6 +18,7 @@ import {
     BoundingBox,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
@@ -27,6 +28,7 @@ import {
     Mat4,
     Mesh,
     MeshInstance,
+    NullGraphicsDevice,
     PlaneGeometry,
     Quat,
     RESOLUTION_AUTO,
@@ -45,7 +47,12 @@ import { data, deviceType } from 'examples/context';
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const options = new AppOptions();

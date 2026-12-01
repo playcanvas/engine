@@ -18,6 +18,7 @@ import {
     BLEND_PREMULTIPLIED,
     CanvasFont,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -25,6 +26,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FontHandler,
+    NullGraphicsDevice,
     PIXELFORMAT_SRGBA8,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
@@ -46,7 +48,12 @@ import {
 import { data, deviceType } from 'examples/context';
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;

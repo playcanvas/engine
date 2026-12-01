@@ -1,26 +1,28 @@
-import { DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE, DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICETYPE_NULL } from './constants.js';
+import { Debug } from '../../core/debug.js';
+import { DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE, DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE } from './constants.js';
 import { getCanvasNavigatorGpu } from './webgpu/navigator-gpu.js';
 import { WebgpuGraphicsDevice } from './webgpu/webgpu-graphics-device.js';
 import { WebglGraphicsDevice } from './webgl/webgl-graphics-device.js';
-import { NullGraphicsDevice } from './null/null-graphics-device.js';
 
 /**
  * @import { GraphicsDevice } from './graphics-device.js'
  */
 
+const supportedDeviceTypes = [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE];
+
 /**
- * Creates a graphics device.
+ * Creates a WebGPU or WebGL 2 graphics device. To create a device that renders nothing, such as
+ * for headless use, create a {@link NullGraphicsDevice} instead.
  *
  * @param {HTMLCanvasElement} canvas - The canvas element.
  * @param {object} [options] - Graphics device options.
  * @param {string[]} [options.deviceTypes] - An array of DEVICETYPE_*** constants, defining the
  * order in which the devices are attempted to get created. Defaults to an empty array. If the
  * specified array does not contain {@link DEVICETYPE_WEBGL2}, it is internally added to its end.
- * A {@link DEVICETYPE_NULL} device, which renders nothing, is only created if it is specified.
  * Typically, you'd only specify {@link DEVICETYPE_WEBGPU}, or leave it empty. Use
  * {@link DEVICETYPE_WEBGPU_BARE} or {@link DEVICETYPE_WEBGL2_BARE} to create a device without
  * optional features and with the limits of the least capable devices, useful for testing on
- * constrained devices.
+ * constrained devices. Other device types, including {@link DEVICETYPE_NULL}, are ignored.
  * @param {boolean} [options.antialias] - Boolean that indicates whether or not to perform
  * anti-aliasing if possible. Defaults to true.
  * @param {boolean} [options.alpha] - Boolean that indicates whether the canvas composites with
@@ -83,10 +85,18 @@ import { NullGraphicsDevice } from './null/null-graphics-device.js';
  */
 function createGraphicsDevice(canvas, options = {}) {
 
-    const deviceTypes = options.deviceTypes ?? [];
+    // a copy, so that the fallback added below does not modify the array passed in
+    const deviceTypes = (options.deviceTypes ?? []).filter((deviceType) => {
+        const supported = supportedDeviceTypes.includes(deviceType);
+        Debug.call(() => {
+            if (!supported) {
+                Debug.warnOnce(`createGraphicsDevice does not create a device of type '${deviceType}', which is ignored. To create a null device, use new NullGraphicsDevice() instead.`);
+            }
+        });
+        return supported;
+    });
 
-    // automatically added fallback. The null device is not added, as it renders nothing, so the
-    // promise rejects when no device can be created
+    // automatically added fallback, so the promise rejects only when WebGL 2 is not available either
     if (!deviceTypes.includes(DEVICETYPE_WEBGL2)) {
         deviceTypes.push(DEVICETYPE_WEBGL2);
     }
@@ -107,12 +117,6 @@ function createGraphicsDevice(canvas, options = {}) {
         if (deviceType === DEVICETYPE_WEBGL2 || deviceType === DEVICETYPE_WEBGL2_BARE) {
             deviceCreateFuncs.push(() => {
                 return new WebglGraphicsDevice(canvas, { ...options, deviceType });
-            });
-        }
-
-        if (deviceType === DEVICETYPE_NULL) {
-            deviceCreateFuncs.push(() => {
-                return new NullGraphicsDevice(canvas, options);
             });
         }
     }

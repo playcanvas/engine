@@ -177,14 +177,27 @@ Each example consists of two modules to define its behavior:
 ### `example.mjs`
 
 ```js
-import { AppBase, AppOptions, RenderComponentSystem, createGraphicsDevice } from 'playcanvas';
+import {
+    AppBase,
+    AppOptions,
+    DEVICETYPE_NULL,
+    NullGraphicsDevice,
+    RenderComponentSystem,
+    createGraphicsDevice
+} from 'playcanvas';
 
 import { deviceType } from 'examples/context';
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+// createGraphicsDevice creates WebGPU and WebGL 2 devices, and the null device is created directly
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;

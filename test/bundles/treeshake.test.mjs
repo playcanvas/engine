@@ -319,6 +319,28 @@ describe('build / treeshake', function () {
         expect(withAutoExposure.some(path => path.endsWith('/effects/auto-exposure/auto-exposure-effect.js')), 'bundled auto exposure effect').to.equal(true);
     });
 
+    // createGraphicsDevice creates WebGPU and WebGL 2 devices only, so the null device is bundled
+    // only when the application imports it
+    it('createGraphicsDevice does not retain the null device, which is only bundled when imported', async function () {
+        const nullDeviceModules = async (contents) => {
+            const result = await bundle(contents);
+            const output = Object.values(result.metafile.outputs)[0];
+            return Object.keys(output.inputs).filter(path => path.includes('/platform/graphics/null/'));
+        };
+
+        const withoutNull = await nullDeviceModules(`
+            import { createGraphicsDevice } from "playcanvas";
+            globalThis.__createGraphicsDevice = createGraphicsDevice;
+        `);
+        expect(withoutNull, 'retained null device modules').to.deep.equal([]);
+
+        const withNull = await nullDeviceModules(`
+            import { createGraphicsDevice, NullGraphicsDevice } from "playcanvas";
+            globalThis.__devices = [createGraphicsDevice, NullGraphicsDevice];
+        `);
+        expect(withNull.some(path => path.endsWith('/null/null-graphics-device.js')), 'bundled null device').to.equal(true);
+    });
+
     it('deprecated shims survive tree-shaking and still apply', async function () {
         // representative shims of each kind: class members (shininess), the computed-name alias
         // and tint loops (sheenGlossiness, diffuseTint), the options forwarding loop (refraction)

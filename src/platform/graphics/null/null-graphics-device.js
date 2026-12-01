@@ -17,10 +17,39 @@ import { NullBindGroup } from './null-bind-group.js';
 import { NullBindGroupFormat } from './null-bind-group-format.js';
 import { NullDynamicBuffers } from './null-dynamic-buffers.js';
 
+/**
+ * NullGraphicsDevice extends the base {@link GraphicsDevice} with a device that renders nothing.
+ * Resources such as textures, buffers and shaders are created, but nothing is uploaded to a GPU
+ * and draw calls have no effect. Use it to run an application without rendering: in headless
+ * environments such as Node.js (servers, tests, asset processing), or to test how an application
+ * behaves without a GPU. Its {@link GraphicsDevice#deviceType} is {@link DEVICETYPE_NULL}.
+ *
+ * Unlike the WebGPU and WebGL 2 devices, it is not created by {@link createGraphicsDevice}, but
+ * constructed directly.
+ *
+ * @example
+ * // in a browser, with a canvas
+ * const device = new NullGraphicsDevice(canvas);
+ * @example
+ * // in a headless environment, without a canvas
+ * const device = new NullGraphicsDevice();
+ * @category Graphics
+ */
 class NullGraphicsDevice extends GraphicsDevice {
-    constructor(canvas = { width: 1, height: 1 }, options = {}) {
+    /**
+     * Creates a new NullGraphicsDevice instance.
+     *
+     * @param {HTMLCanvasElement} [canvas] - The canvas the device is created for. Nothing is
+     * rendered to it, so it can be omitted, in which case a 1x1 placeholder is used.
+     * @param {object} [options] - Options of the device.
+     * @param {boolean} [options.depth] - Boolean that indicates that the back buffer has a depth
+     * buffer. Defaults to true.
+     * @param {boolean} [options.stencil] - Boolean that indicates that the back buffer has a
+     * stencil buffer. Defaults to true.
+     */
+    constructor(canvas, options = {}) {
         // nothing is rendered, so headless environments such as Node.js can omit the canvas
-        super(canvas, options);
+        super(canvas ?? /** @type {HTMLCanvasElement} */ (/** @type {unknown} */ ({ width: 1, height: 1 })), options);
         options = this.initOptions;
 
         this.isNull = true;

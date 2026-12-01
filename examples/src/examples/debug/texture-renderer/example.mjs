@@ -7,10 +7,12 @@ import {
     AppBase,
     AppOptions,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     LAYERID_WORLD,
     LightComponentSystem,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     PIXELFORMAT_SRGBA8,
     RENDERTARGET_ORIGIN_TOP,
@@ -31,7 +33,12 @@ import { data, deviceType } from 'examples/context';
  */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;

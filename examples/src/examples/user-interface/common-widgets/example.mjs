@@ -11,6 +11,7 @@ import {
     AssetListLoader,
     ButtonComponentSystem,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
@@ -20,6 +21,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FontHandler,
     Mouse,
+    NullGraphicsDevice,
     ORIENTATION_HORIZONTAL,
     RESOLUTION_AUTO,
     SCALEMODE_BLEND,
@@ -46,7 +48,12 @@ const assets = {
     ui: new Asset('ui', 'textureatlas', { url: './assets/ui/ui-atlas.png' }, uiAtlasData)
 };
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // Dragging the slider with the mouse needs a mouse device, created after the element input

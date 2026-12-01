@@ -5,6 +5,7 @@ import {
     BODYTYPE_DYNAMIC,
     CollisionComponentSystem,
     Color,
+    DEVICETYPE_NULL,
     EVENT_MOUSEDOWN,
     EVENT_MOUSEMOVE,
     EVENT_MOUSEUP,
@@ -19,6 +20,7 @@ import {
     JointComponentSystem,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     RigidBodyComponentSystem,
@@ -48,7 +50,8 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

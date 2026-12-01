@@ -16,6 +16,7 @@ import {
     AssetListLoader,
     AudioHandler,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
@@ -36,6 +37,7 @@ import {
     LAYERID_UI,
     LAYERID_WORLD,
     Layer,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     PROJECTION_ORTHOGRAPHIC,
     RENDERTARGET_ORIGIN_TOP,
@@ -89,7 +91,13 @@ const soundsAsset = new Asset('ocean-assault-sounds', 'audio', { url: './assets/
 const soundMapAsset = new Asset('ocean-assault-sound-map', 'json', { url: './assets/sounds/ocean-assault.json' });
 
 // No antialiasing: the edge of a sprite is the edge of a pixel
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType], antialias: false });
+const gfxOptions = {
+    deviceTypes: [deviceType],
+    antialias: false
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 // the canvas has every pixel of the screen, so that a pixel of the game is a whole number of them
 device.maxPixelRatio = window.devicePixelRatio;
 

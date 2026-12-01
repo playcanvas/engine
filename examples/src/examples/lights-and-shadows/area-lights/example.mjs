@@ -15,6 +15,7 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     LIGHTFALLOFF_INVERSESQUARED,
@@ -24,6 +25,7 @@ import {
     LIGHTSHAPE_SPHERE,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -54,9 +56,12 @@ const assets = {
     statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' })
 };
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType]
-});
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

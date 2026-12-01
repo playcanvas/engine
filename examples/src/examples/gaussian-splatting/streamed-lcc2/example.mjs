@@ -13,6 +13,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLATDATA_COMPACT,
@@ -21,6 +22,7 @@ import {
     Keyboard,
     MiniStats,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     ScriptComponentSystem,
     ScriptHandler,
@@ -55,7 +57,8 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
 // treat DPR >= 2 as high-DPI and render at half of it
 const dpr = window.devicePixelRatio || 1;

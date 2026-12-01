@@ -4,10 +4,12 @@ import {
     BLEND_ADDITIVEALPHA,
     BoundingBox,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     Mesh,
     MeshInstance,
+    NullGraphicsDevice,
     PRIMITIVE_POINTS,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -32,7 +34,8 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // Render to low resolution to make particles more visible on WebGPU, as it doesn't support point

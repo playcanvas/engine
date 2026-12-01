@@ -1,9 +1,9 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import { DEVICETYPE_NULL, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGPU } from '../../../src/platform/graphics/constants.js';
 import { createGraphicsDevice } from '../../../src/platform/graphics/graphics-device-create.js';
-import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { WebgpuGraphicsDevice } from '../../../src/platform/graphics/webgpu/webgpu-graphics-device.js';
 
 /**
@@ -51,13 +51,6 @@ describe('createGraphicsDevice', function () {
         expect(canvas.getContext.calledWith('webgl2')).to.be.true;
     };
 
-    const expectNullDevice = (result) => {
-        expect(result.status).to.equal('fulfilled');
-        expect(result.value).to.be.an.instanceof(NullGraphicsDevice);
-        expect(canvas.getContext.calledWith('webgl2')).to.be.true;
-        result.value.destroy();
-    };
-
     describe('when WebGL is attempted first', function () {
 
         it('rejects when WebGL fails', async function () {
@@ -67,11 +60,33 @@ describe('createGraphicsDevice', function () {
             expectFailure(result, ['WebGL not supported']);
         });
 
-        it('falls back to a requested null device when WebGL fails', async function () {
+    });
+
+    describe('when a null device is requested', function () {
+
+        let warnOnce;
+
+        beforeEach(function () {
+            warnOnce = sinon.stub(Debug, 'warnOnce');
+        });
+
+        it('ignores it with a warning, and rejects when WebGL fails', async function () {
             const result = await settle(createGraphicsDevice(canvas, {
                 deviceTypes: [DEVICETYPE_WEBGL2, DEVICETYPE_NULL]
             }));
-            expectNullDevice(result);
+            expectFailure(result, ['WebGL not supported']);
+            expect(warnOnce.calledOnce).to.be.true;
+            expect(warnOnce.firstCall.args[0]).to.include('NullGraphicsDevice');
+        });
+
+        it('falls back to WebGL when it is the only device type requested', async function () {
+            const deviceTypes = [DEVICETYPE_NULL];
+            const result = await settle(createGraphicsDevice(canvas, { deviceTypes }));
+            expectFailure(result, ['WebGL not supported']);
+            expect(warnOnce.calledOnce).to.be.true;
+
+            // the array passed in is not modified
+            expect(deviceTypes).to.deep.equal([DEVICETYPE_NULL]);
         });
 
     });
@@ -136,12 +151,13 @@ describe('createGraphicsDevice', function () {
             ]);
         });
 
-        it('falls back to a requested null device when WebGPU and WebGL fail', async function () {
+        it('does not fall back to a requested null device when WebGPU and WebGL fail', async function () {
+            sinon.stub(Debug, 'warnOnce');
             initWebGpu.rejects(new Error('No WebGPU adapter'));
             const result = await settle(createGraphicsDevice(canvas, {
                 deviceTypes: [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGL2, DEVICETYPE_NULL]
             }));
-            expectNullDevice(result);
+            expectFailure(result, ['No WebGPU adapter', 'WebGL not supported']);
         });
 
     });

@@ -15,12 +15,14 @@ import {
     BoundingBox,
     CameraFrame,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
     GSPLATDATA_LARGE,
     GSplatContainer,
     GSplatFormat,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA32F,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
@@ -43,12 +45,15 @@ import readWGSL from './read.wgsl';
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType],
 
     // Gaussian splats do not benefit from antialiasing
     antialias: false
-});
+};
+
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

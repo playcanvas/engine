@@ -20,11 +20,13 @@ import {
     BLENDMODE_ONE_MINUS_SRC_ALPHA,
     BlendState,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA16F,
     PIXELFORMAT_SRGBA8,
     RESOLUTION_AUTO,
@@ -172,7 +174,8 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

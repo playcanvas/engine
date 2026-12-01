@@ -6,6 +6,7 @@ import {
     CollisionComponentSystem,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -13,6 +14,7 @@ import {
     JsonHandler,
     Keyboard,
     LightComponentSystem,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     RigidBodyComponentSystem,
@@ -52,7 +54,8 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

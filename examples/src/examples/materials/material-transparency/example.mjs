@@ -5,6 +5,7 @@ import {
     AssetListLoader,
     BLEND_NORMAL,
     Color,
+    DEVICETYPE_NULL,
     DISPLAYFORMAT_LDR_SRGB,
     DITHER_BAYER2,
     DITHER_BAYER4,
@@ -19,6 +20,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FontHandler,
     LightComponentSystem,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     StandardMaterial,
@@ -46,7 +48,8 @@ const gfxOptions = {
     displayFormat: DISPLAYFORMAT_LDR_SRGB
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device =
+    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
 // Make dithering more pronounced by rendering to lower resolution
 device.maxPixelRatio = 1;
