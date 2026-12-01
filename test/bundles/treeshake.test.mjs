@@ -153,6 +153,27 @@ describe('build / treeshake', function () {
         expect(retained, 'retained localization modules').to.deep.equal([]);
     });
 
+    it('AppBase does not retain localization, which the i18n feature brings', async function () {
+        const retainedI18n = inputs => inputs.filter(path => path.endsWith('/i18n/i18n.js') ||
+            path.endsWith('/i18n/i18n-parser.js') ||
+            path.endsWith('/features/feature-i18n.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retainedI18n(inputs), 'retained localization modules').to.deep.equal([]);
+
+        // and the i18n feature does bring it
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureI18n } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureI18n };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/i18n/i18n.js')), 'localization').to.equal(true);
+    });
+
     // anim components, and the animations of glTF files, are brought by the anim feature, so the
     // application and container loading alone do not retain them
     it('AppBase with container loading does not retain animation, which the anim feature brings', async function () {

@@ -21,6 +21,7 @@ import { SpriteComponentSystem } from '../src/framework/components/sprite/system
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
 import { featureAnim } from '../src/framework/features/feature-anim.js';
 import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
+import { featureI18n } from '../src/framework/features/feature-i18n.js';
 import { featureParticles } from '../src/framework/features/feature-particles.js';
 import { AudioHandler } from '../src/framework/handlers/audio.js';
 import { BinaryHandler } from '../src/framework/handlers/binary.js';
@@ -57,7 +58,8 @@ import { BatchManager } from '../src/scene/batching/batch-manager.js';
 const features = [
     featureAnim,
     featureParticles,
-    featureGsplat
+    featureGsplat,
+    featureI18n
 ];
 
 const componentSystems = [

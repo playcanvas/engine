@@ -16,7 +16,7 @@ class LocalizedAsset extends EventHandler {
 
         this._app = app;
         // without the i18n feature, the assets of the default locale are used
-        app.i18n?.on(I18N_EVENT_CHANGE, this._onSetLocale, this);
+        app.getI18n()?.on(I18N_EVENT_CHANGE, this._onSetLocale, this);
 
         this._autoLoad = false;
         this._disableLocalization = false;
@@ -216,7 +216,7 @@ class LocalizedAsset extends EventHandler {
      * @private
      */
     get _locale() {
-        return this._app.i18n?.locale ?? DEFAULT_LOCALE;
+        return this._app.getI18n()?.locale ?? DEFAULT_LOCALE;
     }
 
     _onSetLocale(locale) {
@@ -242,7 +242,7 @@ class LocalizedAsset extends EventHandler {
 
     destroy() {
         this.defaultAsset = null;
-        this._app.i18n?.off(I18N_EVENT_CHANGE, this._onSetLocale, this);
+        this._app.getI18n()?.off(I18N_EVENT_CHANGE, this._onSetLocale, this);
         this.off();
     }
 }
