@@ -1,5 +1,5 @@
 {
-    "files": ["src/index.js"],
+    "files": ["src/index.js", "src/index-webgl.js", "src/index-webgpu.js"],
     "compilerOptions": {
         "allowJs": true,
         "declaration": true,
