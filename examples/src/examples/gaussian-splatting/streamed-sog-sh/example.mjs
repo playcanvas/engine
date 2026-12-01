@@ -14,6 +14,7 @@ import {
     AssetListLoader,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLAT_DEBUG_NONE,
@@ -21,6 +22,7 @@ import {
     Keyboard,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -50,7 +52,9 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;

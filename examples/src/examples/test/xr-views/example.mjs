@@ -15,12 +15,14 @@ import {
     AssetListLoader,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     LightComponentSystem,
     Mat4,
     Mouse,
+    NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -64,7 +66,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

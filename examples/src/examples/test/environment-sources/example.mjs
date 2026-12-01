@@ -25,6 +25,7 @@ import {
     CUBEPROJ_BOX,
     CUBEPROJ_NONE,
     CubemapHandler,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
@@ -36,6 +37,7 @@ import {
     LAYERID_WORLD,
     Layer,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     Quat,
     REFLECTIONSRC_CUBEMAP,
@@ -64,9 +66,13 @@ import { data, deviceType } from 'examples/context';
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType]
-});
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

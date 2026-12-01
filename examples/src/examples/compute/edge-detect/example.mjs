@@ -20,12 +20,14 @@ import {
     Color,
     Compute,
     ContainerHandler,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     Layer,
     LightComponentSystem,
     MiniStats,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -74,7 +76,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;

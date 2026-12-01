@@ -15,12 +15,14 @@ import {
     AppBase,
     AppOptions,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
     FILTER_NEAREST,
     GAMMA_NONE,
     GAMMA_SRGB,
+    NullGraphicsDevice,
     PIXELFORMAT_DEPTH,
     PIXELFORMAT_DEPTH16,
     PIXELFORMAT_DEPTHSTENCIL,
@@ -50,7 +52,13 @@ import { deviceType } from 'examples/context';
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 const options = new AppOptions();
 options.graphicsDevice = device;
 const app = new AppBase(canvas);

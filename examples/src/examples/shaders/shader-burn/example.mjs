@@ -5,12 +5,14 @@ import {
     AssetListLoader,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     DISPLAYFORMAT_HDR,
     Entity,
     FILLMODE_FILL_WINDOW,
     Keyboard,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SEMANTIC_POSITION,
@@ -47,7 +49,9 @@ const gfxOptions = {
     displayFormat: DISPLAYFORMAT_HDR
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

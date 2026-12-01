@@ -11,6 +11,7 @@ import {
     AssetListLoader,
     ButtonComponentSystem,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -19,6 +20,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FontHandler,
     LightComponentSystem,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_PCF3_32F,
@@ -46,7 +48,13 @@ const assets = {
     ui: new Asset('ui', 'textureatlas', { url: './assets/ui/ui-atlas.png' }, uiAtlasData)
 };
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

@@ -7,10 +7,12 @@ import {
     BLEND_NORMAL,
     CULLFACE_NONE,
     Color,
+    DEVICETYPE_NULL,
     DITHER_BAYER8,
     Entity,
     FILLMODE_FILL_WINDOW,
     LightComponentSystem,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADERLANGUAGE_GLSL,
@@ -48,7 +50,13 @@ const assets = {
     checker: new Asset('checker', 'texture', { url: './assets/textures/checkboard.png' }, { srgb: true })
 };
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

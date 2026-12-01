@@ -13,6 +13,7 @@ import {
     CULLFACE_NONE,
     CameraFrame,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
@@ -25,6 +26,7 @@ import {
     LightComponentSystem,
     Mesh,
     MeshInstance,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     RoundedBoxGeometry,
@@ -55,9 +57,13 @@ window.focus();
 await import('https://cdnjs.cloudflare.com/ajax/libs/tween.js/20.0.0/tween.umd.js');
 const { TWEEN } = /** @type {{ TWEEN: TweenLibrary }} */ (/** @type {unknown} */ (window));
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType]
-});
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

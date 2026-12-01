@@ -11,11 +11,13 @@ import {
     BatchManager,
     BoundingBox,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_PCF3_32F,
@@ -50,9 +52,13 @@ const assets = {
     )
 };
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType]
-});
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

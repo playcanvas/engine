@@ -16,6 +16,7 @@ import {
     ButtonComponentSystem,
     CollisionComponentSystem,
     ContainerHandler,
+    DEVICETYPE_NULL,
     ElementComponentSystem,
     ElementInput,
     Entity,
@@ -26,6 +27,7 @@ import {
     Keyboard,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     RigidBodyComponentSystem,
@@ -115,7 +117,9 @@ const gfxOptions = {
     alpha: true
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // AppBase with minimal component systems for UI, scripts, audio, and physics

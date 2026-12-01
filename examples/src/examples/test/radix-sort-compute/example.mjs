@@ -12,9 +12,11 @@ import {
     BUFFERUSAGE_COPY_SRC,
     Color,
     ComputeRadixSort,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     LightComponentSystem,
+    NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RADIX_SORT_ONESWEEP,
     RADIX_SORT_PORTABLE,
@@ -39,7 +41,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // Create device info overlay (top center)

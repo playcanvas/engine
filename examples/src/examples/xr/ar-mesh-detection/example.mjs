@@ -6,6 +6,7 @@ import {
     BLEND_ADDITIVEALPHA,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     ElementInput,
@@ -19,6 +20,7 @@ import {
     Mesh,
     MeshInstance,
     Mouse,
+    NullGraphicsDevice,
     PRIMITIVE_LINES,
     PRIMITIVE_TRIANGLES,
     RENDERSTYLE_WIREFRAME,
@@ -73,7 +75,9 @@ const gfxOptions = {
     alpha: true
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = window.devicePixelRatio;
 
 const createOptions = new AppOptions();

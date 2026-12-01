@@ -7,12 +7,14 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     FontHandler,
     LightComponentSystem,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     StandardMaterial,
@@ -44,7 +46,13 @@ const assets = {
     font: new Asset('font', 'font', { url: './assets/fonts/roboto-regular.json' })
 };
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

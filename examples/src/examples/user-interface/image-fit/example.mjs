@@ -11,6 +11,7 @@ import {
     AssetListLoader,
     ButtonComponentSystem,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -20,6 +21,7 @@ import {
     FITMODE_CONTAIN,
     FITMODE_COVER,
     FontHandler,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
@@ -54,7 +56,13 @@ const assets = {
 };
 const art = LEVELS.map(({ name, url }) => new Asset(name, 'texture', { url }, { srgb: true }));
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

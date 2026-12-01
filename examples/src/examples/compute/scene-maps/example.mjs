@@ -25,6 +25,7 @@ import {
     Compute,
     ComputePass,
     ContainerHandler,
+    DEVICETYPE_NULL,
     DepthState,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -33,6 +34,7 @@ import {
     LightComponentSystem,
     MiniStats,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA16F,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
@@ -88,7 +90,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

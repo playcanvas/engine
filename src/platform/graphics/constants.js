@@ -2333,7 +2333,8 @@ export const DEVICETYPE_WEBGPU = 'webgpu';
 export const DEVICETYPE_WEBGPU_BARE = 'webgpu:bare';
 
 /**
- * A Null device type.
+ * The device type of a {@link NullGraphicsDevice}, which renders nothing. Such a device is
+ * constructed directly, not by {@link createGraphicsDevice}.
  *
  * @category Graphics
  */

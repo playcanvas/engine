@@ -9,6 +9,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
@@ -18,6 +19,7 @@ import {
     KEY_X,
     KEY_Z,
     Keyboard,
+    NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
     SPRITETYPE_ANIMATED,
@@ -64,7 +66,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

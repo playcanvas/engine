@@ -12,6 +12,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     KEY_A,
@@ -22,6 +23,7 @@ import {
     KEY_UP,
     KEY_W,
     Keyboard,
+    NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
     SPRITETYPE_ANIMATED,
@@ -54,7 +56,13 @@ const sheet = new Asset(
     }
 );
 
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

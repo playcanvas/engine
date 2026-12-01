@@ -5,6 +5,7 @@ import {
     AssetListLoader,
     ButtonComponentSystem,
     Color,
+    DEVICETYPE_NULL,
     ElementComponentSystem,
     ElementInput,
     Entity,
@@ -15,6 +16,7 @@ import {
     LayoutChildComponentSystem,
     LayoutGroupComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScreenComponentSystem,
@@ -72,7 +74,9 @@ const gfxOptions = {
     alpha: true
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

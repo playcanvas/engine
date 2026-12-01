@@ -16,6 +16,7 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
@@ -26,6 +27,7 @@ import {
     LensFlareEffect,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -153,13 +155,17 @@ const lutAssets = LUTS.map(
         )
 );
 
-const device = await createGraphicsDevice(canvas, {
+const gfxOptions = {
     deviceTypes: [deviceType],
 
     // The scene is rendered to an antialiased texture, so the canvas, which only shows the UI
     // rendered after the post-processing, is not antialiased
     antialias: false
-});
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

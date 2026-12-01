@@ -71,6 +71,7 @@ import {
     CLOUDTYPE_NONE,
     CLOUDTYPE_VOLUMETRIC,
     Color,
+    DEVICETYPE_NULL,
     DynamicSkyEffect,
     ElementComponentSystem,
     ElementInput,
@@ -111,6 +112,7 @@ import {
     Mat4,
     MeshInstance,
     Mouse,
+    NullGraphicsDevice,
     PAD_FACE_1,
     PAD_FACE_2,
     PAD_FACE_3,
@@ -404,7 +406,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

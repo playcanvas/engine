@@ -15,6 +15,7 @@ import {
     CULLFACE_NONE,
     CUBEFACE_POSX,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
     Entity,
@@ -22,6 +23,7 @@ import {
     FILTER_LINEAR,
     FontHandler,
     Layer,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     PROJECTION_ORTHOGRAPHIC,
     RENDERTARGET_ORIGIN_BOTTOM,
@@ -81,7 +83,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

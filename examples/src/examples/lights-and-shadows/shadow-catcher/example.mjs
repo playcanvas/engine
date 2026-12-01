@@ -14,6 +14,7 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     DISPLAYFORMAT_HDR,
     Entity,
     EnvLighting,
@@ -22,6 +23,7 @@ import {
     LAYERID_DEPTH,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_PCSS_32F,
@@ -56,7 +58,9 @@ const gfxOptions = {
     displayFormat: DISPLAYFORMAT_HDR
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

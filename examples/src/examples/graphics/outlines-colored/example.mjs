@@ -15,11 +15,13 @@ import {
     CameraFrame,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     DepthState,
     Entity,
     FILLMODE_FILL_WINDOW,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     OutlineRenderer,
     PIXELFORMAT_RGBA16F,
     RESOLUTION_AUTO,
@@ -69,7 +71,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);

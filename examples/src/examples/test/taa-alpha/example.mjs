@@ -13,6 +13,7 @@ import {
     CULLFACE_NONE,
     CameraFrame,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
@@ -22,6 +23,7 @@ import {
     Mesh,
     MeshInstance,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     PRIMITIVE_TRISTRIP,
     RENDERTARGET_ORIGIN_TOP,
@@ -103,7 +105,9 @@ const gfxOptions = {
     alpha: true
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

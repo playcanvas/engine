@@ -18,6 +18,7 @@ import {
     BlendState,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     EVENT_MOUSEDOWN,
     EVENT_MOUSEMOVE,
     EVENT_MOUSEUP,
@@ -30,6 +31,7 @@ import {
     MOUSEBUTTON_RIGHT,
     Mat4,
     Mouse,
+    NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     Picker,
     RESOLUTION_AUTO,
@@ -142,7 +144,9 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

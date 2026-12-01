@@ -14,6 +14,7 @@ import {
     ButtonComponentSystem,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     ElementComponentSystem,
     ElementInput,
     Entity,
@@ -23,6 +24,7 @@ import {
     Keyboard,
     LightComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScreenComponentSystem,
@@ -69,7 +71,9 @@ const gfxOptions = {
     antialias: false
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = window.devicePixelRatio;
 
 const createOptions = new AppOptions();

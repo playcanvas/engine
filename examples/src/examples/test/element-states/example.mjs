@@ -13,6 +13,7 @@ import {
     AssetListLoader,
     CanvasFont,
     Color,
+    DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
@@ -30,6 +31,7 @@ import {
     LayoutChildComponentSystem,
     LayoutGroupComponentSystem,
     Mouse,
+    NullGraphicsDevice,
     ORIENTATION_HORIZONTAL,
     ORIENTATION_VERTICAL,
     PIXELFORMAT_RGBA8,
@@ -59,7 +61,13 @@ import {
 import { data, deviceType } from 'examples/context';
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
-const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+const gfxOptions = {
+    deviceTypes: [deviceType]
+};
+
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // Dragging the scroll view and its scrollbars with the mouse needs a mouse device, created after

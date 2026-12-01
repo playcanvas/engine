@@ -8,10 +8,12 @@ import {
     AppBase,
     AppOptions,
     Color,
+    DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     LightComponentSystem,
     MiniStats,
+    NullGraphicsDevice,
     PIXELFORMAT_RGB8,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -32,7 +34,9 @@ const gfxOptions = {
     deviceTypes: [deviceType]
 };
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
+const device = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();

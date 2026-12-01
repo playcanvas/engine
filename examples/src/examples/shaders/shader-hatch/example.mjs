@@ -26,6 +26,7 @@ import {
     CULLFACE_NONE,
     Color,
     ContainerHandler,
+    DEVICETYPE_NULL,
     DomeGeometry,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -36,6 +37,7 @@ import {
     Mesh,
     MeshInstance,
     Mouse,
+    NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScriptComponentSystem,
@@ -84,7 +86,9 @@ const gfxOptions = {
 };
 
 const createOptions = new AppOptions();
-createOptions.graphicsDevice = await createGraphicsDevice(canvas, gfxOptions);
+createOptions.graphicsDevice = deviceType === DEVICETYPE_NULL ?
+    new NullGraphicsDevice(canvas) :
+    await createGraphicsDevice(canvas, gfxOptions);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
