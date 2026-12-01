@@ -38,8 +38,7 @@ import { script } from './script.js';
 import { AppStats } from './app-stats.js';
 import { getApplication, setApplication } from './globals.js';
 import { featureBundles } from './features/feature-bundles.js';
-import { featureI18n } from './features/feature-i18n.js';
-import { FEATURE_BUNDLES, FEATURE_I18N } from './features/constants.js';
+import { FEATURE_BUNDLES } from './features/constants.js';
 import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../scene/features/feature-directional-pcss.js';
 import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../scene/features/feature-area-lights.js';
 import { featureShadowsWebgl, featureShadowsWebgpu } from '../scene/features/feature-shadows.js';
@@ -503,11 +502,12 @@ class AppBase extends EventHandler {
     systems = new ComponentSystemRegistry();
 
     /**
-     * Handles localization.
+     * The localization of the application, created by {@link featureI18n}.
      *
-     * @type {I18n}
+     * @type {I18n|null}
+     * @ignore
      */
-    i18n;
+    _i18n = null;
 
     /**
      * The keyboard device.
@@ -642,8 +642,7 @@ class AppBase extends EventHandler {
             featureShadowsWebgl, featureShadowsWebgpu,
             featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu,
             featureAreaLightsWebgl, featureAreaLightsWebgpu,
-            featureBundles,
-            featureI18n
+            featureBundles
         ]);
 
         // the features the application requires, and the component systems they bring
@@ -769,6 +768,40 @@ class AppBase extends EventHandler {
     get batcher() {
         Debug.assert(this._batcher, 'BatchManager has not been created and is required for correct functionality.');
         return this._batcher;
+    }
+
+    /**
+     * The localization of the application: translated texts and localized assets. It is created by
+     * {@link featureI18n}, which the application lists in {@link AppOptions#features}.
+     *
+     * @type {I18n}
+     * @example
+     * this.app.i18n.locale = 'fr-FR';
+     */
+    get i18n() {
+        Debug.assert(this._i18n, 'AppBase#i18n needs featureI18n, listed in AppOptions#features.');
+        return this._i18n;
+    }
+
+    /**
+     * Gets the localization of the application without asserting it exists, for the engine code
+     * that also works without the i18n feature.
+     *
+     * @returns {I18n|null} The localization, or null without the i18n feature.
+     * @ignore
+     */
+    getI18n() {
+        return this._i18n;
+    }
+
+    /**
+     * Sets the localization of the application, which the i18n feature creates.
+     *
+     * @param {I18n} i18n - The localization.
+     * @ignore
+     */
+    setI18n(i18n) {
+        this._i18n = i18n;
     }
 
     /**
@@ -983,8 +1016,10 @@ class AppBase extends EventHandler {
 
         // set localization assets
         if (props.i18nAssets) {
-            Debug.assert(hasFeature(this.graphicsDevice, FEATURE_I18N), 'Localization assets need the i18n feature to be installed.');
-            this.i18n.assets = props.i18nAssets;
+            Debug.assert(this._i18n, 'Localization assets need featureI18n, listed in AppOptions#features.');
+            if (this._i18n) {
+                this._i18n.assets = props.i18nAssets;
+            }
         }
 
         this._loadLibraries(props.libraries, callback);
@@ -1975,8 +2010,8 @@ class AppBase extends EventHandler {
         this.bundles?.destroy();
         this.bundles = null;
 
-        this.i18n?.destroy();
-        this.i18n = null;
+        this._i18n?.destroy();
+        this._i18n = null;
 
         const scriptHandler = this.loader.getHandler('script');
         scriptHandler?.clearCache();

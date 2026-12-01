@@ -351,6 +351,7 @@ export { BundleRegistry } from './framework/bundle/bundle-registry.js';
 export { featureAnim } from './framework/features/feature-anim.js';
 export { featureParticles } from './framework/features/feature-particles.js';
 export { featureGsplat } from './framework/features/feature-gsplat.js';
+export { featureI18n } from './framework/features/feature-i18n.js';
 
 // FRAMEWORK / GRAPHICS
 export { Picker } from './framework/graphics/picker.js';

@@ -255,7 +255,7 @@ class TextElement {
         element.on('set:pivot', this._onPivotChange, this);
 
         // text elements are localized only with the i18n feature
-        const i18n = this._system.app.i18n;
+        const i18n = this._system.app.getI18n();
         i18n?.on(I18N_EVENT_CHANGE, this._onLocaleSet, this);
         i18n?.on('data:add', this._onLocalizationData, this);
         i18n?.on('data:remove', this._onLocalizationData, this);
@@ -294,7 +294,7 @@ class TextElement {
         this._element.off('set:draworder', this._onDrawOrderChange, this);
         this._element.off('set:pivot', this._onPivotChange, this);
 
-        const i18n = this._system.app.i18n;
+        const i18n = this._system.app.getI18n();
         i18n?.off(I18N_EVENT_CHANGE, this._onLocaleSet, this);
         i18n?.off('data:add', this._onLocalizationData, this);
         i18n?.off('data:remove', this._onLocalizationData, this);
@@ -357,7 +357,11 @@ class TextElement {
     }
 
     _resetLocalizedText() {
-        this._setText(this._system.app.i18n.getText(this._i18nKey));
+        // without the i18n feature, which the key setter asserts, the text is not localized
+        const i18n = this._system.app.getI18n();
+        if (i18n) {
+            this._setText(i18n.getText(this._i18nKey));
+        }
     }
 
     _setText(text) {
@@ -1522,8 +1526,9 @@ class TextElement {
         if (this.font !== asset.resource) {
             // refresh localized text before applying a swapped-in font so it is not
             // rendered with the previous locale's string
-            if (this._i18nKey) {
-                this._text = this._system.app.i18n.getText(this._i18nKey);
+            const i18n = this._system.app.getI18n();
+            if (this._i18nKey && i18n) {
+                this._text = i18n.getText(this._i18nKey);
             }
             this.font = asset.resource;
         }
