@@ -137,6 +137,24 @@ describe('Shared skin rendering', function () {
         }
     });
 
+    it('refreshes animated bounds when the skin root changes at the same transform version', function () {
+        app.renderer.updateCpuSkinMatrices(meshInstances);
+        const mi = meshInstances[0];
+        const before = mi.aabb.center.clone();
+        const centerInPalette = skin.matrices[0].transformPoint(new Vec3(0.5, 0.5, 0));
+
+        const replacement = new Entity('replacement');
+        replacement.setLocalPosition(-5, 4, 0);
+        app.root.addChild(replacement);
+        const replacementTransform = replacement.getWorldTransform();
+        replacement._aabbVer = root._aabbVer;
+        skin.rootBone = replacement;
+
+        const expected = replacementTransform.transformPoint(centerInPalette);
+        expect(before.distance(expected)).to.be.greaterThan(1);
+        expectArray(mi.aabb.center.toArray(), expected.toArray());
+    });
+
     it('updates the palette after culling when custom bounds skip the CPU update', function () {
         meshInstances.forEach(mi => mi.setCustomAabb(new BoundingBox()));
         expect(skin._updateBeforeCull).to.equal(false);

@@ -1,10 +1,10 @@
 {
   "name": "playcanvas",
-  "version": "2.25.0-beta.4",
+  "version": "2.25.0-beta.18",
   "packageManager": "npm@11.19.1",
   "author": "PlayCanvas <support@playcanvas.com>",
   "homepage": "https://playcanvas.com",
-  "description": "Open-source WebGL/WebGPU 3D engine for the web",
+  "description": "Open-source web graphics engine built on WebGPU and WebGL2",
   "keywords": [
     "3d",
     "3d-engine",
@@ -39,10 +39,6 @@
         "import": "./build/playcanvas.dbg/src/index.js",
         "require": "./build/playcanvas.dbg.js"
       },
-      "profiler": {
-        "import": "./build/playcanvas.prf/src/index.js",
-        "require": "./build/playcanvas.prf.js"
-      },
       "production": {
         "import": "./build/playcanvas/src/index.js",
         "require": "./build/playcanvas.js"
@@ -56,11 +52,6 @@
       "types": "./build/playcanvas.d.ts",
       "import": "./build/playcanvas.dbg/src/index.js",
       "require": "./build/playcanvas.dbg.js"
-    },
-    "./profiler": {
-      "types": "./build/playcanvas.d.ts",
-      "import": "./build/playcanvas.prf/src/index.js",
-      "require": "./build/playcanvas.prf.js"
     },
     "./build/*": "./build/*",
     "./scripts/*": "./scripts/*"
@@ -94,7 +85,7 @@
     "chai": "6.2.2",
     "esbuild": "0.28.2",
     "esbuild-visualizer": "0.7.0",
-    "eslint": "9.39.5",
+    "eslint": "10.16.0",
     "fflate": "0.8.3",
     "globals": "17.12.0",
     "jscc": "1.1.1",
@@ -104,7 +95,7 @@
     "publint": "0.3.24",
     "rollup": "4.63.3",
     "rollup-plugin-dts": "6.5.1",
-    "serve": "14.2.6",
+    "serve-handler": "6.1.7",
     "sinon": "22.1.0",
     "turbo": "2.10.13",
     "typedoc": "0.28.20",
@@ -114,6 +105,14 @@
     "typescript": "5.9.3",
     "webgpu": "0.6.1"
   },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    }
+  },
   "scripts": {
     "build": "turbo run build:all",
     "build:types": "node build.mjs --type=types",
@@ -121,8 +120,6 @@
     "build:rel:esm": "node build.mjs --type=rel --format=esm",
     "build:dbg:umd": "node build.mjs --type=dbg --format=umd",
     "build:dbg:esm": "node build.mjs --type=dbg --format=esm",
-    "build:prf:umd": "node build.mjs --type=prf --format=umd",
-    "build:prf:esm": "node build.mjs --type=prf --format=esm",
     "build:min:umd": "node build.mjs --type=min --format=umd",
     "build:min:esm": "node build.mjs --type=min --format=esm",
     "build:treemap": "node build.mjs --treemap",
@@ -134,8 +131,6 @@
     "watch:rel:esm": "node build.mjs --type=rel --format=esm --watch",
     "watch:dbg:umd": "node build.mjs --type=dbg --format=umd --watch --sourcemaps",
     "watch:dbg:esm": "node build.mjs --type=dbg --format=esm --watch --sourcemaps",
-    "watch:prf:umd": "node build.mjs --type=prf --format=umd --watch",
-    "watch:prf:esm": "node build.mjs --type=prf --format=esm --watch",
     "watch:min:umd": "node build.mjs --type=min --format=umd --watch",
     "watch:min:esm": "node build.mjs --type=min --format=esm --watch",
     "watch:types": "node build.mjs --type=types --watch",
@@ -145,7 +140,7 @@
     "lint": "eslint scripts src test utils build.mjs eslint.config.mjs typedoc.scripts.config.mjs",
     "lint:fix": "npm run lint -- --fix",
     "publint": "publint --level error",
-    "serve": "serve build -l 51000 --cors",
+    "serve": "node utils/serve.mjs",
     "test": "mocha --node-option expose-gc --ignore \"test/assets/scripts/*.js\" --ignore \"test/bundles/**\" --ignore test/webgpu-device.mjs --ignore test/webgpu-shims.mjs --recursive --require test/fixtures.mjs --timeout 5000",
     "test:webgpu": "mocha --node-option expose-gc --ignore \"test/assets/scripts/*.js\" --ignore \"test/bundles/**\" --ignore test/webgpu-device.mjs --ignore test/webgpu-shims.mjs --ignore test/platform/graphics/shader.test.mjs --recursive --require test/fixtures.mjs --require test/webgpu-device.mjs --timeout 5000 --exit",
     "test:build": "mocha --recursive \"test/bundles/**/*.test.mjs\" --timeout 30000",
