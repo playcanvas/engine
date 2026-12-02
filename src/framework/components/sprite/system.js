@@ -23,6 +23,7 @@ import { SpriteComponent } from './component.js';
  * {@link ComponentOptionsOverrides}.
  *
  * @typedef {object} SpriteComponentOptionsOverrides
+ * @property {Color | number[]} [addColor] - Additive color of the sprite.
  * @property {number | null} [batchGroupId] - Same as {@link SpriteComponent#batchGroupId}. `null`
  * selects no batch group.
  * @property {{ [name: string]: SpriteAnimationClip | { name?: string, fps?: number, loop?: boolean, spriteAsset?: number, sprite?: Sprite } }} [clips] -
@@ -180,6 +181,14 @@ class SpriteComponentSystem extends ComponentSystem {
             /* eslint-enable no-self-assign */
         }
 
+        if (data.addColor !== undefined) {
+            if (data.addColor instanceof Color) {
+                component.addColor = data.addColor;
+            } else {
+                component.addColor = new Color(data.addColor[0], data.addColor[1], data.addColor[2]);
+            }
+        }
+
         if (data.opacity !== undefined) {
             component.opacity = data.opacity;
         }
@@ -244,6 +253,7 @@ class SpriteComponentSystem extends ComponentSystem {
             height: source.height,
             frame: source.frame,
             color: source.color.clone(),
+            addColor: source.addColor.clone(),
             opacity: source.opacity,
             flipX: source.flipX,
             flipY: source.flipY,
