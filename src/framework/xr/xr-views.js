@@ -5,6 +5,7 @@ import { XRTYPE_AR, XRDEPTHSENSINGUSAGE_GPU, XRDEPTHSENSINGFORMAT_L8A8, XRDEPTHS
 import { PIXELFORMAT_LA8, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH } from '../../platform/graphics/constants.js';
 
 /**
+ * @import { Texture } from '../../platform/graphics/texture.js'
  * @import { XrManager } from './xr-manager.js'
  */
 
@@ -87,6 +88,23 @@ class XrViews extends EventHandler {
 
     /** @private */
     _depthFormat = '';
+
+    /**
+     * With CPU depth sensing and more than one view, the depth texture array that the views share,
+     * with a layer for each view. See {@link XrView#textureDepth}.
+     *
+     * @type {Texture|null}
+     * @ignore
+     */
+    _textureDepthShared = null;
+
+    /**
+     * The layers of {@link _textureDepthShared}, reused each frame.
+     *
+     * @type {Array<Float32Array|Uint8Array>}
+     * @private
+     */
+    _depthLayers = [];
 
     /**
      * @type {object}
@@ -250,6 +268,35 @@ class XrViews extends EventHandler {
         }
 
         this._indexTmp.clear();
+
+        this._uploadDepthLayers();
+    }
+
+    /**
+     * Uploads the CPU depth of the views to their layers of the texture array that they share, in
+     * the order of the list, which is the order of `view_index` in shaders. Waits until every view
+     * has its depth.
+     *
+     * @private
+     */
+    _uploadDepthLayers() {
+        const texture = this._textureDepthShared;
+        if (!texture || this._list.length !== texture.arrayLength) {
+            return;
+        }
+
+        const layers = this._depthLayers;
+        for (let i = 0; i < this._list.length; i++) {
+            const data = this._list[i]._depthData;
+            if (!data) {
+                return;
+            }
+            layers[i] = data;
+        }
+        layers.length = this._list.length;
+
+        texture._levels[0] = layers;
+        texture.upload();
     }
 
     /**
@@ -288,6 +335,9 @@ class XrViews extends EventHandler {
             view.destroy();
         }
         this._index.clear();
+        this._textureDepthShared?.destroy();
+        this._textureDepthShared = null;
+        this._depthLayers.length = 0;
         this._availableColor = false;
         this._availableDepth = false;
         this._depthUsage = '';

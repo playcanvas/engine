@@ -10,10 +10,12 @@ import {
     Keyboard,
     LightComponentSystem,
     Mouse,
+    Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     TextureHandler,
     TouchDevice,
+    Vec3,
     XRSPACE_LOCALFLOOR,
     XRTARGETRAY_POINTER,
     XRTARGETRAY_SCREEN,
@@ -106,27 +108,33 @@ cone.addComponent('render', {
 });
 cone.setLocalScale(0.1, 0.1, 0.1);
 
-const createAnchor = (hitTestResult) => {
-    app.xr.anchors.create(hitTestResult, (err, anchor) => {
-        if (err) return message('Failed creating Anchor');
-        if (!anchor) return message('Anchor has not been created');
+/**
+ * Places a cone on a new anchor.
+ *
+ * @param {Error|null} err - The error if the anchor failed to be created.
+ * @param {import('playcanvas').XrAnchor|null} anchor - The new anchor.
+ */
+const onAnchorCreated = (err, anchor) => {
+    if (err || !anchor) {
+        message('Failed creating Anchor');
+        return;
+    }
 
-        let entity = cone.clone();
-        app.root.addChild(entity);
+    let entity = cone.clone();
+    app.root.addChild(entity);
+    entity.setPosition(anchor.getPosition());
+    entity.setRotation(anchor.getRotation());
+    entity.translateLocal(0, 0.05, 0);
+
+    anchor.on('change', () => {
         entity.setPosition(anchor.getPosition());
         entity.setRotation(anchor.getRotation());
         entity.translateLocal(0, 0.05, 0);
+    });
 
-        anchor.on('change', () => {
-            entity.setPosition(anchor.getPosition());
-            entity.setRotation(anchor.getRotation());
-            entity.translateLocal(0, 0.05, 0);
-        });
-
-        anchor.once('destroy', () => {
-            entity.destroy();
-            entity = null;
-        });
+    anchor.once('destroy', () => {
+        entity.destroy();
+        entity = null;
     });
 };
 
@@ -175,7 +183,7 @@ if (app.xr.supported) {
 
         // Provide gaze-like way to create anchors
         // Best for mobile phones
-        let lastHitTestResult = null;
+        let anchorNext = false;
 
         app.xr.hitTest.start({
             entityTypes: [XRTRACKABLE_POINT, XRTRACKABLE_PLANE, XRTRACKABLE_MESH],
@@ -188,7 +196,12 @@ if (app.xr.supported) {
                 hitTestSource.on('result', (position, rotation, inputSource, hitTestResult) => {
                     target.setPosition(position);
                     target.setRotation(rotation);
-                    lastHitTestResult = hitTestResult;
+
+                    // A hit test result can only be anchored in the frame that produced it
+                    if (anchorNext) {
+                        anchorNext = false;
+                        app.xr.anchors.create(hitTestResult, onAnchorCreated);
+                    }
                 });
             }
         });
@@ -196,9 +209,8 @@ if (app.xr.supported) {
         app.xr.input.on('select', (inputSource) => {
             if (inputSource.targetRayMode !== XRTARGETRAY_SCREEN) return;
 
-            if (!lastHitTestResult) return;
-
-            createAnchor(lastHitTestResult);
+            // Anchor the next hit test result
+            anchorNext = true;
         });
     });
 
@@ -237,31 +249,44 @@ if (app.xr.supported) {
                     target.setLocalScale(0.1, 0.01, 0.1);
                     app.root.addChild(target);
 
-                    let lastHitTestResult = null;
+                    let anchorNext = false;
+                    let hasResult = false;
+                    const lastPosition = new Vec3();
+                    const lastRotation = new Quat();
 
                     // Persistent input sources
                     if (inputSource.targetRayMode === XRTARGETRAY_POINTER) {
                         inputSource.on('select', () => {
-                            if (lastHitTestResult) createAnchor(lastHitTestResult);
+                            // Anchor the next hit test result
+                            anchorNext = true;
                         });
                     }
 
                     hitTestSource.on('result', (position, rotation, inputSource, hitTestResult) => {
                         target.setPosition(position);
                         target.setRotation(rotation);
-                        lastHitTestResult = hitTestResult;
+
+                        // The position and rotation are reused, so copy them
+                        lastPosition.copy(position);
+                        lastRotation.copy(rotation);
+                        hasResult = true;
+
+                        // A hit test result can only be anchored in the frame that produced it
+                        if (anchorNext) {
+                            anchorNext = false;
+                            app.xr.anchors.create(hitTestResult, onAnchorCreated);
+                        }
                     });
 
                     hitTestSource.once('remove', () => {
                         target.destroy();
                         target = null;
 
-                        // Mobile screen input source
-                        if (inputSource.targetRayMode === XRTARGETRAY_SCREEN && lastHitTestResult) {
-                            createAnchor(lastHitTestResult);
+                        // Mobile screen input source, which has no more hit test results, so
+                        // anchor the last one's position and rotation
+                        if (inputSource.targetRayMode === XRTARGETRAY_SCREEN && hasResult) {
+                            app.xr.anchors.create(lastPosition, lastRotation, onAnchorCreated);
                         }
-
-                        lastHitTestResult = null;
                     });
                 }
             });

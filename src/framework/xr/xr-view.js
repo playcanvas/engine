@@ -5,6 +5,7 @@ import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RGB8,
 
 /**
  * @import { EventHandle } from '../../core/event-handle.js'
+ * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  * @import { XrManager } from './xr-manager.js'
  */
 
@@ -58,6 +59,34 @@ class XrView extends RenderView {
      * @private
      */
     _textureDepth = null;
+
+    /**
+     * True if the views share {@link _textureDepth}, a texture array with a layer for each view,
+     * which {@link XrViews} uploads. Views share one for CPU depth sensing with more than one view.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _sharesTextureDepth = false;
+
+    /**
+     * This view's CPU depth for the current frame, when the views share a depth texture, or null.
+     *
+     * @type {Float32Array|Uint8Array|null}
+     * @ignore
+     */
+    _depthData = null;
+
+    /**
+     * The size of this view's depth information, which can differ from the size of a texture that
+     * the views share.
+     *
+     * @private
+     */
+    _depthWidth = 4;
+
+    /** @private */
+    _depthHeight = 4;
 
     /**
      * @type {XRDepthInformation|null}
@@ -115,32 +144,57 @@ class XrView extends RenderView {
             }
         }
 
-        if (this._manager.views.supportedDepth && this._manager.views.availableDepth) {
-            const filtering = this._manager.views.depthGpuOptimized ? FILTER_NEAREST : FILTER_LINEAR;
-
-            this._textureDepth = new Texture(device, {
-                format: this._manager.views.depthPixelFormat,
-                arrayLength: (viewsCount === 1) ? 0 : viewsCount,
-                mipmaps: false,
-                addressU: ADDRESS_CLAMP_TO_EDGE,
-                addressV: ADDRESS_CLAMP_TO_EDGE,
-                minFilter: filtering,
-                magFilter: filtering,
-                width: 4,
-                height: 4,
-                name: `XrView-${this._xrView.eye}-Depth`
-            });
-
-            for (let i = 0; i < this._textureDepth._levels.length; i++) {
-                this._textureDepth._levels[i] = this._emptyDepthBuffer;
+        const views = this._manager.views;
+        if (views.supportedDepth && views.availableDepth) {
+            if (viewsCount > 1 && !views.depthGpuOptimized) {
+                // each view gets its CPU depth separately, so the views share a texture array, as
+                // they share the GPU depth texture array, and XrViews uploads it once they all have
+                views._textureDepthShared ??= this._createTextureDepth(device, viewsCount, 'XrViews-Depth');
+                this._textureDepth = views._textureDepthShared;
+                this._sharesTextureDepth = true;
+            } else {
+                this._textureDepth = this._createTextureDepth(device, (viewsCount === 1) ? 0 : viewsCount, `XrView-${this._xrView.eye}-Depth`);
             }
-
-            this._textureDepth.upload();
         }
 
         if (this._textureColor || this._textureDepth) {
             this._evtDeviceLost = device.on('devicelost', this._onDeviceLost, this);
         }
+    }
+
+    /**
+     * @param {GraphicsDevice} device - The graphics device.
+     * @param {number} arrayLength - The number of layers, or 0 for a 2D texture.
+     * @param {string} name - The name of the texture.
+     * @returns {Texture} The depth texture.
+     * @private
+     */
+    _createTextureDepth(device, arrayLength, name) {
+        const filtering = this._manager.views.depthGpuOptimized ? FILTER_NEAREST : FILTER_LINEAR;
+
+        const texture = new Texture(device, {
+            format: this._manager.views.depthPixelFormat,
+            arrayLength,
+            mipmaps: false,
+            addressU: ADDRESS_CLAMP_TO_EDGE,
+            addressV: ADDRESS_CLAMP_TO_EDGE,
+            minFilter: filtering,
+            magFilter: filtering,
+            width: 4,
+            height: 4,
+            name
+        });
+
+        // empty, of the texture's data type, as WebGL requires
+        const empty = (this._manager.views.depthPixelFormat === PIXELFORMAT_R32F) ?
+            new Float32Array(16) :
+            this._emptyDepthBuffer;
+        for (let i = 0; i < texture._levels.length; i++) {
+            texture._levels[i] = empty;
+        }
+
+        texture.upload();
+        return texture;
     }
 
     /**
@@ -161,7 +215,9 @@ class XrView extends RenderView {
      * The format of this texture is any of `PIXELFORMAT_LA8`, {@link PIXELFORMAT_DEPTH}, or
      * {@link PIXELFORMAT_R32F} based on {@link XrViews#depthPixelFormat}. It is UV transformed
      * based on the underlying AR system which can be normalized using {@link depthUvMatrix}.
-     * Equals to null if camera depth is not supported.
+     * When the session has more than one view, it is a texture array with a layer for each view,
+     * in the order of {@link XrViews#list}, which a shader can select with the `view_index`
+     * uniform. Equals to null if camera depth is not supported.
      *
      * @type {Texture|null}
      * @example
@@ -276,6 +332,8 @@ class XrView extends RenderView {
      * @private
      */
     _updateDepth(frame) {
+        this._depthData = null;
+
         if (!this._manager.views.availableDepth || !this._textureDepth) {
             return;
         }
@@ -303,9 +361,20 @@ class XrView extends RenderView {
         let resized = false;
 
         // resizing
-        if (this._textureDepth.width !== width || this._textureDepth.height !== height) {
-            this._textureDepth._width = width;
-            this._textureDepth._height = height;
+        if (this._depthWidth !== width || this._depthHeight !== height) {
+            this._depthWidth = width;
+            this._depthHeight = height;
+
+            if (gpu) {
+                // the texture aliases the XR system's texture, which has this size
+                this._textureDepth._width = width;
+                this._textureDepth._height = height;
+            } else {
+                // reallocate, as data of the new size can't be uploaded to the old one, and a
+                // texture array's storage is immutable. A texture the views share is resized once.
+                this._textureDepth.resize(width, height);
+            }
+
             matrixDirty = true;
             resized = true;
         }
@@ -328,9 +397,17 @@ class XrView extends RenderView {
                     this._manager.views.depthPixelFormat ?? PIXELFORMAT_R32F
                 );
             } else {
-                // cpu
-                this._textureDepth._levels[0] = new Uint8Array(this._depthInfo.data);
-                this._textureDepth.upload();
+                // cpu, as a typed array that matches the texture's data type, as WebGL requires
+                const data = (this._manager.views.depthPixelFormat === PIXELFORMAT_R32F) ?
+                    new Float32Array(this._depthInfo.data) :
+                    new Uint8Array(this._depthInfo.data);
+
+                if (this._sharesTextureDepth) {
+                    this._depthData = data;
+                } else {
+                    this._textureDepth._levels[0] = data;
+                    this._textureDepth.upload();
+                }
             }
         } else {
             // clear
@@ -372,6 +449,7 @@ class XrView extends RenderView {
     /** @ignore */
     destroy() {
         this._depthInfo = null;
+        this._depthData = null;
 
         // the graphics device outlives the view, which its listener would otherwise keep alive
         this._evtDeviceLost?.off();
@@ -383,7 +461,10 @@ class XrView extends RenderView {
         }
 
         if (this._textureDepth) {
-            this._textureDepth.destroy();
+            // XrViews destroys a texture the views share
+            if (!this._sharesTextureDepth) {
+                this._textureDepth.destroy();
+            }
             this._textureDepth = null;
         }
     }

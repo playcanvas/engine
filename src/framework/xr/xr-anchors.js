@@ -145,13 +145,14 @@ class XrAnchors extends EventHandler {
     _list = [];
 
     /**
-     * Map of callbacks to XRAnchors so that we can call its callback once an anchor is updated
-     * with a pose for the first time.
+     * Anchors that have been created or restored, but are not tracked yet, with their UUIDs and
+     * callbacks. An anchor is added in {@link XrAnchors#update} once it is tracked, so that it has
+     * a pose.
      *
-     * @type {Map<XrAnchor, XrAnchorCreateCallback>}
+     * @type {Map<XRAnchor, { uuid: string|null, callback: XrAnchorCreateCallback|undefined }>}
      * @private
      */
-    _callbacksAnchors = new Map();
+    _pendingAnchors = new Map();
 
     /**
      * Create a new XrAnchors instance.
@@ -193,6 +194,12 @@ class XrAnchors extends EventHandler {
         }
         this._creationQueue.length = 0;
 
+        // anchors created during the session that were never tracked
+        for (const { callback } of this._pendingAnchors.values()) {
+            callback?.(new Error('session ended'), null);
+        }
+        this._pendingAnchors.clear();
+
         this._index.clear();
         this._indexByUuid.clear();
 
@@ -219,6 +226,38 @@ class XrAnchors extends EventHandler {
         this._list.push(anchor);
         anchor.once('destroy', this._onAnchorDestroy, this);
         return anchor;
+    }
+
+    /**
+     * Called when the promise of a created or restored XRAnchor resolves. The anchor can already
+     * be tracked by then, in which case {@link XrAnchors#update} has added it, as the promise
+     * resolves in the frame that first tracks the anchor, and its callbacks run after the
+     * frame's.
+     *
+     * @param {XRAnchor} xrAnchor - XRAnchor that has been created or restored.
+     * @param {string|null} uuid - UUID string associated with persistent anchor.
+     * @param {XrAnchorCreateCallback} [callback] - Callback to fire once the anchor is added.
+     * @private
+     */
+    _onAnchorCreated(xrAnchor, uuid, callback) {
+        if (!this._available) {
+            xrAnchor.delete();
+            callback?.(new Error('session ended'), null);
+            return;
+        }
+
+        const anchor = this._index.get(xrAnchor);
+        if (anchor) {
+            // already added by update
+            if (uuid && !anchor.uuid) {
+                anchor._uuid = uuid;
+                this._indexByUuid.set(uuid, anchor);
+            }
+            callback?.(null, anchor);
+        } else {
+            // update adds it once it is tracked
+            this._pendingAnchors.set(xrAnchor, { uuid, callback });
+        }
     }
 
     /**
@@ -281,9 +320,7 @@ class XrAnchors extends EventHandler {
 
             hitResult.createAnchor()
             .then((xrAnchor) => {
-                const anchor = this._createAnchor(xrAnchor);
-                callback?.(null, anchor);
-                this.fire('add', anchor);
+                this._onAnchorCreated(xrAnchor, null, callback);
             })
             .catch((ex) => {
                 callback?.(ex, null);
@@ -335,9 +372,7 @@ class XrAnchors extends EventHandler {
 
         this.manager.session.restorePersistentAnchor(uuid)
         .then((xrAnchor) => {
-            const anchor = this._createAnchor(xrAnchor, uuid);
-            callback?.(null, anchor);
-            this.fire('add', anchor);
+            this._onAnchorCreated(xrAnchor, uuid, callback);
         })
         .catch((ex) => {
             callback?.(ex, null);
@@ -415,9 +450,7 @@ class XrAnchors extends EventHandler {
 
                 frame.createAnchor(request.transform, this.manager._referenceSpace)
                 .then((xrAnchor) => {
-                    if (request.callback) {
-                        this._callbacksAnchors.set(xrAnchor, request.callback);
-                    }
+                    this._onAnchorCreated(xrAnchor, null, request.callback);
                 })
                 .catch((ex) => {
                     if (request.callback) {
@@ -460,14 +493,13 @@ class XrAnchors extends EventHandler {
                 continue;
             }
 
-            const anchor = this._createAnchor(xrAnchor);
+            const pending = this._pendingAnchors.get(xrAnchor);
+            this._pendingAnchors.delete(xrAnchor);
+
+            const anchor = this._createAnchor(xrAnchor, pending?.uuid);
             anchor.update(frame);
 
-            const callback = this._callbacksAnchors.get(xrAnchor);
-            if (callback) {
-                this._callbacksAnchors.delete(xrAnchor);
-                callback(null, anchor);
-            }
+            pending?.callback?.(null, anchor);
 
             this.fire('add', anchor);
         }
