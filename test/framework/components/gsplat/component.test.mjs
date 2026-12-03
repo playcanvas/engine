@@ -212,4 +212,42 @@ describe('GSplatComponent', function () {
         });
 
     });
+
+    describe('asset out of the registry', function () {
+
+        // a loaded gsplat asset, with an empty object standing in for its resource
+        const createGSplatAsset = (id) => {
+            const asset = new Asset('splat', 'gsplat');
+            if (id !== undefined) {
+                asset.id = id;
+            }
+            asset.resource = {};
+            asset.loaded = true;
+            return asset;
+        };
+
+        it('keeps rendering the gsplat asset registered under an id, when a removed asset of that id unloads', function () {
+            const first = createGSplatAsset();
+            app.assets.add(first);
+            const e = new Entity();
+            app.root.addChild(e);
+            e.addComponent('gsplat', { asset: first.id });
+
+            app.assets.remove(first);
+            const second = createGSplatAsset(first.id);
+            app.assets.add(second);
+
+            const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+            const expectRendered = () => {
+                expect(e.gsplat.resource).to.equal(second.resource);
+                expect(worldLayer.gsplatPlacements.length).to.equal(1);
+                expect(worldLayer.gsplatPlacements[0].resource).to.equal(second.resource);
+            };
+            expectRendered();
+
+            first.unload();
+            expectRendered();
+        });
+
+    });
 });

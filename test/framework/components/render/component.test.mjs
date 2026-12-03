@@ -406,4 +406,124 @@ describe('RenderComponent', function () {
         });
 
     });
+
+    describe('asset out of the registry', function () {
+
+        // the loads of the material assets, which wait for the test to complete them
+        let pending;
+        const completeLoad = (asset) => {
+            const complete = pending.get(asset);
+            pending.delete(asset);
+            complete();
+        };
+
+        beforeEach(function () {
+            pending = new Map();
+            app.loader.getHandler('material').load = (url, callback, asset) => {
+                pending.set(asset, () => callback(null, {}));
+            };
+        });
+
+        // a material asset in the registry, which loads once the test completes its load
+        const addMaterialAsset = (name, id) => {
+            const asset = new Asset(name, 'material', { url: `${name}.json` });
+            if (id !== undefined) {
+                asset.id = id;
+            }
+            app.assets.add(asset);
+            return asset;
+        };
+
+        // a loaded render asset of one mesh
+        const createRenderAsset = (id) => {
+            const render = new Render();
+            render.meshes = [Mesh.fromGeometry(app.graphicsDevice, new BoxGeometry())];
+            const asset = new Asset('render', 'render');
+            if (id !== undefined) {
+                asset.id = id;
+            }
+            asset.resource = render;
+            asset.loaded = true;
+            return asset;
+        };
+
+        const createEntity = (data) => {
+            const e = new Entity();
+            app.root.addChild(e);
+            e.addComponent('render', data);
+            return e;
+        };
+
+        const expectMaterial = (e, material) => {
+            expect(e.render.meshInstances[0].material).to.equal(material);
+            expect(e.render.material).to.equal(material);
+        };
+
+        it('keeps the default material when a material asset loads after it was removed, and renders with it once it is added again', function () {
+            const asset = addMaterialAsset('first');
+            const e = createEntity({ type: 'box', materialAssets: [asset.id] });
+            const defaultMaterial = app.systems.render.defaultMaterial;
+            expect(asset.loading).to.equal(true);
+
+            app.assets.remove(asset);
+            completeLoad(asset);
+            expect(asset.resource).to.be.an.instanceof(StandardMaterial);
+            expectMaterial(e, defaultMaterial);
+
+            // the asset is added already loaded
+            app.assets.add(asset);
+            expectMaterial(e, asset.resource);
+        });
+
+        it('keeps a material assigned since its material asset was removed, when the asset unloads', function () {
+            const asset = addMaterialAsset('first');
+            const e = createEntity({ type: 'box', materialAssets: [asset.id] });
+            completeLoad(asset);
+            expectMaterial(e, asset.resource);
+
+            app.assets.remove(asset);
+            const material = new StandardMaterial();
+            e.render.material = material;
+
+            asset.unload();
+            expectMaterial(e, material);
+        });
+
+        it('keeps the material of the asset registered under an id, when a removed asset of that id loads and unloads', function () {
+            const first = addMaterialAsset('first');
+            const e = createEntity({ type: 'box', materialAssets: [first.id] });
+
+            app.assets.remove(first);
+            const second = addMaterialAsset('second', first.id);
+            completeLoad(second);
+            expectMaterial(e, second.resource);
+
+            completeLoad(first);
+            expect(first.resource).to.not.equal(second.resource);
+            expectMaterial(e, second.resource);
+
+            first.unload();
+            expectMaterial(e, second.resource);
+        });
+
+        it('keeps the mesh instances of the render asset registered under an id, when a removed asset of that id unloads', function () {
+            const first = createRenderAsset();
+            app.assets.add(first);
+            const e = createEntity({ type: 'asset', asset: first.id });
+
+            app.assets.remove(first);
+            const second = createRenderAsset(first.id);
+            app.assets.add(second);
+            const meshInstances = e.render.meshInstances;
+            expect(meshInstances.length).to.equal(1);
+            expect(meshInstances[0].mesh).to.equal(second.resource.meshes[0]);
+
+            first.unload();
+            expect(e.render.meshInstances).to.equal(meshInstances);
+            expect(e.render.meshInstances.length).to.equal(1);
+            const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+            expect(worldLayer.meshInstances).to.have.ordered.members(meshInstances);
+        });
+
+    });
 });
