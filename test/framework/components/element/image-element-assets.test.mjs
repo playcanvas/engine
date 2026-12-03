@@ -289,6 +289,35 @@ describe('ImageElement assets', function () {
                 expect(image.element[slot.property]).to.equal(asset.id);
             });
 
+            it(`keeps a ${slot.name} that is set after its asset is removed, when that asset is unloaded`, function () {
+                const asset = createAsset(slot.name, { resource: slot.create() });
+                const image = createImage({ [slot.property]: asset });
+
+                removeAsset(asset);
+                const other = slot.create();
+                image.element[slot.name] = other;
+
+                asset.unload();
+                expect(image.element[slot.name]).to.equal(other);
+            });
+
+            it('ignores a removed asset that is unloaded after another asset takes its id', function () {
+                const first = createAsset(slot.name, { id: 123456, resource: slot.create() });
+                const image = createImage({ [slot.property]: 123456 });
+
+                removeAsset(first);
+                const resource = slot.create();
+                const second = createAsset(slot.name, { id: 123456, resource });
+                expect(image.element[slot.name]).to.equal(resource);
+
+                first.unload();
+                expect(image.element[slot.name]).to.equal(resource);
+
+                // the asset that took the id is still followed
+                second.unload();
+                expect(slot.isEmpty(image.element[slot.name])).to.equal(true);
+            });
+
             it(`uses the ${slot.name} of a removed asset that is added to the registry again`, function () {
                 const asset = createAsset(slot.name, { resource: slot.create() });
                 const image = createImage({ [slot.property]: asset });

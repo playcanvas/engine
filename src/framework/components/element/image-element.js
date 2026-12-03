@@ -582,9 +582,15 @@ class ImageElement {
         }
     }
 
+    // An asset keeps its registry when it is removed from it, so the registry still fires the
+    // load and unload events of a removed asset. They are not events of the asset in the slot.
+    _isRegistered(asset) {
+        return this._system.app.assets.get(asset.id) === asset;
+    }
+
     _onAssetLoad(propertyName, parent, asset) {
         // an asset can finish loading after it is removed from the registry
-        if (this._system.app.assets.get(asset.id) !== asset) return;
+        if (!this._isRegistered(asset)) return;
 
         if (propertyName === 'materialAsset') {
             this._setMaterial(asset.resource);
@@ -597,15 +603,11 @@ class ImageElement {
 
     // An unloaded asset no longer provides a resource. The slot keeps the asset, so its resource
     // is used again if it loads again.
-    _onAssetUnload(propertyName) {
-        if (propertyName === 'materialAsset') {
-            this._setMaterial(null);
-        } else if (propertyName === 'textureAsset') {
-            this._setTexture(null);
-        } else {
-            this._stopWaitingForAtlas();
-            this._setSprite(null);
-        }
+    _onAssetUnload(propertyName, parent, asset) {
+        // an asset can be unloaded after it is removed from the registry
+        if (!this._isRegistered(asset)) return;
+
+        this._clearAssetResource(propertyName);
     }
 
     // An asset that is removed from the registry no longer provides a resource either, and is no
@@ -616,7 +618,18 @@ class ImageElement {
             this._evtSpriteAssetChange = null;
         }
 
-        this._onAssetUnload(propertyName);
+        this._clearAssetResource(propertyName);
+    }
+
+    _clearAssetResource(propertyName) {
+        if (propertyName === 'materialAsset') {
+            this._setMaterial(null);
+        } else if (propertyName === 'textureAsset') {
+            this._setTexture(null);
+        } else {
+            this._stopWaitingForAtlas();
+            this._setSprite(null);
+        }
     }
 
     // The sprite asset has loaded, or its sprite or data has changed. A sprite is used once it has
