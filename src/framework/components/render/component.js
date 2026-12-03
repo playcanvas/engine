@@ -1149,6 +1149,10 @@ class RenderComponent extends Component {
     }
 
     _onRenderAssetLoad() {
+        // the asset is only rendered by a component of the asset type: the type could have been
+        // changed to 'box' or similar since the asset was assigned, and it keeps its primitive
+        if (this._type !== 'asset') return;
+
         // remove existing instances
         this.destroyMeshInstances();
 
