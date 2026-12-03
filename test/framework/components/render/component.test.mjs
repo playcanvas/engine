@@ -1,8 +1,13 @@
 import { expect } from 'chai';
 
+import { Asset } from '../../../../src/framework/asset/asset.js';
 import { Entity } from '../../../../src/framework/entity.js';
 import { BatchGroup } from '../../../../src/scene/batching/batch-group.js';
 import { LAYERID_WORLD, SHADOW_CASCADE_0, SHADOW_CASCADE_1, SHADOW_CASCADE_ALL } from '../../../../src/scene/constants.js';
+import { BoxGeometry } from '../../../../src/scene/geometry/box-geometry.js';
+import { StandardMaterial } from '../../../../src/scene/materials/standard-material.js';
+import { Mesh } from '../../../../src/scene/mesh.js';
+import { Render } from '../../../../src/scene/render.js';
 import { createApp } from '../../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../../jsdom.mjs';
 
@@ -149,6 +154,156 @@ describe('RenderComponent', function () {
 
             expect(clone.render.shadowCascadeMask).to.equal(SHADOW_CASCADE_1);
             expect(clone.render.meshInstances[0].shadowCascadeMask).to.equal(SHADOW_CASCADE_1);
+        });
+
+    });
+
+    describe('asset added to the registry again', function () {
+
+        // whether an asset is in the registry by the time the component references it
+        const orders = [
+            { label: 'registered before it is assigned', registeredFirst: true },
+            { label: 'registered after it is assigned', registeredFirst: false }
+        ];
+
+        // a loaded render asset of one mesh
+        const createRenderAsset = () => {
+            const render = new Render();
+            render.meshes = [Mesh.fromGeometry(app.graphicsDevice, new BoxGeometry())];
+            const asset = new Asset('render', 'render');
+            asset.resource = render;
+            asset.loaded = true;
+            return asset;
+        };
+
+        // a loaded material asset
+        const createMaterialAsset = () => {
+            const asset = new Asset('material', 'material');
+            asset.resource = new StandardMaterial();
+            asset.loaded = true;
+            return asset;
+        };
+
+        // adds an entity with a render component, registering the assets before or after
+        const createEntity = (data, assets, registeredFirst) => {
+            const e = new Entity();
+            app.root.addChild(e);
+            if (registeredFirst) {
+                assets.forEach(asset => app.assets.add(asset));
+            }
+            e.addComponent('render', data);
+            if (!registeredFirst) {
+                assets.forEach(asset => app.assets.add(asset));
+            }
+            return e;
+        };
+
+        orders.forEach((order) => {
+
+            it(`renders a render asset ${order.label}, each time it is added again`, function () {
+                const asset = createRenderAsset();
+                const mesh = asset.resource.meshes[0];
+                const data = { type: 'asset', asset: asset.id };
+                const e = createEntity(data, [asset], order.registeredFirst);
+
+                const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+                expect(e.render.meshInstances.length).to.equal(1);
+                expect(e.render.meshInstances[0].mesh).to.equal(mesh);
+                expect(worldLayer.meshInstances).to.deep.equal(e.render.meshInstances);
+
+                for (let cycle = 0; cycle < 2; cycle++) {
+                    app.assets.remove(asset);
+                    expect(e.render.meshInstances.length).to.equal(0);
+                    expect(worldLayer.meshInstances.length).to.equal(0);
+
+                    app.assets.add(asset);
+                    expect(e.render.meshInstances.length).to.equal(1);
+                    expect(e.render.meshInstances[0].mesh).to.equal(mesh);
+                    expect(worldLayer.meshInstances).to.deep.equal(e.render.meshInstances);
+                }
+
+                // the render asset still drives the component, and through one listener
+                const meshes = [mesh, Mesh.fromGeometry(app.graphicsDevice, new BoxGeometry())];
+                asset.resource.meshes = meshes;
+                expect(e.render.meshInstances.map(mi => mi.mesh)).to.deep.equal(meshes);
+                expect(worldLayer.meshInstances).to.deep.equal(e.render.meshInstances);
+                expect(asset.resource._callbacks.get('set:meshes').length).to.equal(1);
+            });
+
+            it(`renders with a material asset ${order.label}, each time it is added again`, function () {
+                const asset = createMaterialAsset();
+                const data = { type: 'box', materialAssets: [asset.id] };
+                const e = createEntity(data, [asset], order.registeredFirst);
+                const defaultMaterial = app.systems.render.defaultMaterial;
+
+                expect(e.render.meshInstances[0].material).to.equal(asset.resource);
+                expect(e.render.material).to.equal(asset.resource);
+
+                for (let cycle = 0; cycle < 2; cycle++) {
+                    app.assets.remove(asset);
+                    expect(e.render.meshInstances[0].material).to.equal(defaultMaterial);
+                    expect(e.render.material).to.equal(defaultMaterial);
+
+                    app.assets.add(asset);
+                    expect(e.render.meshInstances[0].material).to.equal(asset.resource);
+                    expect(e.render.material).to.equal(asset.resource);
+                }
+            });
+
+            it(`renders a render asset and its material asset, ${order.label}, added again in either order`, function () {
+                const renderAsset = createRenderAsset();
+                const materialAsset = createMaterialAsset();
+                const e = createEntity({
+                    type: 'asset', asset: renderAsset.id, materialAssets: [materialAsset.id]
+                }, [renderAsset, materialAsset], order.registeredFirst);
+
+                expect(e.render.meshInstances.length).to.equal(1);
+                expect(e.render.meshInstances[0].material).to.equal(materialAsset.resource);
+
+                [[renderAsset, materialAsset], [materialAsset, renderAsset]].forEach((assets) => {
+                    assets.forEach(asset => app.assets.remove(asset));
+                    expect(e.render.meshInstances.length).to.equal(0);
+
+                    assets.forEach(asset => app.assets.add(asset));
+                    expect(e.render.meshInstances.length).to.equal(1);
+                    expect(e.render.meshInstances[0].material).to.equal(materialAsset.resource);
+                });
+            });
+
+        });
+
+        it('keeps a render asset added again out of the layers while the component is disabled', function () {
+            const asset = createRenderAsset();
+            const e = createEntity({ type: 'asset', asset: asset.id }, [asset], true);
+            const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+
+            e.render.enabled = false;
+            app.assets.remove(asset);
+            app.assets.add(asset);
+            expect(e.render.meshInstances.length).to.equal(1);
+            expect(worldLayer.meshInstances.length).to.equal(0);
+
+            e.render.enabled = true;
+            expect(worldLayer.meshInstances).to.deep.equal(e.render.meshInstances);
+        });
+
+        it('stops following its assets once the component is removed', function () {
+            const renderAsset = createRenderAsset();
+            const materialAsset = createMaterialAsset();
+            const e = createEntity({
+                type: 'asset', asset: renderAsset.id, materialAssets: [materialAsset.id]
+            }, [renderAsset, materialAsset], false);
+
+            e.removeComponent('render');
+            expect(app.assets.hasEvent(`add:${renderAsset.id}`)).to.equal(false);
+            expect(app.assets.hasEvent(`add:${materialAsset.id}`)).to.equal(false);
+
+            const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+            [renderAsset, materialAsset].forEach((asset) => {
+                app.assets.remove(asset);
+                app.assets.add(asset);
+            });
+            expect(worldLayer.meshInstances.length).to.equal(0);
         });
 
     });
