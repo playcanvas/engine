@@ -19,13 +19,12 @@ import {
     LAYER_HUD, LAYER_WORLD,
     SPRITE_RENDERMODE_SIMPLE, SPRITE_RENDERMODE_SLICED, SPRITE_RENDERMODE_TILED
 } from '../../../scene/constants.js';
-import { GraphNode } from '../../../scene/graph-node.js';
 import { Mesh } from '../../../scene/mesh.js';
 import { MeshInstance } from '../../../scene/mesh-instance.js';
-import { Model } from '../../../scene/model.js';
 import { StencilParameters } from '../../../platform/graphics/stencil-parameters.js';
 import { FITMODE_STRETCH, FITMODE_CONTAIN, FITMODE_COVER } from './constants.js';
 import { Asset } from '../../asset/asset.js';
+import { ElementRenderable } from './element-renderable.js';
 
 /**
  * @import { BoundingBox } from '../../../core/shape/bounding-box.js'
@@ -38,48 +37,27 @@ import { Asset } from '../../asset/asset.js';
 const _tempColor = new Color();
 const _vertexFormatDeviceCache = new DeviceCache();
 
-class ImageRenderable {
-    constructor(entity, mesh, material) {
-        this._entity = entity;
-        this._element = entity.element;
-
-        this.model = new Model();
-        this.node = new GraphNode();
-        this.model.graph = this.node;
+class ImageRenderable extends ElementRenderable {
+    constructor(element, mesh, material) {
+        super(element);
 
         this.mesh = mesh;
         this.meshInstance = new MeshInstance(this.mesh, material, this.node);
-        this.meshInstance.name = `ImageElement: ${entity.name}`;
+        this.meshInstance.name = `ImageElement: ${element.entity.name}`;
         this.meshInstance.castShadows = false;
         this.meshInstance.receiveShadows = false;
-
-        this._meshDirty = false;
-
-        this.model.meshInstances.push(this.meshInstance);
-
-        this._entity.addChild(this.model.graph);
-        this.model._entity = this._entity;
+        this.addMeshInstance(this.meshInstance);
 
         this.unmaskMeshInstance = null;
     }
 
     destroy() {
         this.setMaterial(null); // clear material references
-        this._element.removeModelFromLayers(this.model);
-        this.model.destroy();
-        this.model = null;
+        super.destroy();
 
-        // the node was added as a child of the entity, so detach it - otherwise it lingers in
-        // entity.children for the lifetime of the entity
-        this.node.remove();
-        this.node = null;
         this.mesh = null;
-        this.meshInstance?.destroy();
         this.meshInstance = null;
-        this.unmaskMeshInstance?.destroy();
         this.unmaskMeshInstance = null;
-        this._entity = null;
-        this._element = null;
     }
 
     setMesh(mesh) {
@@ -99,67 +77,24 @@ class ImageRenderable {
     setMask(mask) {
         if (!this.meshInstance) return;
 
-        // remove model to remove mesh instance from layers
-        if (this._entity.enabled && this._element.enabled) {
-            this._element.removeModelFromLayers(this.model);
-        }
-
         if (mask) {
+            const entity = this._element.entity;
             this.unmaskMeshInstance = new MeshInstance(this.mesh, this.meshInstance.material, this.node);
-            this.unmaskMeshInstance.name = `Unmask: ${this._entity.name}`;
+            this.unmaskMeshInstance.name = `Unmask: ${entity.name}`;
             this.unmaskMeshInstance.castShadows = false;
             this.unmaskMeshInstance.receiveShadows = false;
             this.unmaskMeshInstance.pick = false;
-
-            this.model.meshInstances.push(this.unmaskMeshInstance);
 
             // copy parameters
             for (const [name, parameter] of this.meshInstance.parameters) {
                 this.unmaskMeshInstance.setParameter(name, parameter.data);
             }
-        } else {
-            // remove unmask mesh instance from model
-            const idx = this.model.meshInstances.indexOf(this.unmaskMeshInstance);
-            if (idx >= 0) {
-                this.model.meshInstances.splice(idx, 1);
-            }
-        }
 
-        // re-add to update to current mesh instances
-        if (this._entity.enabled && this._element.enabled) {
-            this._element.addModelToLayers(this.model);
-        }
-
-        if (!mask) {
-            this.unmaskMeshInstance?.destroy();
+            this.addMeshInstance(this.unmaskMeshInstance);
+        } else if (this.unmaskMeshInstance) {
+            this.removeMeshInstance(this.unmaskMeshInstance);
+            this.unmaskMeshInstance.destroy();
             this.unmaskMeshInstance = null;
-        }
-    }
-
-    setMaterial(material) {
-        if (!this.meshInstance) return;
-
-        this.meshInstance.material = material;
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance.material = material;
-        }
-    }
-
-    setParameter(name, value) {
-        if (!this.meshInstance) return;
-
-        this.meshInstance.setParameter(name, value);
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance.setParameter(name, value);
-        }
-    }
-
-    deleteParameter(name) {
-        if (!this.meshInstance) return;
-
-        this.meshInstance.deleteParameter(name);
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance.deleteParameter(name);
         }
     }
 
@@ -198,7 +133,7 @@ class ImageRenderable {
         // The offset is reduced by a small fraction each time so that if multiple masks
         // end on the same last child they are unmasked in the correct order.
         if (this.unmaskMeshInstance) {
-            const lastChild = getLastChild(this._entity);
+            const lastChild = getLastChild(this._element.entity);
             if (lastChild && lastChild.element) {
                 this.unmaskMeshInstance.drawOrder = lastChild.element.drawOrder + lastChild.element.getMaskOffset();
             } else {
@@ -208,6 +143,7 @@ class ImageRenderable {
         }
     }
 
+    // the unmask mesh instance has its own draw order, see setUnmaskDrawOrder
     setDrawOrder(drawOrder) {
         if (!this.meshInstance) {
             return;
@@ -216,64 +152,6 @@ class ImageRenderable {
         Debug.trace(TRACEID_ELEMENT, 'setDrawOrder: ', this.meshInstance.name, drawOrder);
 
         this.meshInstance.drawOrder = drawOrder;
-    }
-
-    setCull(cull) {
-        if (!this.meshInstance) return;
-        const element = this._element;
-
-        let visibleFn = null;
-        if (cull && element._isScreenSpace()) {
-            visibleFn = function (camera) {
-                return element.isVisibleForCamera(camera);
-            };
-        }
-
-        this.meshInstance.cull = cull;
-        this.meshInstance.isVisibleFunc = visibleFn;
-
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance.cull = cull;
-            this.unmaskMeshInstance.isVisibleFunc = visibleFn;
-        }
-    }
-
-    setScreenSpace(screenSpace) {
-        if (!this.meshInstance) return;
-
-        this.meshInstance.screenSpace = screenSpace;
-
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance.screenSpace = screenSpace;
-        }
-    }
-
-    setLayer(layer) {
-        if (!this.meshInstance) return;
-
-        this.meshInstance.layer = layer;
-
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance.layer = layer;
-        }
-    }
-
-    forceUpdateAabb(mask) {
-        if (!this.meshInstance) return;
-
-        this.meshInstance._aabbVer = -1;
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance._aabbVer = -1;
-        }
-    }
-
-    setAabbFunc(fn) {
-        if (!this.meshInstance) return;
-
-        this.meshInstance._updateAabbFunc = fn;
-        if (this.unmaskMeshInstance) {
-            this.unmaskMeshInstance._updateAabbFunc = fn;
-        }
     }
 }
 
@@ -321,7 +199,7 @@ class ImageElement {
         this._atlasRectUniform = new Float32Array(4);
 
         this._defaultMesh = this._createMesh();
-        this._renderable = new ImageRenderable(this._entity, this._defaultMesh, this._material);
+        this._renderable = new ImageRenderable(element, this._defaultMesh, this._material);
 
         // set default colors
         this._color = new Color(1, 1, 1, 1);
@@ -424,7 +302,9 @@ class ImageElement {
 
         if (this._renderable) {
             // culling is always true for non-screenspace (frustum is used); for screenspace, use the 'cull' property
-            this._renderable.setCull(!this._element._isScreenSpace() || this._element._isScreenCulled());
+            const elementScreenSpace = this._element._isScreenSpace();
+            const cull = !elementScreenSpace || this._element._isScreenCulled();
+            this._renderable.setCull(cull, cull && elementScreenSpace);
             this._renderable.setMaterial(this._material);
             this._renderable.setScreenSpace(screenSpace);
             this._renderable.setLayer(screenSpace ? LAYER_HUD : LAYER_WORLD);
@@ -902,11 +782,11 @@ class ImageElement {
             }
         }
 
-        this._element.addModelToLayers(this._renderable.model);
+        this._renderable.addToLayers();
     }
 
     onDisable() {
-        this._element.removeModelFromLayers(this._renderable.model);
+        this._renderable.removeFromLayers();
     }
 
     _setStencil(stencilParams) {
