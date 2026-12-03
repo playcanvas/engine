@@ -34,6 +34,13 @@ class ElementRenderable {
     meshInstances = [];
 
     /**
+     * The stencil parameters of the mesh instances, set by the element's masks.
+     *
+     * @type {StencilParameters|null}
+     */
+    stencil = null;
+
+    /**
      * Culls a screen space mesh instance against the camera's viewport or the element's mask.
      * Created once, so that changing the culling allocates nothing.
      *
@@ -257,6 +264,7 @@ class ElementRenderable {
      * instances, for both faces.
      */
     setStencil(stencilParameters) {
+        this.stencil = stencilParameters;
         const meshInstances = this.meshInstances;
         for (let i = 0; i < meshInstances.length; i++) {
             meshInstances[i].stencilFront = stencilParameters;

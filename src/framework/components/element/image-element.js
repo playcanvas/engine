@@ -6,10 +6,8 @@ import { Vec2 } from '../../../core/math/vec2.js';
 import { Vec3 } from '../../../core/math/vec3.js';
 import { Vec4 } from '../../../core/math/vec4.js';
 import {
-    FUNC_EQUAL,
     PRIMITIVE_TRISTRIP,
     SEMANTIC_POSITION, SEMANTIC_NORMAL, SEMANTIC_TEXCOORD0,
-    STENCILOP_DECREMENT,
     TYPE_FLOAT32
 } from '../../../platform/graphics/constants.js';
 import { VertexBuffer } from '../../../platform/graphics/vertex-buffer.js';
@@ -21,7 +19,6 @@ import {
 } from '../../../scene/constants.js';
 import { Mesh } from '../../../scene/mesh.js';
 import { MeshInstance } from '../../../scene/mesh-instance.js';
-import { StencilParameters } from '../../../platform/graphics/stencil-parameters.js';
 import { FITMODE_STRETCH, FITMODE_CONTAIN, FITMODE_COVER } from './constants.js';
 import { Asset } from '../../asset/asset.js';
 import { ElementRenderable } from './element-renderable.js';
@@ -98,52 +95,23 @@ class ImageRenderable extends ElementRenderable {
         }
     }
 
-    setUnmaskDrawOrder() {
-        if (!this.meshInstance) return;
-
-        const getLastChild = function (e) {
-            let last;
-            const c = e.children;
-            const l = c.length;
-            if (l) {
-                for (let i = 0; i < l; i++) {
-                    if (c[i].element) {
-                        last = c[i];
-                    }
-                }
-
-                if (!last) return null;
-
-                const child = getLastChild(last);
-                if (child) {
-                    return child;
-                }
-                return last;
-            }
-            return null;
-        };
-
-        // The unmask mesh instance renders into the stencil buffer
-        // with the ref of the previous mask. This essentially "clears"
-        // the mask value
-        //
-        // The unmask has a drawOrder set to be mid-way between the last child of the
-        // masked hierarchy and the next child to be drawn.
-        //
-        // The offset is reduced by a small fraction each time so that if multiple masks
-        // end on the same last child they are unmasked in the correct order.
-        if (this.unmaskMeshInstance) {
-            const lastChild = getLastChild(this._element.entity);
-            if (lastChild && lastChild.element) {
-                this.unmaskMeshInstance.drawOrder = lastChild.element.drawOrder + lastChild.element.getMaskOffset();
-            } else {
-                this.unmaskMeshInstance.drawOrder = this.meshInstance.drawOrder + this._element.getMaskOffset();
-            }
-            Debug.trace(TRACEID_ELEMENT, 'setDrawOrder: ', this.unmaskMeshInstance.name, this.unmaskMeshInstance.drawOrder);
+    // the unmask mesh instance has its own stencil parameters, see setUnmaskStencil
+    setStencil(stencilParameters) {
+        this.stencil = stencilParameters;
+        if (this.meshInstance) {
+            this.meshInstance.stencilFront = stencilParameters;
+            this.meshInstance.stencilBack = stencilParameters;
         }
     }
 
-    // the unmask mesh instance has its own draw order, see setUnmaskDrawOrder
+    setUnmaskStencil(stencilParameters) {
+        if (this.unmaskMeshInstance) {
+            this.unmaskMeshInstance.stencilFront = stencilParameters;
+            this.unmaskMeshInstance.stencilBack = stencilParameters;
+        }
+    }
+
+    // the unmask mesh instance has its own draw order, see ElementMasks#updateUnmaskDrawOrder
     setDrawOrder(drawOrder) {
         if (!this.meshInstance) {
             return;
@@ -272,10 +240,15 @@ class ImageElement {
     _onDrawOrderChange(order) {
         this._renderable.setDrawOrder(order);
 
+        // the unmask renders after the elements below the mask, so it waits for their draw order
         if (this.mask && this._element.screen) {
-            this._element.screen.screen.once('syncdraworder', function () {
-                this._renderable.setUnmaskDrawOrder();
-            }, this);
+            this._element.screen.screen.once('syncdraworder', this._onSyncDrawOrder, this);
+        }
+    }
+
+    _onSyncDrawOrder() {
+        if (this._renderable.unmaskMeshInstance) {
+            this._system._masks.updateUnmaskDrawOrder(this._element);
         }
     }
 
@@ -787,26 +760,6 @@ class ImageElement {
 
     onDisable() {
         this._renderable.removeFromLayers();
-    }
-
-    _setStencil(stencilParams) {
-        this._renderable.meshInstance.stencilFront = stencilParams;
-        this._renderable.meshInstance.stencilBack = stencilParams;
-
-        let ref = 0;
-        if (this._element.maskedBy) {
-            ref = this._element.maskedBy.element._image._maskRef;
-        }
-        if (this._renderable.unmaskMeshInstance) {
-            const sp = new StencilParameters({
-                ref: ref + 1,
-                func: FUNC_EQUAL,
-                zpass: STENCILOP_DECREMENT
-            });
-
-            this._renderable.unmaskMeshInstance.stencilFront = sp;
-            this._renderable.unmaskMeshInstance.stencilBack = sp;
-        }
     }
 
     _updateRenderableEmissive() {

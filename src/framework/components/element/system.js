@@ -8,6 +8,7 @@ import { StandardMaterial } from '../../../scene/materials/standard-material.js'
 import { ComponentSystem } from '../system.js';
 import { ELEMENTTYPE_IMAGE, ELEMENTTYPE_TEXT } from './constants.js';
 import { ElementComponent } from './component.js';
+import { ElementMasks } from './element-masks.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -59,6 +60,14 @@ class ElementComponentSystem extends ComponentSystem {
         this._unicodeConverter = null;
         this._rtlReorder = null;
 
+        /**
+         * Keeps the stencil state of masks and the elements they mask up to date.
+         *
+         * @type {ElementMasks}
+         * @ignore
+         */
+        this._masks = new ElementMasks(app);
+
         // default texture - make white so we can tint it with emissive color
         this._defaultTexture = new Texture(app.graphicsDevice, {
             width: 1,
@@ -101,6 +110,7 @@ class ElementComponentSystem extends ComponentSystem {
     destroy() {
         super.destroy();
 
+        this._masks.destroy();
         this._defaultTexture.destroy();
     }
 
@@ -292,9 +302,9 @@ class ElementComponentSystem extends ComponentSystem {
 
         // find screen
         // do this here not in constructor so that component is added to the entity
-        const result = component._parseUpToScreen();
-        if (result.screen) {
-            component._updateScreen(result.screen);
+        const screen = component._findScreen();
+        if (screen) {
+            component._updateScreen(screen);
         }
 
         // pass an empty properties list as the enabled state is initialized above

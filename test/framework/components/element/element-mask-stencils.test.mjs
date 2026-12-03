@@ -248,6 +248,34 @@ describe('ElementComponent mask stencils', function () {
         expect(stencilOf(text)).to.deep.equal(['EQUAL 1 KEEP', 'EQUAL 1 KEEP']);
     });
 
+    it('masks the new image or text of a masked element whose type changes', function () {
+        const mask = createMask('mask', screen);
+        const image = createElement('image', mask, { type: 'image' });
+        const text = createElement('text', mask, { type: 'text' });
+        updateMasks();
+
+        image.element.type = 'text';
+        image.element.font = text.element.font;
+        image.element.text = 'xyz';
+        text.element.type = 'image';
+        updateMasks();
+
+        expect(stencilOf(image)).to.deep.equal(['EQUAL 1 KEEP']);
+        expect(stencilOf(text)).to.deep.equal(['EQUAL 1 KEEP']);
+    });
+
+    it('stops masking when a mask stops being an image', function () {
+        const mask = createMask('mask', screen);
+        const image = createElement('image', mask, { type: 'image' });
+        updateMasks();
+
+        mask.element.type = 'group';
+        updateMasks();
+
+        expect(stencilOf(image)).to.deep.equal(['none']);
+        expect(image.element.maskedBy).to.equal(null);
+    });
+
     it('sets the stencil of a mask before it is batched', function () {
         const group = app.batcher.addGroup('ui', true, 100);
         const mask = createElement('mask', screen, { type: 'image', mask: true, batchGroupId: group.id });

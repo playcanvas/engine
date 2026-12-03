@@ -1,13 +1,10 @@
 import { Debug } from '../../../core/debug.js';
-import { TRACEID_ELEMENT } from '../../../core/constants.js';
 import { Mat4 } from '../../../core/math/mat4.js';
 import { Vec2 } from '../../../core/math/vec2.js';
 import { Vec3 } from '../../../core/math/vec3.js';
 import { Vec4 } from '../../../core/math/vec4.js';
-import { FUNC_ALWAYS, FUNC_EQUAL, STENCILOP_INCREMENT, STENCILOP_REPLACE } from '../../../platform/graphics/constants.js';
 import { LAYERID_UI } from '../../../scene/constants.js';
 import { BatchGroup } from '../../../scene/batching/batch-group.js';
-import { StencilParameters } from '../../../platform/graphics/stencil-parameters.js';
 import { Entity } from '../../entity.js';
 import { Component } from '../component.js';
 import { ELEMENTTYPE_GROUP, ELEMENTTYPE_IMAGE, ELEMENTTYPE_TEXT, FITMODE_STRETCH } from './constants.js';
@@ -401,9 +398,11 @@ class ElementComponent extends Component {
 
         this._batchGroupId = -1;
 
-        this._offsetReadAt = 0;
+        // the mask this element is inside, and the offset of the draw order of the unmasks that
+        // render after it, both set by ElementMasks
+        this._maskedBy = null;
         this._maskOffset = 0.5;
-        this._maskedBy = null; // the entity that is masking this element
+        this._maskOffsetFrame = 0;
     }
 
     /**
@@ -993,6 +992,12 @@ class ElementComponent extends Component {
                 this._image = new ImageElement(this);
             } else if (value === ELEMENTTYPE_TEXT) {
                 this._text = new TextElement(this);
+            }
+
+            // the new image or text needs the stencil state of the mask it is inside, and a mask
+            // that is no longer an image stops masking
+            if (!this._beingInitialized) {
+                this._dirtifyMask();
             }
         }
     }
@@ -2346,57 +2351,19 @@ class ElementComponent extends Component {
     _onInsert(parent) {
         // when the entity is reparented find a possible new screen and mask
 
-        const result = this._parseUpToScreen();
+        const screen = this._findScreen();
 
         this.entity._dirtifyWorld();
 
-        this._updateScreen(result.screen);
+        this._updateScreen(screen);
 
         this._dirtifyMask();
     }
 
+    // Queues the hierarchy of this element for an update of its masks before the next frame. Also
+    // called by the web components, as they add the component after the entity is inserted.
     _dirtifyMask() {
-        let current = this.entity;
-        while (current) {
-            // search up the hierarchy until we find an entity which has:
-            // - no parent
-            // - screen component on parent
-            const next = current.parent;
-            if ((next === null || next.screen) && current.element) {
-                if (!this.system._prerender || !this.system._prerender.length) {
-                    this.system._prerender = [];
-                    this.system.app.once('prerender', this._onPrerender, this);
-
-                    Debug.trace(TRACEID_ELEMENT, 'register prerender');
-                }
-                const i = this.system._prerender.indexOf(this.entity);
-                if (i >= 0) {
-                    this.system._prerender.splice(i, 1);
-                }
-                const j = this.system._prerender.indexOf(current);
-                if (j < 0) {
-                    this.system._prerender.push(current);
-                }
-                Debug.trace(TRACEID_ELEMENT, `set prerender root to: ${current.name}`);
-            }
-
-            current = next;
-        }
-    }
-
-    _onPrerender() {
-        for (let i = 0; i < this.system._prerender.length; i++) {
-            const mask = this.system._prerender[i];
-            Debug.trace(TRACEID_ELEMENT, `prerender from: ${mask.name}`);
-
-            // prevent call if element has been removed since being added
-            if (mask.element) {
-                const depth = 1;
-                mask.element.syncMask(depth);
-            }
-        }
-
-        this.system._prerender.length = 0;
+        this.system._masks.markDirty(this);
     }
 
     _bindScreen(screen) {
@@ -2443,133 +2410,14 @@ class ElementComponent extends Component {
         }
     }
 
-    syncMask(depth) {
-        const result = this._parseUpToScreen();
-        this._updateMask(result.mask, depth);
-    }
-
-    // set the maskedby property to the entity that is masking this element
-    // - set the stencil buffer to check the mask value
-    //   so as to only render inside the mask
-    //   Note: if this entity is itself a mask the stencil params
-    //   will be updated in updateMask to include masking
-    _setMaskedBy(mask) {
-        const renderableElement = this._image || this._text;
-
-        if (mask) {
-            const ref = mask.element._image._maskRef;
-            Debug.trace(TRACEID_ELEMENT, `masking: ${this.entity.name} with ${ref}`);
-
-            // if this is image or text, set the stencil parameters
-            renderableElement?._setStencil(new StencilParameters({
-                ref: ref,
-                func: FUNC_EQUAL
-            }));
-
-            this._maskedBy = mask;
-        } else {
-            Debug.trace(TRACEID_ELEMENT, `no masking on: ${this.entity.name}`);
-
-            // remove stencil params if this is image or text
-            renderableElement?._setStencil(null);
-
-            this._maskedBy = null;
-        }
-    }
-
-    // recursively update entity's stencil params
-    // to render the correct value into the stencil buffer
-    _updateMask(currentMask, depth) {
-        if (currentMask) {
-            this._setMaskedBy(currentMask);
-
-            // this element is also masking others
-            if (this.mask) {
-                const ref = currentMask.element._image._maskRef;
-                const sp = new StencilParameters({
-                    ref: ref,
-                    func: FUNC_EQUAL,
-                    zpass: STENCILOP_INCREMENT
-                });
-                this._image._setStencil(sp);
-                this._image._maskRef = depth;
-
-                // increment counter to count mask depth
-                depth++;
-
-                Debug.trace(TRACEID_ELEMENT, `masking from: ${this.entity.name} with ${sp.ref + 1}`);
-                Debug.trace(TRACEID_ELEMENT, 'depth++ to: ', depth);
-
-                currentMask = this.entity;
-            }
-
-            // recurse through all children
-            const children = this.entity.children;
-            for (let i = 0, l = children.length; i < l; i++) {
-                children[i].element?._updateMask(currentMask, depth);
-            }
-
-            // if mask counter was increased, decrement it as we come back up the hierarchy
-            if (this.mask) depth--;
-        } else {
-            // clearing mask
-            this._setMaskedBy(null);
-
-            if (this.mask) {
-                const sp = new StencilParameters({
-                    ref: depth,
-                    func: FUNC_ALWAYS,
-                    zpass: STENCILOP_REPLACE
-                });
-                this._image._setStencil(sp);
-                this._image._maskRef = depth;
-
-                // increment mask counter to count depth of masks
-                depth++;
-
-                Debug.trace(TRACEID_ELEMENT, `masking from: ${this.entity.name} with ${sp.ref}`);
-                Debug.trace(TRACEID_ELEMENT, 'depth++ to: ', depth);
-
-                currentMask = this.entity;
-            }
-
-            // recurse through all children
-            const children = this.entity.children;
-            for (let i = 0, l = children.length; i < l; i++) {
-                children[i].element?._updateMask(currentMask, depth);
-            }
-
-            // decrement mask counter as we come back up the hierarchy
-            if (this.mask) {
-                depth--;
-            }
-        }
-    }
-
-    // search up the parent hierarchy until we reach a screen
-    // this screen is the parent screen
-    // also searches for masked elements to get the relevant mask
-    _parseUpToScreen() {
-        const result = {
-            screen: null,
-            mask: null
-        };
-
+    // search up the parent hierarchy for the screen this element renders on
+    _findScreen() {
         let parent = this.entity._parent;
-
         while (parent && !parent.screen) {
-            if (parent.element && parent.element.mask) {
-                // mask entity
-                if (!result.mask) result.mask = parent;
-            }
-
             parent = parent.parent;
         }
-        if (parent && parent.screen) {
-            result.screen = parent;
-        }
 
-        return result;
+        return parent;
     }
 
     _onScreenResize(res) {
@@ -2884,19 +2732,6 @@ class ElementComponent extends Component {
      */
     get _renderable() {
         return this._image?._renderable ?? this._text?._renderable ?? null;
-    }
-
-    getMaskOffset() {
-        // reset offset on new frame
-        // we always count offset down from 0.5
-        const frame = this.system.app.frame;
-        if (this._offsetReadAt !== frame) {
-            this._maskOffset = 0.5;
-            this._offsetReadAt = frame;
-        }
-        const mo = this._maskOffset;
-        this._maskOffset -= 0.001;
-        return mo;
     }
 
     isVisibleForCamera(camera) {

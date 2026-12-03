@@ -341,7 +341,7 @@ class BatchManager {
         const unmaskMeshInstance = element._image?._renderable.unmaskMeshInstance;
         if (unmaskMeshInstance && (!unmaskMeshInstance.stencilFront || !unmaskMeshInstance.stencilBack)) {
             element._dirtifyMask();
-            element._onPrerender();
+            element.system._masks.update();
         }
 
         group._ui = true;
