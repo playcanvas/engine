@@ -79,6 +79,8 @@ describe('ImageElement assets', function () {
         return asset;
     };
 
+    const removeAsset = asset => app.assets.remove(asset);
+
     const createImage = (data, enabled = true) => {
         const entity = new Entity('image');
         entity.enabled = enabled;
@@ -229,6 +231,48 @@ describe('ImageElement assets', function () {
                 const asset = createAsset(slot.name, { id: 123456 });
                 expect(requested).to.not.include(asset);
                 expect(listenerCount(asset)).to.equal(0);
+            });
+
+            it(`uses the ${slot.name} of a loaded asset while the element is disabled`, function () {
+                const resource = slot.create();
+                const asset = createAsset(slot.name, { resource });
+                const image = createImage({ [slot.property]: asset }, false);
+
+                expect(image.element[slot.name]).to.equal(resource);
+            });
+
+            it('follows an asset once however often the element is disabled and enabled', function () {
+                const asset = createAsset(slot.name);
+                const image = createImage({ [slot.property]: asset });
+                const count = listenerCount(asset);
+
+                image.enabled = false;
+                image.enabled = true;
+                image.enabled = false;
+                image.enabled = true;
+                expect(listenerCount(asset)).to.equal(count);
+            });
+
+            it(`stops using the ${slot.name} of an asset that is unloaded, until it loads again`, function () {
+                const asset = createAsset(slot.name, { resource: slot.create() });
+                const image = createImage({ [slot.property]: asset });
+
+                asset.unload();
+                expect(slot.isEmpty(image.element[slot.name])).to.equal(true);
+                expect(image.element[slot.property]).to.equal(asset.id);
+
+                const resource = slot.create();
+                finishLoad(asset, resource);
+                expect(image.element[slot.name]).to.equal(resource);
+            });
+
+            it(`stops using the ${slot.name} of an asset that is removed from the registry`, function () {
+                const asset = createAsset(slot.name, { resource: slot.create() });
+                const image = createImage({ [slot.property]: asset });
+
+                removeAsset(asset);
+                expect(slot.isEmpty(image.element[slot.name])).to.equal(true);
+                expect(image.element[slot.property]).to.equal(asset.id);
             });
 
             it(`keeps the asset when its own ${slot.name} is set`, function () {
