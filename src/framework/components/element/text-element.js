@@ -15,15 +15,14 @@ import { IndexBuffer } from '../../../platform/graphics/index-buffer.js';
 import { VertexBuffer } from '../../../platform/graphics/vertex-buffer.js';
 import { VertexFormat } from '../../../platform/graphics/vertex-format.js';
 import { VertexIterator } from '../../../platform/graphics/vertex-iterator.js';
-import { GraphNode } from '../../../scene/graph-node.js';
 import { MeshInstance } from '../../../scene/mesh-instance.js';
-import { Model } from '../../../scene/model.js';
 import { Mesh } from '../../../scene/mesh.js';
 import { LocalizedAsset } from '../../asset/asset-localized.js';
 import { I18N_EVENT_CHANGE } from '../../i18n/constants.js';
 import { FEATURE_I18N } from '../../features/constants.js';
 import { hasFeature } from '../../../scene/features/constants.js';
 import { FONT_BITMAP, FONT_MSDF } from '../../font/constants.js';
+import { ElementRenderable } from './element-renderable.js';
 import { Markup } from './markup.js';
 
 /**
@@ -211,10 +210,7 @@ class TextElement {
         this.height = 0;
 
         // private
-        this._node = new GraphNode();
-        this._model = new Model();
-        this._model.graph = this._node;
-        this._entity.addChild(this._node);
+        this._renderable = new ElementRenderable(element);
 
         this._meshInfo = [];
         this._material = null;
@@ -225,7 +221,6 @@ class TextElement {
         this._noResize = false; // flag used to disable resizing events
 
         this._currentMaterialType = null; // save the material type (screenspace or not) to prevent overwriting
-        this._maskedMaterialSrc = null; // saved material that was assigned before element was masked
 
         this._rtlReorder = false;
         this._unicodeConverter = false;
@@ -274,16 +269,10 @@ class TextElement {
     destroy() {
         this._setMaterial(null); // clear material from mesh instances
 
-        if (this._model) {
-            this._element.removeModelFromLayers(this._model);
-            this._model.destroy();
-            this._model = null;
+        if (this._renderable) {
+            this._renderable.destroy();
+            this._renderable = null;
         }
-
-        // the node was added as a child of the entity, so detach it - otherwise it lingers in
-        // entity.children for the lifetime of the entity
-        this._node.remove();
-        this._node = null;
 
         this._fontAsset.destroy();
         this.font = null;
@@ -319,12 +308,7 @@ class TextElement {
 
     _onDrawOrderChange(order) {
         this._drawOrder = order;
-
-        if (this._model) {
-            for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                this._model.meshInstances[i].drawOrder = order;
-            }
-        }
+        this._renderable?.setDrawOrder(order);
     }
 
     _onPivotChange(pivot) {
@@ -655,25 +639,16 @@ class TextElement {
 
         const charactersPerTexture = this._calculateCharsPerTexture();
 
-        let removedModel = false;
-
         const element = this._element;
+        const renderable = this._renderable;
         const screenSpace = element._isScreenSpace();
         const screenCulled = element._isScreenCulled();
-        const visibleFn = function (camera) {
-            return element.isVisibleForCamera(camera);
-        };
 
         for (let i = 0, len = this._meshInfo.length; i < len; i++) {
             const l = charactersPerTexture[i] || 0;
             const meshInfo = this._meshInfo[i];
 
             if (meshInfo.count !== l) {
-                if (!removedModel) {
-                    element.removeModelFromLayers(this._model);
-                    removedModel = true;
-                }
-
                 meshInfo.count = l;
                 meshInfo.positions.length = l * 3 * 4;
                 meshInfo.uvs.length = l * 2 * 4;
@@ -695,17 +670,19 @@ class TextElement {
 
                 const mesh = createTextMesh(this._system.app.graphicsDevice, l);
 
-                const mi = new MeshInstance(mesh, this._material, this._node);
+                const mi = new MeshInstance(mesh, this._material, renderable.node);
                 mi.name = `Text Element: ${this._entity.name}`;
                 mi.castShadows = false;
                 mi.receiveShadows = false;
                 mi.cull = !screenSpace;
                 mi.screenSpace = screenSpace;
                 mi.drawOrder = this._drawOrder;
+                mi.stencilFront = renderable.stencil;
+                mi.stencilBack = renderable.stencil;
 
                 if (screenCulled) {
                     mi.cull = true;
-                    mi.isVisibleFunc = visibleFn;
+                    mi.isVisibleFunc = renderable.visibleFunc;
                 }
 
                 this._setTextureParams(mi, this._font.textures[i]);
@@ -731,18 +708,8 @@ class TextElement {
 
                 meshInfo.meshInstance = mi;
 
-                this._model.meshInstances.push(mi);
+                renderable.addMeshInstance(mi);
             }
-        }
-
-        // after creating new meshes
-        // re-apply masking stencil params
-        if (this._element.maskedBy) {
-            this._element._setMaskedBy(this._element.maskedBy);
-        }
-
-        if (removedModel && this._element.enabled && this._entity.enabled) {
-            this._element.addModelToLayers(this._model);
         }
 
         this._updateMeshes();
@@ -754,50 +721,26 @@ class TextElement {
     }
 
     _removeMeshInstance(meshInstance) {
-
+        this._renderable.removeMeshInstance(meshInstance);
         meshInstance.destroy();
-
-        const idx = this._model.meshInstances.indexOf(meshInstance);
-        if (idx !== -1) {
-            this._model.meshInstances.splice(idx, 1);
-        }
     }
 
     _setMaterial(material) {
         this._material = material;
-        if (this._model) {
-            for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                const mi = this._model.meshInstances[i];
-                mi.material = material;
-            }
-        }
+        this._renderable?.setMaterial(material);
     }
 
     _updateMaterial(screenSpace) {
-        const element = this._element;
-        const screenCulled = element._isScreenCulled();
-        const visibleFn = function (camera) {
-            return element.isVisibleForCamera(camera);
-        };
+        const screenCulled = this._element._isScreenCulled();
 
         const msdf = this._font && this._font.type === FONT_MSDF;
         this._material = this._system.getTextElementMaterial(screenSpace, msdf, this._enableMarkup);
 
-        if (this._model) {
-            for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                const mi = this._model.meshInstances[i];
-                mi.cull = !screenSpace;
-                mi.material = this._material;
-                mi.screenSpace = screenSpace;
-
-                if (screenCulled) {
-                    mi.cull = true;
-                    mi.isVisibleFunc = visibleFn;
-                } else {
-                    mi.isVisibleFunc = null;
-                }
-
-            }
+        const renderable = this._renderable;
+        if (renderable) {
+            renderable.setCull(!screenSpace || screenCulled, screenCulled);
+            renderable.setMaterial(this._material);
+            renderable.setScreenSpace(screenSpace);
         }
     }
 
@@ -1613,28 +1556,12 @@ class TextElement {
 
     onEnable() {
         this._fontAsset.autoLoad = true;
-
-        if (this._model) {
-            this._element.addModelToLayers(this._model);
-        }
+        this._renderable?.addToLayers();
     }
 
     onDisable() {
         this._fontAsset.autoLoad = false;
-
-        if (this._model) {
-            this._element.removeModelFromLayers(this._model);
-        }
-    }
-
-    _setStencil(stencilParams) {
-        if (this._model) {
-            const instances = this._model.meshInstances;
-            for (let i = 0; i < instances.length; i++) {
-                instances[i].stencilFront = stencilParams;
-                instances[i].stencilBack = stencilParams;
-            }
-        }
+        this._renderable?.removeFromLayers();
     }
 
     _shouldAutoFitWidth() {
@@ -1754,7 +1681,7 @@ class TextElement {
         this._color.g = g;
         this._color.b = b;
 
-        if (!this._model) {
+        if (!this._renderable) {
             return;
         }
 
@@ -1771,10 +1698,7 @@ class TextElement {
             this._colorUniform[1] = _tempColor.g;
             this._colorUniform[2] = _tempColor.b;
 
-            for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                const mi = this._model.meshInstances[i];
-                mi.setParameter('mesh_color', this._colorUniform);
-            }
+            this._renderable.setParameter('mesh_color', this._colorUniform);
         }
 
         if (this._element) {
@@ -1791,12 +1715,7 @@ class TextElement {
             this._color.a = value;
             this._colorUniform[3] = value;
 
-            if (this._model) {
-                for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                    const mi = this._model.meshInstances[i];
-                    mi.setParameter('mesh_color', this._colorUniform);
-                }
-            }
+            this._renderable?.setParameter('mesh_color', this._colorUniform);
         }
 
         if (this._element) {
@@ -1959,15 +1878,8 @@ class TextElement {
         }
 
         // destroy any excess mesh instances
-        let removedModel = false;
         for (let i = this._font.textures.length; i < this._meshInfo.length; i++) {
             if (this._meshInfo[i].meshInstance) {
-                if (!removedModel) {
-                    // remove model from scene so that excess mesh instances are removed
-                    // from the scene as well
-                    this._element.removeModelFromLayers(this._model);
-                    removedModel = true;
-                }
                 this._removeMeshInstance(this._meshInfo[i].meshInstance);
             }
         }
@@ -2122,7 +2034,7 @@ class TextElement {
         this._outlineColor.b = b;
         this._outlineColor.a = a;
 
-        if (!this._model) {
+        if (!this._renderable) {
             return;
         }
 
@@ -2138,10 +2050,7 @@ class TextElement {
             this._outlineColorUniform[2] = _tempColor.b;
             this._outlineColorUniform[3] = _tempColor.a;
 
-            for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                const mi = this._model.meshInstances[i];
-                mi.setParameter('outline_color', this._outlineColorUniform);
-            }
+            this._renderable.setParameter('outline_color', this._outlineColorUniform);
         }
 
         if (this._element) {
@@ -2157,7 +2066,7 @@ class TextElement {
         const _prev = this._outlineThickness;
         this._outlineThickness = value;
         if (_prev !== value && this._font) {
-            if (!this._model) {
+            if (!this._renderable) {
                 return;
             }
 
@@ -2167,10 +2076,7 @@ class TextElement {
                     this._updateText();
                 }
             } else {
-                for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                    const mi = this._model.meshInstances[i];
-                    mi.setParameter('outline_thickness', this._outlineThicknessScale * this._outlineThickness);
-                }
+                this._renderable.setParameter('outline_thickness', this._outlineThicknessScale * this._outlineThickness);
             }
         }
     }
@@ -2203,7 +2109,7 @@ class TextElement {
         this._shadowColor.b = b;
         this._shadowColor.a = a;
 
-        if (!this._model) {
+        if (!this._renderable) {
             return;
         }
 
@@ -2219,10 +2125,7 @@ class TextElement {
             this._shadowColorUniform[2] = _tempColor.b;
             this._shadowColorUniform[3] = _tempColor.a;
 
-            for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
-                const mi = this._model.meshInstances[i];
-                mi.setParameter('shadow_color', this._shadowColorUniform);
-            }
+            this._renderable.setParameter('shadow_color', this._shadowColorUniform);
         }
     }
 
@@ -2238,17 +2141,17 @@ class TextElement {
         }
         this._shadowOffset.set(x, y);
 
-        if (this._font && this._model) {
+        if (this._font && this._renderable) {
             if (this._symbolShadowParams) {
                 // shadow parameters are baked into vertices, update text
                 this._updateText();
             } else {
-                for (let i = 0, len = this._model.meshInstances.length; i < len; i++) {
+                const meshInstances = this._renderable.meshInstances;
+                for (let i = 0, len = meshInstances.length; i < len; i++) {
                     const ratio = -this._font.data.info.maps[i].width / this._font.data.info.maps[i].height;
                     this._shadowOffsetUniform[0] = this._shadowOffsetScale * this._shadowOffset.x;
                     this._shadowOffsetUniform[1] = ratio * this._shadowOffsetScale * this._shadowOffset.y;
-                    const mi = this._model.meshInstances[i];
-                    mi.setParameter('shadow_offset', this._shadowOffsetUniform);
+                    meshInstances[i].setParameter('shadow_offset', this._shadowOffsetUniform);
                 }
             }
         }
