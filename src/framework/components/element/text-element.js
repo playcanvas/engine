@@ -221,7 +221,6 @@ class TextElement {
         this._noResize = false; // flag used to disable resizing events
 
         this._currentMaterialType = null; // save the material type (screenspace or not) to prevent overwriting
-        this._maskedMaterialSrc = null; // saved material that was assigned before element was masked
 
         this._rtlReorder = false;
         this._unicodeConverter = false;
@@ -678,6 +677,8 @@ class TextElement {
                 mi.cull = !screenSpace;
                 mi.screenSpace = screenSpace;
                 mi.drawOrder = this._drawOrder;
+                mi.stencilFront = renderable.stencil;
+                mi.stencilBack = renderable.stencil;
 
                 if (screenCulled) {
                     mi.cull = true;
@@ -709,12 +710,6 @@ class TextElement {
 
                 renderable.addMeshInstance(mi);
             }
-        }
-
-        // after creating new meshes
-        // re-apply masking stencil params
-        if (this._element.maskedBy) {
-            this._element._setMaskedBy(this._element.maskedBy);
         }
 
         this._updateMeshes();
@@ -1567,10 +1562,6 @@ class TextElement {
     onDisable() {
         this._fontAsset.autoLoad = false;
         this._renderable?.removeFromLayers();
-    }
-
-    _setStencil(stencilParams) {
-        this._renderable?.setStencil(stencilParams);
     }
 
     _shouldAutoFitWidth() {
