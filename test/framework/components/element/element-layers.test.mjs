@@ -210,6 +210,32 @@ describe('ElementComponent layers', function () {
                 expect(meshInstancesIn(uiLayer, e)).to.have.lengthOf(0);
                 expect(meshInstancesIn(worldLayer, e)).to.have.lengthOf(0);
             });
+
+            it('does not add its mesh instances back to a new composition when batched', function () {
+                const group = app.batcher.addGroup('ui', true, 100);
+                const e = createElement(type, { batchGroupId: group.id });
+                app.batcher.generate();
+
+                // setting the composition again re-adds the mesh instances of the other components
+                const composition = app.scene.layers;
+                app.scene.layers = composition;
+                expect(meshInstancesIn(uiLayer, e)).to.have.lengthOf(0);
+
+                // leaving the batch group afterwards adds them back once
+                e.element.batchGroupId = -1;
+                e.element.enabled = false;
+                expect(meshInstancesIn(uiLayer, e)).to.have.lengthOf(0);
+            });
+
+            it('does not add its mesh instances back to a layer added to the composition when batched', function () {
+                const group = app.batcher.addGroup('ui', true, 100);
+                const layer = new Layer({ name: 'Later' });
+                const e = createElement(type, { layers: [LAYERID_UI, layer.id], batchGroupId: group.id });
+                app.batcher.generate();
+
+                app.scene.layers.push(layer);
+                expect(meshInstancesIn(layer, e)).to.have.lengthOf(0);
+            });
         });
     });
 
@@ -318,6 +344,16 @@ describe('ElementComponent layers', function () {
 
             e.element.font = createFont(1);
             expect(meshInstancesIn(uiLayer, e)).to.have.lengthOf(1);
+        });
+
+        it('batches the mesh instances of every font page', function () {
+            const group = app.batcher.addGroup('ui', true, 100);
+            const e = createElement('text', { font: createFont(2), text: 'abxy', batchGroupId: group.id });
+            app.batcher.generate();
+
+            expect(meshInstancesIn(uiLayer, e)).to.have.lengthOf(0);
+            const batched = app.batcher.getBatches(group.id).flatMap(batch => batch.origMeshInstances);
+            expect(batched.filter(mi => mi.node.parent === e)).to.have.lengthOf(2);
         });
     });
 });
