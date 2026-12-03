@@ -20,6 +20,7 @@ import { TextElement } from './text-element.js';
  * @import { CanvasFont } from '../../../framework/font/canvas-font.js'
  * @import { Color } from '../../../core/math/color.js'
  * @import { ElementComponentSystem } from './system.js'
+ * @import { ElementRenderable } from './element-renderable.js'
  * @import { EventHandle } from '../../../core/event-handle.js'
  * @import { Font } from '../../../framework/font/font.js'
  * @import { Material } from '../../../scene/materials/material.js'
@@ -397,7 +398,6 @@ class ElementComponent extends Component {
         this._useInput = false;
 
         this._layers = [LAYERID_UI]; // assign to the default UI layer
-        this._addedModels = []; // store models that have been added to layer so we can re-add when layer is changed
 
         this._batchGroupId = -1;
 
@@ -536,12 +536,8 @@ class ElementComponent extends Component {
         }
 
         if (value < 0 && this._batchGroupId >= 0 && this.enabled && this.entity.enabled) {
-            // re-add model to scene, in case it was removed by batching
-            if (this._image && this._image._renderable.model) {
-                this.addModelToLayers(this._image._renderable.model);
-            } else if (this._text && this._text._model) {
-                this.addModelToLayers(this._text._model);
-            }
+            // re-add the mesh instances to the layers, in case batching removed them
+            this._renderable?.addToLayers();
         }
 
         this._batchGroupId = value;
@@ -719,31 +715,9 @@ class ElementComponent extends Component {
      * @type {number[]}
      */
     set layers(value) {
-        if (this._addedModels.length) {
-            for (let i = 0; i < this._layers.length; i++) {
-                const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-                if (layer) {
-                    for (let j = 0; j < this._addedModels.length; j++) {
-                        layer.removeMeshInstances(this._addedModels[j].meshInstances);
-                    }
-                }
-            }
-        }
-
+        const oldLayers = this._layers;
         this._layers = value;
-
-        if (!this.enabled || !this.entity.enabled || !this._addedModels.length) {
-            return;
-        }
-
-        for (let i = 0; i < this._layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-            if (layer) {
-                for (let j = 0; j < this._addedModels.length; j++) {
-                    layer.addMeshInstances(this._addedModels[j].meshInstances);
-                }
-            }
-        }
+        this._renderable?.onLayersSet(oldLayers);
     }
 
     /**
@@ -2657,12 +2631,7 @@ class ElementComponent extends Component {
     }
 
     onLayersChanged(oldComp, newComp) {
-        // group elements have neither an image nor a text element
-        if (this._image) {
-            this.addModelToLayers(this._image._renderable.model);
-        } else if (this._text) {
-            this.addModelToLayers(this._text._model);
-        }
+        this._renderable?.onLayersChanged();
 
         // store the new handles, so that onDisable can unsubscribe from the current composition
         this._evtLayerAdded?.off();
@@ -2672,23 +2641,11 @@ class ElementComponent extends Component {
     }
 
     onLayerAdded(layer) {
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
-        if (this._image) {
-            layer.addMeshInstances(this._image._renderable.model.meshInstances);
-        } else if (this._text) {
-            layer.addMeshInstances(this._text._model.meshInstances);
-        }
+        this._renderable?.onLayerAdded(layer);
     }
 
     onLayerRemoved(layer) {
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
-        if (this._image) {
-            layer.removeMeshInstances(this._image._renderable.model.meshInstances);
-        } else if (this._text) {
-            layer.removeMeshInstances(this._text._model.meshInstances);
-        }
+        this._renderable?.onLayerRemoved(layer);
     }
 
     onEnable() {
@@ -2919,27 +2876,14 @@ class ElementComponent extends Component {
         }
     }
 
-    addModelToLayers(model) {
-        this._addedModels.push(model);
-        for (let i = 0; i < this.layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this.layers[i]);
-            if (!layer) continue;
-            layer.addMeshInstances(model.meshInstances);
-        }
-    }
-
-    removeModelFromLayers(model) {
-        const idx = this._addedModels.indexOf(model);
-        if (idx >= 0) {
-            this._addedModels.splice(idx, 1);
-        }
-        for (let i = 0; i < this.layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this.layers[i]);
-            if (!layer) {
-                continue;
-            }
-            layer.removeMeshInstances(model.meshInstances);
-        }
+    /**
+     * The renderable of the image or text element, or null for a group element.
+     *
+     * @type {ElementRenderable|null}
+     * @ignore
+     */
+    get _renderable() {
+        return this._image?._renderable ?? this._text?._renderable ?? null;
     }
 
     getMaskOffset() {
