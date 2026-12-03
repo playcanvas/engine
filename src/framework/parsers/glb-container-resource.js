@@ -237,7 +237,13 @@ class GlbContainerResource {
 
         // now that the hierarchy is created, create skin instances and resolve bones using the hierarchy
         skinnedMeshInstances.forEach((data) => {
-            data.meshInstance.skinInstance = SkinInstanceCache.createCachedSkinInstance(data.meshInstance.mesh.skin, data.rootBone, data.entity);
+            // setting the render component's rootBone the first time also creates the skin instances of its other
+            // skinned mesh instances (RenderComponent#_cloneSkinInstances), so only create one for a mesh instance
+            // that has none yet - otherwise the cache counts an extra reference for each of them, and never releases
+            // the skin instance and the bone hierarchy it references when the entity is destroyed
+            if (!data.meshInstance.skinInstance) {
+                data.meshInstance.skinInstance = SkinInstanceCache.createCachedSkinInstance(data.meshInstance.mesh.skin, data.rootBone, data.entity);
+            }
             data.meshInstance.node.render.rootBone = data.rootBone;
         });
 
