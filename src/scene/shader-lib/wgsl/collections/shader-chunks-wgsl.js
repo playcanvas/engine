@@ -209,8 +209,6 @@ const shaderChunksWGSL = {
     fogPS,
     fogMathPS,
     fresnelSchlickPS,
-    frontendCodePS: '',  // empty chunk, supplied by the shader generator
-    frontendDeclPS: '',  // empty chunk, supplied by the shader generator
     fullscreenQuadVS,
     gammaPS,
     glossPS,
