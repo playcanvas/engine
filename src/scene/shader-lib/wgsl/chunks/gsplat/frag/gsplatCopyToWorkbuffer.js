@@ -51,9 +51,17 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     // Initialize global splat for format read functions
     setSplat(originalIndex);
 
+    #ifdef GSPLAT_WORKBUFFER_GEOMETRY
+        // Color-only update: the geometry getters read previously written work buffer data at this
+        // destination pixel, so load it before keepSplat() can call them.
+        initWorkBufferGeometry(vec2i(input.position.xy));
+    #endif
+
     // A modifier that defines GSPLAT_KEEP_SPLAT_TEST provides fn keepSplat() -> bool, tested before
     // any source data is read. A splat it rejects is written fully transparent, so it is culled,
-    // and none of its data is read or evaluated.
+    // and none of its data is read or evaluated. Its result may only change when the splats are
+    // fully copied (for example when its inputs are set with setParameter): color-only updates of
+    // the compact format can't change opacity, so a splat rejected only there would stay opaque.
     #ifdef GSPLAT_KEEP_SPLAT_TEST
         if (!keepSplat()) {
             writeSplat(vec3f(0.0), vec4f(0.0, 0.0, 0.0, 1.0), vec3f(0.0), vec4f(0.0));
@@ -76,9 +84,8 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     #ifdef GSPLAT_WORKBUFFER_GEOMETRY
 
         // Color-only update sourcing geometry from previously written work buffer data at this
-        // destination pixel. The stored center already includes the model transform and
-        // modifySplatCenter / modifySplatRotationScale, so neither is re-applied here.
-        initWorkBufferGeometry(vec2i(input.position.xy));
+        // destination pixel (loaded above). The stored center already includes the model transform
+        // and modifySplatCenter / modifySplatRotationScale, so neither is re-applied here.
         worldCenter = workBufferWorldCenter();
 
         #if SH_BANDS > 0
