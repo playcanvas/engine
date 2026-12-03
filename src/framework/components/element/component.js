@@ -24,7 +24,6 @@ import { TextElement } from './text-element.js';
  * @import { EventHandle } from '../../../core/event-handle.js'
  * @import { Font } from '../../../framework/font/font.js'
  * @import { Material } from '../../../scene/materials/material.js'
- * @import { MeshInstance } from '../../../scene/mesh-instance.js'
  * @import { Sprite } from '../../../scene/sprite.js'
  * @import { Texture } from '../../../platform/graphics/texture.js'
  */
@@ -2874,36 +2873,6 @@ class ElementComponent extends Component {
                 c[i].element._anchorDirty = true;
                 c[i].element._sizeDirty = true;
             }
-        }
-    }
-
-    /**
-     * Adds the mesh instances of a model to the layers of this element.
-     *
-     * @param {{ meshInstances: MeshInstance[] }} model - The model.
-     * @ignore
-     * @deprecated The image and text elements no longer render with a model.
-     */
-    addModelToLayers(model) {
-        Debug.deprecated('ElementComponent#addModelToLayers is deprecated. The image and text elements no longer render with a model.');
-        const layers = this.system.app.scene.layers;
-        for (let i = 0; i < this._layers.length; i++) {
-            layers.getLayerById(this._layers[i])?.addMeshInstances(model.meshInstances);
-        }
-    }
-
-    /**
-     * Removes the mesh instances of a model from the layers of this element.
-     *
-     * @param {{ meshInstances: MeshInstance[] }} model - The model.
-     * @ignore
-     * @deprecated The image and text elements no longer render with a model.
-     */
-    removeModelFromLayers(model) {
-        Debug.deprecated('ElementComponent#removeModelFromLayers is deprecated. The image and text elements no longer render with a model.');
-        const layers = this.system.app.scene.layers;
-        for (let i = 0; i < this._layers.length; i++) {
-            layers.getLayerById(this._layers[i])?.removeMeshInstances(model.meshInstances);
         }
     }
 
