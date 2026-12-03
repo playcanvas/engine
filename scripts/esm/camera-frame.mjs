@@ -76,7 +76,7 @@ const resolveToneMapping = (value) => {
  * @returns {number} The engine pixel format constant.
  */
 const resolveRenderFormat = (value) => {
-    return typeof value === 'number' ? value : (renderFormatMap.get(value) ?? PIXELFORMAT_RG11B10F);
+    return typeof value === 'number' ? value : (renderFormatMap.get(value) ?? PIXELFORMAT_RGBA16F);
 };
 
 /** @enum {string} */
@@ -100,19 +100,19 @@ class Rendering {
      * @attribute
      * @type {RenderFormat}
      */
-    renderFormat = RenderFormat.RG11B10;
+    renderFormat = RenderFormat.RGBA16;
 
     /**
      * @attribute
      * @type {RenderFormat}
      */
-    renderFormatFallback0 = RenderFormat.RGBA16;
+    renderFormatFallback0 = RenderFormat.RGBA32;
 
     /**
      * @attribute
      * @type {RenderFormat}
      */
-    renderFormatFallback1 = RenderFormat.RGBA32;
+    renderFormatFallback1 = RenderFormat.RG11B10;
 
     stencil = false;
 
