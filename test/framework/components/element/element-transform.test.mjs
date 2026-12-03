@@ -127,6 +127,37 @@ describe('ElementComponent transform', function () {
                     expectMargin(element, target.margin);
                 });
 
+                it('setPosition updates the margins', function () {
+                    const element = createElements(createScreen(screenSpace), splitAnchors);
+                    const target = placeAt(element, 30, -20, 0);
+                    placeAt(element, 0, 0, 0);
+
+                    element.setPosition(target.world);
+                    expectMargin(element, target.margin);
+                });
+
+                it('setPositionAndRotation places the element at a world position and rotation', function () {
+                    const element = createElements(createScreen(screenSpace), splitAnchors);
+
+                    // a screen-space screen scales x and y differently, so only a world-space
+                    // screen has a world rotation that can be set back
+                    element.setLocalEulerAngles(0, 0, screenSpace ? 0 : 20);
+                    const target = placeAt(element, 30, -20, 0);
+                    const rotation = element.getRotation().clone();
+                    element.setLocalEulerAngles(0, 0, 0);
+                    placeAt(element, 0, 0, 0);
+
+                    element.setPositionAndRotation(target.world, rotation);
+                    expectMargin(element, target.margin);
+                    sync();
+                    expectVec3(element.getLocalPosition(), target.local, 'local position');
+                    expectVec3(element.getPosition(), target.world, 'position');
+                    expectMargin(element, target.margin);
+                    if (!screenSpace) {
+                        expectVec3(element.getLocalEulerAngles(), new Vec3(0, 0, 20), 'local rotation');
+                    }
+                });
+
                 it('setPosition places the element when its hierarchy has changed', function () {
                     const element = createElements(createScreen(screenSpace), splitAnchors);
                     const target = placeAt(element, 30, -20, 0);

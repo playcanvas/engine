@@ -5,9 +5,9 @@ import { Vec3 } from '../../../core/math/vec3.js';
 import { Vec4 } from '../../../core/math/vec4.js';
 import { LAYERID_UI } from '../../../scene/constants.js';
 import { BatchGroup } from '../../../scene/batching/batch-group.js';
-import { Entity } from '../../entity.js';
 import { Component } from '../component.js';
 import { ELEMENTTYPE_GROUP, ELEMENTTYPE_IMAGE, ELEMENTTYPE_TEXT, FITMODE_STRETCH } from './constants.js';
+import { overrideTransform, restoreTransform } from './element-transform.js';
 import { ImageElement } from './image-element.js';
 import { TextElement } from './text-element.js';
 
@@ -18,6 +18,7 @@ import { TextElement } from './text-element.js';
  * @import { Color } from '../../../core/math/color.js'
  * @import { ElementComponentSystem } from './system.js'
  * @import { ElementRenderable } from './element-renderable.js'
+ * @import { Entity } from '../../entity.js'
  * @import { EventHandle } from '../../../core/event-handle.js'
  * @import { Font } from '../../../framework/font/font.js'
  * @import { Material } from '../../../scene/materials/material.js'
@@ -25,11 +26,7 @@ import { TextElement } from './text-element.js';
  * @import { Texture } from '../../../platform/graphics/texture.js'
  */
 
-const position = new Vec3();
-const invParentWtm = new Mat4();
-
 const vecA = new Vec3();
-const vecB = new Vec3();
 const matA = new Mat4();
 const matB = new Mat4();
 const matC = new Mat4();
@@ -369,7 +366,7 @@ class ElementComponent extends Component {
 
         this.entity.on('insert', this._onInsert, this);
 
-        this._patch();
+        overrideTransform(this.entity);
 
         /**
          * The Entity with a {@link ScreenComponent} that this component belongs to. This is
@@ -2152,202 +2149,6 @@ class ElementComponent extends Component {
         }
     }
 
-    _patch() {
-        this.entity._sync = this._sync;
-        this.entity.setPosition = this._setPosition;
-        this.entity.setLocalPosition = this._setLocalPosition;
-    }
-
-    _unpatch() {
-        this.entity._sync = Entity.prototype._sync;
-        this.entity.setPosition = Entity.prototype.setPosition;
-        this.entity.setLocalPosition = Entity.prototype.setLocalPosition;
-    }
-
-    /**
-     * Patched method for setting the position.
-     *
-     * @param {number|Vec3} x - The x coordinate or Vec3
-     * @param {number} [y] - The y coordinate
-     * @param {number} [z] - The z coordinate
-     * @private
-     */
-    _setPosition(x, y, z) {
-        if (!this.element.screen) {
-            Entity.prototype.setPosition.call(this, x, y, z);
-            return;
-        }
-
-        if (x instanceof Vec3) {
-            position.copy(x);
-        } else {
-            position.set(x, y, z);
-        }
-
-        this.getWorldTransform(); // ensure hierarchy is up to date
-        invParentWtm.copy(this.element._screenToWorld).invert();
-        invParentWtm.transformPoint(position, this.localPosition);
-
-        if (!this._dirtyLocal) {
-            this._dirtifyLocal();
-        }
-    }
-
-    /**
-     * Patched method for setting the local position.
-     *
-     * @param {number|Vec3} x - The x coordinate or Vec3
-     * @param {number} [y] - The y coordinate
-     * @param {number} [z] - The z coordinate
-     * @private
-     */
-    _setLocalPosition(x, y, z) {
-        if (x instanceof Vec3) {
-            this.localPosition.copy(x);
-        } else {
-            this.localPosition.set(x, y, z);
-        }
-
-        // update margin
-        const element = this.element;
-        const p = this.localPosition;
-        const pvt = element._pivot;
-        element._margin.x = p.x - element._calculatedWidth * pvt.x;
-        element._margin.z = element._localAnchor.z - element._localAnchor.x - element._calculatedWidth - element._margin.x;
-        element._margin.y = p.y - element._calculatedHeight * pvt.y;
-        element._margin.w = element._localAnchor.w - element._localAnchor.y - element._calculatedHeight - element._margin.y;
-
-        if (!this._dirtyLocal) {
-            this._dirtifyLocal();
-        }
-    }
-
-    // this method overwrites GraphNode#sync and so operates in scope of the Entity.
-    _sync() {
-        const element = this.element;
-        const screen = element.screen;
-
-        if (screen) {
-            if (element._anchorDirty) {
-                let resx = 0;
-                let resy = 0;
-                let px = 0;
-                let py = 1;
-
-                if (this._parent && this._parent.element) {
-                    // use parent rect
-                    resx = this._parent.element.calculatedWidth;
-                    resy = this._parent.element.calculatedHeight;
-                    px = this._parent.element.pivot.x;
-                    py = this._parent.element.pivot.y;
-                } else {
-                    // use screen rect
-                    const resolution = screen.screen.resolution;
-                    resx = resolution.x / screen.screen.scale;
-                    resy = resolution.y / screen.screen.scale;
-                }
-
-                element._anchorTransform.setTranslate(resx * (element.anchor.x - px), -(resy * (py - element.anchor.y)), 0);
-                element._anchorDirty = false;
-                element._calculateLocalAnchors();
-            }
-
-            // if element size is dirty
-            // recalculate its size
-            // WARNING: Order is important as calculateSize resets dirtyLocal
-            // so this needs to run before resetting dirtyLocal to false below
-            if (element._sizeDirty) {
-                element._calculateSize(false, false);
-            }
-        }
-
-        if (this._dirtyLocal) {
-            this.localTransform.setTRS(this.localPosition, this.localRotation, this.localScale);
-
-            // update margin
-            const p = this.localPosition;
-            const pvt = element._pivot;
-            element._margin.x = p.x - element._calculatedWidth * pvt.x;
-            element._margin.z = element._localAnchor.z - element._localAnchor.x - element._calculatedWidth - element._margin.x;
-            element._margin.y = p.y - element._calculatedHeight * pvt.y;
-            element._margin.w = element._localAnchor.w - element._localAnchor.y - element._calculatedHeight - element._margin.y;
-
-            this._dirtyLocal = false;
-        }
-
-        if (!screen) {
-            if (this._dirtyWorld) {
-                element._cornersDirty = true;
-                element._canvasCornersDirty = true;
-                element._worldCornersDirty = true;
-            }
-
-            Entity.prototype._sync.call(this);
-            return;
-        }
-
-        if (this._dirtyWorld) {
-            if (this._parent === null) {
-                this.worldTransform.copy(this.localTransform);
-            } else {
-                // transform element hierarchy
-                if (this._parent.element) {
-                    element._screenToWorld.mul2(this._parent.element._modelTransform,
-                        element._anchorTransform);
-                } else {
-                    element._screenToWorld.copy(element._anchorTransform);
-                }
-
-                element._modelTransform.mul2(element._screenToWorld, this.localTransform);
-
-                if (screen) {
-                    element._screenToWorld.mul2(screen.screen._screenMatrix, element._screenToWorld);
-
-                    if (!screen.screen.screenSpace) {
-                        element._screenToWorld.mul2(screen.worldTransform, element._screenToWorld);
-                    }
-
-                    this.worldTransform.mul2(element._screenToWorld, this.localTransform);
-
-                    // update parent world transform
-                    const parentWorldTransform = element._parentWorldTransform;
-                    parentWorldTransform.setIdentity();
-                    const parent = this._parent;
-                    if (parent && parent.element && parent !== screen) {
-                        matA.setTRS(Vec3.ZERO, parent.getLocalRotation(), parent.getLocalScale());
-                        parentWorldTransform.mul2(parent.element._parentWorldTransform, matA);
-                    }
-
-                    // update element transform
-                    // rotate and scale around pivot
-                    const depthOffset = vecA;
-                    depthOffset.set(0, 0, this.localPosition.z);
-
-                    const pivotOffset = vecB;
-                    pivotOffset.set(element._absLeft + element._pivot.x * element.calculatedWidth,
-                        element._absBottom + element._pivot.y * element.calculatedHeight, 0);
-
-                    matA.setTranslate(-pivotOffset.x, -pivotOffset.y, -pivotOffset.z);
-                    matB.setTRS(depthOffset, this.getLocalRotation(), this.getLocalScale());
-                    matC.setTranslate(pivotOffset.x, pivotOffset.y, pivotOffset.z);
-
-                    element._screenTransform
-                    .mul2(element._parentWorldTransform, matC)
-                    .mul(matB)
-                    .mul(matA);
-
-                    element._cornersDirty = true;
-                    element._canvasCornersDirty = true;
-                    element._worldCornersDirty = true;
-                } else {
-                    this.worldTransform.copy(element._modelTransform);
-                }
-            }
-
-            this._dirtyWorld = false;
-        }
-    }
-
     _onInsert(parent) {
         // when the entity is reparented find a possible new screen and mask
 
@@ -2565,7 +2366,7 @@ class ElementComponent extends Component {
         }
 
         this.entity.off('insert', this._onInsert, this);
-        this._unpatch();
+        restoreTransform(this.entity);
         if (this._image) {
             this._image.destroy();
         }
@@ -2635,6 +2436,30 @@ class ElementComponent extends Component {
     }
 
     /**
+     * Calculates the margins from the local position of the entity, the calculated size and the
+     * pivot. This is the inverse of placing the entity from its margins in `_calculateSize`.
+     *
+     * @param {boolean} horizontal - Calculate the left and right margins.
+     * @param {boolean} vertical - Calculate the bottom and top margins.
+     * @ignore
+     */
+    _calculateMargins(horizontal, vertical) {
+        const p = this.entity.localPosition;
+        const margin = this._margin;
+        const localAnchor = this._localAnchor;
+
+        if (horizontal) {
+            margin.x = p.x - this._calculatedWidth * this._pivot.x;
+            margin.z = localAnchor.z - localAnchor.x - this._calculatedWidth - margin.x;
+        }
+
+        if (vertical) {
+            margin.y = p.y - this._calculatedHeight * this._pivot.y;
+            margin.w = localAnchor.w - localAnchor.y - this._calculatedHeight - margin.y;
+        }
+    }
+
+    /**
      * Internal set width without updating margin.
      *
      * @param {number} w - The new width.
@@ -2676,10 +2501,7 @@ class ElementComponent extends Component {
         this.entity._dirtifyLocal();
 
         if (updateMargins) {
-            const p = this.entity.getLocalPosition();
-            const pvt = this._pivot;
-            this._margin.x = p.x - this._calculatedWidth * pvt.x;
-            this._margin.z = this._localAnchor.z - this._localAnchor.x - this._calculatedWidth - this._margin.x;
+            this._calculateMargins(true, false);
         }
 
         this._flagChildrenAsDirty();
@@ -2703,10 +2525,7 @@ class ElementComponent extends Component {
         this.entity._dirtifyLocal();
 
         if (updateMargins) {
-            const p = this.entity.getLocalPosition();
-            const pvt = this._pivot;
-            this._margin.y = p.y - this._calculatedHeight * pvt.y;
-            this._margin.w = this._localAnchor.w - this._localAnchor.y - this._calculatedHeight - this._margin.y;
+            this._calculateMargins(false, true);
         }
 
         this._flagChildrenAsDirty();
