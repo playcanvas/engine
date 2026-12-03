@@ -51,6 +51,19 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     // Initialize global splat for format read functions
     setSplat(originalIndex);
 
+    // A modifier that defines GSPLAT_KEEP_SPLAT_TEST provides fn keepSplat() -> bool, tested before
+    // any source data is read. A splat it rejects is written fully transparent, so it is culled,
+    // and none of its data is read or evaluated.
+    #ifdef GSPLAT_KEEP_SPLAT_TEST
+        if (!keepSplat()) {
+            writeSplat(vec3f(0.0), vec4f(0.0, 0.0, 0.0, 1.0), vec3f(0.0), vec4f(0.0));
+            #ifdef GSPLAT_ID
+                writePcId(vec4u(uniform.uId, 0u, 0u, 0u));
+            #endif
+            return processOutput;
+        }
+    #endif
+
     // World-space geometry to store. Rotation/scale default to identity and are only computed on
     // the full-render path; under GSPLAT_COLOR_ONLY they are ignored by writeSplat (DCE'd).
     var worldCenter: vec3f;
