@@ -1,4 +1,4 @@
-// SOG v3 blind data decoding, used by the generated getBlind_<name>() accessors (see
+// SOG v3 blind data decoding (RGBA8 and integer textures), used by the generated getBlind_<name>() accessors (see
 // gsplat-sog-blind.js). Their arguments are constants, so the shifts and masks fold away.
 export default /* glsl */`
 // the 'bytes' little-endian bytes of an RGBA8 texel starting at byte 'offset' (0 = R)
@@ -16,8 +16,18 @@ float sogBlindF32(uint bits) {
     return uintBitsToFloat(bits);
 }
 
-// a unorm code of 'steps' steps, mapped linearly to [lo, hi]
-float sogBlindUnorm(uint bits, float steps, float lo, float hi) {
-    return lo + float(bits) / steps * (hi - lo);
+// the 'bits' bits of a 32-bit integer texel channel starting at bit 'offset'
+uint sogBlindField32(uint word, uint offset, uint bits) {
+    return (word >> offset) & (0xffffffffu >> (32u - bits));
+}
+
+// a unorm code of 'steps' steps, mapped linearly to range = [lo, hi]
+float sogBlindUnorm(uint bits, float steps, vec2 range) {
+    return range.x + float(bits) / steps * (range.y - range.x);
+}
+
+// inverse of the sign(v)·sqrt(|v|) curve
+float sogBlindSignedSqrt(float s) {
+    return s * abs(s);
 }
 `;
