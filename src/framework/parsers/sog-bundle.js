@@ -292,8 +292,11 @@ class SogBundleParser {
             }));
             unique.forEach((filename, i) => refs.set(filename, handle.entries[i]));
 
-            const results = await Promise.allSettled(filenames.map(filename => refs.get(filename).promise));
-            const integerResults = await Promise.allSettled(integerBlind.map(p => p ?? Promise.resolve(null)));
+            // waited on together, so a failing integer file is handled while images still load
+            const [results, integerResults] = await Promise.all([
+                Promise.allSettled(filenames.map(filename => refs.get(filename).promise)),
+                Promise.allSettled(integerBlind.map(p => p ?? Promise.resolve(null)))
+            ]);
 
             if (this._shouldAbort(asset, unloaded)) {
                 releaseAll();

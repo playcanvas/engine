@@ -200,8 +200,11 @@ class SogParser {
         combineProgress(asset, allRefs.filter(ref => !ref.asset.loaded).map(ref => ref.asset));
 
         // wait for all textures and integer blind files to complete loading
-        const results = await Promise.allSettled(allRefs.map(ref => ref.promise));
-        const integerResults = await Promise.allSettled(integerBlind.map(p => p ?? Promise.resolve(null)));
+        // (waited on together, so a failing integer file is handled while images still load)
+        const [results, integerResults] = await Promise.all([
+            Promise.allSettled(allRefs.map(ref => ref.promise)),
+            Promise.allSettled(integerBlind.map(p => p ?? Promise.resolve(null)))
+        ]);
 
         if (this._shouldAbort(asset, unloaded)) {
             releaseAll();
