@@ -588,6 +588,14 @@ class MeshInstance {
     _aabbMeshVer = -1;
 
     /**
+     * The skin update index of the skin instance the world space bounds were last evaluated for,
+     * or -1 when they do not depend on the skin.
+     *
+     * @private
+     */
+    _aabbSkinVer = -1;
+
+    /**
      * The slot of the mesh instance in the mesh instance storage of the device, or -1 when it has
      * none, see {@link GraphicsDevice#meshInstanceStorage}. Allocated on the first draw with a
      * shader reading it.
@@ -800,6 +808,7 @@ class MeshInstance {
     set renderStyle(renderStyle) {
         this._renderStyle = renderStyle;
         this.mesh.prepareRenderState(renderStyle);
+        Debug.call(() => this._warnMultiDrawRenderStyle());
     }
 
     /**
@@ -836,6 +845,10 @@ class MeshInstance {
             }
 
             this._mesh = mesh;
+
+            // the bounds version cached for the previous mesh does not apply to this one, whose
+            // version counter can hold the same value
+            this._aabbMeshVer = -1;
 
             if (mesh) {
                 mesh.incRefCount();
@@ -883,32 +896,44 @@ class MeshInstance {
             return this._updateAabbFunc(this._aabb);
         }
 
-        // use local space override aabb if specified
-        let localAabb = this._customAabb;
-        let toWorldSpace = !!localAabb;
+        const { node, _mesh: mesh, _skinInstance: skinInstance, _customAabb: customAabb } = this;
 
-        // otherwise evaluate local aabb
+        // The world space bounds only change when the node moves, the mesh bounds change, or - for a
+        // skinned mesh without custom bounds - the bone matrices are updated (once per frame by the
+        // renderer). Return the cached bounds when none of these changed, so that reading them for
+        // every camera, shadow camera and cascade evaluates them only once.
+        const nodeVer = node._aabbVer;
+        const meshVer = mesh ? mesh._aabbVer : -1;
+        const skinVer = (skinInstance && !customAabb) ? skinInstance._skinUpdateIndex : -1;
+        if (nodeVer === this._aabbVer && meshVer === this._aabbMeshVer && skinVer === this._aabbSkinVer) {
+            return this._aabb;
+        }
+
+        // use local space override aabb if specified, otherwise evaluate local aabb
+        let localAabb = customAabb;
         if (!localAabb) {
 
             localAabb = _tmpAabb;
 
-            if (this.skinInstance) {
+            if (skinInstance) {
 
                 // Initialize local bone AABBs if needed
-                if (!this.mesh.boneAabb) {
+                if (!mesh.boneAabb) {
                     const morphTargets = this._morphInstance ? this._morphInstance.morph._targets : null;
-                    this.mesh._initBoneAabbs(morphTargets);
+                    mesh._initBoneAabbs(morphTargets);
                 }
 
                 // evaluate local space bounds based on all active bones
-                const boneUsed = this.mesh.boneUsed;
+                const boneAabb = mesh.boneAabb;
+                const boneUsed = mesh.boneUsed;
+                const matrices = skinInstance.matrices;
                 let first = true;
 
-                for (let i = 0; i < this.mesh.boneAabb.length; i++) {
+                for (let i = 0; i < boneAabb.length; i++) {
                     if (boneUsed[i]) {
 
                         // transform bone AABB by bone matrix
-                        _tempBoneAabb.setFromTransformedAabb(this.mesh.boneAabb[i], this.skinInstance.matrices[i]);
+                        _tempBoneAabb.setFromTransformedAabb(boneAabb[i], matrices[i]);
 
                         // add them up
                         if (first) {
@@ -921,35 +946,31 @@ class MeshInstance {
                     }
                 }
 
-                toWorldSpace = true;
-
-            } else if (this.node._aabbVer !== this._aabbVer || this.mesh._aabbVer !== this._aabbMeshVer) {
+            } else {
 
                 // local space bounding box - either from mesh or empty
-                if (this.mesh) {
-                    localAabb.center.copy(this.mesh.aabb.center);
-                    localAabb.halfExtents.copy(this.mesh.aabb.halfExtents);
+                if (mesh) {
+                    localAabb.center.copy(mesh.aabb.center);
+                    localAabb.halfExtents.copy(mesh.aabb.halfExtents);
                 } else {
                     localAabb.center.set(0, 0, 0);
                     localAabb.halfExtents.set(0, 0, 0);
                 }
 
                 // update local space bounding box by morph targets
-                if (this.mesh && this.mesh.morph) {
-                    const morphAabb = this.mesh.morph.aabb;
+                if (mesh && mesh.morph) {
+                    const morphAabb = mesh.morph.aabb;
                     localAabb._expand(morphAabb.getMin(), morphAabb.getMax());
                 }
-
-                toWorldSpace = true;
-                this._aabbVer = this.node._aabbVer;
-                this._aabbMeshVer = this.mesh._aabbVer;
             }
         }
 
         // store world space bounding box
-        if (toWorldSpace) {
-            this._aabb.setFromTransformedAabb(localAabb, this.node.getWorldTransform());
-        }
+        this._aabb.setFromTransformedAabb(localAabb, node.getWorldTransform());
+
+        this._aabbVer = nodeVer;
+        this._aabbMeshVer = meshVer;
+        this._aabbSkinVer = skinVer;
 
         return this._aabb;
     }
@@ -1182,6 +1203,8 @@ class MeshInstance {
      */
     set skinInstance(val) {
         this._skinInstance = val;
+        this._aabbSkinVer = -1;
+        this._aabbVer = -1;
         this._updateShaderDefs(val ? (this._shaderDefs | SHADERDEF_SKIN) : (this._shaderDefs & ~SHADERDEF_SKIN));
         this._setupSkinUpdate();
     }
@@ -1594,6 +1617,35 @@ class MeshInstance {
      * {@link GraphicsDevice#supportsIndirectDraw}), and ignored on other platforms, where the
      * mesh instance renders as a normal draw call.
      *
+     * Each slot in {@link GraphicsDevice#indirectDrawBuffer} is 20 bytes. The engine issues an
+     * indexed draw (`drawIndexedIndirect`) for a mesh with an index buffer, and a non-indexed draw
+     * (`drawIndirect`) for a mesh without one, and the two read a different layout from the slot:
+     *
+     * ```wgsl
+     * // mesh with an index buffer: all five words are read
+     * struct DrawIndexedIndirectArgs {
+     *     indexCount: u32,
+     *     instanceCount: u32,
+     *     firstIndex: u32,
+     *     baseVertex: i32,
+     *     firstInstance: u32
+     * };
+     *
+     * // mesh without an index buffer: only the first four words are read
+     * struct DrawIndirectArgs {
+     *     vertexCount: u32,
+     *     instanceCount: u32,
+     *     firstVertex: u32,
+     *     firstInstance: u32,
+     *     unused: u32 // keeps the 20-byte slot stride
+     * };
+     * ```
+     *
+     * A non-zero `firstInstance` requires {@link GraphicsDevice#supportsIndirectFirstInstance},
+     * otherwise the GPU skips the draw. The shader reads it as part of the instance index
+     * (`pcInstanceIndex` in WGSL), which makes it suitable for passing a per-draw value. Note that
+     * `baseVertex` is added to each index, so it offsets the vertex index the shader receives.
+     *
      * @param {CameraComponent|null} camera - Camera component to set indirect data for, or
      * null if the indirect slot should be used for all cameras.
      * @param {number} slot - Slot in the buffer to set the draw call parameters. Allocate a slot
@@ -1645,9 +1697,30 @@ class MeshInstance {
         } else {
             cmd = this._allocDrawCommands(key, true);
             cmd.allocate(maxCount);
+            Debug.call(() => this._warnMultiDrawRenderStyle());
         }
         return cmd;
     }
+
+    // #if _DEBUG
+    /**
+     * Warns when multi-draw is combined with a render style other than solid. The sub-draws are
+     * ranges of the solid index buffer, which the wireframe and points render styles do not use.
+     * Both can only change through their setters, so checking there catches every combination.
+     *
+     * @private
+     */
+    _warnMultiDrawRenderStyle() {
+        if (this._renderStyle !== RENDERSTYLE_SOLID && this.drawCommands) {
+            for (const cmd of this.drawCommands.values()) {
+                if (cmd.multiDraw) {
+                    Debug.warnOnce('MeshInstance: multi-draw is only supported with RENDERSTYLE_SOLID. Its sub-draws are ranges of the solid index buffer, so wireframe and points render incorrectly.', this);
+                    return;
+                }
+            }
+        }
+    }
+    // #endif
 
     /**
      * Returns the cached draw commands for a key, allocating them when missing. A cached set of
@@ -1665,8 +1738,17 @@ class MeshInstance {
         // lazy map allocation
         const cmds = this.drawCommands ??= new Map();
 
+        // multi-draw commands are written for the index size of the current mesh index buffer, which
+        // WebGL uses for byte offsets, and WebGPU to pick the indexed or non-indexed command layout
+        let indexSizeBytes = 0;
+        if (multiDraw) {
+            const indexFormat = this.mesh.indexBuffer?.[0]?.format;
+            indexSizeBytes = (indexFormat !== undefined) ? indexFormatByteSize[indexFormat] : 0;
+        }
+
+        // release cached commands of the other kind, or written for a different index size
         let cmd = cmds.get(key);
-        if (cmd && cmd.multiDraw !== multiDraw) {
+        if (cmd && (cmd.multiDraw !== multiDraw || cmd.indexSizeBytes !== indexSizeBytes)) {
             cmd.destroy();
             cmd = undefined;
         }
@@ -1677,12 +1759,6 @@ class MeshInstance {
             // mesh instance storage would take for the slot
             this._updateShaderDefs(this._applyInstanceIndexDef(this._shaderDefs));
 
-            // multi-draw on WebGL needs the index size of the current mesh index buffer
-            let indexSizeBytes = 0;
-            if (multiDraw) {
-                const indexFormat = this.mesh.indexBuffer?.[0]?.format;
-                indexSizeBytes = (indexFormat !== undefined) ? indexFormatByteSize[indexFormat] : 0;
-            }
             cmd = new DrawCommands(this.mesh.device, indexSizeBytes);
             cmd.multiDraw = multiDraw;
             cmds.set(key, cmd);
@@ -1730,7 +1806,9 @@ class MeshInstance {
      * is typically needed when generating indirect draw call parameters using Compute shader. These
      * can be provided to the Compute shader using vec4i uniform. The values are based on
      * {@link Mesh#primitive}, stored in this order: [count, base, baseVertex, 0]. The last value is
-     * always zero and is reserved for future use.
+     * always zero and is reserved for future use. Note that this is not the layout of an indirect
+     * draw command, and the reserved value is not `firstInstance`. See {@link setIndirect} for the
+     * layout of the command.
      */
     getIndirectMetaData() {
         const prim = this.mesh?.primitive[this.renderStyle];
@@ -1738,7 +1816,7 @@ class MeshInstance {
         data[0] = prim.count;
         data[1] = prim.base;
         data[2] = prim.baseVertex;
-        // data[3] is padding, can be used for first instance in the future
+        // data[3] is reserved
         return data;
     }
 
@@ -1788,6 +1866,9 @@ class MeshInstance {
         Debug.call(() => {
             if (arguments[2] !== undefined) {
                 Debug.removed('MeshInstance#setParameter: the "passFlags" argument has been removed and is ignored.');
+            }
+            if (data === undefined || data === null) {
+                Debug.warnOnce(`MeshInstance#setParameter: parameter '${name}' was set to ${data}. Use deleteParameter('${name}') to remove a parameter.`, this);
             }
             if (this._material?._usesViewTextures && isViewTexture(name)) {
                 Debug.warnOnce(`MeshInstance#setParameter: '${name}' is a texture the renderer supplies once per pass, and a value set per mesh instance is ignored on WebGPU.`, this);
@@ -2040,7 +2121,9 @@ class MeshInstance {
 
         for (let i = 0; i < textureOverrides.length; i++) {
             const override = textureOverrides[i];
-            bindGroup.setTextureAt(override.textureSlot, override.data);
+            if (override.data) {
+                bindGroup.setTextureAt(override.textureSlot, override.data);
+            }
         }
 
         // (re)built when dirty: on creation, which needs the uploaded buffer, and after a lost
@@ -2090,10 +2173,11 @@ class MeshInstance {
                 this._customAabb = aabb.clone();
             }
         } else {
-            // no override, force refresh the actual one
             this._customAabb = null;
-            this._aabbVer = -1;
         }
+
+        // the bounds source changed, force a refresh of the world space bounds
+        this._aabbVer = -1;
 
         this._setupSkinUpdate();
     }

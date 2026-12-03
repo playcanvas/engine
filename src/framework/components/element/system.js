@@ -8,6 +8,7 @@ import { StandardMaterial } from '../../../scene/materials/standard-material.js'
 import { ComponentSystem } from '../system.js';
 import { ELEMENTTYPE_IMAGE, ELEMENTTYPE_TEXT } from './constants.js';
 import { ElementComponent } from './component.js';
+import { ElementMasks } from './element-masks.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -59,6 +60,14 @@ class ElementComponentSystem extends ComponentSystem {
 
         this._unicodeConverter = null;
         this._rtlReorder = null;
+
+        /**
+         * Keeps the stencil state of masks and the elements they mask up to date.
+         *
+         * @type {ElementMasks}
+         * @ignore
+         */
+        this._masks = new ElementMasks(app);
 
         // default texture - make white so we can tint it with emissive color
         this._defaultTexture = new Texture(app.graphicsDevice, {
@@ -113,6 +122,7 @@ class ElementComponentSystem extends ComponentSystem {
         super.destroy();
 
         this.app.systems.off('update', this._onUpdate, this);
+        this._masks.destroy();
         this._defaultTexture.destroy();
     }
 
@@ -149,16 +159,11 @@ class ElementComponentSystem extends ComponentSystem {
         // size does. Do it first: applying the margins given for the other axis, or binding to a
         // screen, places the element on both axes, and would move an entity that is already under
         // a screen to wherever the default margins put it.
-        const position = component.entity.getLocalPosition();
         const noMargin = data.margin === undefined;
-        if (!splitHorAnchors && noMargin && data.left === undefined && data.right === undefined) {
-            component._margin.x = position.x - component._calculatedWidth * component._pivot.x;
-            component._margin.z = -component._calculatedWidth - component._margin.x;
-        }
-        if (!splitVerAnchors && noMargin && data.bottom === undefined && data.top === undefined) {
-            component._margin.y = position.y - component._calculatedHeight * component._pivot.y;
-            component._margin.w = -component._calculatedHeight - component._margin.y;
-        }
+        component._calculateMargins(
+            !splitHorAnchors && noMargin && data.left === undefined && data.right === undefined,
+            !splitVerAnchors && noMargin && data.bottom === undefined && data.top === undefined
+        );
 
         let _marginChange = false;
         let color;
@@ -310,9 +315,9 @@ class ElementComponentSystem extends ComponentSystem {
 
         // find screen
         // do this here not in constructor so that component is added to the entity
-        const result = component._parseUpToScreen();
-        if (result.screen) {
-            component._updateScreen(result.screen);
+        const screen = component._findScreen();
+        if (screen) {
+            component._updateScreen(screen);
         }
 
         // pass an empty properties list as the enabled state is initialized above

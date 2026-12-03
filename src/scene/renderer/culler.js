@@ -97,10 +97,6 @@ class Culler {
      * @param {CulledInstances} culledInstances - Stores culled instances.
      */
     cullMeshInstances(camera, drawCalls, culledInstances) {
-        // #if _PROFILER
-        const cullTime = now();
-        // #endif
-
         const opaque = culledInstances.opaque;
         opaque.length = 0;
         const transparent = culledInstances.transparent;
@@ -135,10 +131,8 @@ class Culler {
             }
         }
 
-        // #if _PROFILER
-        this.renderer._cullTime += now() - cullTime;
+        // cull time is measured by cullComposition, which covers this call
         this.renderer._numDrawCallsCulled += doCull ? count : 0;
-        // #endif
     }
 
     /**
@@ -199,10 +193,17 @@ class Culler {
 
         const { renderer } = this;
 
+        // the requests are only made by shadow passes, which exist when shadows are installed
+        const shadowRendererLocal = renderer._shadowRendererLocal;
+        const shadowRendererDirectional = renderer._shadowRendererDirectional;
+        if (!shadowRendererLocal || !shadowRendererDirectional) {
+            return;
+        }
+
         // Local passes share one cull per light, including the combined six-face omni cull.
         const localRequests = this._localShadowCullRequests;
         for (let i = 0; i < localRequests.length; i++) {
-            renderer._shadowRendererLocal.cull(localRequests[i].light, comp);
+            shadowRendererLocal.cull(localRequests[i].light, comp);
         }
 
         // Only scheduled directional shadow passes need caster culling and cascade fitting. A light
@@ -211,9 +212,9 @@ class Culler {
         for (let i = 0; i < requests.length; i++) {
             const { light, camera, shadowCascadeMask } = requests[i];
             if (camera) {
-                renderer._shadowRendererDirectional.cull(light, comp, camera, null, shadowCascadeMask);
+                shadowRendererDirectional.cull(light, comp, camera, null, shadowCascadeMask);
             } else {
-                renderer._shadowRendererDirectional.cullBounds(light, comp);
+                shadowRendererDirectional.cullBounds(light, comp);
             }
         }
     }
@@ -325,7 +326,7 @@ class Culler {
                                 lightList = lightList ?? [];
                                 lightList.push(light);
 
-                                renderer._shadowRendererDirectional.prepareShadowMap(light, camera);
+                                renderer._shadowRendererDirectional?.prepareShadowMap(light, camera);
                             }
                         }
                     }
@@ -420,7 +421,7 @@ class Culler {
                     // when the map was (re)created (first use, or destroyed by a property change such
                     // as shadowType) so the new map actually gets rendered.
                     if (light.castShadows && light.visibleThisFrame && !light._shadowMap) {
-                        renderer._shadowRendererLocal.prepareShadowMap(light);
+                        renderer._shadowRendererLocal?.prepareShadowMap(light);
                         if (light.shadowUpdateMode === SHADOWUPDATE_NONE) {
                             light.shadowUpdateMode = SHADOWUPDATE_THISFRAME;
                         }
@@ -504,9 +505,7 @@ class Culler {
      */
     cullComposition(comp) {
 
-        // #if _PROFILER
         const cullTime = now();
-        // #endif
 
         const { renderer } = this;
         const { scene } = renderer;
@@ -525,9 +524,7 @@ class Culler {
         // event after the engine has finished culling all cameras
         scene?.fire(EVENT_CULL_END);
 
-        // #if _PROFILER
         renderer._cullTime += now() - cullTime;
-        // #endif
     }
 }
 

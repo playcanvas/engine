@@ -140,14 +140,12 @@ class ForwardRenderer extends Renderer {
         this.pcssSphereSamples = vogelSpherePrecalculationSamples(16);
     }
 
-    // #if _PROFILER
     // Static properties used by the Profiler in the Editor's Launch Page
     static skipRenderCamera = null;
 
     static _skipRenderCounter = 0;
 
     static skipRenderAfter = 0;
-    // #endif
 
     /**
      * @param {Scene} scene - The scene.
@@ -203,6 +201,7 @@ class ForwardRenderer extends Renderer {
         const shaderParams = camera.shaderParams;
         shaderParams.fog = fogParams.type;
         shaderParams.srgbRenderTarget = renderTarget?.isColorBufferSrgb(0) ?? false;    // output gamma correction is determined by the render target
+        shaderParams.reverseZ = camera.reverseZActive;
 
         const addCall = (drawCall, shaderInstance, isNewMaterial) => {
             _drawCallList.drawCalls.push(drawCall);
@@ -229,14 +228,12 @@ class ForwardRenderer extends Renderer {
                 continue;
             }
 
-            // #if _PROFILER
             if (camera === ForwardRenderer.skipRenderCamera) {
                 if (ForwardRenderer._skipRenderCounter >= ForwardRenderer.skipRenderAfter) {
                     continue;
                 }
                 ForwardRenderer._skipRenderCounter++;
             }
-            // #endif
 
             // Skip hardware-instanced rendering with 0 instances. When draw commands (indirect /
             // multi-draw) are bound, they are the source of truth for the number of draws and
@@ -432,9 +429,7 @@ class ForwardRenderer extends Renderer {
 
     renderForward(camera, renderTarget, allDrawCalls, lightList, pass, drawCallback, layer, flipFaces, viewUniformFormat) {
 
-        // #if _PROFILER
         const forwardStartTime = now();
-        // #endif
 
         // run first pass over draw calls and handle material / shader updates
         const preparedCalls = this.renderForwardPrepareMaterials(camera, renderTarget, allDrawCalls, lightList, layer, pass, viewUniformFormat);
@@ -444,9 +439,7 @@ class ForwardRenderer extends Renderer {
 
         _drawCallList.clear();
 
-        // #if _PROFILER
         this._forwardTime += now() - forwardStartTime;
-        // #endif
     }
 
     /**
@@ -485,15 +478,11 @@ class ForwardRenderer extends Renderer {
 
         let visible, lightList;
         if (layer) {
-            // #if _PROFILER
             const sortTime = now();
-            // #endif
 
             layer.sortVisible(camera, transparent, this.meshInstanceSorter);
 
-            // #if _PROFILER
             this._sortTime += now() - sortTime;
-            // #endif
 
             const culledInstances = layer.getCulledInstances(camera);
             visible = transparent ? culledInstances.transparent : culledInstances.opaque;
@@ -656,7 +645,7 @@ class ForwardRenderer extends Renderer {
         } else {
 
             // non-clustered local shadows - these are shared by all cameras (not entirely correctly)
-            this._shadowRendererLocal.buildNonClusteredRenderPasses(frameGraph, this.localLights);
+            this._shadowRendererLocal?.buildNonClusteredRenderPasses(frameGraph, this.localLights);
         }
 
         // main passes
@@ -833,7 +822,7 @@ class ForwardRenderer extends Renderer {
     update(comp) {
 
         this.frameUpdate();
-        this.shadowRenderer.frameUpdate();
+        this.shadowRenderer?.frameUpdate();
 
         // update the skybox, since this might change _meshInstances
         this.scene._updateSkyMesh();

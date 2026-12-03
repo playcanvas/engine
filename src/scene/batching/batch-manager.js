@@ -82,12 +82,10 @@ class BatchManager {
         this._batchList = [];
         this._dirtyGroups = [];
 
-        // #if _PROFILER
         this._stats = {
             createTime: 0,
             updateLastFrameTime: 0
         };
-        // #endif
     }
 
     destroy() {
@@ -328,32 +326,25 @@ class BatchManager {
     }
 
     _extractElement(node, arr, group) {
-        if (!node.element) return;
-        let valid = false;
-        if (node.element._text && node.element._text._model.meshInstances.length > 0) {
-            arr.push(node.element._text._model.meshInstances[0]);
-            node.element.removeModelFromLayers(node.element._text._model);
+        const element = node.element;
+        const renderable = element?._renderable;
+        if (!renderable || renderable.meshInstances.length === 0) return;
 
-            valid = true;
-        } else if (node.element._image) {
-            arr.push(node.element._image._renderable.meshInstance);
-            node.element.removeModelFromLayers(node.element._image._renderable.model);
+        // this includes the unmask mesh instance of a mask and the mesh instance of each font page
+        const meshInstances = renderable.meshInstances;
+        for (let i = 0; i < meshInstances.length; i++) {
+            arr.push(meshInstances[i]);
+        }
+        renderable.removeFromLayers();
 
-            if (node.element._image._renderable.unmaskMeshInstance) {
-                arr.push(node.element._image._renderable.unmaskMeshInstance);
-                if (!node.element._image._renderable.unmaskMeshInstance.stencilFront ||
-                    !node.element._image._renderable.unmaskMeshInstance.stencilBack) {
-                    node.element._dirtifyMask();
-                    node.element._onPrerender();
-                }
-            }
-
-            valid = true;
+        // the unmask mesh instance needs its stencil parameters before it is batched
+        const unmaskMeshInstance = element._image?._renderable.unmaskMeshInstance;
+        if (unmaskMeshInstance && (!unmaskMeshInstance.stencilFront || !unmaskMeshInstance.stencilBack)) {
+            element._dirtifyMask();
+            element.system._masks.update();
         }
 
-        if (valid) {
-            group._ui = true;
-        }
+        group._ui = true;
     }
 
     // traverse scene hierarchy down from `node` and collect all components that are marked
@@ -686,9 +677,7 @@ class BatchManager {
      */
     create(meshInstances, dynamic, batchGroupId) {
 
-        // #if _PROFILER
         const time = now();
-        // #endif
 
         if (!this._init) {
             this.vertexFormats = {};
@@ -915,9 +904,7 @@ class BatchManager {
             batch.updateBoundingBox();
         }
 
-        // #if _PROFILER
         this._stats.createTime += now() - time;
-        // #endif
 
         return batch;
     }
@@ -934,18 +921,14 @@ class BatchManager {
             this.generate(this._dirtyGroups);
         }
 
-        // #if _PROFILER
         const time = now();
-        // #endif
 
         for (let i = 0; i < this._batchList.length; i++) {
             if (!this._batchList[i].dynamic) continue;
             this._batchList[i].updateBoundingBox();
         }
 
-        // #if _PROFILER
         this._stats.updateLastFrameTime = now() - time;
-        // #endif
     }
 
     clone(batch, clonedMeshInstances) {
