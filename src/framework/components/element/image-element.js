@@ -141,8 +141,8 @@ class ImageElement {
         const callbacks = {
             add: this._onAssetAdd,
             load: this._onAssetLoad,
-            remove: this._onAssetRemoveOrUnload,
-            unload: this._onAssetRemoveOrUnload
+            remove: this._onAssetRemove,
+            unload: this._onAssetUnload
         };
         /** @type {AssetReference} */
         this._materialReference = new AssetReference('materialAsset', this, assets, callbacks, this);
@@ -157,6 +157,13 @@ class ImageElement {
          * @type {EventHandle|null}
          */
         this._evtAtlasLoad = null;
+
+        /**
+         * The changes of the sprite asset, whose sprite can be replaced without the asset loading.
+         *
+         * @type {EventHandle|null}
+         */
+        this._evtSpriteAssetChange = null;
 
         // public
         /** @type {Texture} */
@@ -269,25 +276,31 @@ class ImageElement {
         }
     }
 
-    // Returns true if we are using a material
-    // other than the default materials
+    // Returns true if we are using a material other than the default materials. An image with a
+    // material asset uses a default material until the asset loads, and after it is unloaded or
+    // removed from the registry.
     _hasUserMaterial() {
-        return !!this._materialReference.id ||
-               (!!this._material &&
-                this._system.defaultImageMaterials.indexOf(this._material) === -1);
+        return !!this._material &&
+               this._system.defaultImageMaterials.indexOf(this._material) === -1;
     }
 
     _use9Slicing() {
         return this.sprite && (this.sprite.renderMode === SPRITE_RENDERMODE_SLICED || this.sprite.renderMode === SPRITE_RENDERMODE_TILED);
     }
 
-    _updateMaterial(screenSpace) {
+    // The default material for the image's mask and sprite render mode. The element system
+    // creates each of the default materials when it is first used.
+    _getDefaultMaterial(screenSpace) {
         const mask = !!this._mask;
-        const nineSliced = !!(this.sprite && this.sprite.renderMode === SPRITE_RENDERMODE_SLICED);
-        const nineTiled = !!(this.sprite && this.sprite.renderMode === SPRITE_RENDERMODE_TILED);
+        const renderMode = this._sprite?.renderMode;
+        const nineSliced = renderMode === SPRITE_RENDERMODE_SLICED;
+        const nineTiled = renderMode === SPRITE_RENDERMODE_TILED;
+        return this._system.getImageElementMaterial(screenSpace, mask, nineSliced, nineTiled);
+    }
 
+    _updateMaterial(screenSpace) {
         if (!this._hasUserMaterial()) {
-            this._material = this._system.getImageElementMaterial(screenSpace, mask, nineSliced, nineTiled);
+            this._material = this._getDefaultMaterial(screenSpace);
         }
 
         if (this._renderable) {
@@ -556,6 +569,12 @@ class ImageElement {
     // An asset in one of the asset slots is in the registry: use its resource if it is loaded,
     // or load it if the element is enabled. A disabled element loads it when it is enabled.
     _onAssetAdd(propertyName, parent, asset) {
+        if (propertyName === 'spriteAsset') {
+            // the sprite of a sprite asset can be replaced without the asset loading
+            this._evtSpriteAssetChange?.off();
+            this._evtSpriteAssetChange = asset.on('change', this._onSpriteAssetChange, this);
+        }
+
         if (asset.resource) {
             this._onAssetLoad(propertyName, parent, asset);
         } else if (this._element.enabled && this._entity.enabled) {
@@ -564,18 +583,21 @@ class ImageElement {
     }
 
     _onAssetLoad(propertyName, parent, asset) {
+        // an asset can finish loading after it is removed from the registry
+        if (this._system.app.assets.get(asset.id) !== asset) return;
+
         if (propertyName === 'materialAsset') {
             this._setMaterial(asset.resource);
         } else if (propertyName === 'textureAsset') {
             this._setTexture(asset.resource);
         } else {
-            this._onSpriteAssetLoad(asset);
+            this._onSpriteAssetChange(asset);
         }
     }
 
-    // A removed or unloaded asset no longer provides a resource. The slot keeps the asset, so its
-    // resource is used again if it loads again.
-    _onAssetRemoveOrUnload(propertyName) {
+    // An unloaded asset no longer provides a resource. The slot keeps the asset, so its resource
+    // is used again if it loads again.
+    _onAssetUnload(propertyName) {
         if (propertyName === 'materialAsset') {
             this._setMaterial(null);
         } else if (propertyName === 'textureAsset') {
@@ -586,13 +608,26 @@ class ImageElement {
         }
     }
 
-    // A sprite is used once it has its texture atlas, which the sprite asset handler gives it when
-    // the atlas loads.
-    _onSpriteAssetLoad(asset) {
+    // An asset that is removed from the registry no longer provides a resource either, and is no
+    // longer followed. The slot keeps its id.
+    _onAssetRemove(propertyName) {
+        if (propertyName === 'spriteAsset') {
+            this._evtSpriteAssetChange?.off();
+            this._evtSpriteAssetChange = null;
+        }
+
+        this._onAssetUnload(propertyName);
+    }
+
+    // The sprite asset has loaded, or its sprite or data has changed. A sprite is used once it has
+    // its texture atlas, which the sprite asset handler gives it when the atlas loads.
+    _onSpriteAssetChange(asset) {
         this._stopWaitingForAtlas();
 
         const sprite = asset.resource;
-        if (sprite.atlas) {
+        if (!sprite) {
+            this._setSprite(null);
+        } else if (sprite.atlas) {
             this._setSprite(sprite);
         } else if (asset.data.textureAtlasAsset) {
             this._evtAtlasLoad = this._system.app.assets.once(`load:${asset.data.textureAtlasAsset}`, this._onTextureAtlasLoad, this);
@@ -604,7 +639,7 @@ class ImageElement {
 
         const asset = this._spriteReference.asset;
         if (asset?.resource) {
-            this._onSpriteAssetLoad(asset);
+            this._onSpriteAssetChange(asset);
         }
     }
 
@@ -813,12 +848,7 @@ class ImageElement {
         if (this._material === value) return;
 
         if (!value) {
-            const screenSpace = this._element._isScreenSpace();
-            if (this.mask) {
-                value = screenSpace ? this._system.defaultScreenSpaceImageMaskMaterial : this._system.defaultImageMaskMaterial;
-            } else {
-                value = screenSpace ? this._system.defaultScreenSpaceImageMaterial : this._system.defaultImageMaterial;
-            }
+            value = this._getDefaultMaterial(this._element._isScreenSpace());
         }
 
         this._material = value;
@@ -945,6 +975,8 @@ class ImageElement {
         const id = value instanceof Asset ? value.id : value;
         const reference = this._spriteReference;
         if (reference.id !== id) {
+            this._evtSpriteAssetChange?.off();
+            this._evtSpriteAssetChange = null;
             this._stopWaitingForAtlas();
             reference.id = id;
             if (reference.asset) {
