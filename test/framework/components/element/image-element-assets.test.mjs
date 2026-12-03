@@ -81,6 +81,8 @@ describe('ImageElement assets', function () {
         return asset;
     };
 
+    const addAsset = asset => app.assets.add(asset);
+
     const removeAsset = asset => app.assets.remove(asset);
 
     const createImage = (data, enabled = true) => {
@@ -292,7 +294,7 @@ describe('ImageElement assets', function () {
                 const image = createImage({ [slot.property]: asset });
 
                 removeAsset(asset);
-                app.assets.add(asset);
+                addAsset(asset);
                 expect(image.element[slot.name]).to.equal(asset.resource);
             });
 
