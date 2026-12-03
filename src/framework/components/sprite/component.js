@@ -25,6 +25,7 @@ import { SpriteAnimationClip } from './sprite-animation-clip.js';
 const PARAM_EMISSIVE_MAP = 'texture_emissiveMap';
 const PARAM_OPACITY_MAP = 'texture_opacityMap';
 const PARAM_COLOR = 'mesh_color';
+const PARAM_ADD_COLOR = 'mesh_addColor';
 const PARAM_INNER_OFFSET = 'innerOffset';
 const PARAM_OUTER_SCALE = 'outerScale';
 const PARAM_ATLAS_RECT = 'atlasRect';
@@ -161,6 +162,12 @@ class SpriteComponent extends Component {
 
     /** @private */
     _color = new Color(1, 1, 1, 1);
+
+    /** @private */
+    _addColor = new Color(0, 0, 0);
+
+    /** @private */
+    _addColorUniform = new Float32Array(3);
 
     /** @private */
     _colorUniform = new Float32Array(4);
@@ -427,6 +434,22 @@ class SpriteComponent extends Component {
      */
     get color() {
         return this._color;
+    }
+
+    /** @type {Color} */
+    set addColor(value) {
+        this._addColor.r = value.r;
+        this._addColor.g = value.g;
+        this._addColor.b = value.b;
+
+        if (this._meshInstance) {
+            this._updateAddColor();
+        }
+    }
+
+    /** @type {Readonly<Color>} */
+    get addColor() {
+        return this._addColor;
     }
 
     /**
@@ -879,6 +902,15 @@ class SpriteComponent extends Component {
         this._meshInstance.setParameter(PARAM_COLOR, this._colorUniform);
     }
 
+    /** @private */
+    _updateAddColor() {
+        tempColor.linear(this._addColor);
+        this._addColorUniform[0] = tempColor.r;
+        this._addColorUniform[1] = tempColor.g;
+        this._addColorUniform[2] = tempColor.b;
+        this._meshInstance.setParameter(PARAM_ADD_COLOR, this._addColorUniform);
+    }
+
     // Set the desired mesh on the mesh instance
     _showFrame(frame) {
         if (!this.sprite) return;
@@ -911,6 +943,7 @@ class SpriteComponent extends Component {
             this._meshInstance.drawOrder = this._drawOrder;
 
             this._updateColor();
+            this._updateAddColor();
 
             // now that we created the mesh instance, add it to the layers
             if (this.enabled && this.entity.enabled) {
