@@ -25,9 +25,4 @@ uint sogBlindField32(uint word, uint offset, uint bits) {
 float sogBlindUnorm(uint bits, float steps, vec2 range) {
     return range.x + float(bits) / steps * (range.y - range.x);
 }
-
-// inverse of the sign(v)·sqrt(|v|) curve
-float sogBlindSignedSqrt(float s) {
-    return s * abs(s);
-}
 `;

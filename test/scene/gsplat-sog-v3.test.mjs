@@ -227,7 +227,7 @@ describe('SOG v3 integer blind data', function () {
                     { name: 'ln-sigma', type: 'unorm', bits: 10, channel: 'R', range: [-4, 1] },
                     { name: 'bone_0', type: 'uint', bits: 11, channel: 'G' },
                     { name: 'bone_1', type: 'uint', bits: 11, channel: 'G' },
-                    { name: 'velX', type: 'unorm', bits: 12, channel: 'A', curve: 'signedSqrt', range: [-3, 3] }
+                    { name: 'velX', type: 'unorm', bits: 12, channel: 'A', range: [-3, 3] }
                 ]
             },
             { format: 'r32u', compression: 'none', files: ['w.bin'], fields: [{ name: 'all', type: 'uint', bits: 32, channel: 'R' }] }
@@ -240,14 +240,14 @@ describe('SOG v3 integer blind data', function () {
 
     it('packs each channel from bit 0, in order', function () {
         const fields = parseBlindFields(intMeta);
-        expect(fields.map(f => [f.texture, f.id, f.integer, f.channel, f.offset, f.bits, f.curve])).to.deep.equal([
-            [0, 'id', false, 0, 0, 0, 'linear'],
-            [1, 't0', true, 0, 0, 16, 'linear'],
-            [1, 'ln_sigma', true, 0, 16, 10, 'linear'],
-            [1, 'bone_0', true, 1, 0, 11, 'linear'],
-            [1, 'bone_1', true, 1, 11, 11, 'linear'],
-            [1, 'velX', true, 3, 0, 12, 'signedSqrt'],
-            [2, 'all', true, 0, 0, 32, 'linear']
+        expect(fields.map(f => [f.texture, f.id, f.integer, f.channel, f.offset, f.bits])).to.deep.equal([
+            [0, 'id', false, 0, 0, 0],
+            [1, 't0', true, 0, 0, 16],
+            [1, 'ln_sigma', true, 0, 16, 10],
+            [1, 'bone_0', true, 1, 0, 11],
+            [1, 'bone_1', true, 1, 11, 11],
+            [1, 'velX', true, 3, 0, 12],
+            [2, 'all', true, 0, 0, 32]
         ]);
     });
 
@@ -257,11 +257,11 @@ describe('SOG v3 integer blind data', function () {
         expect(glsl).to.contain('float getBlind_t0() { uint bits = sogBlindField32(loadBlind1().x, 0u, 16u); return sogBlindUnorm(bits, 65535.0, blindRange_t0); }');
         expect(glsl).to.contain('float getBlind_ln_sigma() { uint bits = sogBlindField32(loadBlind1().x, 16u, 10u); return sogBlindUnorm(bits, 1023.0, blindRange_ln_sigma); }');
         expect(glsl).to.contain('uint getBlind_bone_1() { uint bits = sogBlindField32(loadBlind1().y, 11u, 11u); return bits; }');
-        expect(glsl).to.contain('float getBlind_velX() { uint bits = sogBlindField32(loadBlind1().w, 0u, 12u); return sogBlindSignedSqrt(sogBlindUnorm(bits, 4095.0, blindRange_velX)); }');
+        expect(glsl).to.contain('float getBlind_velX() { uint bits = sogBlindField32(loadBlind1().w, 0u, 12u); return sogBlindUnorm(bits, 4095.0, blindRange_velX); }');
         expect(glsl).to.contain('uint getBlind_all() { uint bits = sogBlindField32(loadBlind2().x, 0u, 32u); return bits; }');
         expect(glsl).to.contain('uniform vec2 blindRange_velX;');
         const wgsl = blindAccessors(fields, true);
-        expect(wgsl).to.contain('fn getBlind_velX() -> f32 { let bits = sogBlindField32(loadBlind1().w, 0u, 12u); return sogBlindSignedSqrt(sogBlindUnorm(bits, 4095.0, uniform.blindRange_velX)); }');
+        expect(wgsl).to.contain('fn getBlind_velX() -> f32 { let bits = sogBlindField32(loadBlind1().w, 0u, 12u); return sogBlindUnorm(bits, 4095.0, uniform.blindRange_velX); }');
         expect(wgsl).to.contain('fn getBlind_bone_0() -> u32 { let bits = sogBlindField32(loadBlind1().y, 0u, 11u); return bits; }');
         expect(blindRangeParameters(fields).map(p => p[0])).to.deep.equal(['blindRange_t0', 'blindRange_ln_sigma', 'blindRange_velX']);
     });

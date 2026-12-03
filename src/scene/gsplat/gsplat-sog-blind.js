@@ -20,8 +20,7 @@ import wgslBlindField from '../shader-lib/wgsl/chunks/gsplat/vert/formats/sogBli
 // bit 0 and never cross a channel. Types:
 //
 // - `uint`: the unsigned integer.
-// - `unorm`: a float quantized linearly from `range` to `bits` bits; with `curve: 'signedSqrt'` the
-//   quantized value is sign(v)·√|v|, so the decoded value is s·|s|.
+// - `unorm`: a float quantized linearly from `range` to `bits` bits.
 //
 // Shaders read field `name` through a generated `getBlind_<name>()` (name sanitized to an
 // identifier), returning `uint` / `u32` for integer types and `float` / `f32` otherwise; a
@@ -41,7 +40,6 @@ import wgslBlindField from '../shader-lib/wgsl/chunks/gsplat/vert/formats/sogBli
  * @property {number} bytes - Number of bytes (RGBA8).
  * @property {number} channel - Channel index, 0 = R (integer textures).
  * @property {number} bits - Number of bits (integer textures).
- * @property {string} curve - `linear` or `signedSqrt` (integer unorm fields).
  * @property {number} min - Value of the smallest code (unorm types).
  * @property {number} max - Value of the largest code (unorm types).
  * @ignore
@@ -125,7 +123,6 @@ const parseBlindFields = (meta) => {
                     bytes: 0,
                     channel,
                     bits: f.bits,
-                    curve: f.curve ?? 'linear',
                     min,
                     max
                 });
@@ -146,7 +143,6 @@ const parseBlindFields = (meta) => {
                     bytes,
                     channel: 0,
                     bits: 0,
-                    curve: 'linear',
                     min,
                     max
                 });
@@ -165,7 +161,6 @@ const parseBlindFields = (meta) => {
                 Debug.assert(f.channel >= 0 && f.channel < channels, `SOG blind field ${f.name} names a channel its texture does not have`);
                 Debug.assert(f.bits >= 1 && f.bits <= 32, `SOG blind field ${f.name} has ${f.bits} bits (1 to 32)`);
                 Debug.assert(f.offset + f.bits <= 32, `SOG blind field ${f.name} does not fit in its channel`);
-                Debug.assert(f.curve === 'linear' || f.curve === 'signedSqrt', `SOG blind field ${f.name} has unknown curve ${f.curve}`);
             } else {
                 Debug.assert(f.bytes, `SOG blind field ${f.name} has unknown type ${f.type}`);
                 Debug.assert(f.offset + f.bytes <= 4, `SOG blind field ${f.name} does not fit in its texture`);
@@ -243,9 +238,6 @@ const blindAccessors = (fields, wgsl) => {
         } else if (!integer) {
             const steps = f.integer ? 2 ** f.bits - 1 : (f.type === 'unorm8' ? 255 : 65535);
             decode = `sogBlindUnorm(bits, ${floatLiteral(steps)}, ${range})`;
-            if (f.curve === 'signedSqrt') {
-                decode = `sogBlindSignedSqrt(${decode})`;
-            }
         }
         return template
         .replace(RE_ID, f.id)

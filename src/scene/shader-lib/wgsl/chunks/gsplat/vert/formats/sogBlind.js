@@ -25,9 +25,4 @@ fn sogBlindField32(word: u32, offset: u32, bits: u32) -> u32 {
 fn sogBlindUnorm(bits: u32, steps: f32, range: vec2f) -> f32 {
     return range.x + f32(bits) / steps * (range.y - range.x);
 }
-
-// inverse of the sign(v)·sqrt(|v|) curve
-fn sogBlindSignedSqrt(s: f32) -> f32 {
-    return s * abs(s);
-}
 `;
