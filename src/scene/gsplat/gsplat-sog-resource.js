@@ -2,7 +2,7 @@ import { Debug } from '../../core/debug.js';
 import { PIXELFORMAT_RGBA8, PIXELFORMAT_RGBA32F, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
 import { GSplatResourceBase } from './gsplat-resource-base.js';
 import { GSplatFormat } from './gsplat-format.js';
-import { blindAccessors, parseBlindFields } from './gsplat-sog-blind.js';
+import { blindAccessors, blindRangeParameters, blindTextureFormats, parseBlindFields } from './gsplat-sog-blind.js';
 
 /**
  * @import { GSplatSogData } from './gsplat-sog-data.js'
@@ -25,6 +25,16 @@ class GSplatSogResource extends GSplatResourceBase {
      * @private
      */
     _blindDefines;
+
+    /**
+     * The `blindRange_<name>` uniform of each unorm blind field and its `[min, max]` value. The
+     * ranges are uniforms rather than shader constants, so files that differ only in their ranges
+     * share a shader.
+     *
+     * @type {Array<[string, number[]]>}
+     * @private
+     */
+    _blindRanges = [];
 
     /**
      * @param {GraphicsDevice} device - The graphics device.
@@ -81,17 +91,18 @@ class GSplatSogResource extends GSplatResourceBase {
             streams.push({ name: 'sh_labels', format: PIXELFORMAT_RGBA8 });
             streams.push({ name: 'sh_centroids', format: PIXELFORMAT_RGBA8 });
         }
-        // per-gaussian user data, one stream per blind texture, read in shaders through the
-        // generated getBlind_<name>() accessors (see gsplat-sog-blind.js)
-        for (let i = 0; i < gsplatData.blind.length; i++) {
-            streams.push({ name: `blind${i}`, format: PIXELFORMAT_RGBA8 });
-        }
+        // per-gaussian user data, one stream per blind texture (RGBA8, or an integer format), read
+        // in shaders through the generated getBlind_<name>() accessors (see gsplat-sog-blind.js)
+        blindTextureFormats(meta).forEach((format, i) => {
+            streams.push({ name: `blind${i}`, format });
+        });
         if (isV2) {
             streams.push({ name: 'sogCodebook', format: PIXELFORMAT_RGBA32F });
         }
 
         const fields = parseBlindFields(meta);
         this._blindDefines = fields.map(f => `SOG_BLIND_${f.id}`);
+        this._blindRanges = blindRangeParameters(fields);
 
         // Create format with streams and shader chunk include. The format only uses the read code
         // of the device's shader language, so only that one is generated.
@@ -157,6 +168,11 @@ class GSplatSogResource extends GSplatResourceBase {
      */
     _populateParameters() {
         const { meta } = /** @type {GSplatSogData} */ (this.gsplatData);
+
+        // blind data ranges
+        for (const [name, range] of this._blindRanges) {
+            this.parameters.set(name, range);
+        }
 
         // means
         if (meta.means) {

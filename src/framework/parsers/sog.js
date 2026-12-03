@@ -1,8 +1,11 @@
 import { Debug } from '../../core/debug.js';
 import { http, Http } from '../../platform/net/http.js';
+import { Texture } from '../../platform/graphics/texture.js';
 import { GSplatResource } from '../../scene/gsplat/gsplat-resource.js';
+import { integerBlindFormat } from '../../scene/gsplat/gsplat-sog-blind.js';
 import { GSplatSogData } from '../../scene/gsplat/gsplat-sog-data.js';
 import { GSplatSogResource } from '../../scene/gsplat/gsplat-sog-resource.js';
+import { decodeIntegerBlind, fetchIntegerBlind, isIntegerBlind } from './sog-integer-blind.js';
 import { checkSharedSogPalette, getSogTextureCache } from './sog-texture-cache.js';
 
 // combine the progress updates from multiple assets
@@ -147,15 +150,21 @@ class SogParser {
         // level-of-detail scene) can point at one shared file (`../shared/shN_centroids.webp`).
         const base = window.document?.baseURI ?? window.location.href;
         const metaUrl = new URL(url.load, base).toString();
+        const urlOf = filename => asset.options?.mapUrl?.(filename) ?? new URL(filename, metaUrl).toString();
+        const blindEntries = meta.blind ?? [];
         const files = {};
         subs.forEach((sub) => {
-            // blind is a list of textures, each with its own file
-            const filenames = sub === 'blind' ? (meta.blind ?? []).map(t => t.files[0]) : (meta[sub]?.files ?? []);
-            files[sub] = filenames.map(filename => ({
-                filename,
-                url: asset.options?.mapUrl?.(filename) ?? new URL(filename, metaUrl).toString()
-            }));
+            // blind is a list of textures, each with its own file; integer ones are not images and
+            // load separately below
+            const filenames = sub === 'blind' ?
+                blindEntries.filter(t => !isIntegerBlind(t)).map(t => t.files[0]) :
+                (meta[sub]?.files ?? []);
+            files[sub] = filenames.map(filename => ({ filename, url: urlOf(filename) }));
         });
+
+        // integer blind textures: raw (optionally zstd compressed) texels, fetched as bytes and
+        // uploaded once the image textures give the size; null for the image entries
+        const integerBlind = blindEntries.map(t => (isIntegerBlind(t) ? fetchIntegerBlind(this.handler, urlOf(t.files[0])) : null));
 
         // one handle on all textures from the app's texture cache: a url another file already
         // holds is shared, not loaded again. Releasing the handle again does nothing.
@@ -190,8 +199,12 @@ class SogParser {
         // only textures still loading report progress
         combineProgress(asset, allRefs.filter(ref => !ref.asset.loaded).map(ref => ref.asset));
 
-        // wait for all textures to complete loading
-        const results = await Promise.allSettled(allRefs.map(ref => ref.promise));
+        // wait for all textures and integer blind files to complete loading
+        // (waited on together, so a failing integer file is handled while images still load)
+        const [results, integerResults] = await Promise.all([
+            Promise.allSettled(allRefs.map(ref => ref.promise)),
+            Promise.allSettled(integerBlind.map(p => p ?? Promise.resolve(null)))
+        ]);
 
         if (this._shouldAbort(asset, unloaded)) {
             releaseAll();
@@ -206,6 +219,12 @@ class SogParser {
             callback(`Error loading gsplat: failed to load ${allRefs[failed].asset.file.filename} in ${url.original}: ${results[failed].reason}`);
             return;
         }
+        const failedBlind = integerResults.findIndex(r => r.status === 'rejected');
+        if (failedBlind !== -1) {
+            releaseAll();
+            callback(`Error loading gsplat: failed to load ${blindEntries[failedBlind].files[0]} in ${url.original}: ${integerResults[failedBlind].reason}`);
+            return;
+        }
 
         Debug.call(() => checkSharedSogPalette(refs.shN?.[0], meta, url.original));
 
@@ -215,6 +234,11 @@ class SogParser {
         let resource = null;
 
         try {
+            // decode the integer blind files: their textures take the size of the image textures
+            const { width, height } = refs.means[0].texture;
+            const texels = await Promise.all(blindEntries.map((entry, i) => (isIntegerBlind(entry) ?
+                decodeIntegerBlind(entry, integerResults[i].value, width, height) : null)));
+
             // construct the gsplat resource
             data = new GSplatSogData();
             data.url = url.original;
@@ -227,10 +251,21 @@ class SogParser {
             data.sh0 = refs.sh0[0].texture;
             data.sh_centroids = refs.shN?.[0]?.texture;
             data.sh_labels = refs.shN?.[1]?.texture;
-            data.blind = refs.blind.map(ref => ref.texture);
             data.shBands = GSplatSogData.calcBands(data.sh_centroids?.width);
             data.textureHandle = handle;
             ownedByData = true;
+
+            // blind textures in meta order: images from the cache, integer textures created here
+            // (the data owns those, so they go with it on a failure below)
+            let image = 0;
+            data.blind = blindEntries.map((entry, i) => {
+                if (!isIntegerBlind(entry)) {
+                    return refs.blind[image++].texture;
+                }
+                const texture = Texture.createDataTexture2D(this.app.graphicsDevice, `${url.original}#${entry.files[0]}`, width, height, integerBlindFormat(entry).format, [texels[i]]);
+                data.ownedTextures.push(texture);
+                return texture;
+            });
 
             const decompress = asset.data?.decompress;
 
