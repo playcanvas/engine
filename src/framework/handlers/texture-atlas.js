@@ -168,8 +168,8 @@ class TextureAtlasHandler extends ResourceHandler {
      *
      * @param {string} textureUrl - The url of the image.
      * @param {Asset} [textureAsset] - The asset whose texture settings create the texture.
-     * @param {function(string|null, Texture=): void} callback - Called with an error or the
-     * texture.
+     * @param {(err: string|null, texture?: Texture) => void} callback - Called with an error or
+     * the texture.
      * @private
      */
     _loadImage(textureUrl, textureAsset, callback) {
