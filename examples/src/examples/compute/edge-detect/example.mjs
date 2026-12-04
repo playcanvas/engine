@@ -41,7 +41,8 @@ import {
     TextureRenderer,
     Vec3,
     WasmModule,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureGltfDraco
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -81,6 +82,8 @@ const device =
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
+
+createOptions.features = [featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];

@@ -184,7 +184,7 @@ class ContainerResource {
  * Images are loaded only when a texture uses them, and the image callbacks are called for those
  * images only. A texture using `KHR_texture_basisu` uses its Basis image when
  * {@link featureTextureBasis} is listed in {@link AppOptions#features}, and its fallback image
- * otherwise.
+ * otherwise. Meshes compressed with `KHR_draco_mesh_compression` need {@link featureGltfDraco}.
  *
  * Additional options that can be passed for glTF files:
  * [options.morphPreserveData] - When true, the morph target keeps its data passed using the options,

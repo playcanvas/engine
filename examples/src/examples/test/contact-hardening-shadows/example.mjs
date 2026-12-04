@@ -39,7 +39,8 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
-    featureAnim
+    featureAnim,
+    featureGltfDraco
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -83,7 +84,7 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureAnim, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];

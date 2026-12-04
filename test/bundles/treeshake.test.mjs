@@ -198,6 +198,31 @@ describe('build / treeshake', function () {
         });
     });
 
+    // the decoding of Draco compressed glTF meshes is brought by the glTF Draco feature, so the
+    // container handler alone does not retain it
+    it('ContainerHandler does not retain the Draco decoder, which the glTF Draco feature brings', async function () {
+        const modules = ['/glb/extensions/khr-draco-mesh-compression.js', '/parsers/draco-decoder.js', '/parsers/draco-worker.js'];
+        const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)) ||
+            path.endsWith('/features/feature-gltf-draco.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, ContainerHandler } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, ContainerHandler };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retained(inputs), 'retained Draco modules').to.deep.equal([]);
+
+        // and the feature does bring them
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, ContainerHandler, featureGltfDraco } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, ContainerHandler, featureGltfDraco };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        for (const module of modules) {
+            expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+        }
+    });
+
     // localization is brought by the i18n feature, so text elements and localized assets alone do
     // not retain it
     it('text elements do not retain localization, which the i18n feature brings', async function () {

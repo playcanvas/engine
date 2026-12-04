@@ -56,6 +56,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureAnim,
+    featureGltfDraco,
     math
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -99,7 +100,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureAnim, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, TextureHandler, ContainerHandler];

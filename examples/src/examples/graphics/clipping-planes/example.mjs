@@ -45,6 +45,7 @@ import {
     WasmModule,
     basisInitialize,
     createGraphicsDevice,
+    featureGltfDraco,
     featureTextureBasis,
     math
 } from 'playcanvas';
@@ -91,7 +92,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureBasis];
+createOptions.features = [featureGltfDraco, featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];

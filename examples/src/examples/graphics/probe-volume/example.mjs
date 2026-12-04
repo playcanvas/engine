@@ -56,6 +56,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureAnim,
+    featureGltfDraco,
     math
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -98,7 +99,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.batchManager = BatchManager;
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureAnim, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, BinaryHandler];

@@ -47,6 +47,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureAnim,
+    featureGltfDraco,
     featureGsplat
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
@@ -101,7 +102,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureAnim, featureGsplat];
+createOptions.features = [featureAnim, featureGltfDraco, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

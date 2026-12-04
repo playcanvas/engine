@@ -39,6 +39,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfDraco,
     featureGsplat
 } from 'playcanvas';
 import { FirstPersonController } from 'playcanvas/scripts/esm/first-person-controller.mjs';
@@ -125,7 +126,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureGltfDraco, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

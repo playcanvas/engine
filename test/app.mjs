@@ -21,6 +21,7 @@ import { SpriteComponentSystem } from '../src/framework/components/sprite/system
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
 import { featureAnim } from '../src/framework/features/feature-anim.js';
 import { featureBundles } from '../src/framework/features/feature-bundles.js';
+import { featureGltfDraco } from '../src/framework/features/feature-gltf-draco.js';
 import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
 import { featureI18n } from '../src/framework/features/feature-i18n.js';
 import { featureParticles } from '../src/framework/features/feature-particles.js';
@@ -69,7 +70,8 @@ const features = [
     featureTextureDds,
     featureTextureKtx,
     featureTextureHdr,
-    featureTextureBasis
+    featureTextureBasis,
+    featureGltfDraco
 ];
 
 const componentSystems = [

@@ -5,6 +5,7 @@ import { Debug } from '../../../src/core/debug.js';
 import { Color } from '../../../src/core/math/color.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { ResourceHandler } from '../../../src/framework/handlers/handler.js';
+import { khrDracoMeshCompression } from '../../../src/framework/parsers/glb/extensions/khr-draco-mesh-compression.js';
 import {
     KHR_materials_diffuse_transmission
 } from '../../../src/framework/parsers/glb/extensions/khr-materials-diffuse-transmission.js';
@@ -17,6 +18,7 @@ import {
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
+import { Mesh } from '../../../src/scene/mesh.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -657,6 +659,37 @@ describe('GlbParser', function () {
 
             const mesh = result.renders[0].meshes[0];
             expect(result.meshDefaultMaterials[mesh.id]).to.equal(1);
+        });
+
+        it('uses the mesh a registered extension creates for a primitive, like an uncompressed one', async function () {
+            const mesh = new Mesh(app.graphicsDevice);
+            const result = await parsePrimitive({
+                extensions: { TEST_mesh: {} },
+                resourceExtensions: [{
+                    name: 'TEST_mesh',
+                    createMesh: (device, primitive) => (primitive.extensions?.TEST_mesh ? mesh : null)
+                }]
+            });
+
+            // the mesh of the extension is used, and flat shaded as the primitive has no normals.
+            // The extension has no createResources, which the parser skips
+            expect(result.renders[0].meshes[0]).to.equal(mesh);
+            expect(result.meshDefaultMaterials[mesh.id]).to.equal(1);
+            expect(result.materials[1].flatShading).to.equal(true);
+        });
+
+        it('fails to load a Draco compressed primitive without featureGltfDraco', async function () {
+            let error = null;
+            try {
+                await parsePrimitive({ extensions: { KHR_draco_mesh_compression: { bufferView: 0, attributes: { POSITION: 0 } } } });
+            } catch (err) {
+                error = err;
+            }
+            expect(error?.message).to.equal('glTF file contains Draco compressed meshes, which need featureGltfDraco, listed in AppOptions#features.');
+        });
+
+        it('creates no Draco mesh for a primitive which is not Draco compressed', function () {
+            expect(khrDracoMeshCompression.createMesh(app.graphicsDevice, { attributes: { POSITION: 0 } }, [], [], [])).to.equal(null);
         });
     });
 });

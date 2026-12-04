@@ -64,6 +64,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfDraco,
     featureGsplat,
     featureTextureHdr,
     platform
@@ -114,7 +115,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureGsplat, featureTextureHdr];
+createOptions.features = [featureGltfDraco, featureGsplat, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];

@@ -42,7 +42,8 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
-    drawQuadWithShader
+    drawQuadWithShader,
+    featureGltfDraco
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -105,6 +106,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
+
+createOptions.features = [featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [TextureHandler];

@@ -43,6 +43,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfDraco,
     featureGsplat,
     platform
 } from 'playcanvas';
@@ -99,7 +100,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureGltfDraco, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

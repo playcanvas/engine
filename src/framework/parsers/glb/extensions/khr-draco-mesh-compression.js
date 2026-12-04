@@ -8,11 +8,15 @@ import { VertexBuffer } from '../../../../platform/graphics/vertex-buffer.js';
 import { VertexFormat } from '../../../../platform/graphics/vertex-format.js';
 import { Mesh } from '../../../../scene/mesh.js';
 import { dracoDecode } from '../../draco-decoder.js';
-import { GltfAccessor, getPrimitiveType, isTriangleMode, gltfToEngineSemanticMap } from '../gltf-accessor.js';
-import { registerMeshVariants } from './khr-materials-variants.js';
+import { GltfAccessor, getPrimitiveType, gltfToEngineSemanticMap } from '../gltf-accessor.js';
+
+/**
+ * @import { GlbResourceExtension } from '../../glb-resource-extension.js'
+ */
 
 // https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_draco_mesh_compression
-const createDracoMesh = (device, primitive, accessors, bufferViews, meshVariants, meshDefaultMaterials, flatShadedMeshes, promises) => {
+// creates the mesh of a Draco compressed primitive, whose data is decoded on a worker
+const createDracoMesh = (device, primitive, accessors, bufferViews, promises) => {
     // create the mesh
     const result = new Mesh(device);
     result.aabb = GltfAccessor.getBoundingBox(accessors[primitive.attributes.POSITION]);
@@ -104,19 +108,22 @@ const createDracoMesh = (device, primitive, accessors, bufferViews, meshVariants
         }
     }));
 
-    // handle material variants
-    registerMeshVariants(primitive, result.id, meshVariants);
-
-    meshDefaultMaterials[result.id] = primitive.material;
-
-    // the spec requires flat shading when the mesh does not supply normals - the draco worker still
-    // generates smooth normals for the vertex buffer, so that the user can turn the flat shading off
-    // and get the previous behavior back
-    if (!primitive.attributes.hasOwnProperty('NORMAL') && isTriangleMode(getPrimitiveType(primitive))) {
-        flatShadedMeshes.add(result.id);
-    }
-
     return result;
 };
 
-export { createDracoMesh };
+/**
+ * The glTF extension creating the meshes of Draco compressed primitives, registered by
+ * featureGltfDraco. The Draco worker generates smooth normals for a primitive without normals, so
+ * that the flat shading the parser applies to it can be turned off.
+ *
+ * @type {GlbResourceExtension}
+ */
+const khrDracoMeshCompression = {
+    name: 'KHR_draco_mesh_compression',
+    createMesh: (device, primitive, accessors, bufferViews, promises) => {
+        return primitive.extensions?.KHR_draco_mesh_compression ?
+            createDracoMesh(device, primitive, accessors, bufferViews, promises) : null;
+    }
+};
+
+export { khrDracoMeshCompression };

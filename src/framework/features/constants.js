@@ -72,3 +72,11 @@ export const FEATURE_TEXTURE_HDR = 'textureHdr';
  * @ignore
  */
 export const FEATURE_TEXTURE_BASIS = 'textureBasis';
+
+/**
+ * The name of the glTF Draco feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_GLTF_DRACO = 'gltfDraco';
