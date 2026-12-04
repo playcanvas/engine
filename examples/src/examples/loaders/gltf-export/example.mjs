@@ -34,7 +34,6 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
-    TextureHandler,
     WasmModule,
     basisInitialize,
     createGraphicsDevice,
@@ -103,7 +102,7 @@ createOptions.graphicsDevice = device;
 createOptions.features = [featureGltfDraco, featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

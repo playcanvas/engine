@@ -26,7 +26,6 @@ import {
     SKYTYPE_DOME,
     ScriptComponentSystem,
     TONEMAP_ACES2,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -81,7 +80,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.features = [featureGltfDraco, featureTextureBasis, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

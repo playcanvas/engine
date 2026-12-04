@@ -29,12 +29,12 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     TEXTURETYPE_RGBP,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
     createGraphicsDevice,
-    featureGsplat
+    featureGsplat,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { GSplatMesh } from 'playcanvas/scripts/esm/gsplat/gsplat-mesh.mjs';
@@ -74,10 +74,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureTextureAssets, featureGsplat];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -31,11 +31,11 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
-    TextureHandler,
     Vec3,
     VertexBuffer,
     VertexFormat,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -71,8 +71,10 @@ const shaderChunks = device.isWebGPU ? shaderChunksWgsl : shaderChunksGlsl;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

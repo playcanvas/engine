@@ -41,14 +41,14 @@ import {
     ScriptHandler,
     TEXTURETYPE_RGBP,
     TONEMAP_LINEAR,
-    TextureHandler,
     TouchDevice,
     Vec3,
     WasmModule,
     createGraphicsDevice,
     featureAnim,
     featureGltfDraco,
-    featureGsplat
+    featureGsplat,
+    featureTextureAssets
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
 import { ThirdPersonController } from 'playcanvas/scripts/esm/third-person-controller.mjs';
@@ -102,7 +102,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureAnim, featureGltfDraco, featureGsplat];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfDraco, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -111,7 +111,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

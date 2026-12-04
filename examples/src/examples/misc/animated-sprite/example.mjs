@@ -28,10 +28,10 @@ import {
     Sprite,
     SpriteComponentSystem,
     TextureAtlas,
-    TextureHandler,
     Vec2,
     Vec4,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -74,8 +74,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [SpriteComponentSystem];
-createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

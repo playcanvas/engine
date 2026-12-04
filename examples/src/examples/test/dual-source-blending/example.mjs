@@ -30,8 +30,8 @@ import {
     SHADERLANGUAGE_GLSL,
     SHADERLANGUAGE_WGSL,
     StandardMaterial,
-    TextureHandler,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -58,8 +58,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const appOptions = new AppOptions();
 appOptions.graphicsDevice = device;
+appOptions.features = [featureTextureAssets];
 appOptions.componentSystems = [RenderComponentSystem];
-appOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(appOptions);

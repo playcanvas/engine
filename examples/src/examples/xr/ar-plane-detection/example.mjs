@@ -28,7 +28,6 @@ import {
     RenderComponentSystem,
     ScreenComponentSystem,
     StandardMaterial,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -37,7 +36,8 @@ import {
     XRTYPE_AR,
     XrManager,
     calculateNormals,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -87,13 +87,15 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, FontHandler, ContainerHandler];
+createOptions.resourceHandlers = [FontHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

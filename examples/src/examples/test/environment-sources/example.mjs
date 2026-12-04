@@ -51,7 +51,6 @@ import {
     SHADER_FORWARD,
     StandardMaterial,
     Texture,
-    TextureHandler,
     TouchDevice,
     TRACEID_SHADER_ALLOC,
     Tracing,
@@ -82,7 +81,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.features = [featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, ElementComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, CubemapHandler, FontHandler];
+createOptions.resourceHandlers = [CubemapHandler, FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

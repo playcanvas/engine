@@ -39,11 +39,11 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     TONEMAP_LINEAR,
-    TextureHandler,
     TouchDevice,
     Vec3,
     createGraphicsDevice,
     featureGsplat,
+    featureTextureAssets,
     math,
     platform
 } from 'playcanvas';
@@ -82,10 +82,10 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureTextureAssets, featureGsplat];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

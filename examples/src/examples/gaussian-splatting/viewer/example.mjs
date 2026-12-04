@@ -33,7 +33,6 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     TONEMAP_LINEAR,
-    TextureHandler,
     TouchDevice,
     Vec2,
     WasmModule,
@@ -157,7 +156,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.features = [featureGsplat, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

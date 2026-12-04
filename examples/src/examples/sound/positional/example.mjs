@@ -21,7 +21,6 @@ import {
     SoundComponentSystem,
     SoundManager,
     TONEMAP_ACES,
-    TextureHandler,
     Vec3,
     createGraphicsDevice,
     featureAnim,
@@ -60,7 +59,7 @@ createOptions.componentSystems = [
     AudioListenerComponentSystem,
     ScriptComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, AudioHandler];
+createOptions.resourceHandlers = [ContainerHandler, AudioHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

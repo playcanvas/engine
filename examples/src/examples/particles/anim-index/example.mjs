@@ -15,11 +15,11 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScreenComponentSystem,
-    TextureHandler,
     Vec2,
     Vec4,
     createGraphicsDevice,
-    featureParticles
+    featureParticles,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -49,7 +49,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureParticles];
+createOptions.features = [featureTextureAssets, featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -57,7 +57,6 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

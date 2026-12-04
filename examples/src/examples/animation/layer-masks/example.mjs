@@ -17,11 +17,11 @@ import {
     RenderComponentSystem,
     SHADOW_PCF5_32F,
     TEXTURETYPE_RGBP,
-    TextureHandler,
     TouchDevice,
     WireRenderer,
     createGraphicsDevice,
-    featureAnim
+    featureAnim,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -60,10 +60,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureTextureAssets, featureAnim];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -15,9 +15,9 @@ import {
     RenderComponentSystem,
     RigidBodyComponentSystem,
     StandardMaterial,
-    TextureHandler,
     WasmModule,
     createGraphicsDevice,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 
@@ -50,13 +50,15 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

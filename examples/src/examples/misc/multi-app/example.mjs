@@ -21,11 +21,11 @@ import {
     RenderComponentSystem,
     SCALEMODE_BLEND,
     ScreenComponentSystem,
-    TextureHandler,
     Vec2,
     Vec4,
     WebglGraphicsDevice,
-    WebgpuGraphicsDevice
+    WebgpuGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data } from 'examples/context';
@@ -70,13 +70,14 @@ async function createApp(deviceType) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
+    createOptions.features = [featureTextureAssets];
     createOptions.componentSystems = [
         RenderComponentSystem,
         LightComponentSystem,
         ScreenComponentSystem,
         ElementComponentSystem
     ];
-    createOptions.resourceHandlers = [TextureHandler, FontHandler];
+    createOptions.resourceHandlers = [FontHandler];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

@@ -22,11 +22,11 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     StandardMaterial,
-    TextureHandler,
     Vec3,
     WasmModule,
     WireRenderer,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -67,6 +67,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -75,7 +77,7 @@ createOptions.componentSystems = [
     RigidBodyComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, JsonHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, JsonHandler, FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

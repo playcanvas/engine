@@ -30,9 +30,9 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES2,
-    TextureHandler,
     createGraphicsDevice,
-    featureBundles
+    featureBundles,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -71,8 +71,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
-createOptions.features = [featureBundles];
+createOptions.resourceHandlers = [ContainerHandler];
+createOptions.features = [featureTextureAssets, featureBundles];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

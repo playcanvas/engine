@@ -28,11 +28,11 @@ import {
     RenderComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
-    TextureHandler,
     Vec3,
     WebglGraphicsDevice,
     WebgpuGraphicsDevice,
-    featureGsplat
+    featureGsplat,
+    featureTextureAssets
 } from 'playcanvas';
 
 /**
@@ -755,10 +755,10 @@ async function runBenchmark(config, colIndex, budgetIndices) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureGsplat];
+    createOptions.features = [featureTextureAssets, featureGsplat];
 
     createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-    createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+    createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

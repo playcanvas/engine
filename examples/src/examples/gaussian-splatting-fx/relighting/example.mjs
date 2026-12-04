@@ -56,7 +56,6 @@ import {
     TONEMAP_LINEAR,
     TRACEID_BUFFERS,
     TRACEID_TEXTURES,
-    TextureHandler,
     TextureRenderer,
     TouchDevice,
     Tracing,
@@ -118,7 +117,7 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.features = [featureGltfDraco, featureGsplat, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

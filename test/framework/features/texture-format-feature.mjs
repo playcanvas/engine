@@ -3,6 +3,8 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
+import { FEATURE_TEXTURE_ASSETS } from '../../../src/framework/features/constants.js';
+import { featureTextureAssets } from '../../../src/framework/features/feature-texture-assets.js';
 import { TextureHandler } from '../../../src/framework/handlers/texture.js';
 import { ImgParser } from '../../../src/framework/parsers/texture/img.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
@@ -26,18 +28,16 @@ import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
  * @param {string} options.name - The name the feature is installed by, one of the `FEATURE_*`
  * constants.
  * @param {Function} options.Parser - The class of the parser of the format.
- * @param {string} [options.formatNames] - The names of the formats of the feature, for a feature of
- * several formats, such as `Basis and KTX2`. Defaults to the name of the format.
  */
-export const describeTextureFormatFeature = ({ format, ext, feature, featureName, name, Parser, formatNames = format }) => {
+export const describeTextureFormatFeature = ({ format, ext, feature, featureName, name, Parser }) => {
 
     describe(`${format} texture feature`, function () {
         let app;
 
-        // an application without the feature
+        // an application without the feature, which loads texture assets
         const createAppWithoutFeature = () => {
             app.destroy();
-            app = createApp({ appOptions: { features: [] } });
+            app = createApp({ appOptions: { features: [featureTextureAssets] } });
         };
 
         // the parser the texture handler selects for a url
@@ -120,13 +120,13 @@ export const describeTextureFormatFeature = ({ format, ext, feature, featureName
             expect(loadErrors('tex.png')).to.deep.equal([]);
         });
 
-        it('asserts when installed without the texture handler', function () {
+        it('brings the texture assets feature, which registers the texture handler', function () {
             app.destroy();
-            const assert = sinon.stub(Debug, 'assert');
-            app = createApp({ appOptions: { resourceHandlers: [], features: [feature] } });
+            app = createApp({ appOptions: { features: [feature] } });
 
-            const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
-            expect(failed).to.include(`${featureName} loads ${formatNames} files with the texture handler. List TextureHandler in AppOptions#resourceHandlers.`);
+            expect(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ASSETS)).to.equal(true);
+            expect(app.loader.getHandler('texture')).to.be.an.instanceof(TextureHandler);
+            expect(parserFor(`tex.${ext}`)).to.be.an.instanceof(Parser);
         });
     });
 };

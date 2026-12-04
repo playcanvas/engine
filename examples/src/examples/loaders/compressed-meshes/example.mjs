@@ -34,12 +34,12 @@ import {
     ScriptHandler,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
-    TextureHandler,
     Vec2,
     Vec3,
     WasmModule,
     createGraphicsDevice,
     featureGltfDraco,
+    featureTextureAssets,
     meshoptInitialize
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -73,7 +73,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfDraco];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -82,7 +82,7 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -25,6 +25,7 @@ import { featureGltfDraco } from '../src/framework/features/feature-gltf-draco.j
 import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
 import { featureI18n } from '../src/framework/features/feature-i18n.js';
 import { featureParticles } from '../src/framework/features/feature-particles.js';
+import { featureTextureAssets } from '../src/framework/features/feature-texture-assets.js';
 import { featureTextureBasis } from '../src/framework/features/feature-texture-basis.js';
 import { featureTextureDds } from '../src/framework/features/feature-texture-dds.js';
 import { featureTextureHdr } from '../src/framework/features/feature-texture-hdr.js';
@@ -49,7 +50,6 @@ import { SpriteHandler } from '../src/framework/handlers/sprite.js';
 import { TemplateHandler } from '../src/framework/handlers/template.js';
 import { TextHandler } from '../src/framework/handlers/text.js';
 import { TextureAtlasHandler } from '../src/framework/handlers/texture-atlas.js';
-import { TextureHandler } from '../src/framework/handlers/texture.js';
 import { Lightmapper } from '../src/framework/lightmapper/lightmapper.js';
 import { XrManager } from '../src/framework/xr/xr-manager.js';
 import { SoundManager } from '../src/platform/sound/manager.js';
@@ -67,6 +67,7 @@ const features = [
     featureParticles,
     featureGsplat,
     featureI18n,
+    featureTextureAssets,
     featureTextureDds,
     featureTextureKtx,
     featureTextureHdr,
@@ -99,7 +100,6 @@ const resourceHandlers = [
     RenderHandler,
     ModelHandler,
     MaterialHandler,
-    TextureHandler,
     TextHandler,
     JsonHandler,
     AudioHandler,

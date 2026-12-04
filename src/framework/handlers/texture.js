@@ -161,10 +161,11 @@ const _completePartialMipmapChain = function (texture) {
 
 /**
  * Resource handler for the `texture` asset type. Loads 2D and 3D {@link Texture} resources from
- * any image format the browser decodes, such as PNG, JPEG, WebP and AVIF. Other file formats need
- * a feature listed in {@link AppOptions#features}: {@link featureTextureBasis} for Basis and KTX2
- * files, {@link featureTextureDds} for DDS files, {@link featureTextureKtx} for KTX files and
- * {@link featureTextureHdr} for HDR files.
+ * any image format the browser decodes, such as PNG, JPEG, WebP and AVIF. It is registered by
+ * {@link featureTextureAssets}, listed in {@link AppOptions#features}, and reached with
+ * `app.loader.getHandler('texture')`. Other file formats need their own features:
+ * {@link featureTextureBasis} for Basis and KTX2 files, {@link featureTextureDds} for DDS files,
+ * {@link featureTextureKtx} for KTX files and {@link featureTextureHdr} for HDR files.
  *
  * @category Asset
  */

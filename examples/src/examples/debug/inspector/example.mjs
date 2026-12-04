@@ -36,11 +36,11 @@ import {
     ScriptComponentSystem,
     StandardMaterial,
     TONEMAP_NEUTRAL,
-    TextureHandler,
     Vec3,
     WasmModule,
     createGraphicsDevice,
-    featureAnim
+    featureAnim,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -78,7 +78,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureTextureAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -87,7 +87,7 @@ createOptions.componentSystems = [
     RigidBodyComponentSystem,
     CollisionComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -15,7 +15,6 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    TextureHandler,
     TextureRenderer,
     basisInitialize,
     createGraphicsDevice,
@@ -57,10 +56,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.resourceHandlers = [TextureHandler];
-
 // Basis, KTX2, DDS and HDR files are loaded by the parsers their texture features add to the
-// texture handler
+// texture handler. The texture features bring featureTextureAssets, which registers the handler
 createOptions.features = [featureTextureBasis, featureTextureDds, featureTextureHdr];
 
 const app = new AppBase(canvas);

@@ -49,7 +49,6 @@ import {
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
     Texture,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -57,6 +56,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfDraco,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -100,10 +100,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureAnim, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

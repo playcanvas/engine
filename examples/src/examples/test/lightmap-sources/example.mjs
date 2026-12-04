@@ -21,9 +21,9 @@ import {
     RenderComponentSystem,
     SHADOW_PCF3_32F,
     StandardMaterial,
-    TextureHandler,
     Vec3,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -58,8 +58,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.lightmapper = Lightmapper;
+createOptions.features = [featureTextureAssets];
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, FontHandler];
+createOptions.resourceHandlers = [FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

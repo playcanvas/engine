@@ -57,7 +57,6 @@ import {
     TEXTUREDIMENSION_2D,
     TONEMAP_ACES,
     Texture,
-    TextureHandler,
     TextureRenderer,
     TouchDevice,
     UNIFORMTYPE_FLOAT,
@@ -101,7 +100,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.features = [featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
