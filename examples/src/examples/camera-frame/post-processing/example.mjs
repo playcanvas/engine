@@ -21,7 +21,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     LAYERID_UI,
     LensFlare,
     LensFlareEffect,
@@ -45,6 +44,7 @@ import {
     Vec3,
     Vec4,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -171,7 +171,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -179,7 +179,7 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

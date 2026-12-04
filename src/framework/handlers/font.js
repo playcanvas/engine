@@ -38,7 +38,8 @@ function upgradeDataSchema(data) {
 /**
  * Resource handler for the `font` asset type. Loads a {@link Font} from a JSON glyph description
  * and the texture pages that accompany it. Bitmap fonts and multi-channel signed distance field
- * fonts are both supported.
+ * fonts are both supported. It is registered by {@link featureFontAssets}, listed in
+ * {@link AppOptions#features}, and reached with `app.loader.getHandler('font')`.
  *
  * @category Asset
  */

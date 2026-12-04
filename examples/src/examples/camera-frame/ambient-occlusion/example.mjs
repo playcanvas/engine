@@ -19,7 +19,6 @@ import {
     DepthState,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
@@ -38,6 +37,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureFontAssets,
     featureGltfDraco,
     featureTextureAssets
 } from 'playcanvas';
@@ -76,10 +76,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, ContainerHandler, FontHandler];
+createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

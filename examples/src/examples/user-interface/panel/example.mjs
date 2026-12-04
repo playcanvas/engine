@@ -18,7 +18,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     SCALEMODE_BLEND,
@@ -30,6 +29,7 @@ import {
     TextureAtlasHandler,
     Vec2,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -56,9 +56,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem];
-createOptions.resourceHandlers = [TextureAtlasHandler, FontHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

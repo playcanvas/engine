@@ -31,7 +31,6 @@ import {
     Entity,
     EnvLighting,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     LAYERID_SKYBOX,
     LAYERID_UI,
     LAYERID_WORLD,
@@ -57,6 +56,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureHdr
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -78,10 +78,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureHdr];
+createOptions.features = [featureFontAssets, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, ElementComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [CubemapHandler, FontHandler];
+createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

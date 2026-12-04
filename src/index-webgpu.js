@@ -10,3 +10,4 @@ export * from './index.js';
 export { createGraphicsDevice } from './platform/graphics/graphics-device-create-webgpu.js';
 export { featureParticlesWebgpu as featureParticles } from './framework/features/feature-particles.js';
 export { featureGsplatWebgpu as featureGsplat } from './framework/features/feature-gsplat.js';
+export { featureFontAssetsWebgpu as featureFontAssets } from './framework/features/feature-font-assets.js';

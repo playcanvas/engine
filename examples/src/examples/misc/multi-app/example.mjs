@@ -14,7 +14,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_NONE,
-    FontHandler,
     LightComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -25,6 +24,7 @@ import {
     Vec4,
     WebglGraphicsDevice,
     WebgpuGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -70,14 +70,13 @@ async function createApp(deviceType) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureTextureAssets];
+    createOptions.features = [featureTextureAssets, featureFontAssets];
     createOptions.componentSystems = [
         RenderComponentSystem,
         LightComponentSystem,
         ScreenComponentSystem,
         ElementComponentSystem
     ];
-    createOptions.resourceHandlers = [FontHandler];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

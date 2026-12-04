@@ -21,7 +21,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     KEY_B,
     KEY_R,
     Keyboard,
@@ -44,6 +43,7 @@ import {
     XRTYPE_VR,
     XrManager,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -131,7 +131,7 @@ createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 
 createOptions.componentSystems = [
     AudioListenerComponentSystem,
@@ -145,7 +145,7 @@ createOptions.componentSystems = [
     ScriptComponentSystem,
     SoundComponentSystem
 ];
-createOptions.resourceHandlers = [AudioHandler, ContainerHandler, FontHandler];
+createOptions.resourceHandlers = [AudioHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

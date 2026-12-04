@@ -60,14 +60,16 @@ describe('build / exports', function () {
                 file: 'index-webgl.js',
                 create: 'graphics-device-create-webgl.js',
                 particles: 'featureParticlesWebgl',
-                gsplat: 'featureGsplatWebgl'
+                gsplat: 'featureGsplatWebgl',
+                fontAssets: 'featureFontAssetsWebgl'
             },
             {
                 specifier: 'playcanvas/webgpu',
                 file: 'index-webgpu.js',
                 create: 'graphics-device-create-webgpu.js',
                 particles: 'featureParticlesWebgpu',
-                gsplat: 'featureGsplatWebgpu'
+                gsplat: 'featureGsplatWebgpu',
+                fontAssets: 'featureFontAssetsWebgpu'
             }
         ];
 
@@ -83,12 +85,14 @@ describe('build / exports', function () {
                     const create = await loadEsm(build(`${tree}/src/platform/graphics/${entry.create}`));
                     const particles = await loadEsm(build(`${tree}/src/framework/features/feature-particles.js`));
                     const gsplat = await loadEsm(build(`${tree}/src/framework/features/feature-gsplat.js`));
+                    const fontAssets = await loadEsm(build(`${tree}/src/framework/features/feature-font-assets.js`));
 
                     expect(exportNames(ns)).to.deep.equal(source);
                     expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.equal(create.createGraphicsDevice);
                     expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.not.equal(root.createGraphicsDevice);
                     expect(ns.featureParticles, 'featureParticles').to.equal(particles[entry.particles]);
                     expect(ns.featureGsplat, 'featureGsplat').to.equal(gsplat[entry.gsplat]);
+                    expect(ns.featureFontAssets, 'featureFontAssets').to.equal(fontAssets[entry.fontAssets]);
 
                     // the same module instances as the root entry point
                     expect(ns.Entity).to.equal(root.Entity);

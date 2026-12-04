@@ -19,7 +19,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     KEY_ESCAPE,
     Keyboard,
     LightComponentSystem,
@@ -39,6 +38,7 @@ import {
     XRTYPE_VR,
     XrManager,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -83,7 +83,7 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -93,7 +93,7 @@ createOptions.componentSystems = [
     ButtonComponentSystem,
     ScriptComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

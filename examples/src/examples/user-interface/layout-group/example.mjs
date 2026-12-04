@@ -21,7 +21,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FITTING_NONE,
     FITTING_STRETCH,
-    FontHandler,
     LayoutChildComponentSystem,
     LayoutGroupComponentSystem,
     NullGraphicsDevice,
@@ -35,6 +34,7 @@ import {
     TextureAtlasHandler,
     Vec2,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -61,7 +61,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem,
@@ -69,7 +69,7 @@ createOptions.componentSystems = [
     LayoutGroupComponentSystem,
     LayoutChildComponentSystem
 ];
-createOptions.resourceHandlers = [TextureAtlasHandler, FontHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

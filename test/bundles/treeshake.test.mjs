@@ -52,7 +52,8 @@ describe('build / treeshake', function () {
         { module: 'framework/features/feature-particles.js', webgl: 'featureParticlesWebgl', webgpu: 'featureParticlesWebgpu' },
         { module: 'scene/features/feature-directional-pcss.js', webgl: 'featureDirectionalPcssWebgl', webgpu: 'featureDirectionalPcssWebgpu' },
         { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' },
-        { module: 'framework/features/feature-gsplat.js', webgl: 'featureGsplatWebgl', webgpu: 'featureGsplatWebgpu' }
+        { module: 'framework/features/feature-gsplat.js', webgl: 'featureGsplatWebgl', webgpu: 'featureGsplatWebgpu' },
+        { module: 'framework/features/feature-font-assets.js', webgl: 'featureFontAssetsWebgl', webgpu: 'featureFontAssetsWebgpu' }
     ];
 
     for (const feature of features) {
@@ -122,6 +123,21 @@ describe('build / treeshake', function () {
         expect(retained, 'retained area light modules').to.deep.equal([]);
     });
 
+    // the shader chunks of MSDF text are brought by the font assets feature, so the core shader
+    // chunks do not retain them
+    it('the core shader chunks do not retain the MSDF text chunks, which the font assets feature brings', async function () {
+        const collection = language => fileURLToPath(new URL(`../../build/playcanvas/src/scene/shader-lib/${language}/collections/shader-chunks-${language}.js`, import.meta.url));
+        const result = await bundle(`
+            import { shaderChunksGLSL } from ${JSON.stringify(collection('glsl'))};
+            import { shaderChunksWGSL } from ${JSON.stringify(collection('wgsl'))};
+            globalThis.__imports = { shaderChunksGLSL, shaderChunksWGSL };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        const retained = inputs.filter(path => path.endsWith('/frag/msdf.js') || path.endsWith('/vert/msdf.js') ||
+            path.includes('/msdf-chunks-'));
+        expect(retained, 'retained MSDF chunk modules').to.deep.equal([]);
+    });
+
     // asset bundles are brought by the bundles feature, so the asset code that loads from bundles
     // when the feature is installed does not retain them
     it('asset loading does not retain asset bundles, which the bundles feature brings', async function () {
@@ -181,6 +197,31 @@ describe('build / treeshake', function () {
         `);
         const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
         for (const module of modules) {
+            expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+        }
+    });
+
+    // the font handler is brought by the font assets feature, so an application with text
+    // elements that loads no font assets does not retain it
+    it('AppBase with elements does not retain the font handler, which the font assets feature brings', async function () {
+        const modules = ['/handlers/font.js', '/font/font.js', '/features/feature-font-assets.js'];
+        const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, ElementComponentSystem } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, ElementComponentSystem };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retained(inputs), 'retained font handler modules').to.deep.equal([]);
+
+        // and the feature does bring them, with the texture handler that loads the font pages, and the
+        // shader chunks of MSDF text
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, ElementComponentSystem, featureFontAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, ElementComponentSystem, featureFontAssets };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        for (const module of [...modules, '/handlers/texture.js', '/glsl/collections/msdf-chunks-glsl.js', '/wgsl/collections/msdf-chunks-wgsl.js']) {
             expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
         }
     });

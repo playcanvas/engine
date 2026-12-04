@@ -23,7 +23,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     LightComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -38,6 +37,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureFontAssets,
     featureGltfDraco,
     featureTextureAssets,
     meshoptInitialize
@@ -73,7 +73,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfDraco];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -82,7 +82,7 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

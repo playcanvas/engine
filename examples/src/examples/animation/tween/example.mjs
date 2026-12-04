@@ -18,7 +18,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     Geometry,
     JsonHandler,
     LAYERID_UI,
@@ -39,6 +38,7 @@ import {
     Vec3,
     Vec4,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -67,14 +67,14 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [FontHandler, JsonHandler, ScriptHandler];
+createOptions.resourceHandlers = [JsonHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -77,7 +77,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     GamePads,
     KEY_A,
     KEY_C,
@@ -136,6 +135,7 @@ import {
     TONEMAP_ACES,
     Vec3,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets,
     math,
     platform
@@ -417,7 +417,7 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -426,7 +426,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [FontHandler, AudioHandler, ContainerHandler];
+createOptions.resourceHandlers = [AudioHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

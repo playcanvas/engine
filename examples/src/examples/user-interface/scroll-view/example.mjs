@@ -19,7 +19,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FITTING_STRETCH,
-    FontHandler,
     LayoutChildComponentSystem,
     LayoutGroupComponentSystem,
     Mouse,
@@ -36,6 +35,7 @@ import {
     TextureAtlasHandler,
     Vec2,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -64,7 +64,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem,
@@ -73,7 +73,7 @@ createOptions.componentSystems = [
     ScrollViewComponentSystem,
     ScrollbarComponentSystem
 ];
-createOptions.resourceHandlers = [TextureAtlasHandler, FontHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

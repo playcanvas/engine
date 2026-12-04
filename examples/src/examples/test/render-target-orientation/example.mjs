@@ -21,7 +21,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
-    FontHandler,
     Layer,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
@@ -41,6 +40,7 @@ import {
     Vec4,
     createGraphicsDevice,
     drawQuadWithShader,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -89,9 +89,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
-createOptions.resourceHandlers = [FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -27,7 +27,6 @@ import {
     FITTING_NONE,
     FITTING_SHRINK,
     FITTING_STRETCH,
-    FontHandler,
     LayoutChildComponentSystem,
     LayoutGroupComponentSystem,
     Mouse,
@@ -55,6 +54,7 @@ import {
     Vec2,
     Vec4,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -75,7 +75,7 @@ const options = new AppOptions();
 options.graphicsDevice = device;
 options.elementInput = new ElementInput(canvas);
 options.mouse = new Mouse(canvas);
-options.features = [featureTextureAssets];
+options.features = [featureTextureAssets, featureFontAssets];
 options.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem,
@@ -84,7 +84,6 @@ options.componentSystems = [
     ScrollViewComponentSystem,
     ScrollbarComponentSystem
 ];
-options.resourceHandlers = [FontHandler];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);
