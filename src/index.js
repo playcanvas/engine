@@ -355,6 +355,7 @@ export { featureGsplat } from './framework/features/feature-gsplat.js';
 export { featureI18n } from './framework/features/feature-i18n.js';
 export { featureTextureDds } from './framework/features/feature-texture-dds.js';
 export { featureTextureKtx } from './framework/features/feature-texture-ktx.js';
+export { featureTextureHdr } from './framework/features/feature-texture-hdr.js';
 
 // FRAMEWORK / GRAPHICS
 export { Picker } from './framework/graphics/picker.js';
