@@ -19,7 +19,9 @@ class GlbAnimationParser {
             if (err) {
                 callback(`Error loading animation resource: ${original} [${err}]`);
             } else {
-                GlbParser.parse('filename.glb', '', response, this.handler.device, this.handler.assets, asset?.options ?? {}, [glbAnimations], (err, parseResult) => {
+                // the animations only need the nodes, so the meshes are not created, nor decoded
+                const options = { ...asset?.options, skipMeshes: true };
+                GlbParser.parse('filename.glb', '', response, this.handler.device, this.handler.assets, options, [glbAnimations], (err, parseResult) => {
                     if (err) {
                         callback(err);
                     } else {

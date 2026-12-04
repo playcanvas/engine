@@ -38,6 +38,7 @@ import {
     WasmModule,
     basisInitialize,
     createGraphicsDevice,
+    featureGltfDraco,
     featureTextureBasis
 } from 'playcanvas';
 
@@ -99,7 +100,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureBasis];
+createOptions.features = [featureGltfDraco, featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];

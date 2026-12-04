@@ -41,7 +41,6 @@ import { Asset } from '../asset/asset.js';
 import { ABSOLUTE_URL } from '../asset/constants.js';
 
 import { createInstancing } from './glb/extensions/ext-mesh-gpu-instancing.js';
-import { createDracoMesh } from './glb/extensions/khr-draco-mesh-compression.js';
 import { createLights } from './glb/extensions/khr-lights-punctual.js';
 import { createVariants, registerMeshVariants } from './glb/extensions/khr-materials-variants.js';
 import {
@@ -414,7 +413,7 @@ const createSkin = (device, gltfSkin, accessors, bufferViews, nodes, glbSkins) =
     return skin;
 };
 
-const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, assetOptions, resourceExtensions, promises) => {
+const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, assetOptions, resourceExtensions, promises, dracoRequired) => {
     const meshes = [];
     const extensions = /** @type {GlbResourceExtension[]} */ (resourceExtensions);
 
@@ -425,17 +424,34 @@ const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, 
             return;
         }
 
-        if (primitive.extensions?.KHR_draco_mesh_compression) {
-            // handle draco compressed mesh
-            meshes.push(createDracoMesh(device, primitive, accessors, bufferViews, meshVariants, meshDefaultMaterials, flatShadedMeshes, promises));
-        } else {
+        // a registered extension creates the mesh of a primitive it handles, such as a compressed
+        // one, in place of the mesh of its uncompressed data
+        let mesh = null;
+        for (let i = 0; i < extensions.length && !mesh; i++) {
+            mesh = extensions[i].createMesh?.(device, primitive, accessors, bufferViews, promises) ?? null;
+        }
+
+        const primitiveType = getPrimitiveType(primitive);
+
+        if (!mesh) {
+            // without the extension that decodes it, a Draco compressed primitive is loaded from
+            // its uncompressed data, which the file may also store when the extension is optional,
+            // in buffer views or as sparse data. When the file requires the extension, or the
+            // primitive has no uncompressed data, the file cannot be loaded
+            if (primitive.extensions?.KHR_draco_mesh_compression) {
+                const positions = accessors[primitive.attributes.POSITION];
+                const uncompressed = positions?.bufferView !== undefined || positions?.sparse !== undefined;
+                if (dracoRequired || !uncompressed) {
+                    throw new Error('glTF file contains Draco compressed meshes, which need featureGltfDraco, listed in AppOptions#features.');
+                }
+            }
+
             // handle uncompressed mesh
             let indices = primitive.hasOwnProperty('indices') ? GltfAccessor.getData(accessors[primitive.indices], bufferViews, true) : null;
             const vertexBuffer = createVertexBuffer(device, primitive.attributes, indices, accessors, bufferViews, vertexBufferDict);
-            const primitiveType = getPrimitiveType(primitive);
 
             // build the mesh
-            const mesh = new Mesh(device);
+            mesh = new Mesh(device);
             mesh.vertexBuffer = vertexBuffer;
             mesh.primitive[0].type = primitiveType;
             mesh.primitive[0].base = 0;
@@ -463,18 +479,6 @@ const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, 
                 mesh.primitive[0].count = indices.length;
             } else {
                 mesh.primitive[0].count = vertexBuffer.numVertices;
-            }
-
-            // handle material variants
-            registerMeshVariants(primitive, mesh.id, meshVariants);
-
-            meshDefaultMaterials[mesh.id] = primitive.material;
-
-            // the spec requires flat shading when the mesh does not supply normals - we still
-            // generate smooth normals for the vertex buffer, so that the user can turn the flat
-            // shading off and get the previous behavior back
-            if (!primitive.attributes.hasOwnProperty('NORMAL') && isTriangleMode(primitiveType)) {
-                flatShadedMeshes.add(mesh.id);
             }
 
             let accessor = accessors[primitive.attributes.POSITION];
@@ -520,8 +524,21 @@ const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, 
                     preferHighPrecision: assetOptions.morphPreferHighPrecision
                 });
             }
-            meshes.push(mesh);
         }
+
+        // handle material variants
+        registerMeshVariants(primitive, mesh.id, meshVariants);
+
+        meshDefaultMaterials[mesh.id] = primitive.material;
+
+        // the spec requires flat shading when the mesh does not supply normals - we still
+        // generate smooth normals for the vertex buffer, so that the user can turn the flat
+        // shading off and get the previous behavior back
+        if (!primitive.attributes.hasOwnProperty('NORMAL') && isTriangleMode(primitiveType)) {
+            flatShadedMeshes.add(mesh.id);
+        }
+
+        meshes.push(mesh);
     });
 
     return meshes;
@@ -778,9 +795,13 @@ const createMeshes = (device, gltf, bufferViews, options, resourceExtensions) =>
     const flatShadedMeshes = new Set();
     const promises = [];
 
+    // whether the file requires the Draco extension, so it stores no uncompressed data to load
+    // its Draco compressed primitives from
+    const dracoRequired = gltf?.extensionsRequired?.includes('KHR_draco_mesh_compression') ?? false;
+
     const valid = (!options.skipMeshes && gltf?.meshes?.length && gltf?.accessors?.length && gltf?.bufferViews?.length);
     const meshes = valid ? gltf.meshes.map((gltfMesh) => {
-        return createMesh(device, gltfMesh, gltf.accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, options, resourceExtensions, promises);
+        return createMesh(device, gltfMesh, gltf.accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, options, resourceExtensions, promises, dracoRequired);
     }) : [];
 
     return {
@@ -973,12 +994,11 @@ const createCameras = (gltf, nodes, options, app) => {
 // link skins to the meshes
 const linkSkins = (gltf, renders, skins) => {
     gltf.nodes.forEach((gltfNode) => {
-        if (gltfNode.hasOwnProperty('mesh') && gltfNode.hasOwnProperty('skin')) {
-            const meshGroup = renders[gltfNode.mesh].meshes;
-            meshGroup.forEach((mesh) => {
-                mesh.skin = skins[gltfNode.skin];
-            });
-        }
+        // a node has no render when the meshes are not created, as with the skipMeshes option
+        const render = gltfNode.hasOwnProperty('skin') ? renders[gltfNode.mesh] : null;
+        render?.meshes.forEach((mesh) => {
+            mesh.skin = skins[gltfNode.skin];
+        });
     });
 };
 
@@ -1051,6 +1071,9 @@ const createResources = async (device, gltf, bufferViews, textures, options, app
     result.nodeInstancingMap = nodeInstancingMap;
 
     /** @type {GlbResourceExtension[]} */ (resourceExtensions).forEach((extension) => {
+        if (!extension.createResources) {
+            return;
+        }
         Debug.assert(!(extension.resourceName in result) || result[extension.resourceName] === undefined,
             `GLB resource extension '${extension.name}' would overwrite '${extension.resourceName}'`);
         result[extension.resourceName] = extension.createResources(device, gltf, bufferViewData, nodes, options);

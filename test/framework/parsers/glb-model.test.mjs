@@ -2,8 +2,10 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { Asset } from '../../../src/framework/asset/asset.js';
+import { khrDracoMeshCompression } from '../../../src/framework/parsers/glb/extensions/khr-draco-mesh-compression.js';
 import { GlbModelParser } from '../../../src/framework/parsers/glb-model.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
+import { registerGlbResourceExtension } from '../../../src/framework/parsers/glb-resource-extension.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -52,5 +54,18 @@ describe('GlbModelParser', function () {
 
     it('has no directory to resolve against for a glb at the root', async function () {
         expect(await parsedUrlBase('box.glb')).to.equal('');
+    });
+
+    it('parses with the registered extensions that create meshes, such as the Draco one', function () {
+        const resourceExtension = { name: 'TEST_resources', resourceName: 'testResources', createResources: () => [] };
+        registerGlbResourceExtension(app.loader, resourceExtension);
+
+        const parse = sinon.stub(GlbParser, 'parse');
+        parser.parse(new ArrayBuffer(8), () => {});
+
+        // the test application lists featureGltfDraco, which registers the Draco extension
+        const extensions = parse.firstCall.args[6];
+        expect(extensions).to.include(khrDracoMeshCompression);
+        expect(extensions).to.not.include(resourceExtension);
     });
 });

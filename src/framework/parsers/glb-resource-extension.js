@@ -1,21 +1,29 @@
 /**
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
+ * @import { Mesh } from '../../scene/mesh.js'
  * @import { ResourceLoader } from '../handlers/loader.js'
  */
 
 /**
- * An optional part of glTF parsing, such as a glTF extension or the animations, which creates a
- * collection of resources on the parse result. Extensions are registered with the resource loader
- * by the features and component systems that use their resources, so that applications without
- * them do not bundle their code.
+ * An optional part of glTF parsing, such as a glTF extension or the animations. An extension
+ * creates a collection of resources on the parse result, or the meshes of the primitives it
+ * handles, or both. Extensions are registered with the resource loader by the features and
+ * component systems that use them, so that applications without them do not bundle their code.
  *
  * @typedef {object} GlbResourceExtension
  * @property {string} name - The name the extension is registered with, the glTF extension name for
  * a glTF extension.
- * @property {string} resourceName - Name of the property populated on the parsed resources.
+ * @property {string} [resourceName] - Name of the property populated on the parsed resources, by
+ * `createResources`.
  * @property {(primitive: object) => boolean} [handlesPrimitive] - Returns true when the extension
- * handles the primitive instead of the normal mesh path.
- * @property {(device: GraphicsDevice, gltf: object, bufferViews: Uint8Array[], nodes: object[], options: object) => *} createResources -
+ * handles the primitive instead of the normal mesh path, and creates no mesh for it.
+ * @property {(device: GraphicsDevice, primitive: object, accessors: object[], bufferViews: Uint8Array[], promises: Promise<void>[]) => Mesh|null} [createMesh] -
+ * Creates the mesh of a primitive the extension handles, such as a compressed one, in place of the
+ * mesh of its uncompressed data, given the graphics device, the glTF primitive, the glTF accessors
+ * and the data of the buffer views. A mesh completed later, such as one decoded on a worker, adds
+ * the promise of its completion to the promises. Returns null for a primitive the extension does
+ * not handle.
+ * @property {(device: GraphicsDevice, gltf: object, bufferViews: Uint8Array[], nodes: object[], options: object) => *} [createResources] -
  * Creates the resources, given the graphics device, the glTF json, the data of its buffer views,
  * the created nodes and the options of the asset.
  * @ignore

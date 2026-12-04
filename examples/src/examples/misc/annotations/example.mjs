@@ -33,6 +33,7 @@ import {
     WasmModule,
     basisInitialize,
     createGraphicsDevice,
+    featureGltfDraco,
     featureTextureBasis,
     featureTextureHdr
 } from 'playcanvas';
@@ -77,7 +78,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureBasis, featureTextureHdr];
+createOptions.features = [featureGltfDraco, featureTextureBasis, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
