@@ -91,7 +91,8 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Set skybox - this DDS file was 'prefiltered' in the PlayCanvas Editor and then downloaded.
+// Set the skybox, and the environment lighting, from the helipad environment atlas: a prefiltered
+// texture in the RGBP encoding
 app.scene.envAtlas = assets.helipad.resource;
 app.scene.skyboxMip = 1;
 app.scene.skyboxIntensity = 0.7;

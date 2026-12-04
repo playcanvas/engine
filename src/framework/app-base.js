@@ -643,6 +643,14 @@ class AppBase extends EventHandler {
             featureAreaLightsWebgl, featureAreaLightsWebgpu
         ]);
 
+        // create and register the listed resource handlers. Created before the features the
+        // application requires are installed, as features add parsers to them, such as the parser
+        // of DDS files that featureTextureDds adds to the texture handler
+        resourceHandlers.forEach((resourceHandler) => {
+            const handler = new resourceHandler(this);
+            this.loader.addHandler(handler.handlerType, handler);
+        });
+
         // the features the application requires, and the component systems they bring
         const featureSystems = /** @type {typeof ComponentSystem[]} */ (installFeatures(this, features));
 
@@ -670,14 +678,8 @@ class AppBase extends EventHandler {
 
         this._scriptPrefix = scriptPrefix || '';
 
-        // Create and register all required resource handlers
-        resourceHandlers.forEach((resourceHandler) => {
-            const handler = new resourceHandler(this);
-            this.loader.addHandler(handler.handlerType, handler);
-        });
-
         // default to retrying failed asset loads to make apps more resilient to transient network
-        // errors
+        // errors, including the handlers features registered
         this.loader.enableRetry();
 
         // create the core component systems, those of the features and the listed ones, each

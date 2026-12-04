@@ -1,3 +1,5 @@
+import { Debug } from '../../../core/debug.js';
+import { path } from '../../../core/path.js';
 import {
     PIXELFORMAT_RGBA8, TEXHINT_ASSET
 } from '../../../platform/graphics/constants.js';
@@ -39,6 +41,23 @@ class ImgParser extends TextureParser {
     }
 
     load(url, callback, asset) {
+        // report a file of a format whose feature is not installed, which reaches this parser, and
+        // which the browser fails to decode with an error that does not say why
+        Debug.call(() => {
+            // the formats a feature adds the parser of, by file extension, with the name of the
+            // feature. Only names are listed, so that this does not import, and bundle, the parsers
+            const formatFeatures = {
+                dds: 'featureTextureDds'
+            };
+
+            const original = url.original ?? '';
+            const ext = path.getExtension(original.split('?')[0]).toLowerCase().replace('.', '');
+            const feature = formatFeatures[ext];
+            if (feature) {
+                Debug.errorOnce(`Texture [${asset?.name ?? original}] is a .${ext} file, which needs ${feature}, listed in AppOptions#features.`);
+            }
+        });
+
         const hasContents = !!asset?.file?.contents;
 
         if (hasContents) {

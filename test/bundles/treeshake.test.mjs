@@ -161,6 +161,28 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/bundle.js')), 'bundle handler').to.equal(true);
     });
 
+    // the parser of DDS files is brought by the DDS texture feature, so the texture handler alone
+    // does not retain it
+    it('TextureHandler does not retain the DDS parser, which the DDS texture feature brings', async function () {
+        const retainedDds = inputs => inputs.filter(path => path.endsWith('/parsers/texture/dds.js') ||
+            path.endsWith('/features/feature-texture-dds.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, TextureHandler } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, TextureHandler };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retainedDds(inputs), 'retained DDS modules').to.deep.equal([]);
+
+        // and the DDS texture feature does bring it
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, TextureHandler, featureTextureDds } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, TextureHandler, featureTextureDds };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/parsers/texture/dds.js')), 'DDS parser').to.equal(true);
+    });
+
     // localization is brought by the i18n feature, so text elements and localized assets alone do
     // not retain it
     it('text elements do not retain localization, which the i18n feature brings', async function () {
