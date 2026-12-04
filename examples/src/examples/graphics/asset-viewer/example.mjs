@@ -37,7 +37,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     JsonHandler,
     Keyboard,
     LAYERID_DEPTH,
@@ -56,6 +55,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -95,7 +95,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -103,7 +103,7 @@ createOptions.componentSystems = [
     ScriptComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, JsonHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -38,7 +38,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     GSPLATDATA_COMPACT,
     GSPLAT_DEBUG_NONE,
     GSPLAT_RENDERER_RASTER_CPU_SORT,
@@ -60,6 +59,7 @@ import {
     XRTYPE_VR,
     XrManager,
     createGraphicsDevice,
+    featureFontAssets,
     featureGsplat,
     featureTextureAssets,
     math,
@@ -94,7 +94,8 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGsplat];
+// featureFontAssets loads the HUD font asset
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -105,12 +106,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [
-    ContainerHandler,
-    ScriptHandler,
-    // Required to load the HUD font asset.
-    FontHandler
-];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 createOptions.xr = XrManager;
 // Enables element click events (desktop fallback); XR ray/finger picking is handled inside XrMenu.
 createOptions.elementInput = new ElementInput(canvas);

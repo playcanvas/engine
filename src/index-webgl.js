@@ -8,3 +8,4 @@ export * from './index.js';
 export { createGraphicsDevice } from './platform/graphics/graphics-device-create-webgl.js';
 export { featureParticlesWebgl as featureParticles } from './framework/features/feature-particles.js';
 export { featureGsplatWebgl as featureGsplat } from './framework/features/feature-gsplat.js';
+export { featureFontAssetsWebgl as featureFontAssets } from './framework/features/feature-font-assets.js';

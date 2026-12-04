@@ -20,7 +20,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     Layer,
     LightComponentSystem,
     NullGraphicsDevice,
@@ -38,6 +37,7 @@ import {
     Vec2,
     createGraphicsDevice,
     featureAnim,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -65,7 +65,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -74,7 +74,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [TextureAtlasHandler, FontHandler, ContainerHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

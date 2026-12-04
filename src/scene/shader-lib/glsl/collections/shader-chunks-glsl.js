@@ -79,11 +79,9 @@ import litOtherMainPS from '../chunks/lit/frag/pass-other/litOtherMain.js';
 import litShaderArgsPS from '../chunks/standard/frag/litShaderArgs.js';
 import litShaderCorePS from '../chunks/standard/frag/litShaderCore.js';
 import metalnessPS from '../chunks/standard/frag/metalness.js';
-import msdfPS from '../chunks/common/frag/msdf.js';
 import metalnessModulatePS from '../chunks/lit/frag/metalnessModulate.js';
 import morphPS from '../chunks/internal/morph/frag/morph.js';
 import morphVS from '../chunks/internal/morph/vert/morph.js';
-import msdfVS from '../chunks/common/vert/msdf.js';
 import normalVS from '../chunks/lit/vert/normal.js';
 import normalCoreVS from '../chunks/common/vert/normalCore.js';
 import normalMapPS from '../chunks/standard/frag/normalMap.js';
@@ -252,8 +250,6 @@ const shaderChunksGLSL = {
     metalnessModulatePS,
     morphPS,
     morphVS,
-    msdfPS,
-    msdfVS,
     normalVS,
     normalCoreVS,
     normalMapPS,

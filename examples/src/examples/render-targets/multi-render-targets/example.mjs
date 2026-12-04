@@ -20,7 +20,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
-    FontHandler,
     Keyboard,
     Layer,
     LightComponentSystem,
@@ -42,6 +41,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureFontAssets,
     featureGltfDraco,
     featureTextureAssets
 } from 'playcanvas';
@@ -87,7 +87,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfDraco];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -96,7 +96,7 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ScriptHandler, ContainerHandler, FontHandler];
+createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

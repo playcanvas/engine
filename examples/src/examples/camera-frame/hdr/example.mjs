@@ -26,7 +26,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     Keyboard,
     LightComponentSystem,
     Mouse,
@@ -43,6 +42,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 import { PerspectiveCorrection } from 'playcanvas/scripts/esm/camera/perspective-correction.mjs';
@@ -98,7 +98,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -108,7 +108,7 @@ createOptions.componentSystems = [
     ButtonComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

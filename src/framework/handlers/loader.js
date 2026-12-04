@@ -131,6 +131,7 @@ class ResourceLoader {
                 // are listed, so that this does not import, and bundle, the features
                 const typeFeatures = {
                     texture: 'featureTextureAssets',
+                    font: 'featureFontAssets',
                     bundle: 'featureBundles',
                     animation: 'featureAnim',
                     animclip: 'featureAnim',

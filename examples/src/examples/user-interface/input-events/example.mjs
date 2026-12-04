@@ -18,7 +18,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
@@ -34,6 +33,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -63,14 +63,14 @@ createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [TextureAtlasHandler, FontHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

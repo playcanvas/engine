@@ -36,7 +36,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
-    FontHandler,
     KEY_SPACE,
     Keyboard,
     LIGHTFALLOFF_INVERSESQUARED,
@@ -70,6 +69,7 @@ import {
     calculateNormals,
     createGraphicsDevice,
     featureAnim,
+    featureFontAssets,
     featureTextureAssets,
     math,
     platform
@@ -251,7 +251,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -261,7 +261,7 @@ createOptions.componentSystems = [
     ElementComponentSystem
 ];
 
-createOptions.resourceHandlers = [ContainerHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

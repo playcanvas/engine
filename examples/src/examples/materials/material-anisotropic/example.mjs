@@ -8,7 +8,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
@@ -19,6 +18,7 @@ import {
     TONEMAP_ACES,
     TouchDevice,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -50,10 +50,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
-createOptions.resourceHandlers = [FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

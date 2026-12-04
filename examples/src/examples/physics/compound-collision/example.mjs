@@ -8,7 +8,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FontHandler,
     JsonHandler,
     Keyboard,
     LightComponentSystem,
@@ -21,6 +20,7 @@ import {
     StandardMaterial,
     WasmModule,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -54,7 +54,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -64,7 +64,7 @@ createOptions.componentSystems = [
     RigidBodyComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, JsonHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -25,7 +25,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
-    FontHandler,
     NullGraphicsDevice,
     PIXELFORMAT_SRGBA8,
     PROJECTION_ORTHOGRAPHIC,
@@ -42,6 +41,7 @@ import {
     Vec2,
     Vec4,
     createGraphicsDevice,
+    featureFontAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -57,9 +57,8 @@ const device =
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.features = [featureTextureAssets];
+options.features = [featureTextureAssets, featureFontAssets];
 options.componentSystems = [ScreenComponentSystem, ElementComponentSystem];
-options.resourceHandlers = [FontHandler];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);
