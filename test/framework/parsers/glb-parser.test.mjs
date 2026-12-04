@@ -520,9 +520,12 @@ describe('GlbParser', function () {
          * @param {object} [options.extensions] - Extensions placed on the primitive.
          * @param {object[]} [options.resourceExtensions] - Resource extensions registered with the
          * parser.
+         * @param {string[]} [options.extensionsRequired] - The extensions the glTF requires.
+         * @param {boolean} [options.uncompressed] - False to leave the positions without their
+         * uncompressed data, as a Draco compressed primitive can. Defaults to true.
          * @returns {Promise<object>} The parse result.
          */
-        const parsePrimitive = ({ normals = false, mode, material = true, extensions, resourceExtensions = [] } = {}) => {
+        const parsePrimitive = ({ normals = false, mode, material = true, extensions, resourceExtensions = [], extensionsRequired, uncompressed = true } = {}) => {
             const primitive = {
                 attributes: normals ? { POSITION: 0, NORMAL: 1 } : { POSITION: 0 },
                 indices: 2
@@ -539,6 +542,7 @@ describe('GlbParser', function () {
 
             const gltf = {
                 asset: { version: '2.0' },
+                extensionsRequired,
                 scene: 0,
                 scenes: [{ nodes: [0] }],
                 nodes: [{ mesh: 0 }],
@@ -555,6 +559,9 @@ describe('GlbParser', function () {
                 ],
                 buffers: [{ byteLength: bytes.length, uri: bufferUri }]
             };
+            if (!uncompressed) {
+                delete gltf.accessors[0].bufferView;
+            }
             const data = new TextEncoder().encode(JSON.stringify(gltf));
 
             return new Promise((resolve, reject) => {
@@ -678,14 +685,32 @@ describe('GlbParser', function () {
             expect(result.materials[1].flatShading).to.equal(true);
         });
 
-        it('fails to load a Draco compressed primitive without featureGltfDraco', async function () {
-            let error = null;
+        const draco = { KHR_draco_mesh_compression: { bufferView: 0, attributes: { POSITION: 0 } } };
+        const dracoError = 'glTF file contains Draco compressed meshes, which need featureGltfDraco, listed in AppOptions#features.';
+
+        // the message of the error parsing a primitive fails with, or null
+        const parseError = async (options) => {
             try {
-                await parsePrimitive({ extensions: { KHR_draco_mesh_compression: { bufferView: 0, attributes: { POSITION: 0 } } } });
+                await parsePrimitive(options);
+                return null;
             } catch (err) {
-                error = err;
+                return err.message;
             }
-            expect(error?.message).to.equal('glTF file contains Draco compressed meshes, which need featureGltfDraco, listed in AppOptions#features.');
+        };
+
+        it('fails to load a glTF requiring Draco without featureGltfDraco', async function () {
+            expect(await parseError({ extensions: draco, extensionsRequired: ['KHR_draco_mesh_compression'] })).to.equal(dracoError);
+        });
+
+        it('fails to load a Draco compressed primitive without uncompressed data, without featureGltfDraco', async function () {
+            expect(await parseError({ extensions: draco, uncompressed: false })).to.equal(dracoError);
+        });
+
+        it('loads an optional Draco compressed primitive from its uncompressed data, without featureGltfDraco', async function () {
+            const result = await parsePrimitive({ extensions: draco });
+            const mesh = result.renders[0].meshes[0];
+            expect(mesh.vertexBuffer.numVertices).to.equal(3);
+            expect(mesh.primitive[0].count).to.equal(3);
         });
 
         it('creates no Draco mesh for a primitive which is not Draco compressed', function () {

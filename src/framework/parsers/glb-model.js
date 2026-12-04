@@ -2,6 +2,7 @@ import { path } from '../../core/path.js';
 import { Http } from '../../platform/net/http.js';
 import { GlbContainerResource } from './glb-container-resource.js';
 import { GlbParser } from './glb-parser.js';
+import { getGlbResourceExtensions } from './glb-resource-extension.js';
 
 class GlbModelParser {
     constructor(modelHandler) {
@@ -34,7 +35,11 @@ class GlbModelParser {
      * requested relative to the document instead.
      */
     parse(data, callback, asset, loadUrl = '') {
-        GlbParser.parse('filename.glb', path.extractPath(loadUrl), data, this._device, this._assets, asset?.options ?? {}, [], (err, result) => {
+        // a model only uses the meshes, so only the registered extensions that create meshes, such
+        // as the one decoding Draco compressed meshes, take part
+        const extensions = getGlbResourceExtensions(this.handler?._loader).filter(extension => extension.createMesh);
+
+        GlbParser.parse('filename.glb', path.extractPath(loadUrl), data, this._device, this._assets, asset?.options ?? {}, extensions, (err, result) => {
             if (err) {
                 callback(err);
             } else {

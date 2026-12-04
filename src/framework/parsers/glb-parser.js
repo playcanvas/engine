@@ -413,7 +413,7 @@ const createSkin = (device, gltfSkin, accessors, bufferViews, nodes, glbSkins) =
     return skin;
 };
 
-const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, assetOptions, resourceExtensions, promises) => {
+const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, assetOptions, resourceExtensions, promises, dracoRequired) => {
     const meshes = [];
     const extensions = /** @type {GlbResourceExtension[]} */ (resourceExtensions);
 
@@ -434,9 +434,12 @@ const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, 
         const primitiveType = getPrimitiveType(primitive);
 
         if (!mesh) {
-            // a Draco compressed primitive does not store its uncompressed data, so without the
-            // extension that decodes it, the file cannot be loaded
-            if (primitive.extensions?.KHR_draco_mesh_compression) {
+            // without the extension that decodes it, a Draco compressed primitive is loaded from
+            // its uncompressed data, which the file may also store when the extension is optional.
+            // When the file requires the extension, or the primitive has no uncompressed data, the
+            // file cannot be loaded
+            if (primitive.extensions?.KHR_draco_mesh_compression &&
+                (dracoRequired || accessors[primitive.attributes.POSITION]?.bufferView === undefined)) {
                 throw new Error('glTF file contains Draco compressed meshes, which need featureGltfDraco, listed in AppOptions#features.');
             }
 
@@ -789,9 +792,13 @@ const createMeshes = (device, gltf, bufferViews, options, resourceExtensions) =>
     const flatShadedMeshes = new Set();
     const promises = [];
 
+    // whether the file requires the Draco extension, so it stores no uncompressed data to load
+    // its Draco compressed primitives from
+    const dracoRequired = gltf?.extensionsRequired?.includes('KHR_draco_mesh_compression') ?? false;
+
     const valid = (!options.skipMeshes && gltf?.meshes?.length && gltf?.accessors?.length && gltf?.bufferViews?.length);
     const meshes = valid ? gltf.meshes.map((gltfMesh) => {
-        return createMesh(device, gltfMesh, gltf.accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, options, resourceExtensions, promises);
+        return createMesh(device, gltfMesh, gltf.accessors, bufferViews, vertexBufferDict, meshVariants, meshDefaultMaterials, flatShadedMeshes, options, resourceExtensions, promises, dracoRequired);
     }) : [];
 
     return {

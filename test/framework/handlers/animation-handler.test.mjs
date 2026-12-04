@@ -4,6 +4,7 @@ import { restore, stub } from 'sinon';
 import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { GlbAnimationParser } from '../../../src/framework/parsers/glb-animation.js';
+import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -89,5 +90,17 @@ describe('AnimationHandler (parser selection)', function () {
         asset.once('error', err => done(new Error(err)));
         app.assets.add(asset);
         app.assets.load(asset);
+    });
+
+    it('parses a glb animation without creating its meshes, keeping the options of the asset', function (done) {
+        // the glb data is handed over as asset contents, so nothing is fetched
+        stub(GlbParser, 'parse').callsFake((filename, urlBase, data, device, registry, options) => {
+            expect(options.skipMeshes).to.equal(true);
+            expect(options.morphPreserveData).to.equal(true);
+            done();
+        });
+
+        const asset = new Asset('walk.glb', 'animation', { url: 'walk.glb', contents: new ArrayBuffer(8) }, null, { morphPreserveData: true });
+        app.loader.getHandler('animation').load({ load: 'walk.glb', original: 'walk.glb' }, () => {}, asset);
     });
 });
