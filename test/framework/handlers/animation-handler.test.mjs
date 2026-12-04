@@ -5,6 +5,7 @@ import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { GlbAnimationParser } from '../../../src/framework/parsers/glb-animation.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
+import { Texture } from '../../../src/platform/graphics/texture.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -102,5 +103,28 @@ describe('AnimationHandler (parser selection)', function () {
 
         const asset = new Asset('walk.glb', 'animation', { url: 'walk.glb', contents: new ArrayBuffer(8) }, null, { morphPreserveData: true });
         app.loader.getHandler('animation').load({ load: 'walk.glb', original: 'walk.glb' }, () => {}, asset);
+    });
+
+    it('loads the animation of a glb with a skinned mesh, whose meshes are not created', function (done) {
+        // the textures of the glb are supplied as ready texture assets, as the test environment
+        // cannot decode its images
+        const textureAsset = new Asset('texture', 'texture', { url: 'texture.png' });
+        textureAsset.resource = new Texture(app.graphicsDevice, { width: 4, height: 4 });
+        textureAsset.loaded = true;
+
+        const asset = new Asset('idle.glb', 'animation', {
+            url: '/examples/assets/animations/bitmoji/idle.glb'
+        }, null, {
+            image: {
+                processAsync: (gltfImage, callback) => callback(null, textureAsset)
+            }
+        });
+        asset.once('load', () => {
+            expect(asset.resource.curves.length).to.be.greaterThan(0);
+            done();
+        });
+        asset.once('error', err => done(new Error(err)));
+        app.assets.add(asset);
+        app.assets.load(asset);
     });
 });

@@ -435,12 +435,15 @@ const createMesh = (device, gltfMesh, accessors, bufferViews, vertexBufferDict, 
 
         if (!mesh) {
             // without the extension that decodes it, a Draco compressed primitive is loaded from
-            // its uncompressed data, which the file may also store when the extension is optional.
-            // When the file requires the extension, or the primitive has no uncompressed data, the
-            // file cannot be loaded
-            if (primitive.extensions?.KHR_draco_mesh_compression &&
-                (dracoRequired || accessors[primitive.attributes.POSITION]?.bufferView === undefined)) {
-                throw new Error('glTF file contains Draco compressed meshes, which need featureGltfDraco, listed in AppOptions#features.');
+            // its uncompressed data, which the file may also store when the extension is optional,
+            // in buffer views or as sparse data. When the file requires the extension, or the
+            // primitive has no uncompressed data, the file cannot be loaded
+            if (primitive.extensions?.KHR_draco_mesh_compression) {
+                const positions = accessors[primitive.attributes.POSITION];
+                const uncompressed = positions?.bufferView !== undefined || positions?.sparse !== undefined;
+                if (dracoRequired || !uncompressed) {
+                    throw new Error('glTF file contains Draco compressed meshes, which need featureGltfDraco, listed in AppOptions#features.');
+                }
             }
 
             // handle uncompressed mesh
@@ -991,12 +994,11 @@ const createCameras = (gltf, nodes, options, app) => {
 // link skins to the meshes
 const linkSkins = (gltf, renders, skins) => {
     gltf.nodes.forEach((gltfNode) => {
-        if (gltfNode.hasOwnProperty('mesh') && gltfNode.hasOwnProperty('skin')) {
-            const meshGroup = renders[gltfNode.mesh].meshes;
-            meshGroup.forEach((mesh) => {
-                mesh.skin = skins[gltfNode.skin];
-            });
-        }
+        // a node has no render when the meshes are not created, as with the skipMeshes option
+        const render = gltfNode.hasOwnProperty('skin') ? renders[gltfNode.mesh] : null;
+        render?.meshes.forEach((mesh) => {
+            mesh.skin = skins[gltfNode.skin];
+        });
     });
 };
 

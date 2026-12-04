@@ -523,9 +523,11 @@ describe('GlbParser', function () {
          * @param {string[]} [options.extensionsRequired] - The extensions the glTF requires.
          * @param {boolean} [options.uncompressed] - False to leave the positions without their
          * uncompressed data, as a Draco compressed primitive can. Defaults to true.
+         * @param {boolean} [options.sparse] - True to store the positions as sparse data, without a
+         * buffer view of their own. Defaults to false.
          * @returns {Promise<object>} The parse result.
          */
-        const parsePrimitive = ({ normals = false, mode, material = true, extensions, resourceExtensions = [], extensionsRequired, uncompressed = true } = {}) => {
+        const parsePrimitive = ({ normals = false, mode, material = true, extensions, resourceExtensions = [], extensionsRequired, uncompressed = true, sparse = false } = {}) => {
             const primitive = {
                 attributes: normals ? { POSITION: 0, NORMAL: 1 } : { POSITION: 0 },
                 indices: 2
@@ -559,8 +561,16 @@ describe('GlbParser', function () {
                 ],
                 buffers: [{ byteLength: bytes.length, uri: bufferUri }]
             };
-            if (!uncompressed) {
+            if (!uncompressed || sparse) {
                 delete gltf.accessors[0].bufferView;
+            }
+            if (sparse) {
+                // all three positions as sparse values, at the indices 0, 1 and 2
+                gltf.accessors[0].sparse = {
+                    count: 3,
+                    indices: { bufferView: 1, componentType: 5123 },
+                    values: { bufferView: 0 }
+                };
             }
             const data = new TextEncoder().encode(JSON.stringify(gltf));
 
@@ -711,6 +721,13 @@ describe('GlbParser', function () {
             const mesh = result.renders[0].meshes[0];
             expect(mesh.vertexBuffer.numVertices).to.equal(3);
             expect(mesh.primitive[0].count).to.equal(3);
+        });
+
+        it('loads an optional Draco compressed primitive from its sparse uncompressed data, without featureGltfDraco', async function () {
+            const result = await parsePrimitive({ extensions: draco, sparse: true });
+            const mesh = result.renders[0].meshes[0];
+            expect(mesh.vertexBuffer.numVertices).to.equal(3);
+            expect(mesh.aabb.getMax().x).to.equal(1);
         });
 
         it('creates no Draco mesh for a primitive which is not Draco compressed', function () {
