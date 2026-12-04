@@ -89,12 +89,15 @@ export const describeTextureFormatFeature = ({ format, ext, feature, featureName
             expect(hasFeature(app.graphicsDevice, name)).to.equal(true);
             expect(parserFor(`tex.${ext}`)).to.be.an.instanceof(Parser);
             expect(parserFor('tex.png')).to.be.an.instanceof(ImgParser);
+            expect(app.loader.getHandler('texture').hasFormatParser(ext)).to.equal(true);
+            expect(app.loader.getHandler('texture').hasFormatParser('png')).to.equal(false);
         });
 
         it('is not installed when not listed', function () {
             createAppWithoutFeature();
             expect(hasFeature(app.graphicsDevice, name)).to.equal(false);
             expect(parserFor(`tex.${ext}`)).to.be.an.instanceof(ImgParser);
+            expect(app.loader.getHandler('texture').hasFormatParser(ext)).to.equal(false);
         });
 
         it(`reports a ${format} file loaded without the feature`, function () {
