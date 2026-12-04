@@ -47,7 +47,7 @@
     "playcanvas": "file:..",
     "prettier": "3.10.2",
     "prop-types": "15.8.1",
-    "puppeteer": "25.19.0",
+    "puppeteer": "26.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7",
