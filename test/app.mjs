@@ -25,6 +25,7 @@ import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
 import { featureI18n } from '../src/framework/features/feature-i18n.js';
 import { featureParticles } from '../src/framework/features/feature-particles.js';
 import { featureTextureDds } from '../src/framework/features/feature-texture-dds.js';
+import { featureTextureKtx } from '../src/framework/features/feature-texture-ktx.js';
 import { AudioHandler } from '../src/framework/handlers/audio.js';
 import { BinaryHandler } from '../src/framework/handlers/binary.js';
 import { ContainerHandler } from '../src/framework/handlers/container.js';
@@ -63,7 +64,8 @@ const features = [
     featureParticles,
     featureGsplat,
     featureI18n,
-    featureTextureDds
+    featureTextureDds,
+    featureTextureKtx
 ];
 
 const componentSystems = [

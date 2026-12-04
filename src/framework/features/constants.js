@@ -48,3 +48,11 @@ export const FEATURE_GSPLAT = 'gsplat';
  * @ignore
  */
 export const FEATURE_TEXTURE_DDS = 'textureDds';
+
+/**
+ * The name of the KTX texture feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_TEXTURE_KTX = 'textureKtx';
