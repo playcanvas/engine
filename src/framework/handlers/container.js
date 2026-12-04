@@ -181,6 +181,11 @@ class ContainerResource {
  * | buffer     |      √     |         |      √       |      √      |
  * | bufferView |      √     |         |      √       |      √      |
  *
+ * Images are loaded only when a texture uses them, and the image callbacks are called for those
+ * images only. A texture using `KHR_texture_basisu` uses its Basis image when
+ * {@link featureTextureBasis} is listed in {@link AppOptions#features}, and its fallback image
+ * otherwise.
+ *
  * Additional options that can be passed for glTF files:
  * [options.morphPreserveData] - When true, the morph target keeps its data passed using the options,
  * allowing the clone operation.

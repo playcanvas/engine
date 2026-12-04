@@ -188,6 +188,21 @@ class TextureHandler extends ResourceHandler {
         this.addParser(this.imgParser);
     }
 
+    /**
+     * Returns whether files of a format are loaded by a parser of the format, rather than by the
+     * img parser, which loads the image formats the browser decodes. Files of a format whose
+     * feature is not installed reach the img parser, and fail to load.
+     *
+     * @param {string} ext - The file extension of the format, such as `ktx2`.
+     * @returns {boolean} True if a parser of the format is registered.
+     * @ignore
+     */
+    hasFormatParser(ext) {
+        const url = `texture.${ext}`;
+        const parser = this._selectParser({ url, ext, basename: url, asset: null, app: this._app });
+        return !!parser && parser !== this.imgParser;
+    }
+
     set crossOrigin(value) {
         this.imgParser.crossOrigin = value;
     }

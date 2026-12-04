@@ -1111,10 +1111,13 @@ const applySampler = (texture, samplerState) => {
 
 let gltfTextureUniqueId = 0;
 
-// create gltf images. returns an array of promises that resolve to texture assets.
-const createImages = (gltf, bufferViews, urlBase, registry, options) => {
+// create gltf images. returns a function which returns the promise of the texture asset of an
+// image, which creates the image the first time it is called for it. Images are created only when
+// a texture uses them, so the images no texture uses, such as the fallback sources of compressed
+// textures which can be loaded, are not loaded.
+const createImages = (gltf, bufferViews, urlBase, registry, options, basisSupported) => {
     if (!gltf.images || gltf.images.length === 0) {
-        return [];
+        return () => null;
     }
 
     const preprocess = options?.image?.preprocess;
@@ -1142,14 +1145,14 @@ const createImages = (gltf, bufferViews, urlBase, registry, options) => {
                     const pbrData = gltfMaterial.pbrMetallicRoughness;
                     if (pbrData.hasOwnProperty('baseColorTexture')) {
                         const gltfTexture = gltf.textures[pbrData.baseColorTexture.index];
-                        set.add(getTextureSource(gltfTexture));
+                        set.add(getTextureSource(gltfTexture, basisSupported));
                     }
                 }
 
                 // emissive
                 if (gltfMaterial.hasOwnProperty('emissiveTexture')) {
                     const gltfTexture = gltf.textures[gltfMaterial.emissiveTexture.index];
-                    set.add(getTextureSource(gltfTexture));
+                    set.add(getTextureSource(gltfTexture, basisSupported));
                 }
 
                 // color textures used by material extensions
@@ -1160,7 +1163,7 @@ const createImages = (gltf, bufferViews, urlBase, registry, options) => {
                             const textureInfos = extension.getColorTextures(gltfMaterial.extensions[key]);
                             for (const textureInfo of textureInfos) {
                                 const gltfTexture = gltf.textures[textureInfo.index];
-                                set.add(getTextureSource(gltfTexture));
+                                set.add(getTextureSource(gltfTexture, basisSupported));
                             }
                         }
                     }
@@ -1209,7 +1212,7 @@ const createImages = (gltf, bufferViews, urlBase, registry, options) => {
 
     const gammaTextures = getGammaTextures(gltf);
 
-    return gltf.images.map((gltfImage, i) => {
+    const createImage = (gltfImage, i) => {
         if (preprocess) {
             preprocess(gltfImage);
         }
@@ -1262,11 +1265,19 @@ const createImages = (gltf, bufferViews, urlBase, registry, options) => {
         }
 
         return promise;
-    });
+    };
+
+    // the promises of the created images, by image index
+    const imagePromises = [];
+
+    return (i) => {
+        imagePromises[i] ??= createImage(gltf.images[i], i);
+        return imagePromises[i];
+    };
 };
 
 // create gltf textures. returns an array of promises that resolve to texture assets.
-const createTextures = (gltf, images, options) => {
+const createTextures = (gltf, getImage, options, basisSupported) => {
 
     if (!gltf?.images?.length || !gltf?.textures?.length) {
         return [];
@@ -1308,7 +1319,7 @@ const createTextures = (gltf, images, options) => {
         promise = promise.then((gltfImageIndex) => {
             // resolve image index
             gltfImageIndex = gltfImageIndex ??
-                getTextureSource(gltfTexture);
+                getTextureSource(gltfTexture, basisSupported);
 
             // key on the resolved state rather than the sampler index, as different samplers
             // (or none) can resolve to the same state
@@ -1325,7 +1336,7 @@ const createTextures = (gltf, images, options) => {
             if (!texturePromise) {
                 // the first sampling state of an image uses the image asset itself
                 const cloneAsset = textures.size > 0;
-                texturePromise = images[gltfImageIndex].then((imageAsset) => {
+                texturePromise = getImage(gltfImageIndex).then((imageAsset) => {
                     const asset = cloneAsset ? cloneTextureAsset(imageAsset) : imageAsset;
                     applySampler(asset.resource, samplerState);
                     return asset;
@@ -1627,8 +1638,19 @@ class GlbParser {
 
                 const buffers = loadBuffers(gltf, chunks.binaryChunk, urlBase, options);
                 const bufferViews = createBufferViews(gltf, buffers, options);
-                const images = createImages(gltf, bufferViews, urlBase, registry, options);
-                const textures = createTextures(gltf, images, options);
+                // whether the Basis textures of KHR_texture_basisu can be loaded, as the texture
+                // handler has their parser, which featureTextureBasis adds. Otherwise their
+                // fallback sources are loaded, which the extension requires for an optional use
+                const textureHandler = registry.loader?.getHandler('texture');
+                const basisSupported = textureHandler ? textureHandler.hasFormatParser('ktx2') : true;
+                Debug.call(() => {
+                    if (!basisSupported && gltf.extensionsRequired?.includes('KHR_texture_basisu')) {
+                        Debug.errorOnce(`glTF file [${filename}] requires KHR_texture_basisu, whose Basis textures need featureTextureBasis, listed in AppOptions#features.`);
+                    }
+                });
+
+                const getImage = createImages(gltf, bufferViews, urlBase, registry, options, basisSupported);
+                const textures = createTextures(gltf, getImage, options, basisSupported);
 
                 createResources(device, gltf, bufferViews, textures, options, registry.loader._app, resourceExtensions)
                 .then(result => callback(null, result))

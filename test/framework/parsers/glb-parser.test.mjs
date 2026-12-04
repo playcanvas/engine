@@ -1,12 +1,16 @@
 import { expect } from 'chai';
 import { restore, stub } from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import { Color } from '../../../src/core/math/color.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import {
     KHR_materials_diffuse_transmission
 } from '../../../src/framework/parsers/glb/extensions/khr-materials-diffuse-transmission.js';
+import { getTextureSource } from '../../../src/framework/parsers/glb/extensions/texture-source.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
+import { BasisParser } from '../../../src/framework/parsers/texture/basis.js';
+import { Ktx2Parser } from '../../../src/framework/parsers/texture/ktx2.js';
 import {
     ADDRESS_CLAMP_TO_EDGE, ADDRESS_REPEAT, FILTER_LINEAR_MIPMAP_LINEAR, FILTER_NEAREST
 } from '../../../src/platform/graphics/constants.js';
@@ -318,6 +322,144 @@ describe('GlbParser', function () {
             expect(calls[1][0]).to.equal(result.gltf.textures[1]);
             expect(calls[0][1]).to.equal(result.textures[0]);
             expect(calls[1][1]).to.equal(result.textures[0]);
+        });
+    });
+
+    describe('KHR_texture_basisu', function () {
+
+        const BASIS = 0;
+        const FALLBACK = 1;
+        const UNUSED = 2;
+
+        // removes the parsers of Basis and KTX2 files from the texture handler, as when the
+        // application does not list featureTextureBasis
+        const removeBasisParsers = () => {
+            const handler = app.loader.getHandler('texture');
+            for (const parser of handler.parsers) {
+                if (parser instanceof BasisParser || parser instanceof Ktx2Parser) {
+                    handler.removeParser(parser);
+                }
+            }
+        };
+
+        /**
+         * Parses a glTF with a Basis image, a fallback image and an image no texture uses. The
+         * images are supplied by the image processAsync option as ready texture assets, so no
+         * image decoding is needed.
+         *
+         * @param {object[]} textures - The glTF textures.
+         * @param {string[]} [extensionsRequired] - The extensions the glTF requires.
+         * @returns {Promise<{ result: object, imageAssets: Asset[], requested: number[] }>} The
+         * parse result, the assets of the images, and the indices of the images the parser
+         * requested.
+         */
+        const parseBasisTextures = (textures, extensionsRequired) => {
+            const gltf = {
+                asset: { version: '2.0' },
+                extensionsUsed: ['KHR_texture_basisu'],
+                extensionsRequired,
+                scenes: [],
+                nodes: [],
+                images: [{ uri: 'basis.ktx2' }, { uri: 'fallback.png' }, { uri: 'unused.png' }],
+                textures
+            };
+            const data = new TextEncoder().encode(JSON.stringify(gltf));
+
+            const imageAssets = gltf.images.map((gltfImage) => {
+                const asset = new Asset(gltfImage.uri, 'texture', { url: gltfImage.uri });
+                asset.resource = new Texture(app.graphicsDevice, { width: 4, height: 4 });
+                asset.loaded = true;
+                app.assets.add(asset);
+                return asset;
+            });
+
+            const requested = [];
+            const options = {
+                image: {
+                    processAsync: (gltfImage, callback) => {
+                        const index = gltf.images.findIndex(image => image.uri === gltfImage.uri);
+                        requested.push(index);
+                        callback(null, imageAssets[index]);
+                    }
+                }
+            };
+
+            return new Promise((resolve, reject) => {
+                GlbParser.parse('basis.gltf', '', data, app.graphicsDevice, app.assets, options, [], (err, result) => {
+                    if (err) reject(err);
+                    else resolve({ result, imageAssets, requested });
+                });
+            });
+        };
+
+        const basisTexture = { source: FALLBACK, extensions: { KHR_texture_basisu: { source: BASIS } } };
+
+        it('uses the Basis image, and does not load the fallback, when Basis textures can be loaded', async function () {
+            const { result, imageAssets, requested } = await parseBasisTextures([basisTexture]);
+            expect(result.textures[0]).to.equal(imageAssets[BASIS]);
+            expect(requested).to.deep.equal([BASIS]);
+        });
+
+        it('uses the fallback image, and does not load the Basis image, without featureTextureBasis', async function () {
+            removeBasisParsers();
+            const { result, imageAssets, requested } = await parseBasisTextures([basisTexture]);
+            expect(result.textures[0]).to.equal(imageAssets[FALLBACK]);
+            expect(requested).to.deep.equal([FALLBACK]);
+        });
+
+        it('uses the Basis image of a texture without a fallback, without featureTextureBasis', async function () {
+            removeBasisParsers();
+            const { result, imageAssets, requested } = await parseBasisTextures([
+                { extensions: { KHR_texture_basisu: { source: BASIS } } }
+            ]);
+            expect(result.textures[0]).to.equal(imageAssets[BASIS]);
+            expect(requested).to.deep.equal([BASIS]);
+        });
+
+        it('loads only the images textures use', async function () {
+            const { requested } = await parseBasisTextures([basisTexture, { source: FALLBACK }]);
+            expect(requested).to.have.members([BASIS, FALLBACK]);
+            expect(requested).to.not.include(UNUSED);
+        });
+
+        it('reports a glTF requiring KHR_texture_basisu without featureTextureBasis', async function () {
+            removeBasisParsers();
+            const errorOnce = stub(Debug, 'errorOnce');
+            await parseBasisTextures([{ extensions: { KHR_texture_basisu: { source: BASIS } } }], ['KHR_texture_basisu']);
+            const messages = errorOnce.getCalls().map(call => call.args[0]);
+            expect(messages).to.include('glTF file [basis.gltf] requires KHR_texture_basisu, whose Basis textures need featureTextureBasis, listed in AppOptions#features.');
+        });
+
+        it('does not report a glTF requiring KHR_texture_basisu with featureTextureBasis', async function () {
+            const errorOnce = stub(Debug, 'errorOnce');
+            await parseBasisTextures([{ extensions: { KHR_texture_basisu: { source: BASIS } } }], ['KHR_texture_basisu']);
+            expect(errorOnce.called).to.equal(false);
+        });
+
+        describe('getTextureSource', function () {
+
+            it('prefers the Basis source when Basis textures can be loaded', function () {
+                expect(getTextureSource(basisTexture, true)).to.equal(BASIS);
+                expect(getTextureSource(basisTexture)).to.equal(BASIS);
+            });
+
+            it('uses the fallback source when Basis textures cannot be loaded', function () {
+                expect(getTextureSource(basisTexture, false)).to.equal(FALLBACK);
+            });
+
+            it('uses the WebP source as the fallback', function () {
+                const texture = { source: UNUSED, extensions: { KHR_texture_basisu: { source: BASIS }, EXT_texture_webp: { source: FALLBACK } } };
+                expect(getTextureSource(texture, true)).to.equal(BASIS);
+                expect(getTextureSource(texture, false)).to.equal(FALLBACK);
+            });
+
+            it('uses the Basis source of a texture without a fallback', function () {
+                expect(getTextureSource({ extensions: { KHR_texture_basisu: { source: BASIS } } }, false)).to.equal(BASIS);
+            });
+
+            it('uses the source of a texture without the extension', function () {
+                expect(getTextureSource({ source: FALLBACK }, false)).to.equal(FALLBACK);
+            });
         });
     });
 
