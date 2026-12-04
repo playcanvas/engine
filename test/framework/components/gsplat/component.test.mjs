@@ -1,6 +1,8 @@
 import { expect } from 'chai';
 
+import { Asset } from '../../../../src/framework/asset/asset.js';
 import { Entity } from '../../../../src/framework/entity.js';
+import { LAYERID_WORLD } from '../../../../src/scene/constants.js';
 import { GSplatPlacement } from '../../../../src/scene/gsplat-unified/gsplat-placement.js';
 import { createApp } from '../../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../../jsdom.mjs';
@@ -119,6 +121,94 @@ describe('GSplatComponent', function () {
             expect(clone.gsplat.lodRangeMax).to.equal(6);
             expect(clone.gsplat.lodBaseDistance).to.equal(20);
             expect(clone.gsplat.lodMultiplier).to.equal(4);
+        });
+
+    });
+
+    describe('asset added to the registry again', function () {
+
+        // a loaded gsplat asset; the placement of the component only holds on to the resource,
+        // so an empty object stands in for it
+        const createGSplatAsset = () => {
+            const asset = new Asset('splat', 'gsplat');
+            asset.resource = {};
+            asset.loaded = true;
+            return asset;
+        };
+
+        // whether the asset is in the registry by the time the component references it
+        [true, false].forEach((registeredFirst) => {
+
+            const when = registeredFirst ? 'before' : 'after';
+
+            it(`renders a gsplat asset registered ${when} it is assigned, each time it is added again`, function () {
+                const asset = createGSplatAsset();
+                const e = new Entity();
+                app.root.addChild(e);
+                if (registeredFirst) {
+                    app.assets.add(asset);
+                }
+                e.addComponent('gsplat', { asset: asset.id });
+                if (!registeredFirst) {
+                    app.assets.add(asset);
+                }
+
+                const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+                const expectRendered = () => {
+                    expect(e.gsplat.resource).to.equal(asset.resource);
+                    expect(worldLayer.gsplatPlacements.length).to.equal(1);
+                    expect(worldLayer.gsplatPlacements[0].resource).to.equal(asset.resource);
+                    expect(worldLayer.gsplatPlacements[0].node).to.equal(e);
+                };
+                expectRendered();
+
+                for (let cycle = 0; cycle < 2; cycle++) {
+                    app.assets.remove(asset);
+                    expect(e.gsplat.resource).to.equal(null);
+                    expect(worldLayer.gsplatPlacements.length).to.equal(0);
+
+                    app.assets.add(asset);
+                    expectRendered();
+                }
+            });
+
+        });
+
+        it('keeps a gsplat asset added again out of the layers while the component is disabled', function () {
+            const asset = createGSplatAsset();
+            app.assets.add(asset);
+            const e = new Entity();
+            app.root.addChild(e);
+            e.addComponent('gsplat', { asset: asset.id });
+            const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+
+            e.gsplat.enabled = false;
+            app.assets.remove(asset);
+            app.assets.add(asset);
+            expect(e.gsplat.resource).to.equal(asset.resource);
+            expect(worldLayer.gsplatPlacements.length).to.equal(0);
+
+            e.gsplat.enabled = true;
+            expect(worldLayer.gsplatPlacements.length).to.equal(1);
+        });
+
+        it('stops following its asset once a resource is assigned instead', function () {
+            const asset = createGSplatAsset();
+            const e = new Entity();
+            app.root.addChild(e);
+            e.addComponent('gsplat', { asset: asset.id });
+            app.assets.add(asset);
+
+            const resource = {};
+            e.gsplat.resource = resource;
+            expect(app.assets.hasEvent(`add:${asset.id}`)).to.equal(false);
+
+            app.assets.remove(asset);
+            app.assets.add(asset);
+            const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
+            expect(e.gsplat.resource).to.equal(resource);
+            expect(worldLayer.gsplatPlacements.length).to.equal(1);
+            expect(worldLayer.gsplatPlacements[0].resource).to.equal(resource);
         });
 
     });

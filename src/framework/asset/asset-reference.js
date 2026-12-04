@@ -8,8 +8,9 @@
  * An AssetReference follows a single asset slot on behalf of its owner, such as the texture
  * property of a component, and calls back when that asset is added to the registry, loads or is
  * removed. Point it at an asset by setting {@link id} or {@link url}. The asset does not need to
- * exist yet: the `add` callback fires when an asset with that id or URL is later registered. The
- * `unload` callback is delivered only for a reference by id.
+ * exist yet: the `add` callback fires when an asset with that id or URL is later registered, and
+ * again each time one is registered after a removal. The `unload` callback is delivered only for
+ * a reference by id.
  *
  * @example
  * const reference = new AssetReference('textureAsset', this, this.app.assets, {
@@ -161,14 +162,14 @@ class AssetReference {
     _bind() {
         if (this.id) {
             if (this._onAssetLoad) this._evtLoadById = this._registry.on(`load:${this.id}`, this._onLoad, this);
-            if (this._onAssetAdd) this._evtAddById = this._registry.once(`add:${this.id}`, this._onAdd, this);
+            if (this._onAssetAdd) this._evtAddById = this._registry.on(`add:${this.id}`, this._onAdd, this);
             if (this._onAssetRemove) this._evtRemoveById = this._registry.on(`remove:${this.id}`, this._onRemove, this);
             if (this._onAssetUnload) this._evtUnloadById = this._registry.on(`unload:${this.id}`, this._onUnload, this);
         }
 
         if (this.url) {
             if (this._onAssetLoad) this._evtLoadByUrl = this._registry.on(`load:url:${this.url}`, this._onLoad, this);
-            if (this._onAssetAdd) this._evtAddByUrl = this._registry.once(`add:url:${this.url}`, this._onAdd, this);
+            if (this._onAssetAdd) this._evtAddByUrl = this._registry.on(`add:url:${this.url}`, this._onAdd, this);
             if (this._onAssetRemove) this._evtRemoveByUrl = this._registry.on(`remove:url:${this.url}`, this._onRemove, this);
         }
     }
