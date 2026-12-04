@@ -47,7 +47,7 @@ class Tags extends EventHandler {
     static EVENT_CHANGE = 'change';
 
     /** @private */
-    _index = {};
+    _index = Object.create(null);
 
     /** @private */
     _list = [];
@@ -167,7 +167,7 @@ class Tags extends EventHandler {
 
         const tags = this._list.slice(0);
         this._list = [];
-        this._index = { };
+        this._index = Object.create(null);
 
         for (let i = 0; i < tags.length; i++) {
             this.fire('remove', tags[i], this._parent);

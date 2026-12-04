@@ -1,5 +1,5 @@
 class TagsCache {
-    _index = {};
+    _index = Object.create(null);
 
     _key;
 

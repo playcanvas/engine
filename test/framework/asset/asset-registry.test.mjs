@@ -32,6 +32,28 @@ describe('AssetRegistry', function () {
         restore();
     });
 
+    describe('#findByTag with inherited property names', function () {
+        ['constructor', 'toString', 'hasOwnProperty', '__proto__'].forEach((name) => {
+            it(`finds assets tagged ${name} without false positives`, function () {
+                expect(app.assets.findByTag(name)).to.deep.equal([]);
+                const asset = new Asset('tagged', 'json');
+                asset.tags.add(name, 'ordinary');
+                app.assets.add(asset);
+
+                expect(app.assets.findByTag(name)).to.deep.equal([asset]);
+                expect(app.assets.findByTag(name, 'ordinary')).to.deep.equal([asset]);
+                expect(app.assets.findByTag([name, 'ordinary'])).to.deep.equal([asset]);
+
+                asset.tags.remove(name);
+                expect(app.assets.findByTag(name)).to.deep.equal([]);
+                expect(app.assets.findByTag('ordinary')).to.deep.equal([asset]);
+                asset.tags.add(name);
+                app.assets.remove(asset);
+                expect(app.assets.findByTag(name)).to.deep.equal([]);
+            });
+        });
+    });
+
     describe('#constructor', function () {
 
         it('instantiates correctly', function () {
