@@ -296,7 +296,7 @@ class JointComponent extends Component {
      *
      * Defaults to {@link JOINTTYPE_FIXED}.
      *
-     * @type {JOINTTYPE_FIXED|JOINTTYPE_BALL|JOINTTYPE_HINGE|JOINTTYPE_SLIDER|JOINTTYPE_6DOF}
+     * @type {typeof JOINTTYPE_FIXED|typeof JOINTTYPE_BALL|typeof JOINTTYPE_HINGE|typeof JOINTTYPE_SLIDER|typeof JOINTTYPE_6DOF}
      */
     set type(type) {
         if (this._type !== type) {
@@ -314,7 +314,7 @@ class JointComponent extends Component {
     /**
      * Gets the type of joint.
      *
-     * @type {JOINTTYPE_FIXED|JOINTTYPE_BALL|JOINTTYPE_HINGE|JOINTTYPE_SLIDER|JOINTTYPE_6DOF}
+     * @type {typeof JOINTTYPE_FIXED|typeof JOINTTYPE_BALL|typeof JOINTTYPE_HINGE|typeof JOINTTYPE_SLIDER|typeof JOINTTYPE_6DOF}
      */
     get type() {
         return this._type;
@@ -617,7 +617,7 @@ class JointComponent extends Component {
      * {@link MOTION_LOCKED}, {@link MOTION_LIMITED} or {@link MOTION_FREE}. Only used by 6dof
      * joints. Defaults to {@link MOTION_LOCKED}.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     set linearMotionX(arg) {
         if (this._linearMotionX !== arg) {
@@ -629,7 +629,7 @@ class JointComponent extends Component {
     /**
      * Gets the type of motion allowed for translation along the joint's X axis.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     get linearMotionX() {
         return this._linearMotionX;
@@ -640,7 +640,7 @@ class JointComponent extends Component {
      * {@link MOTION_LOCKED}, {@link MOTION_LIMITED} or {@link MOTION_FREE}. Only used by 6dof
      * joints. Defaults to {@link MOTION_LOCKED}.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     set linearMotionY(arg) {
         if (this._linearMotionY !== arg) {
@@ -652,7 +652,7 @@ class JointComponent extends Component {
     /**
      * Gets the type of motion allowed for translation along the joint's Y axis.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     get linearMotionY() {
         return this._linearMotionY;
@@ -663,7 +663,7 @@ class JointComponent extends Component {
      * {@link MOTION_LOCKED}, {@link MOTION_LIMITED} or {@link MOTION_FREE}. Only used by 6dof
      * joints. Defaults to {@link MOTION_LOCKED}.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     set linearMotionZ(arg) {
         if (this._linearMotionZ !== arg) {
@@ -675,7 +675,7 @@ class JointComponent extends Component {
     /**
      * Gets the type of motion allowed for translation along the joint's Z axis.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     get linearMotionZ() {
         return this._linearMotionZ;
@@ -822,7 +822,7 @@ class JointComponent extends Component {
      * {@link MOTION_LOCKED}, {@link MOTION_LIMITED} or {@link MOTION_FREE}. Only used by 6dof
      * joints. Defaults to {@link MOTION_LOCKED}.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     set angularMotionX(arg) {
         if (this._angularMotionX !== arg) {
@@ -834,7 +834,7 @@ class JointComponent extends Component {
     /**
      * Gets the type of motion allowed for rotation about the joint's X axis.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     get angularMotionX() {
         return this._angularMotionX;
@@ -845,7 +845,7 @@ class JointComponent extends Component {
      * {@link MOTION_LOCKED}, {@link MOTION_LIMITED} or {@link MOTION_FREE}. Only used by 6dof
      * joints. Defaults to {@link MOTION_LOCKED}.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     set angularMotionY(arg) {
         if (this._angularMotionY !== arg) {
@@ -857,7 +857,7 @@ class JointComponent extends Component {
     /**
      * Gets the type of motion allowed for rotation about the joint's Y axis.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     get angularMotionY() {
         return this._angularMotionY;
@@ -868,7 +868,7 @@ class JointComponent extends Component {
      * {@link MOTION_LOCKED}, {@link MOTION_LIMITED} or {@link MOTION_FREE}. Only used by 6dof
      * joints. Defaults to {@link MOTION_LOCKED}.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     set angularMotionZ(arg) {
         if (this._angularMotionZ !== arg) {
@@ -880,7 +880,7 @@ class JointComponent extends Component {
     /**
      * Gets the type of motion allowed for rotation about the joint's Z axis.
      *
-     * @type {MOTION_FREE|MOTION_LIMITED|MOTION_LOCKED}
+     * @type {typeof MOTION_FREE|typeof MOTION_LIMITED|typeof MOTION_LOCKED}
      */
     get angularMotionZ() {
         return this._angularMotionZ;

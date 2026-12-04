@@ -1986,7 +1986,7 @@ class GraphicsDevice extends EventHandler {
      * - {@link DEVICETYPE_WEBGL2}
      * - {@link DEVICETYPE_WEBGPU}
      *
-     * @type {DEVICETYPE_WEBGL2|DEVICETYPE_WEBGPU}
+     * @type {typeof DEVICETYPE_WEBGL2|typeof DEVICETYPE_WEBGPU}
      */
     get deviceType() {
         return this._deviceType;
