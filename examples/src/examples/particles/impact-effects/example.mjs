@@ -34,13 +34,13 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
     WasmModule,
     createGraphicsDevice,
-    featureParticles
+    featureParticles,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { PlanarRenderer } from 'playcanvas/scripts/esm/planar-renderer.mjs';
@@ -99,7 +99,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureParticles];
+createOptions.features = [featureTextureAssets, featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -108,7 +108,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

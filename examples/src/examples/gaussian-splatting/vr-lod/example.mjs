@@ -53,7 +53,6 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     TONEMAP_LINEAR,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -62,6 +61,7 @@ import {
     XrManager,
     createGraphicsDevice,
     featureGsplat,
+    featureTextureAssets,
     math,
     platform
 } from 'playcanvas';
@@ -94,7 +94,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureTextureAssets, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -106,7 +106,6 @@ createOptions.componentSystems = [
     ButtonComponentSystem
 ];
 createOptions.resourceHandlers = [
-    TextureHandler,
     ContainerHandler,
     ScriptHandler,
     // Required to load the HUD font asset.

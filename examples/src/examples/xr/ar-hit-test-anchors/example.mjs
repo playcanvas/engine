@@ -13,7 +13,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    TextureHandler,
     TouchDevice,
     XRSPACE_LOCALFLOOR,
     XRTARGETRAY_POINTER,
@@ -23,7 +22,8 @@ import {
     XRTRACKABLE_POINT,
     XRTYPE_AR,
     XrManager,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -61,8 +61,10 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

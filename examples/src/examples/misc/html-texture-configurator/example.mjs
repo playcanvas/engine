@@ -44,10 +44,10 @@ import {
     TEXTURETYPE_RGBP,
     TONEMAP_LINEAR,
     Texture,
-    TextureHandler,
     TouchDevice,
     Vec3,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 import { BlurredPlanarReflection } from 'playcanvas/scripts/esm/blurred-planar-reflection.mjs';
 
@@ -207,8 +207,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ScriptHandler, ContainerHandler];
+createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

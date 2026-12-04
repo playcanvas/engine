@@ -18,7 +18,6 @@ import {
     TEXTURETYPE_RGBP,
     TEXTURETYPE_SWIZZLEGGGR,
     TONEMAP_ACES,
-    TextureHandler,
     TorusGeometry,
     basisInitialize,
     createGraphicsDevice,
@@ -68,7 +67,7 @@ createOptions.graphicsDevice = device;
 createOptions.features = [featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

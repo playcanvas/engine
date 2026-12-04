@@ -39,10 +39,10 @@ import {
     StandardMaterial,
     Texture,
     TextureAtlas,
-    TextureHandler,
     Vec2,
     Vec4,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -57,8 +57,9 @@ const device =
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
+options.features = [featureTextureAssets];
 options.componentSystems = [ScreenComponentSystem, ElementComponentSystem];
-options.resourceHandlers = [TextureHandler, FontHandler];
+options.resourceHandlers = [FontHandler];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

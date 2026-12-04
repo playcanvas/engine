@@ -34,14 +34,14 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
     WasmModule,
     WireRenderer,
     createGraphicsDevice,
-    featureGltfDraco
+    featureGltfDraco,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -85,10 +85,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

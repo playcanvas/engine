@@ -41,11 +41,11 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     TONEMAP_LINEAR,
-    TextureHandler,
     Vec3,
     VoxelOccupancy,
     createGraphicsDevice,
     featureGsplat,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 
@@ -77,9 +77,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureTextureAssets, featureGsplat];
 
-createOptions.resourceHandlers = [TextureHandler, JsonHandler, BinaryHandler];
+createOptions.resourceHandlers = [JsonHandler, BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -24,10 +24,10 @@ import {
     RenderComponentSystem,
     SCALEMODE_BLEND,
     ScreenComponentSystem,
-    TextureHandler,
     Vec2,
     Vec4,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -50,8 +50,10 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, FontHandler];
+createOptions.resourceHandlers = [FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

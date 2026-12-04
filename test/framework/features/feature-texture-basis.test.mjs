@@ -11,8 +11,7 @@ describeTextureFormatFeature({
     feature: featureTextureBasis,
     featureName: 'featureTextureBasis',
     name: FEATURE_TEXTURE_BASIS,
-    Parser: BasisParser,
-    formatNames: 'Basis and KTX2'
+    Parser: BasisParser
 });
 
 describeTextureFormatFeature({
@@ -21,6 +20,5 @@ describeTextureFormatFeature({
     feature: featureTextureBasis,
     featureName: 'featureTextureBasis',
     name: FEATURE_TEXTURE_BASIS,
-    Parser: Ktx2Parser,
-    formatNames: 'Basis and KTX2'
+    Parser: Ktx2Parser
 });

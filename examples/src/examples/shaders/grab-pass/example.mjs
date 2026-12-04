@@ -40,7 +40,6 @@ import {
     ShaderMaterial,
     StandardMaterial,
     TONEMAP_ACES,
-    TextureHandler,
     TouchDevice,
     Vec3,
     createGraphicsDevice,
@@ -85,7 +84,6 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.features = [featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

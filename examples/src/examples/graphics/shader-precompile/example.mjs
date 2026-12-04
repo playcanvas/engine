@@ -20,9 +20,9 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
-    TextureHandler,
     Vec2,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -60,8 +60,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
+createOptions.features = [featureTextureAssets];
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -15,8 +15,8 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     StandardMaterial,
-    TextureHandler,
     createGraphicsDevice,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 import { ObjModelParser } from 'playcanvas/scripts/esm/parsers/obj-model.mjs';
@@ -37,13 +37,15 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
     ScriptComponentSystem,
     ModelComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, ModelHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, ModelHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

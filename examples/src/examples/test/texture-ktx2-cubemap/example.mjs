@@ -28,7 +28,6 @@ import {
     SphereGeometry,
     StandardMaterial,
     TONEMAP_ACES,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -74,7 +73,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.features = [featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

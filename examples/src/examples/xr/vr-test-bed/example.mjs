@@ -30,7 +30,6 @@ import {
     ScreenComponentSystem,
     ScriptComponentSystem,
     TEXTURETYPE_RGBP,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -40,6 +39,7 @@ import {
     XRTYPE_VR,
     XrManager,
     createGraphicsDevice,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 import { XrMenu } from 'playcanvas/scripts/esm/xr/xr-menu.mjs';
@@ -83,6 +83,8 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -91,7 +93,7 @@ createOptions.componentSystems = [
     ButtonComponentSystem,
     ScriptComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, FontHandler];
+createOptions.resourceHandlers = [ContainerHandler, FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

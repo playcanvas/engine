@@ -17,12 +17,12 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScreenComponentSystem,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec4,
     createGraphicsDevice,
-    featureParticles
+    featureParticles,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -63,7 +63,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureParticles];
+createOptions.features = [featureTextureAssets, featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -71,7 +71,6 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

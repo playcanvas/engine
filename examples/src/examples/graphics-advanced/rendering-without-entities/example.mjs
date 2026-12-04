@@ -35,12 +35,12 @@ import {
     SHADOW_PCF3_32F,
     StandardMaterial,
     TONEMAP_ACES,
-    TextureHandler,
     Vec2,
     Vec3,
     VertexBuffer,
     VertexFormat,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -58,8 +58,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
 // Geometry registered with a layer does not need RenderComponentSystem or ModelComponentSystem.
+options.features = [featureTextureAssets];
 options.componentSystems = [LightComponentSystem];
-options.resourceHandlers = [ContainerHandler, TextureHandler];
+options.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(options);

@@ -17,9 +17,9 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
-    TextureHandler,
     TouchDevice,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -50,8 +50,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, FontHandler];
+createOptions.resourceHandlers = [FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

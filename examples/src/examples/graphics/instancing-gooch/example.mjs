@@ -26,12 +26,12 @@ import {
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
     TYPE_FLOAT32,
-    TextureHandler,
     Vec3,
     VertexBuffer,
     VertexFormat,
     createGraphicsDevice,
-    featureAnim
+    featureAnim,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { createGoochMaterial } from 'examples/assets/scripts/misc/gooch-material.mjs';
@@ -69,10 +69,10 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureTextureAssets, featureAnim];
 
 createOptions.componentSystems = [RenderComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

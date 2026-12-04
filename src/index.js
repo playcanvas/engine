@@ -353,6 +353,7 @@ export { featureBundles } from './framework/features/feature-bundles.js';
 export { featureParticles } from './framework/features/feature-particles.js';
 export { featureGsplat } from './framework/features/feature-gsplat.js';
 export { featureI18n } from './framework/features/feature-i18n.js';
+export { featureTextureAssets } from './framework/features/feature-texture-assets.js';
 export { featureTextureDds } from './framework/features/feature-texture-dds.js';
 export { featureTextureKtx } from './framework/features/feature-texture-ktx.js';
 export { featureTextureHdr } from './framework/features/feature-texture-hdr.js';

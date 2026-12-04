@@ -22,12 +22,12 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     StandardMaterial,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
     WireRenderer,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -82,8 +82,10 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, CubemapHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, CubemapHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

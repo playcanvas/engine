@@ -31,13 +31,13 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     TONEMAP_LINEAR,
-    TextureHandler,
     TouchDevice,
     Vec3,
     WasmModule,
     createGraphicsDevice,
     featureGltfDraco,
-    featureGsplat
+    featureGsplat,
+    featureTextureAssets
 } from 'playcanvas';
 import { FirstPersonController } from 'playcanvas/scripts/esm/first-person-controller.mjs';
 
@@ -90,7 +90,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureGltfDraco, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfDraco, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -99,7 +99,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -33,12 +33,12 @@ import {
     ScriptHandler,
     ShaderMaterial,
     TONEMAP_LINEAR,
-    TextureHandler,
     Vec2,
     Vec3,
     Vec4,
     createGraphicsDevice,
-    featureGsplat
+    featureGsplat,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { GSplatTrees } from 'playcanvas/scripts/esm/gsplat/gsplat-trees.mjs';
@@ -61,10 +61,10 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureGsplat];
+createOptions.features = [featureTextureAssets, featureGsplat];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

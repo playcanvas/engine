@@ -52,10 +52,10 @@ import {
     Texture,
     TextureAtlas,
     TextureAtlasHandler,
-    TextureHandler,
     Vec2,
     Vec4,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -105,8 +105,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
 createOptions.soundManager = new SoundManager();
+createOptions.features = [featureTextureAssets];
 createOptions.componentSystems = [SpriteComponentSystem, SoundComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, TextureAtlasHandler, AudioHandler, JsonHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler, AudioHandler, JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

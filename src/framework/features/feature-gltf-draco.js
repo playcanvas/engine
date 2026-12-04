@@ -22,8 +22,8 @@ import { FEATURE_GLTF_DRACO } from './constants.js';
  * });
  *
  * const options = new AppOptions();
- * options.resourceHandlers = [TextureHandler, ContainerHandler];
- * options.features = [featureGltfDraco];
+ * options.resourceHandlers = [ContainerHandler];
+ * options.features = [featureTextureAssets, featureGltfDraco];
  */
 export const featureGltfDraco = /* #__PURE__ */ new Feature({
     // registers the glTF extension decoding Draco compressed meshes

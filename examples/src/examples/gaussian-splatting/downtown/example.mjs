@@ -46,7 +46,6 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     TONEMAP_LINEAR,
-    TextureHandler,
     TouchDevice,
     Vec3,
     createGraphicsDevice,
@@ -81,7 +80,7 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.features = [featureGsplat, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

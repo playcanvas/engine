@@ -37,7 +37,6 @@ import {
     ScriptHandler,
     TONEMAP_ACES,
     TONEMAP_NONE,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -76,7 +75,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.features = [featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -27,10 +27,10 @@ import {
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
     Texture,
-    TextureHandler,
     TextureRenderer,
     Vec3,
     createGraphicsDevice,
+    featureTextureAssets,
     reprojectTexture
 } from 'playcanvas';
 
@@ -64,8 +64,10 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

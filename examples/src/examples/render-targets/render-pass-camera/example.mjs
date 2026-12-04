@@ -36,11 +36,11 @@ import {
     ShaderUtils,
     TEXTURETYPE_RGBP,
     Texture,
-    TextureHandler,
     Vec3,
     WasmModule,
     createGraphicsDevice,
-    featureGltfDraco
+    featureGltfDraco,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -135,10 +135,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

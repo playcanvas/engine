@@ -161,8 +161,32 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/bundle.js')), 'bundle handler').to.equal(true);
     });
 
+    // the texture handler is brought by the texture assets feature, so an application that loads
+    // no texture assets does not retain it
+    it('AppBase does not retain the texture handler, which the texture assets feature brings', async function () {
+        const modules = ['/handlers/texture.js', '/parsers/texture/img.js', '/features/feature-texture-assets.js'];
+        const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retained(inputs), 'retained texture handler modules').to.deep.equal([]);
+
+        // and the feature does bring them
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureTextureAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureTextureAssets };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        for (const module of modules) {
+            expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+        }
+    });
+
     // the parsers of texture file formats with a feature are brought by their feature, so the
-    // texture handler alone does not retain them
+    // texture assets feature alone does not retain them
     [
         { format: 'DDS', feature: 'featureTextureDds', featureFile: 'feature-texture-dds.js', modules: ['/parsers/texture/dds.js'] },
         { format: 'KTX', feature: 'featureTextureKtx', featureFile: 'feature-texture-ktx.js', modules: ['/parsers/texture/ktx.js'] },
@@ -175,21 +199,21 @@ describe('build / treeshake', function () {
             modules: ['/parsers/texture/basis.js', '/parsers/texture/ktx2.js', '/handlers/basis.js', '/handlers/basis-worker.js']
         }
     ].forEach(({ format, feature, featureFile, modules }) => {
-        it(`TextureHandler does not retain the ${format} parsers, which the ${format} texture feature brings`, async function () {
+        it(`featureTextureAssets does not retain the ${format} parsers, which the ${format} texture feature brings`, async function () {
             const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)) ||
                 path.endsWith(`/features/${featureFile}`));
 
             const result = await bundle(`
-                import { AppBase, AppOptions, TextureHandler } from "playcanvas";
-                globalThis.__imports = { AppBase, AppOptions, TextureHandler };
+                import { AppBase, AppOptions, featureTextureAssets } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, featureTextureAssets };
             `);
             const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
             expect(retained(inputs), `retained ${format} modules`).to.deep.equal([]);
 
             // and the feature does bring them
             const withFeature = await bundle(`
-                import { AppBase, AppOptions, TextureHandler, ${feature} } from "playcanvas";
-                globalThis.__imports = { AppBase, AppOptions, TextureHandler, ${feature} };
+                import { AppBase, AppOptions, ${feature} } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, ${feature} };
             `);
             const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
             for (const module of modules) {

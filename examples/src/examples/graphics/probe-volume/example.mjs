@@ -47,7 +47,6 @@ import {
     SphereGeometry,
     StandardMaterial,
     TONEMAP_NEUTRAL,
-    TextureHandler,
     TouchDevice,
     Vec3,
     VertexBuffer,
@@ -57,6 +56,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfDraco,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -99,10 +99,10 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.batchManager = BatchManager;
 
-createOptions.features = [featureAnim, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, BinaryHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

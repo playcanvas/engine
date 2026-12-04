@@ -42,6 +42,14 @@ export const FEATURE_PARTICLES = 'particles';
 export const FEATURE_GSPLAT = 'gsplat';
 
 /**
+ * The name of the texture assets feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_TEXTURE_ASSETS = 'textureAssets';
+
+/**
  * The name of the DDS texture feature.
  *
  * @type {string}

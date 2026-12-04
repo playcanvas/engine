@@ -35,10 +35,10 @@ import {
     Sprite,
     Texture,
     TextureAtlasHandler,
-    TextureHandler,
     Vec2,
     createGraphicsDevice,
-    featureAnim
+    featureAnim,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { uiAtlasData } from 'examples/assets/ui/ui-atlas.mjs';
@@ -65,7 +65,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureAnim];
+createOptions.features = [featureTextureAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -74,7 +74,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, TextureAtlasHandler, FontHandler, ContainerHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler, FontHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

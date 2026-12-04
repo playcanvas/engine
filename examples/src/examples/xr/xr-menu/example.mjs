@@ -37,14 +37,14 @@ import {
     SoundManager,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
-    TextureHandler,
     TouchDevice,
     Vec3,
     WasmModule,
     XRTYPE_AR,
     XRTYPE_VR,
     XrManager,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { XrControllers } from 'playcanvas/scripts/esm/xr/xr-controllers.mjs';
@@ -131,6 +131,8 @@ createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     AudioListenerComponentSystem,
     ButtonComponentSystem,
@@ -143,7 +145,7 @@ createOptions.componentSystems = [
     ScriptComponentSystem,
     SoundComponentSystem
 ];
-createOptions.resourceHandlers = [AudioHandler, ContainerHandler, FontHandler, TextureHandler];
+createOptions.resourceHandlers = [AudioHandler, ContainerHandler, FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

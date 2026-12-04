@@ -126,7 +126,20 @@ class ResourceLoader {
         const handler = this._handlers[type];
         if (!handler) {
             const err = `No resource handler for asset type: '${type}' when loading [${url}]`;
-            Debug.errorOnce(err);
+            Debug.call(() => {
+                // the features registering the handlers of asset types, by asset type. Only names
+                // are listed, so that this does not import, and bundle, the features
+                const typeFeatures = {
+                    texture: 'featureTextureAssets',
+                    bundle: 'featureBundles',
+                    animation: 'featureAnim',
+                    animclip: 'featureAnim',
+                    animstategraph: 'featureAnim',
+                    gsplat: 'featureGsplat'
+                };
+                const feature = typeFeatures[type];
+                Debug.errorOnce(feature ? `${err}. Add ${feature} to AppOptions#features.` : err);
+            });
             callback(err);
             return;
         }

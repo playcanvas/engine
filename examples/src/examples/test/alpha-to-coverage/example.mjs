@@ -27,9 +27,9 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     StandardMaterial,
-    TextureHandler,
     Vec3,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -56,8 +56,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
+createOptions.features = [featureTextureAssets];
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, FontHandler];
+createOptions.resourceHandlers = [FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

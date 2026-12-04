@@ -134,9 +134,9 @@ import {
     ScriptComponentSystem,
     SoundManager,
     TONEMAP_ACES,
-    TextureHandler,
     Vec3,
     createGraphicsDevice,
+    featureTextureAssets,
     math,
     platform
 } from 'playcanvas';
@@ -417,6 +417,7 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
+createOptions.features = [featureTextureAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -425,7 +426,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, FontHandler, AudioHandler, ContainerHandler];
+createOptions.resourceHandlers = [FontHandler, AudioHandler, ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

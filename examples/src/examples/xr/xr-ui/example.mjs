@@ -24,7 +24,6 @@ import {
     ScrollViewComponentSystem,
     ScrollbarComponentSystem,
     TemplateHandler,
-    TextureHandler,
     TouchDevice,
     Vec3,
     WireRenderer,
@@ -33,7 +32,8 @@ import {
     XRTYPE_AR,
     XRTYPE_VR,
     XrManager,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -86,6 +86,8 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     RenderComponentSystem,
     ScreenComponentSystem,
@@ -97,7 +99,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ScriptComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, FontHandler, TemplateHandler];
+createOptions.resourceHandlers = [FontHandler, TemplateHandler];
 
 const app = new AppBase(canvas);
 

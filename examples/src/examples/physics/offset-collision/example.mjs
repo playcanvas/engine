@@ -20,12 +20,12 @@ import {
     ScriptHandler,
     StandardMaterial,
     TEXTURETYPE_RGBP,
-    TextureHandler,
     Vec3,
     WasmModule,
     WireRenderer,
     createGraphicsDevice,
     featureAnim,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 
@@ -66,7 +66,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureTextureAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -75,7 +75,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

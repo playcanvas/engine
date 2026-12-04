@@ -20,10 +20,10 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     StandardMaterial,
-    TextureHandler,
     TouchDevice,
     createGraphicsDevice,
-    featureAnim
+    featureAnim,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -55,10 +55,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureTextureAssets, featureAnim];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

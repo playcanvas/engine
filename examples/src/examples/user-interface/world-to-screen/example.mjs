@@ -30,11 +30,11 @@ import {
     Sprite,
     StandardMaterial,
     TextureAtlasHandler,
-    TextureHandler,
     Vec2,
     Vec3,
     Vec4,
     createGraphicsDevice,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 
@@ -60,13 +60,14 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
+createOptions.features = [featureTextureAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, TextureAtlasHandler, FontHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler, FontHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

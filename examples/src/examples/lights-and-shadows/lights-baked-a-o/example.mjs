@@ -28,11 +28,11 @@ import {
     ScriptComponentSystem,
     ScriptHandler,
     TEXTURETYPE_RGBP,
-    TextureHandler,
     TouchDevice,
     Vec2,
     Vec3,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -70,8 +70,10 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.lightmapper = Lightmapper;
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, TextureHandler, ContainerHandler, CubemapHandler];
+createOptions.resourceHandlers = [ScriptHandler, ContainerHandler, CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

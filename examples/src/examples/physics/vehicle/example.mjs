@@ -30,10 +30,10 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
-    TextureHandler,
     Vec3,
     WasmModule,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -75,6 +75,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
+createOptions.features = [featureTextureAssets];
+
 createOptions.componentSystems = [
     ModelComponentSystem,
     LightComponentSystem,
@@ -82,7 +84,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler, ScriptHandler, JsonHandler];
+createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
