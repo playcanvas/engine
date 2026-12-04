@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from 'canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 
 /**
  * A swap chain stand-in for a canvas: `getCurrentTexture()` returns a texture the size of the
@@ -133,7 +133,7 @@ const origin2D = (origin) => {
 
 /**
  * Decodes an image the way the browser's createImageBitmap does, supporting the sources and
- * options the engine uses: a Blob (decoded with node-canvas), an ImageBitmap, a jsdom canvas or
+ * options the engine uses: a Blob (decoded with @napi-rs/canvas), an ImageBitmap, a jsdom canvas or
  * image, or ImageData, with `imageOrientation: 'flipY'` and `premultiplyAlpha: 'premultiply'`.
  *
  * @param {object} source - The image source.
