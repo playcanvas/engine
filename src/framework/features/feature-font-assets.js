@@ -53,8 +53,9 @@ DebugHelper.setName(featureFontAssetsWebgpu, 'fontAssets-webgpu');
  * Font assets: the loading of `font` assets, the bitmap and multi-channel signed distance field
  * (MSDF) fonts of text elements, with the {@link FontHandler}, and the shader chunks that render
  * the text of MSDF fonts, for both WebGL and WebGPU devices. Add it to {@link AppOptions#features}
- * to load font assets. Fonts created in code, such as canvas fonts, do not need it. It brings
- * {@link featureTextureAssets}, which loads the texture pages of the fonts.
+ * to load font assets and render the text of MSDF fonts. Canvas fonts, which render their glyphs
+ * into textures at runtime, do not need it. It brings {@link featureTextureAssets}, which loads
+ * the texture pages of the fonts.
  *
  * @type {Feature}
  * @category Asset
