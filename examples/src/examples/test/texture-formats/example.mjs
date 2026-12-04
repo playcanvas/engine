@@ -18,7 +18,8 @@ import {
     TextureHandler,
     TextureRenderer,
     basisInitialize,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureDds
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -55,6 +56,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
 createOptions.resourceHandlers = [TextureHandler];
+
+// DDS files are loaded by the parser the DDS texture feature adds to the texture handler
+createOptions.features = [featureTextureDds];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

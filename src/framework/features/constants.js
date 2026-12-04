@@ -40,3 +40,11 @@ export const FEATURE_PARTICLES = 'particles';
  * @ignore
  */
 export const FEATURE_GSPLAT = 'gsplat';
+
+/**
+ * The name of the DDS texture feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_TEXTURE_DDS = 'textureDds';
