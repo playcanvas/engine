@@ -4,6 +4,7 @@ import { restore, stub } from 'sinon';
 import { Debug } from '../../../src/core/debug.js';
 import { Color } from '../../../src/core/math/color.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
+import { ResourceHandler } from '../../../src/framework/handlers/handler.js';
 import {
     KHR_materials_diffuse_transmission
 } from '../../../src/framework/parsers/glb/extensions/khr-materials-diffuse-transmission.js';
@@ -434,6 +435,32 @@ describe('GlbParser', function () {
             const errorOnce = stub(Debug, 'errorOnce');
             await parseBasisTextures([{ extensions: { KHR_texture_basisu: { source: BASIS } } }], ['KHR_texture_basisu']);
             expect(errorOnce.called).to.equal(false);
+        });
+
+        // a custom texture handler, which is not a TextureHandler, and cannot tell which formats it
+        // loads
+        const useCustomTextureHandler = () => {
+            app.loader.addHandler('texture', new ResourceHandler(app, 'texture'));
+        };
+
+        it('parses a glTF without textures with a custom texture handler', async function () {
+            useCustomTextureHandler();
+            const gltf = { asset: { version: '2.0' }, scenes: [], nodes: [] };
+            const data = new TextEncoder().encode(JSON.stringify(gltf));
+            const result = await new Promise((resolve, reject) => {
+                GlbParser.parse('empty.gltf', '', data, app.graphicsDevice, app.assets, {}, [], (err, result) => {
+                    if (err) reject(err);
+                    else resolve(result);
+                });
+            });
+            expect(result.textures).to.deep.equal([]);
+        });
+
+        it('uses the Basis image with a custom texture handler', async function () {
+            useCustomTextureHandler();
+            const { result, imageAssets, requested } = await parseBasisTextures([basisTexture]);
+            expect(result.textures[0]).to.equal(imageAssets[BASIS]);
+            expect(requested).to.deep.equal([BASIS]);
         });
 
         describe('getTextureSource', function () {

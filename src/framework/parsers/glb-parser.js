@@ -1638,11 +1638,15 @@ class GlbParser {
 
                 const buffers = loadBuffers(gltf, chunks.binaryChunk, urlBase, options);
                 const bufferViews = createBufferViews(gltf, buffers, options);
+
                 // whether the Basis textures of KHR_texture_basisu can be loaded, as the texture
-                // handler has their parser, which featureTextureBasis adds. Otherwise their
-                // fallback sources are loaded, which the extension requires for an optional use
-                const textureHandler = registry.loader?.getHandler('texture');
-                const basisSupported = textureHandler ? textureHandler.hasFormatParser('ktx2') : true;
+                // handler has their parser, which featureTextureBasis adds. Otherwise the textures
+                // use their fallback images. Asked only when a texture uses the extension. A
+                // texture handler which cannot tell, such as a custom one, is assumed to load them
+                const usesBasis = gltf.textures?.some(gltfTexture => gltfTexture.extensions?.KHR_texture_basisu) ?? false;
+                const textureHandler = usesBasis ? registry.loader?.getHandler('texture') : null;
+                const basisSupported = typeof textureHandler?.hasFormatParser === 'function' ?
+                    textureHandler.hasFormatParser('ktx2') : true;
                 Debug.call(() => {
                     if (!basisSupported && gltf.extensionsRequired?.includes('KHR_texture_basisu')) {
                         Debug.errorOnce(`glTF file [${filename}] requires KHR_texture_basisu, whose Basis textures need featureTextureBasis, listed in AppOptions#features.`);
