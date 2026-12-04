@@ -179,7 +179,7 @@ This is a **performance-critical** engine. Always consider:
 ### 10. Dependencies
 
 - **Minimal dependencies**: Avoid adding new dependencies unless absolutely necessary
-- **Types only**: `@types/*` and `@webgpu/types` are the main dependencies
+- **Types only**: `@types/webxr` is the only runtime dependency, because the published declarations use the WebXR types. Type packages needed only to check the engine source, such as `@webgpu/types`, are dev dependencies
 
 ### 11. Error Handling
 
