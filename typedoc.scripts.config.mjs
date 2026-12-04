@@ -106,7 +106,10 @@ export default {
     defaultCategory: 'Supporting Types',
     compilerOptions: {
         allowSyntheticDefaultImports: true,
-        checkJs: false
+        checkJs: false,
+        // tsconfig.json also loads @webgpu/types, whose declarations conflict with the WebGPU
+        // types in TypeScript 6's DOM library
+        types: ['node', 'webxr']
     },
     excludeTags: [...OptionDefaults.excludeTags, ...ATTRIBUTE_TAGS.filter(t => t !== '@description')],
     entryPoints: [
