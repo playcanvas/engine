@@ -52,7 +52,7 @@
     "react-dom": "19.3.0",
     "react-router-dom": "7.18.4",
     "sharp": "0.35.5",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "vite": "8.3.3"
   },
   "overrides": {
