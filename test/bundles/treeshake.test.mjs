@@ -161,26 +161,31 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/bundle.js')), 'bundle handler').to.equal(true);
     });
 
-    // the parser of DDS files is brought by the DDS texture feature, so the texture handler alone
-    // does not retain it
-    it('TextureHandler does not retain the DDS parser, which the DDS texture feature brings', async function () {
-        const retainedDds = inputs => inputs.filter(path => path.endsWith('/parsers/texture/dds.js') ||
-            path.endsWith('/features/feature-texture-dds.js'));
+    // the parsers of texture file formats with a feature are brought by their feature, so the
+    // texture handler alone does not retain them
+    [
+        { format: 'DDS', parser: 'dds.js', feature: 'featureTextureDds', featureFile: 'feature-texture-dds.js' },
+        { format: 'KTX', parser: 'ktx.js', feature: 'featureTextureKtx', featureFile: 'feature-texture-ktx.js' }
+    ].forEach(({ format, parser, feature, featureFile }) => {
+        it(`TextureHandler does not retain the ${format} parser, which the ${format} texture feature brings`, async function () {
+            const retained = inputs => inputs.filter(path => path.endsWith(`/parsers/texture/${parser}`) ||
+                path.endsWith(`/features/${featureFile}`));
 
-        const result = await bundle(`
-            import { AppBase, AppOptions, TextureHandler } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, TextureHandler };
-        `);
-        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
-        expect(retainedDds(inputs), 'retained DDS modules').to.deep.equal([]);
+            const result = await bundle(`
+                import { AppBase, AppOptions, TextureHandler } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, TextureHandler };
+            `);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            expect(retained(inputs), `retained ${format} modules`).to.deep.equal([]);
 
-        // and the DDS texture feature does bring it
-        const withFeature = await bundle(`
-            import { AppBase, AppOptions, TextureHandler, featureTextureDds } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, TextureHandler, featureTextureDds };
-        `);
-        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
-        expect(featureInputs.some(path => path.endsWith('/parsers/texture/dds.js')), 'DDS parser').to.equal(true);
+            // and the feature does bring it
+            const withFeature = await bundle(`
+                import { AppBase, AppOptions, TextureHandler, ${feature} } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, TextureHandler, ${feature} };
+            `);
+            const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+            expect(featureInputs.some(path => path.endsWith(`/parsers/texture/${parser}`)), `${format} parser`).to.equal(true);
+        });
     });
 
     // localization is brought by the i18n feature, so text elements and localized assets alone do

@@ -1,6 +1,7 @@
-import { Debug, DebugHelper } from '../../core/debug.js';
+import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { DdsParser } from '../parsers/texture/dds.js';
+import { addTextureParser } from './add-texture-parser.js';
 import { FEATURE_TEXTURE_DDS } from './constants.js';
 
 /**
@@ -22,10 +23,7 @@ import { FEATURE_TEXTURE_DDS } from './constants.js';
 export const featureTextureDds = /* #__PURE__ */ new Feature({
     // adds the parser of DDS files to the texture handler
     install: (host) => {
-        const app = /** @type {AppBase} */ (host);
-        const handler = app.loader.getHandler('texture');
-        Debug.assert(handler, 'featureTextureDds loads DDS files with the texture handler. List TextureHandler in AppOptions#resourceHandlers.');
-        handler?.addParser(new DdsParser());
+        addTextureParser(/** @type {AppBase} */ (host), new DdsParser(), 'featureTextureDds', 'DDS');
     }
 });
 DebugHelper.setName(featureTextureDds, FEATURE_TEXTURE_DDS);
