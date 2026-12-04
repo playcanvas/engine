@@ -22,10 +22,14 @@ import { FEATURE_TEXTURE_ASSETS } from './constants.js';
  * options.features = [featureTextureAssets];
  */
 export const featureTextureAssets = /* #__PURE__ */ new Feature({
-    // registers the handler of texture assets
+    // registers the handler of texture assets, unless the application registered its own, such
+    // as a custom handler listed in AppOptions#resourceHandlers, which the features of texture
+    // file formats then add their parsers to
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
-        app.loader.addHandler('texture', new TextureHandler(app));
+        if (!app.loader.getHandler('texture')) {
+            app.loader.addHandler('texture', new TextureHandler(app));
+        }
     }
 });
 DebugHelper.setName(featureTextureAssets, FEATURE_TEXTURE_ASSETS);

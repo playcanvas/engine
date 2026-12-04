@@ -7,6 +7,7 @@ import { FEATURE_TEXTURE_ASSETS } from '../../../src/framework/features/constant
 import { featureTextureAssets } from '../../../src/framework/features/feature-texture-assets.js';
 import { featureTextureDds } from '../../../src/framework/features/feature-texture-dds.js';
 import { featureTextureHdr } from '../../../src/framework/features/feature-texture-hdr.js';
+import { ResourceHandler } from '../../../src/framework/handlers/handler.js';
 import { TextureHandler } from '../../../src/framework/handlers/texture.js';
 import { DdsParser } from '../../../src/framework/parsers/texture/dds.js';
 import { HdrParser } from '../../../src/framework/parsers/texture/hdr.js';
@@ -51,6 +52,23 @@ describe('Texture assets feature', function () {
         const parsers = app.loader.getHandler('texture').parsers;
         expect(parsers.some(parser => parser instanceof DdsParser)).to.equal(true);
         expect(parsers.some(parser => parser instanceof HdrParser)).to.equal(true);
+    });
+
+    it('keeps a texture handler the application registered, which the texture format features add their parsers to', function () {
+        // a custom handler of texture assets, listed in the resource handlers
+        class CustomTextureHandler extends ResourceHandler {
+            constructor(app) {
+                super(app, 'texture');
+            }
+        }
+
+        app.destroy();
+        app = createApp({ appOptions: { resourceHandlers: [CustomTextureHandler], features: [featureTextureDds] } });
+
+        const handler = app.loader.getHandler('texture');
+        expect(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ASSETS)).to.equal(true);
+        expect(handler).to.be.an.instanceof(CustomTextureHandler);
+        expect(handler.parsers.some(parser => parser instanceof DdsParser)).to.equal(true);
     });
 
     it('reports a texture asset loaded without the feature', function () {
