@@ -1,7 +1,7 @@
 import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { HdrParser } from '../parsers/texture/hdr.js';
-import { addTextureParser } from './add-texture-parser.js';
+import { addTextureParsers } from './add-texture-parsers.js';
 import { FEATURE_TEXTURE_HDR } from './constants.js';
 
 /**
@@ -23,7 +23,7 @@ import { FEATURE_TEXTURE_HDR } from './constants.js';
 export const featureTextureHdr = /* #__PURE__ */ new Feature({
     // adds the parser of HDR files to the texture handler
     install: (host) => {
-        addTextureParser(/** @type {AppBase} */ (host), new HdrParser(), 'featureTextureHdr', 'HDR');
+        addTextureParsers(/** @type {AppBase} */ (host), [new HdrParser()], 'featureTextureHdr', 'HDR');
     }
 });
 DebugHelper.setName(featureTextureHdr, FEATURE_TEXTURE_HDR);

@@ -1,7 +1,7 @@
 import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { KtxParser } from '../parsers/texture/ktx.js';
-import { addTextureParser } from './add-texture-parser.js';
+import { addTextureParsers } from './add-texture-parsers.js';
 import { FEATURE_TEXTURE_KTX } from './constants.js';
 
 /**
@@ -23,7 +23,7 @@ import { FEATURE_TEXTURE_KTX } from './constants.js';
 export const featureTextureKtx = /* #__PURE__ */ new Feature({
     // adds the parser of KTX files to the texture handler
     install: (host) => {
-        addTextureParser(/** @type {AppBase} */ (host), new KtxParser(), 'featureTextureKtx', 'KTX');
+        addTextureParsers(/** @type {AppBase} */ (host), [new KtxParser()], 'featureTextureKtx', 'KTX');
     }
 });
 DebugHelper.setName(featureTextureKtx, FEATURE_TEXTURE_KTX);

@@ -33,7 +33,8 @@ import {
     Vec2,
     Vec3,
     basisInitialize,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureBasis
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -69,6 +70,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
+
+createOptions.features = [featureTextureBasis];
+
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ScriptHandler];
 

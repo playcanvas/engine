@@ -26,8 +26,10 @@ import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
  * @param {string} options.name - The name the feature is installed by, one of the `FEATURE_*`
  * constants.
  * @param {Function} options.Parser - The class of the parser of the format.
+ * @param {string} [options.formatNames] - The names of the formats of the feature, for a feature of
+ * several formats, such as `Basis and KTX2`. Defaults to the name of the format.
  */
-export const describeTextureFormatFeature = ({ format, ext, feature, featureName, name, Parser }) => {
+export const describeTextureFormatFeature = ({ format, ext, feature, featureName, name, Parser, formatNames = format }) => {
 
     describe(`${format} texture feature`, function () {
         let app;
@@ -121,7 +123,7 @@ export const describeTextureFormatFeature = ({ format, ext, feature, featureName
             app = createApp({ appOptions: { resourceHandlers: [], features: [feature] } });
 
             const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
-            expect(failed).to.include(`${featureName} loads ${format} files with the texture handler. List TextureHandler in AppOptions#resourceHandlers.`);
+            expect(failed).to.include(`${featureName} loads ${formatNames} files with the texture handler. List TextureHandler in AppOptions#resourceHandlers.`);
         });
     });
 };

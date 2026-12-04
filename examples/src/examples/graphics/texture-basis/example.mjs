@@ -21,7 +21,8 @@ import {
     TextureHandler,
     TorusGeometry,
     basisInitialize,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureTextureBasis
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -63,6 +64,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
+
+createOptions.features = [featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 createOptions.resourceHandlers = [TextureHandler, ContainerHandler];

@@ -8,9 +8,7 @@ import {
 } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { TextureUtils } from '../../platform/graphics/texture-utils.js';
-import { BasisParser } from '../parsers/texture/basis.js';
 import { ImgParser } from '../parsers/texture/img.js';
-import { Ktx2Parser } from '../parsers/texture/ktx2.js';
 import { ResourceHandler } from './handler.js';
 
 /**
@@ -163,9 +161,10 @@ const _completePartialMipmapChain = function (texture) {
 
 /**
  * Resource handler for the `texture` asset type. Loads 2D and 3D {@link Texture} resources from
- * any image format the browser decodes, such as PNG, JPEG, WebP and AVIF, and from KTX2 and
- * Basis files. DDS, KTX and HDR files need {@link featureTextureDds}, {@link featureTextureKtx}
- * and {@link featureTextureHdr}, listed in {@link AppOptions#features}.
+ * any image format the browser decodes, such as PNG, JPEG, WebP and AVIF. Other file formats need
+ * a feature listed in {@link AppOptions#features}: {@link featureTextureBasis} for Basis and KTX2
+ * files, {@link featureTextureDds} for DDS files, {@link featureTextureKtx} for KTX files and
+ * {@link featureTextureHdr} for HDR files.
  *
  * @category Asset
  */
@@ -183,13 +182,10 @@ class TextureHandler extends ResourceHandler {
         this._device = device;
 
         // img parser handles all browser-supported image formats and acts as the catch-all. It is
-        // registered first so the format-specific parsers below - and those features and users
-        // register - take precedence during newest-first selection.
+        // registered first so the parsers of other formats, which features and users register,
+        // take precedence during newest-first selection.
         this.imgParser = new ImgParser(app.assets, device);
         this.addParser(this.imgParser);
-
-        this.addParser(new Ktx2Parser(device));
-        this.addParser(new BasisParser(device));
     }
 
     set crossOrigin(value) {

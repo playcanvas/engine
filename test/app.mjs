@@ -24,6 +24,7 @@ import { featureBundles } from '../src/framework/features/feature-bundles.js';
 import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
 import { featureI18n } from '../src/framework/features/feature-i18n.js';
 import { featureParticles } from '../src/framework/features/feature-particles.js';
+import { featureTextureBasis } from '../src/framework/features/feature-texture-basis.js';
 import { featureTextureDds } from '../src/framework/features/feature-texture-dds.js';
 import { featureTextureHdr } from '../src/framework/features/feature-texture-hdr.js';
 import { featureTextureKtx } from '../src/framework/features/feature-texture-ktx.js';
@@ -67,7 +68,8 @@ const features = [
     featureI18n,
     featureTextureDds,
     featureTextureKtx,
-    featureTextureHdr
+    featureTextureHdr,
+    featureTextureBasis
 ];
 
 const componentSystems = [
