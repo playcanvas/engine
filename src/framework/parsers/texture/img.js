@@ -48,7 +48,8 @@ class ImgParser extends TextureParser {
             // feature. Only names are listed, so that this does not import, and bundle, the parsers
             const formatFeatures = {
                 dds: 'featureTextureDds',
-                ktx: 'featureTextureKtx'
+                ktx: 'featureTextureKtx',
+                hdr: 'featureTextureHdr'
             };
 
             const original = url.original ?? '';

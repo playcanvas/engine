@@ -165,7 +165,8 @@ describe('build / treeshake', function () {
     // texture handler alone does not retain them
     [
         { format: 'DDS', parser: 'dds.js', feature: 'featureTextureDds', featureFile: 'feature-texture-dds.js' },
-        { format: 'KTX', parser: 'ktx.js', feature: 'featureTextureKtx', featureFile: 'feature-texture-ktx.js' }
+        { format: 'KTX', parser: 'ktx.js', feature: 'featureTextureKtx', featureFile: 'feature-texture-ktx.js' },
+        { format: 'HDR', parser: 'hdr.js', feature: 'featureTextureHdr', featureFile: 'feature-texture-hdr.js' }
     ].forEach(({ format, parser, feature, featureFile }) => {
         it(`TextureHandler does not retain the ${format} parser, which the ${format} texture feature brings`, async function () {
             const retained = inputs => inputs.filter(path => path.endsWith(`/parsers/texture/${parser}`) ||

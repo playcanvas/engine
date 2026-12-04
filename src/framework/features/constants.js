@@ -56,3 +56,11 @@ export const FEATURE_TEXTURE_DDS = 'textureDds';
  * @ignore
  */
 export const FEATURE_TEXTURE_KTX = 'textureKtx';
+
+/**
+ * The name of the HDR texture feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_TEXTURE_HDR = 'textureHdr';

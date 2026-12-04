@@ -25,6 +25,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureAnim,
+    featureTextureHdr,
     math
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
@@ -50,7 +51,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureAnim];
+createOptions.features = [featureAnim, featureTextureHdr];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

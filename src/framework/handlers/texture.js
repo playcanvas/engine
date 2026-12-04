@@ -11,7 +11,6 @@ import { TextureUtils } from '../../platform/graphics/texture-utils.js';
 import { BasisParser } from '../parsers/texture/basis.js';
 import { ImgParser } from '../parsers/texture/img.js';
 import { Ktx2Parser } from '../parsers/texture/ktx2.js';
-import { HdrParser } from '../parsers/texture/hdr.js';
 import { ResourceHandler } from './handler.js';
 
 /**
@@ -58,7 +57,9 @@ const getAssetDataTextureType = (asset) => {
     return TEXTURETYPE_DEFAULT;
 };
 
-// whether the file of a texture asset is an .hdr file, by the extension the parser is selected by
+// whether the file of a texture asset is an .hdr file, by the extension the parser is selected by.
+// Checks the extension only, so that this does not import, and bundle, the parser of HDR files,
+// which featureTextureHdr adds
 const isHdrFile = (asset) => {
     const name = asset.file?.filename || asset.file?.url;
     return !!name && path.getExtension(name.split('?')[0]).toLowerCase() === '.hdr';
@@ -162,9 +163,9 @@ const _completePartialMipmapChain = function (texture) {
 
 /**
  * Resource handler for the `texture` asset type. Loads 2D and 3D {@link Texture} resources from
- * any image format the browser decodes, such as PNG, JPEG, WebP and AVIF, and from KTX2, Basis
- * and HDR files. DDS and KTX files need {@link featureTextureDds} and {@link featureTextureKtx},
- * listed in {@link AppOptions#features}.
+ * any image format the browser decodes, such as PNG, JPEG, WebP and AVIF, and from KTX2 and
+ * Basis files. DDS, KTX and HDR files need {@link featureTextureDds}, {@link featureTextureKtx}
+ * and {@link featureTextureHdr}, listed in {@link AppOptions#features}.
  *
  * @category Asset
  */
@@ -189,7 +190,6 @@ class TextureHandler extends ResourceHandler {
 
         this.addParser(new Ktx2Parser(device));
         this.addParser(new BasisParser(device));
-        this.addParser(new HdrParser());
     }
 
     set crossOrigin(value) {
