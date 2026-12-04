@@ -28,6 +28,81 @@ const backends = [
 
 describe('ComputeRadixSort', function () {
 
+    describe('#sort (portable) shader reuse', function () {
+
+        /** @type {NullGraphicsDevice} */
+        let device;
+
+        /** @type {ComputeRadixSort} */
+        let sorter;
+
+        const count = 1000;
+
+        const radixShaders = () => device.shaders.filter(shader => shader.name.startsWith('RadixSort'));
+
+        const sort = (numBits, initialValues, skipLastPassKeyWrite = false) => {
+            const keys = new StorageBuffer(device, count * 4);
+            sorter.sort(keys, count, numBits, initialValues, skipLastPassKeyWrite);
+            keys.destroy();
+        };
+
+        beforeEach(function () {
+            device = createDevice();
+            sorter = new ComputeRadixSort(device, { kind: RADIX_SORT_PORTABLE });
+        });
+
+        afterEach(function () {
+            sorter.destroy();
+            device.destroy();
+        });
+
+        it('builds no shaders when returning to a bit count used before', function () {
+            sort(16);
+            sort(20);
+            const shaders = radixShaders();
+            sort(16);
+            sort(20);
+            sort(16);
+            expect(radixShaders()).to.deep.equal(shaders);
+        });
+
+        it('builds a histogram and a reorder shader for each pass of the bit count', function () {
+            sort(16);
+            expect(radixShaders().length).to.equal(8);
+            // the 20 bit sort shares the first four passes with the 16 bit sort
+            sort(20);
+            expect(radixShaders().length).to.equal(10);
+        });
+
+        it('builds separate shaders for each sort mode, and reuses them when the mode returns', function () {
+            const initialValues = new StorageBuffer(device, count * 4);
+            sort(16);
+            const indexShaders = radixShaders().length;
+            sort(16, initialValues);
+            // pass 0 reads the initial values instead of generating indices
+            expect(radixShaders().length).to.equal(indexShaders + 1);
+            sort(16, initialValues, true);
+            // the last pass skips writing keys
+            expect(radixShaders().length).to.equal(indexShaders + 2);
+            const shaders = radixShaders();
+            sort(16);
+            sort(16, initialValues);
+            sort(16, initialValues, true);
+            expect(radixShaders()).to.deep.equal(shaders);
+            initialValues.destroy();
+        });
+
+        it('destroys the shaders of every bit count and mode used when destroyed', function () {
+            const initialValues = new StorageBuffer(device, count * 4);
+            sort(20);
+            sort(16, initialValues, true);
+            sort(16);
+            sorter.destroy();
+            expect(radixShaders().length).to.equal(0);
+            initialValues.destroy();
+        });
+    });
+
     backends.forEach(({ name, kind, partition }) => {
 
         describe(`#sort (${name}) buffer allocation`, function () {
