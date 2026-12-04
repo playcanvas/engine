@@ -28,12 +28,18 @@ describe('DDS texture feature', function () {
     };
 
     // the messages of the errors reported while loading a texture asset of a url, with the
-    // parsers' loading stubbed, so that nothing is fetched
+    // loading of the parsers stubbed, so that nothing is fetched. The image parser reports a file
+    // of a format whose feature is not installed, so only its loading of the image is stubbed
     const loadErrors = (url) => {
         const errorOnce = sinon.stub(Debug, 'errorOnce');
         const handler = app.loader.getHandler('texture');
         for (const parser of handler.parsers) {
-            sinon.stub(parser, 'load');
+            if (parser instanceof ImgParser) {
+                sinon.stub(parser, '_loadImageBitmap');
+                sinon.stub(parser, '_loadImage');
+            } else {
+                sinon.stub(parser, 'load');
+            }
         }
 
         const asset = new Asset('my texture', 'texture', { url });

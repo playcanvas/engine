@@ -1,4 +1,3 @@
-import { Debug } from '../../core/debug.js';
 import { path } from '../../core/path.js';
 import {
     TEXHINT_ASSET,
@@ -15,13 +14,6 @@ import { KtxParser } from '../parsers/texture/ktx.js';
 import { Ktx2Parser } from '../parsers/texture/ktx2.js';
 import { HdrParser } from '../parsers/texture/hdr.js';
 import { ResourceHandler } from './handler.js';
-
-// The texture file formats a feature adds the parser of, by file extension, with the name of the
-// feature, to report a file of a format whose feature is not installed. Only names are listed, so
-// that this does not import, and bundle, the parsers.
-const formatFeatures = {
-    dds: 'featureTextureDds'
-};
 
 /**
  * @import { AppBase } from '../app-base.js'
@@ -200,20 +192,6 @@ class TextureHandler extends ResourceHandler {
         this.addParser(new Ktx2Parser(device));
         this.addParser(new BasisParser(device));
         this.addParser(new HdrParser());
-    }
-
-    load(url, callback, asset) {
-        // a file of a format whose feature is not installed reaches the img parser, where the
-        // browser fails to decode it with an error that does not say why
-        Debug.call(() => {
-            const context = this._makeContext(url, asset);
-            const feature = formatFeatures[context.ext];
-            if (feature && this._selectParser(context) === this.imgParser) {
-                Debug.errorOnce(`Texture [${asset?.name ?? context.url}] is a .${context.ext} file, which needs ${feature}, listed in AppOptions#features.`);
-            }
-        });
-
-        super.load(url, callback, asset);
     }
 
     set crossOrigin(value) {

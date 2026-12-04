@@ -6,11 +6,22 @@ import { http } from '../../../platform/net/http.js';
 
 import { ABSOLUTE_URL } from '../../asset/constants.js';
 // #if _DEBUG
+import { Debug } from '../../../core/debug.js';
+import { path } from '../../../core/path.js';
 import { ImgAlphaTest } from './img-alpha-test.js';
 import { Tracing } from '../../../core/tracing.js';
 // #endif
 
 import { TextureParser } from './texture.js';
+
+// #if _DEBUG
+// The texture file formats a feature adds the parser of, by file extension, with the name of the
+// feature. A file of one of these formats reaches this parser when its feature is not installed.
+// Only names are listed, so that this does not import, and bundle, the parsers.
+const formatFeatures = {
+    dds: 'featureTextureDds'
+};
+// #endif
 
 /**
  * Parser for browser-supported image formats.
@@ -39,6 +50,17 @@ class ImgParser extends TextureParser {
     }
 
     load(url, callback, asset) {
+        // a file of a format whose feature is not installed, which the browser fails to decode
+        // with an error that does not say why
+        // #if _DEBUG
+        const original = url.original ?? '';
+        const ext = path.getExtension(original.split('?')[0]).toLowerCase().replace('.', '');
+        const feature = formatFeatures[ext];
+        if (feature) {
+            Debug.errorOnce(`Texture [${asset?.name ?? original}] is a .${ext} file, which needs ${feature}, listed in AppOptions#features.`);
+        }
+        // #endif
+
         const hasContents = !!asset?.file?.contents;
 
         if (hasContents) {
