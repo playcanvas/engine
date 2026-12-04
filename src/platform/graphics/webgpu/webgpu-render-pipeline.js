@@ -687,6 +687,26 @@ class WebgpuRenderPipeline extends WebgpuPipeline {
         }
     }
 
+    /**
+     * Creates a render pipeline.
+     *
+     * @param {string} primitiveTopology - The primitive topology.
+     * @param {number|undefined} ibFormat - The index buffer format, for a strip topology.
+     * @param {Shader} shader - The shader.
+     * @param {RenderTarget} renderTarget - The render target.
+     * @param {GPUPipelineLayout} pipelineLayout - The pipeline layout.
+     * @param {BlendState} blendState - The blend state.
+     * @param {DepthState} depthState - The depth state.
+     * @param {GPUVertexBufferLayout[]} vertexBufferLayout - The vertex buffer layout.
+     * @param {number} cullMode - The cull mode.
+     * @param {boolean} stencilEnabled - Whether stencil is enabled.
+     * @param {StencilParameters} stencilFront - The stencil state for front faces.
+     * @param {StencilParameters} stencilBack - The stencil state for back faces.
+     * @param {number} frontFace - The front face.
+     * @param {boolean} alphaToCoverageEnabled - Whether alpha to coverage is enabled.
+     * @returns {GPURenderPipeline} The render pipeline.
+     * @private
+     */
     create(primitiveTopology, ibFormat, shader, renderTarget, pipelineLayout, blendState, depthState, vertexBufferLayout,
         cullMode, stencilEnabled, stencilFront, stencilBack, frontFace, alphaToCoverageEnabled) {
 

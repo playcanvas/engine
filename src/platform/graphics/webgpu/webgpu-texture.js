@@ -152,6 +152,7 @@ class WebgpuTexture {
         DebugHelper.setLabel(this.gpuTexture, `${texture.name}${texture.cubemap ? '[cubemap]' : ''}${texture.volume ? '[3d]' : ''}`);
 
         // default texture view descriptor
+        /** @type {GPUTextureViewDescriptor|undefined} */
         let viewDescr;
 
         // some format require custom default texture view
@@ -228,6 +229,14 @@ class WebgpuTexture {
         return this.view;
     }
 
+    /**
+     * Creates a view of the texture.
+     *
+     * @param {GPUTextureViewDescriptor} [viewDescr] - The view parameters. Any that are not
+     * specified are taken from the texture.
+     * @returns {GPUTextureView} The view.
+     * @private
+     */
     createView(viewDescr) {
 
         const options = viewDescr ?? {};

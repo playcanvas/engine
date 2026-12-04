@@ -1986,6 +1986,12 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         this._computePassesPerFrame++;
     }
 
+    /**
+     * Returns the shared command encoder, creating it if needed.
+     *
+     * @returns {GPUCommandEncoder} The command encoder.
+     * @private
+     */
     getCommandEncoder() {
 
         // use existing or create new encoder
