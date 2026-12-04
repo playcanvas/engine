@@ -950,10 +950,17 @@ class WebglGraphicsDevice extends GraphicsDevice {
         return precision;
     }
 
-    getExtension() {
-        for (let i = 0; i < arguments.length; i++) {
-            if (this.supportedExtensions.indexOf(arguments[i]) !== -1) {
-                return this.gl.getExtension(arguments[i]);
+    /**
+     * Returns the first of the named extensions that the device supports.
+     *
+     * @param {...string} names - The names of the extension, in order of preference.
+     * @returns {object|null} The extension, or null if none of the names is supported.
+     * @ignore
+     */
+    getExtension(...names) {
+        for (let i = 0; i < names.length; i++) {
+            if (this.supportedExtensions.indexOf(names[i]) !== -1) {
+                return this.gl.getExtension(names[i]);
             }
         }
         return null;
@@ -998,43 +1005,43 @@ class WebglGraphicsDevice extends GraphicsDevice {
         this.textureRG11B10Renderable = true;
 
         // In WebGL2 float texture renderability is dictated by the EXT_color_buffer_float extension
-        this.extColorBufferFloat = this.getExtension('EXT_color_buffer_float');
+        this.extColorBufferFloat = /** @type {EXT_color_buffer_float|null} */ (this.getExtension('EXT_color_buffer_float'));
         this.textureFloatRenderable = !!this.extColorBufferFloat;
 
         // iOS exposes this for half precision render targets on WebGL2 from iOS v 14.5beta
-        this.extColorBufferHalfFloat = this.getExtension('EXT_color_buffer_half_float');
+        this.extColorBufferHalfFloat = /** @type {EXT_color_buffer_half_float|null} */ (this.getExtension('EXT_color_buffer_half_float'));
 
         // render to half float buffers support - either of these two extensions
         this.textureHalfFloatRenderable = !!this.extColorBufferHalfFloat || !!this.extColorBufferFloat;
 
-        this.extDebugRendererInfo = this.getExtension('WEBGL_debug_renderer_info');
+        this.extDebugRendererInfo = /** @type {WEBGL_debug_renderer_info|null} */ (this.getExtension('WEBGL_debug_renderer_info'));
 
-        this.extTextureFloatLinear = this.getExtension('OES_texture_float_linear');
+        this.extTextureFloatLinear = /** @type {OES_texture_float_linear|null} */ (this.getExtension('OES_texture_float_linear'));
         this.textureFloatFilterable = !!this.extTextureFloatLinear;
 
         // blending into 32-bit float render targets requires this extension
-        this.extFloatBlend = this.getExtension('EXT_float_blend');
+        this.extFloatBlend = /** @type {EXT_float_blend|null} */ (this.getExtension('EXT_float_blend'));
         this.textureFloatBlendable = !!this.extFloatBlend;
         this.extBlendFuncExtended = this.getExtension('WEBGL_blend_func_extended');
         this.supportsDualSourceBlending = !!this.extBlendFuncExtended;
-        this.extDrawBuffersIndexed = this.getExtension('OES_draw_buffers_indexed');
+        this.extDrawBuffersIndexed = /** @type {OES_draw_buffers_indexed|null} */ (this.getExtension('OES_draw_buffers_indexed'));
         this.supportsIndependentBlending = !!this.extDrawBuffersIndexed;
-        this.extTextureFilterAnisotropic = this.getExtension('EXT_texture_filter_anisotropic', 'WEBKIT_EXT_texture_filter_anisotropic');
-        this.extParallelShaderCompile = this.getExtension('KHR_parallel_shader_compile');
+        this.extTextureFilterAnisotropic = /** @type {EXT_texture_filter_anisotropic|null} */ (this.getExtension('EXT_texture_filter_anisotropic', 'WEBKIT_EXT_texture_filter_anisotropic'));
+        this.extParallelShaderCompile = /** @type {KHR_parallel_shader_compile|null} */ (this.getExtension('KHR_parallel_shader_compile'));
         this.extProvokingVertex = this.getExtension('WEBGL_provoking_vertex');
 
-        this.extMultiDraw = this.getExtension('WEBGL_multi_draw');
+        this.extMultiDraw = /** @type {WEBGL_multi_draw|null} */ (this.getExtension('WEBGL_multi_draw'));
         this.supportsMultiDraw = !!this.extMultiDraw;
 
         // compressed textures
-        this.extCompressedTextureETC1 = this.getExtension('WEBGL_compressed_texture_etc1');
-        this.extCompressedTextureETC = this.getExtension('WEBGL_compressed_texture_etc');
-        this.extCompressedTexturePVRTC = this.getExtension('WEBGL_compressed_texture_pvrtc', 'WEBKIT_WEBGL_compressed_texture_pvrtc');
-        this.extCompressedTextureS3TC = this.getExtension('WEBGL_compressed_texture_s3tc', 'WEBKIT_WEBGL_compressed_texture_s3tc');
-        this.extCompressedTextureS3TC_SRGB = this.getExtension('WEBGL_compressed_texture_s3tc_srgb');
+        this.extCompressedTextureETC1 = /** @type {WEBGL_compressed_texture_etc1|null} */ (this.getExtension('WEBGL_compressed_texture_etc1'));
+        this.extCompressedTextureETC = /** @type {WEBGL_compressed_texture_etc|null} */ (this.getExtension('WEBGL_compressed_texture_etc'));
+        this.extCompressedTexturePVRTC = /** @type {WEBGL_compressed_texture_pvrtc|null} */ (this.getExtension('WEBGL_compressed_texture_pvrtc', 'WEBKIT_WEBGL_compressed_texture_pvrtc'));
+        this.extCompressedTextureS3TC = /** @type {WEBGL_compressed_texture_s3tc|null} */ (this.getExtension('WEBGL_compressed_texture_s3tc', 'WEBKIT_WEBGL_compressed_texture_s3tc'));
+        this.extCompressedTextureS3TC_SRGB = /** @type {WEBGL_compressed_texture_s3tc_srgb|null} */ (this.getExtension('WEBGL_compressed_texture_s3tc_srgb'));
         this.extCompressedTextureATC = this.getExtension('WEBGL_compressed_texture_atc');
-        this.extCompressedTextureASTC = this.getExtension('WEBGL_compressed_texture_astc');
-        this.extTextureCompressionBPTC = this.getExtension('EXT_texture_compression_bptc');
+        this.extCompressedTextureASTC = /** @type {WEBGL_compressed_texture_astc|null} */ (this.getExtension('WEBGL_compressed_texture_astc'));
+        this.extTextureCompressionBPTC = /** @type {EXT_texture_compression_bptc|null} */ (this.getExtension('EXT_texture_compression_bptc'));
 
         // HTML-in-Canvas support (texElementSubImage2D, or texElementImage2D before Chrome 155).
         // Not an extension, so it needs hiding explicitly on a bare device.
