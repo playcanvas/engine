@@ -164,12 +164,19 @@ describe('build / treeshake', function () {
     // the parsers of texture file formats with a feature are brought by their feature, so the
     // texture handler alone does not retain them
     [
-        { format: 'DDS', parser: 'dds.js', feature: 'featureTextureDds', featureFile: 'feature-texture-dds.js' },
-        { format: 'KTX', parser: 'ktx.js', feature: 'featureTextureKtx', featureFile: 'feature-texture-ktx.js' },
-        { format: 'HDR', parser: 'hdr.js', feature: 'featureTextureHdr', featureFile: 'feature-texture-hdr.js' }
-    ].forEach(({ format, parser, feature, featureFile }) => {
-        it(`TextureHandler does not retain the ${format} parser, which the ${format} texture feature brings`, async function () {
-            const retained = inputs => inputs.filter(path => path.endsWith(`/parsers/texture/${parser}`) ||
+        { format: 'DDS', feature: 'featureTextureDds', featureFile: 'feature-texture-dds.js', modules: ['/parsers/texture/dds.js'] },
+        { format: 'KTX', feature: 'featureTextureKtx', featureFile: 'feature-texture-ktx.js', modules: ['/parsers/texture/ktx.js'] },
+        { format: 'HDR', feature: 'featureTextureHdr', featureFile: 'feature-texture-hdr.js', modules: ['/parsers/texture/hdr.js'] },
+        {
+            format: 'Basis',
+            feature: 'featureTextureBasis',
+            featureFile: 'feature-texture-basis.js',
+            // the parsers of both containers, and the Basis transcoder they share
+            modules: ['/parsers/texture/basis.js', '/parsers/texture/ktx2.js', '/handlers/basis.js', '/handlers/basis-worker.js']
+        }
+    ].forEach(({ format, feature, featureFile, modules }) => {
+        it(`TextureHandler does not retain the ${format} parsers, which the ${format} texture feature brings`, async function () {
+            const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)) ||
                 path.endsWith(`/features/${featureFile}`));
 
             const result = await bundle(`
@@ -179,13 +186,15 @@ describe('build / treeshake', function () {
             const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
             expect(retained(inputs), `retained ${format} modules`).to.deep.equal([]);
 
-            // and the feature does bring it
+            // and the feature does bring them
             const withFeature = await bundle(`
                 import { AppBase, AppOptions, TextureHandler, ${feature} } from "playcanvas";
                 globalThis.__imports = { AppBase, AppOptions, TextureHandler, ${feature} };
             `);
             const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
-            expect(featureInputs.some(path => path.endsWith(`/parsers/texture/${parser}`)), `${format} parser`).to.equal(true);
+            for (const module of modules) {
+                expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+            }
         });
     });
 

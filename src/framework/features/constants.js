@@ -64,3 +64,11 @@ export const FEATURE_TEXTURE_KTX = 'textureKtx';
  * @ignore
  */
 export const FEATURE_TEXTURE_HDR = 'textureHdr';
+
+/**
+ * The name of the Basis texture feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_TEXTURE_BASIS = 'textureBasis';

@@ -19,6 +19,7 @@ import {
     TextureRenderer,
     basisInitialize,
     createGraphicsDevice,
+    featureTextureBasis,
     featureTextureDds,
     featureTextureHdr
 } from 'playcanvas';
@@ -58,9 +59,9 @@ createOptions.graphicsDevice = device;
 
 createOptions.resourceHandlers = [TextureHandler];
 
-// DDS and HDR files are loaded by the parsers the DDS and HDR texture features add to the texture
-// handler
-createOptions.features = [featureTextureDds, featureTextureHdr];
+// Basis, KTX2, DDS and HDR files are loaded by the parsers their texture features add to the
+// texture handler
+createOptions.features = [featureTextureBasis, featureTextureDds, featureTextureHdr];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

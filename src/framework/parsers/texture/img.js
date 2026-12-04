@@ -49,7 +49,9 @@ class ImgParser extends TextureParser {
             const formatFeatures = {
                 dds: 'featureTextureDds',
                 ktx: 'featureTextureKtx',
-                hdr: 'featureTextureHdr'
+                hdr: 'featureTextureHdr',
+                basis: 'featureTextureBasis',
+                ktx2: 'featureTextureBasis'
             };
 
             const original = url.original ?? '';
