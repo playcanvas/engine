@@ -41,7 +41,7 @@ class AssetListLoader extends EventHandler {
     _loadingAssets = new Set();
 
     /**
-     * @type {Set<Asset>}
+     * @type {Set<number>}
      * @private
      */
     _waitingAssets = new Set();
@@ -185,7 +185,7 @@ class AssetListLoader extends EventHandler {
 
     // called when all assets are loaded
     _loadingComplete() {
-        if (this._loaded) return;
+        if (this._loaded || this._loadingAssets.size > 0 || this._waitingAssets.size > 0) return;
         this._loaded = true;
         this._registry.off('load', this._onLoad, this);
         this._registry.off('error', this._onError, this);
@@ -242,12 +242,16 @@ class AssetListLoader extends EventHandler {
     // called when a expected asset is added to the asset registry
     _onAddAsset(asset) {
         // remove from waiting list
-        this._waitingAssets.delete(asset);
+        this._waitingAssets.delete(asset.id);
 
         this._assets.add(asset);
-        if (!asset.loaded) {
-            this._loadingAssets.add(asset);
-            this._registry.load(asset);
+        if (this._loading) {
+            if (!asset.loaded) {
+                this._loadingAssets.add(asset);
+                this._registry.load(asset);
+            } else {
+                this._onLoad(asset);
+            }
         }
     }
 

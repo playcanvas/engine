@@ -9,6 +9,9 @@ describe('AssetListLoader', function () {
 
     let app;
     const assetPath = '/test/assets/';
+    const nextTick = () => new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
 
     beforeEach(function () {
         jsdomSetup();
@@ -113,6 +116,96 @@ describe('AssetListLoader', function () {
     });
 
     describe('#load', function () {
+
+        it('waits for every requested id before completing', async function () {
+            const first = new Asset('first', 'json', null, { first: true });
+            const second = new Asset('second', 'json', null, { second: true });
+            app.assets.add(first);
+            const loader = new AssetListLoader([first.id, second.id], app.assets);
+            const completions = [];
+            loader.load(err => completions.push(err));
+
+            await nextTick();
+            expect(first.loaded).to.equal(true);
+            expect(completions).to.have.length(0);
+
+            app.assets.add(second);
+            await nextTick();
+            expect(second.loaded).to.equal(true);
+            expect(completions).to.deep.equal([undefined]);
+            loader.destroy();
+        });
+
+        it('completes when a late registered asset is already loaded', async function () {
+            const asset = new Asset('late', 'json', null, { ready: true });
+            app.assets.load(asset);
+            const loader = new AssetListLoader([asset.id], app.assets);
+            let completions = 0;
+            let readyAssets;
+            loader.ready((assets) => {
+                readyAssets = assets;
+            });
+            loader.load(() => completions++);
+
+            app.assets.add(asset);
+            await nextTick();
+            expect(completions).to.equal(1);
+            expect(readyAssets).to.deep.equal([asset]);
+            loader.destroy();
+        });
+
+        it('does not complete on an unrelated asset while waiting for an id', async function () {
+            const requested = new Asset('requested', 'json', null, {});
+            const unrelated = new Asset('unrelated', 'json', null, {});
+            const loader = new AssetListLoader([requested.id], app.assets);
+            let completions = 0;
+            loader.load(() => completions++);
+
+            app.assets.add(unrelated);
+            app.assets.load(unrelated);
+            await nextTick();
+            expect(completions).to.equal(0);
+
+            app.assets.add(requested);
+            await nextTick();
+            expect(completions).to.equal(1);
+            loader.destroy();
+        });
+
+        it('accepts an id registered before load is called', async function () {
+            const asset = new Asset('late', 'json', null, {});
+            const loader = new AssetListLoader([asset.id], app.assets);
+            app.assets.add(asset);
+            expect(asset.loaded).to.equal(false);
+            let completions = 0;
+            loader.load(() => completions++);
+
+            await nextTick();
+            expect(asset.loaded).to.equal(true);
+            expect(completions).to.equal(1);
+            loader.destroy();
+        });
+
+        it('retains failures until all requested ids have been registered', async function () {
+            const failed = new Asset('missing', 'text', { url: `${assetPath}missing-asset-list.txt` });
+            const late = new Asset('late', 'json', null, {});
+            app.assets.add(failed);
+            const failedLoad = new Promise((resolve) => {
+                failed.once('error', resolve);
+            });
+            const loader = new AssetListLoader([failed.id, late.id], app.assets);
+            const completions = [];
+            loader.load((err, assets) => completions.push({ err, assets }));
+
+            await failedLoad;
+            await nextTick();
+            expect(completions).to.have.length(0);
+
+            app.assets.add(late);
+            await nextTick();
+            expect(completions).to.deep.equal([{ err: 'Failed to load some assets', assets: [failed] }]);
+            loader.destroy();
+        });
 
         it('can call the ready callback if an asset is already loaded', (done) => {
             const asset = new Asset('model', 'container', { url: `${assetPath}test.glb` });
