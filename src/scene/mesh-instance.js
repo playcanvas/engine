@@ -774,8 +774,9 @@ class MeshInstance {
      * (depending on the material) set to {@link SORTMODE_BACK2FRONT}, {@link SORTMODE_FRONT2BACK},
      * or {@link SORTMODE_MATERIALMESH}.
      *
-     * Note: When {@link SORTMODE_BACK2FRONT} is used, a descending sort order is used; otherwise,
-     * an ascending sort order is used.
+     * Note: When {@link SORTMODE_MATERIALMESH} or {@link SORTMODE_BACK2FRONT} is used, a
+     * descending sort order is used, so higher draw buckets render first; with
+     * {@link SORTMODE_FRONT2BACK}, an ascending sort order is used.
      *
      * @type {number}
      */
