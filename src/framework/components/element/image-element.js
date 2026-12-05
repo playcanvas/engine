@@ -21,6 +21,7 @@ import { Mesh } from '../../../scene/mesh.js';
 import { MeshInstance } from '../../../scene/mesh-instance.js';
 import { FITMODE_STRETCH, FITMODE_CONTAIN, FITMODE_COVER } from './constants.js';
 import { Asset } from '../../asset/asset.js';
+import { AssetReference } from '../../asset/asset-reference.js';
 import { ElementRenderable } from './element-renderable.js';
 
 /**
@@ -135,17 +136,40 @@ class ImageElement {
         this._entity = element.entity;
         this._system = element.system;
 
+        // the assets of the material, texture and sprite
+        const assets = this._system.app.assets;
+        const callbacks = {
+            add: this._onAssetAdd,
+            load: this._onAssetLoad,
+            remove: this._onAssetRemove,
+            unload: this._onAssetUnload
+        };
+        /** @type {AssetReference} */
+        this._materialReference = new AssetReference('materialAsset', this, assets, callbacks, this);
+        /** @type {AssetReference} */
+        this._textureReference = new AssetReference('textureAsset', this, assets, callbacks, this);
+        /** @type {AssetReference} */
+        this._spriteReference = new AssetReference('spriteAsset', this, assets, callbacks, this);
+
+        /**
+         * The load of the texture atlas that the sprite asset's sprite waits for.
+         *
+         * @type {EventHandle|null}
+         */
+        this._evtAtlasLoad = null;
+
+        /**
+         * The changes of the sprite asset, whose sprite can be replaced without the asset loading.
+         *
+         * @type {EventHandle|null}
+         */
+        this._evtSpriteAssetChange = null;
+
         // public
-        /** @type {number} */
-        this._textureAsset = null;
         /** @type {Texture} */
         this._texture = null;
-        /** @type {number} */
-        this._materialAsset = null;
         /** @type {Material} */
         this._material = null;
-        /** @type {number} */
-        this._spriteAsset = null;
         /** @type {Sprite} */
         this._sprite = null;
         this._spriteFrame = 0;
@@ -252,25 +276,31 @@ class ImageElement {
         }
     }
 
-    // Returns true if we are using a material
-    // other than the default materials
+    // Returns true if we are using a material other than the default materials. An image with a
+    // material asset uses a default material until the asset loads, and after it is unloaded or
+    // removed from the registry.
     _hasUserMaterial() {
-        return !!this._materialAsset ||
-               (!!this._material &&
-                this._system.defaultImageMaterials.indexOf(this._material) === -1);
+        return !!this._material &&
+               this._system.defaultImageMaterials.indexOf(this._material) === -1;
     }
 
     _use9Slicing() {
         return this.sprite && (this.sprite.renderMode === SPRITE_RENDERMODE_SLICED || this.sprite.renderMode === SPRITE_RENDERMODE_TILED);
     }
 
-    _updateMaterial(screenSpace) {
+    // The default material for the image's mask and sprite render mode. The element system
+    // creates each of the default materials when it is first used.
+    _getDefaultMaterial(screenSpace) {
         const mask = !!this._mask;
-        const nineSliced = !!(this.sprite && this.sprite.renderMode === SPRITE_RENDERMODE_SLICED);
-        const nineTiled = !!(this.sprite && this.sprite.renderMode === SPRITE_RENDERMODE_TILED);
+        const renderMode = this._sprite?.renderMode;
+        const nineSliced = renderMode === SPRITE_RENDERMODE_SLICED;
+        const nineTiled = renderMode === SPRITE_RENDERMODE_TILED;
+        return this._system.getImageElementMaterial(screenSpace, mask, nineSliced, nineTiled);
+    }
 
+    _updateMaterial(screenSpace) {
         if (!this._hasUserMaterial()) {
-            this._material = this._system.getImageElementMaterial(screenSpace, mask, nineSliced, nineTiled);
+            this._material = this._getDefaultMaterial(screenSpace);
         }
 
         if (this._renderable) {
@@ -536,142 +566,99 @@ class ImageElement {
         this._renderable.setMask(!!this._mask);
     }
 
-    _onMaterialLoad(asset) {
-        this.material = asset.resource;
-    }
-
-    _onMaterialAdded(asset) {
-        this._system.app.assets.off(`add:${asset.id}`, this._onMaterialAdded, this);
-        if (this._materialAsset === asset.id) {
-            this._bindMaterialAsset(asset);
+    // An asset in one of the asset slots is in the registry: use its resource if it is loaded,
+    // or load it if the element is enabled. A disabled element loads it when it is enabled.
+    _onAssetAdd(propertyName, parent, asset) {
+        if (propertyName === 'spriteAsset') {
+            // the sprite of a sprite asset can be replaced without the asset loading
+            this._evtSpriteAssetChange?.off();
+            this._evtSpriteAssetChange = asset.on('change', this._onSpriteAssetChange, this);
         }
-    }
-
-    _bindMaterialAsset(asset) {
-        if (!this._entity.enabled) return; // don't bind until element is enabled
-
-        asset.on('load', this._onMaterialLoad, this);
-        asset.on('change', this._onMaterialChange, this);
-        asset.on('remove', this._onMaterialRemove, this);
 
         if (asset.resource) {
-            this._onMaterialLoad(asset);
-        } else {
+            this._onAssetLoad(propertyName, parent, asset);
+        } else if (this._element.enabled && this._entity.enabled) {
             this._system.app.assets.load(asset);
         }
     }
 
-    _unbindMaterialAsset(asset) {
-        asset.off('load', this._onMaterialLoad, this);
-        asset.off('change', this._onMaterialChange, this);
-        asset.off('remove', this._onMaterialRemove, this);
+    // An asset keeps its registry when it is removed from it, so the registry still fires the
+    // load and unload events of a removed asset. They are not events of the asset in the slot.
+    _isRegistered(asset) {
+        return this._system.app.assets.get(asset.id) === asset;
     }
 
-    _onMaterialChange() {
+    _onAssetLoad(propertyName, parent, asset) {
+        // an asset can finish loading after it is removed from the registry
+        if (!this._isRegistered(asset)) return;
 
-    }
-
-    _onMaterialRemove() {
-
-    }
-
-    _onTextureAdded(asset) {
-        this._system.app.assets.off(`add:${asset.id}`, this._onTextureAdded, this);
-        if (this._textureAsset === asset.id) {
-            this._bindTextureAsset(asset);
-        }
-    }
-
-    _bindTextureAsset(asset) {
-        if (!this._entity.enabled) return; // don't bind until element is enabled
-
-        asset.on('load', this._onTextureLoad, this);
-        asset.on('change', this._onTextureChange, this);
-        asset.on('remove', this._onTextureRemove, this);
-
-        if (asset.resource) {
-            this._onTextureLoad(asset);
+        if (propertyName === 'materialAsset') {
+            this._setMaterial(asset.resource);
+        } else if (propertyName === 'textureAsset') {
+            this._setTexture(asset.resource);
         } else {
-            this._system.app.assets.load(asset);
+            this._onSpriteAssetChange(asset);
         }
     }
 
-    _unbindTextureAsset(asset) {
-        asset.off('load', this._onTextureLoad, this);
-        asset.off('change', this._onTextureChange, this);
-        asset.off('remove', this._onTextureRemove, this);
+    // An unloaded asset no longer provides a resource. The slot keeps the asset, so its resource
+    // is used again if it loads again.
+    _onAssetUnload(propertyName, parent, asset) {
+        // an asset can be unloaded after it is removed from the registry
+        if (!this._isRegistered(asset)) return;
+
+        this._clearAssetResource(propertyName);
     }
 
-    _onTextureLoad(asset) {
-        this.texture = asset.resource;
-    }
-
-    _onTextureChange(asset) {
-
-    }
-
-    _onTextureRemove(asset) {
-
-    }
-
-    // When sprite asset is added bind it
-    _onSpriteAssetAdded(asset) {
-        this._system.app.assets.off(`add:${asset.id}`, this._onSpriteAssetAdded, this);
-        if (this._spriteAsset === asset.id) {
-            this._bindSpriteAsset(asset);
+    // An asset that is removed from the registry no longer provides a resource either, and is no
+    // longer followed. The slot keeps its id.
+    _onAssetRemove(propertyName) {
+        if (propertyName === 'spriteAsset') {
+            this._evtSpriteAssetChange?.off();
+            this._evtSpriteAssetChange = null;
         }
+
+        this._clearAssetResource(propertyName);
     }
 
-    // Hook up event handlers on sprite asset
-    _bindSpriteAsset(asset) {
-        if (!this._entity.enabled) return; // don't bind until element is enabled
-
-        asset.on('load', this._onSpriteAssetLoad, this);
-        asset.on('change', this._onSpriteAssetChange, this);
-        asset.on('remove', this._onSpriteAssetRemove, this);
-
-        if (asset.resource) {
-            this._onSpriteAssetLoad(asset);
+    _clearAssetResource(propertyName) {
+        if (propertyName === 'materialAsset') {
+            this._setMaterial(null);
+        } else if (propertyName === 'textureAsset') {
+            this._setTexture(null);
         } else {
-            this._system.app.assets.load(asset);
+            this._stopWaitingForAtlas();
+            this._setSprite(null);
         }
     }
 
-    _unbindSpriteAsset(asset) {
-        asset.off('load', this._onSpriteAssetLoad, this);
-        asset.off('change', this._onSpriteAssetChange, this);
-        asset.off('remove', this._onSpriteAssetRemove, this);
-
-        if (asset.data.textureAtlasAsset) {
-            this._system.app.assets.off(`load:${asset.data.textureAtlasAsset}`, this._onTextureAtlasLoad, this);
-        }
-    }
-
-    // When sprite asset is loaded make sure the texture atlas asset is loaded too
-    // If so then set the sprite, otherwise wait for the atlas to be loaded first
-    _onSpriteAssetLoad(asset) {
-        if (!asset || !asset.resource) {
-            this.sprite = null;
-        } else {
-            if (!asset.resource.atlas) {
-                const atlasAssetId = asset.data.textureAtlasAsset;
-                if (atlasAssetId) {
-                    const assets = this._system.app.assets;
-                    assets.off(`load:${atlasAssetId}`, this._onTextureAtlasLoad, this);
-                    assets.once(`load:${atlasAssetId}`, this._onTextureAtlasLoad, this);
-                }
-            } else {
-                this.sprite = asset.resource;
-            }
-        }
-    }
-
-    // When the sprite asset changes reset it
+    // The sprite asset has loaded, or its sprite or data has changed. A sprite is used once it has
+    // its texture atlas, which the sprite asset handler gives it when the atlas loads.
     _onSpriteAssetChange(asset) {
-        this._onSpriteAssetLoad(asset);
+        this._stopWaitingForAtlas();
+
+        const sprite = asset.resource;
+        if (!sprite) {
+            this._setSprite(null);
+        } else if (sprite.atlas) {
+            this._setSprite(sprite);
+        } else if (asset.data.textureAtlasAsset) {
+            this._evtAtlasLoad = this._system.app.assets.once(`load:${asset.data.textureAtlasAsset}`, this._onTextureAtlasLoad, this);
+        }
     }
 
-    _onSpriteAssetRemove(asset) {
+    _onTextureAtlasLoad() {
+        this._evtAtlasLoad = null;
+
+        const asset = this._spriteReference.asset;
+        if (asset?.resource) {
+            this._onSpriteAssetChange(asset);
+        }
+    }
+
+    _stopWaitingForAtlas() {
+        this._evtAtlasLoad?.off();
+        this._evtAtlasLoad = null;
     }
 
     // Hook up event handlers on sprite asset
@@ -724,38 +711,20 @@ class ImageElement {
         }
     }
 
-    // When atlas is loaded try to reset the sprite asset
-    _onTextureAtlasLoad(atlasAsset) {
-        const spriteAsset = this._spriteAsset;
-        if (spriteAsset instanceof Asset) {
-            // TODO: _spriteAsset should never be an asset instance?
-            this._onSpriteAssetLoad(spriteAsset);
-        } else {
-            this._onSpriteAssetLoad(this._system.app.assets.get(spriteAsset));
-        }
-    }
-
     onEnable() {
-        if (this._materialAsset) {
-            const asset = this._system.app.assets.get(this._materialAsset);
-            if (asset && asset.resource !== this._material) {
-                this._bindMaterialAsset(asset);
-            }
-        }
-        if (this._textureAsset) {
-            const asset = this._system.app.assets.get(this._textureAsset);
-            if (asset && asset.resource !== this._texture) {
-                this._bindTextureAsset(asset);
-            }
-        }
-        if (this._spriteAsset) {
-            const asset = this._system.app.assets.get(this._spriteAsset);
-            if (asset && asset.resource !== this._sprite) {
-                this._bindSpriteAsset(asset);
-            }
-        }
+        // assets are only loaded while the element is enabled
+        this._loadAsset(this._materialReference);
+        this._loadAsset(this._textureReference);
+        this._loadAsset(this._spriteReference);
 
         this._renderable.addToLayers();
+    }
+
+    _loadAsset(reference) {
+        const asset = reference.asset;
+        if (asset && !asset.resource) {
+            this._system.app.assets.load(asset);
+        }
     }
 
     onDisable() {
@@ -869,41 +838,33 @@ class ImageElement {
         return this._rect;
     }
 
-    _removeMaterialAssetEvents() {
-        if (this._materialAsset) {
-            const assets = this._system.app.assets;
-            assets.off(`add:${this._materialAsset}`, this._onMaterialAdded, this);
-            const asset = assets.get(this._materialAsset);
-            if (asset) {
-                asset.off('load', this._onMaterialLoad, this);
-                asset.off('change', this._onMaterialChange, this);
-                asset.off('remove', this._onMaterialRemove, this);
-            }
-        }
-    }
-
     set material(value) {
         if (this._material === value) return;
 
-        if (!value) {
-            const screenSpace = this._element._isScreenSpace();
-            if (this.mask) {
-                value = screenSpace ? this._system.defaultScreenSpaceImageMaskMaterial : this._system.defaultImageMaskMaterial;
-            } else {
-                value = screenSpace ? this._system.defaultScreenSpaceImageMaterial : this._system.defaultImageMaterial;
+        // a material set directly replaces the material asset, unless it is that asset's material
+        const reference = this._materialReference;
+        if (reference.id) {
+            const asset = reference.asset;
+            if (!asset || asset.resource !== value) {
+                reference.id = null;
             }
+        }
+
+        this._setMaterial(value);
+    }
+
+    get material() {
+        return this._material;
+    }
+
+    _setMaterial(value) {
+        if (this._material === value) return;
+
+        if (!value) {
+            value = this._getDefaultMaterial(this._element._isScreenSpace());
         }
 
         this._material = value;
-
-        // Remove material asset if changed
-        if (this._materialAsset) {
-            const asset = this._system.app.assets.get(this._materialAsset);
-            if (!asset || asset.resource !== value) {
-                this._removeMaterialAssetEvents();
-                this._materialAsset = null;
-            }
-        }
 
         if (value) {
             Debug.call(() => {
@@ -932,62 +893,48 @@ class ImageElement {
         }
     }
 
-    get material() {
-        return this._material;
-    }
-
     set materialAsset(value) {
-        const assets = this._system.app.assets;
-        let _id = value;
-
-        if (value instanceof Asset) {
-            _id = value.id;
-        }
-
-        if (this._materialAsset !== _id) {
-            this._removeMaterialAssetEvents();
-
-            this._materialAsset = _id;
-            if (this._materialAsset) {
-                const asset = assets.get(this._materialAsset);
-                if (!asset) {
-                    this._materialAsset = null;
-                    this.material = null;
-
-                    this._materialAsset = _id;
-                    assets.on(`add:${this._materialAsset}`, this._onMaterialAdded, this);
-                } else {
-                    this._bindMaterialAsset(asset);
-                }
+        const id = value instanceof Asset ? value.id : value;
+        const reference = this._materialReference;
+        if (reference.id !== id) {
+            reference.id = id;
+            if (reference.asset) {
+                this._onAssetAdd('materialAsset', this, reference.asset);
             } else {
-                this._materialAsset = null;
-                this.material = null;
-
-                this._materialAsset = _id;
+                this._setMaterial(null);
             }
         }
     }
 
     get materialAsset() {
-        return this._materialAsset;
+        return this._materialReference.id;
     }
 
     set texture(value) {
         if (this._texture === value) return;
 
-        if (this._textureAsset) {
-            const textureAsset = this._system.app.assets.get(this._textureAsset);
-            if (textureAsset && textureAsset.resource !== value) {
-                this.textureAsset = null;
-            }
+        // a texture set directly replaces the texture asset, unless it is that asset's texture
+        const asset = this._textureReference.asset;
+        if (this._textureReference.id && asset && asset.resource !== value) {
+            this.textureAsset = null;
         }
+
+        this._setTexture(value);
+    }
+
+    get texture() {
+        return this._texture;
+    }
+
+    _setTexture(value) {
+        if (this._texture === value) return;
 
         this._texture = value;
 
         if (value) {
 
             // clear sprite asset if texture is set
-            if (this._spriteAsset) {
+            if (this._spriteReference.id) {
                 this.spriteAsset = null;
             }
 
@@ -1020,100 +967,68 @@ class ImageElement {
         }
     }
 
-    get texture() {
-        return this._texture;
-    }
-
     set textureAsset(value) {
-        const assets = this._system.app.assets;
-        let _id = value;
-
-        if (value instanceof Asset) {
-            _id = value.id;
-        }
-
-        if (this._textureAsset !== _id) {
-            if (this._textureAsset) {
-                assets.off(`add:${this._textureAsset}`, this._onTextureAdded, this);
-                const _prev = assets.get(this._textureAsset);
-                if (_prev) {
-                    _prev.off('load', this._onTextureLoad, this);
-                    _prev.off('change', this._onTextureChange, this);
-                    _prev.off('remove', this._onTextureRemove, this);
-                }
-            }
-
-            this._textureAsset = _id;
-            if (this._textureAsset) {
-                const asset = assets.get(this._textureAsset);
-                if (!asset) {
-                    this.texture = null;
-                    assets.on(`add:${this._textureAsset}`, this._onTextureAdded, this);
-                } else {
-                    this._bindTextureAsset(asset);
-                }
+        const id = value instanceof Asset ? value.id : value;
+        const reference = this._textureReference;
+        if (reference.id !== id) {
+            reference.id = id;
+            if (reference.asset) {
+                this._onAssetAdd('textureAsset', this, reference.asset);
             } else {
-                this.texture = null;
+                this._setTexture(null);
             }
         }
     }
 
     get textureAsset() {
-        return this._textureAsset;
+        return this._textureReference.id;
     }
 
     set spriteAsset(value) {
-        const assets = this._system.app.assets;
-        let _id = value;
-
-        if (value instanceof Asset) {
-            _id = value.id;
-        }
-
-        if (this._spriteAsset !== _id) {
-            if (this._spriteAsset) {
-                assets.off(`add:${this._spriteAsset}`, this._onSpriteAssetAdded, this);
-                const _prev = assets.get(this._spriteAsset);
-                if (_prev) {
-                    this._unbindSpriteAsset(_prev);
-                }
-            }
-
-            this._spriteAsset = _id;
-            if (this._spriteAsset) {
-                const asset = assets.get(this._spriteAsset);
-                if (!asset) {
-                    this.sprite = null;
-                    assets.on(`add:${this._spriteAsset}`, this._onSpriteAssetAdded, this);
-                } else {
-                    this._bindSpriteAsset(asset);
-                }
+        const id = value instanceof Asset ? value.id : value;
+        const reference = this._spriteReference;
+        if (reference.id !== id) {
+            this._evtSpriteAssetChange?.off();
+            this._evtSpriteAssetChange = null;
+            this._stopWaitingForAtlas();
+            reference.id = id;
+            if (reference.asset) {
+                this._onAssetAdd('spriteAsset', this, reference.asset);
             } else {
-                this.sprite = null;
+                this._setSprite(null);
             }
         }
 
         if (this._element) {
-            this._element.fire('set:spriteAsset', _id);
+            this._element.fire('set:spriteAsset', id);
         }
     }
 
     get spriteAsset() {
-        return this._spriteAsset;
+        return this._spriteReference.id;
     }
 
     set sprite(value) {
         if (this._sprite === value) return;
 
-        if (this._sprite) {
-            this._unbindSprite(this._sprite);
+        // a sprite set directly replaces the sprite asset, unless it is that asset's sprite
+        const asset = this._spriteReference.asset;
+        if (this._spriteReference.id && asset && asset.resource !== value) {
+            this.spriteAsset = null;
         }
 
-        if (this._spriteAsset) {
-            const spriteAsset = this._system.app.assets.get(this._spriteAsset);
-            if (spriteAsset && spriteAsset.resource !== value) {
-                this.spriteAsset = null;
-            }
+        this._setSprite(value);
+    }
+
+    get sprite() {
+        return this._sprite;
+    }
+
+    _setSprite(value) {
+        if (this._sprite === value) return;
+
+        if (this._sprite) {
+            this._unbindSprite(this._sprite);
         }
 
         this._sprite = value;
@@ -1122,7 +1037,7 @@ class ImageElement {
             this._bindSprite(this._sprite);
 
             // clear texture if sprite is being set
-            if (this._textureAsset) {
+            if (this._textureReference.id) {
                 this.textureAsset = null;
             }
         }
@@ -1143,10 +1058,6 @@ class ImageElement {
         }
 
         this._updateSprite();
-    }
-
-    get sprite() {
-        return this._sprite;
     }
 
     set spriteFrame(value) {
