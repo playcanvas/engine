@@ -40,13 +40,35 @@ class Impl {
         document.body.appendChild(s);
     }
 
+    // call every function, also when one throws, and then rethrow the first exception, so that a
+    // throwing callback leaves no other request unanswered
+    static callAll(calls) {
+        let first = null;
+        for (const call of calls) {
+            try {
+                call();
+            } catch (exception) {
+                first ??= { exception };
+            }
+        }
+        if (first) {
+            throw first.exception;
+        }
+    }
+
     // load a wasm module, calling the callback once, with an error or the instance
     static loadWasm(moduleName, config, callback) {
         let done = false;
+        let callbackThrew = false;
         const finish = (err, instance) => {
             if (!done) {
                 done = true;
-                callback(err, instance);
+                try {
+                    callback(err, instance);
+                } catch (e) {
+                    callbackThrew = true;
+                    throw e;
+                }
             }
         };
 
@@ -71,7 +93,7 @@ class Impl {
                     };
 
                     // instantiate the module. A factory that throws, or returns no promise, fails the
-                    // load like one that rejects; then() calls neither handler synchronously
+                    // load like one that rejects
                     try {
                         module({
                             locateFile: () => config.wasmUrl,
@@ -82,6 +104,12 @@ class Impl {
                             finish(null, instance);
                         }, fail);
                     } catch (err) {
+                        // the load can be reported synchronously, by an abort or by the thenable of an
+                        // older Emscripten module: an exception the callback threw then propagates,
+                        // and one the factory throws after aborting was reported already
+                        if (callbackThrew) {
+                            throw err;
+                        }
                         fail(err);
                     }
                 }
@@ -119,19 +147,20 @@ class Impl {
             if (err) {
                 // requests without an error callback keep waiting for a later load
                 module.callbacks = requests.filter(request => !request.errorCallback);
-                try {
-                    if (config.errorHandler) {
-                        config.errorHandler(err);
-                    } else {
-                        console.error(`failed to initialize module=${moduleName} error=${err}`);
-                    }
-                } finally {
-                    requests.forEach(request => request.errorCallback?.(err));
-                }
+                Impl.callAll([
+                    () => {
+                        if (config.errorHandler) {
+                            config.errorHandler(err);
+                        } else {
+                            console.error(`failed to initialize module=${moduleName} error=${err}`);
+                        }
+                    },
+                    ...requests.map(request => () => request.errorCallback?.(err))
+                ]);
             } else {
                 module.instance = instance;
                 module.callbacks = [];
-                requests.forEach(request => request.callback(instance));
+                Impl.callAll(requests.map(request => () => request.callback(instance)));
             }
         });
     }

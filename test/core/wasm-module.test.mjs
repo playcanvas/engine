@@ -144,6 +144,41 @@ describe('WasmModule', function () {
             expect(errorHandler.calledOnce).to.equal(true);
         });
 
+        it('reports a module that aborts synchronously and then throws once, without throwing', async function () {
+            const name = uniqueName();
+            const errorHandler = stub();
+            WasmModule.setConfig(name, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', errorHandler });
+            const result = request(name);
+            // as an Emscripten factory does when it aborts during the call: onAbort, then a throw
+            expect(() => loadScript(0, () => {
+                window[name] = ({ onAbort }) => {
+                    onAbort('Aborted(init)');
+                    throw new Error('Aborted(init)');
+                };
+            })).to.not.throw();
+            expect((await result).error).to.contain('aborted').and.contain('init');
+            expect(errorHandler.calledOnce).to.equal(true);
+        });
+
+        it('propagates the exception of the error handler when the module aborts synchronously', async function () {
+            const name = uniqueName();
+            WasmModule.setConfig(name, {
+                glueUrl: 'glue.js',
+                wasmUrl: 'module.wasm',
+                errorHandler() {
+                    throw new Error('handler failed');
+                }
+            });
+            const result = request(name);
+            expect(() => loadScript(0, () => {
+                window[name] = ({ onAbort }) => {
+                    onAbort();
+                    return new Promise(() => {});
+                };
+            })).to.throw('handler failed');
+            expect((await result).error).to.contain('aborted');
+        });
+
         it('fails the request for a configuration without a usable url', async function () {
             const name = uniqueName();
             WasmModule.setConfig(name, { glueUrl: 'glue.js', errorHandler() {} });
@@ -179,6 +214,31 @@ describe('WasmModule', function () {
             const result = request(name);
             expect(() => failScript(0)).to.throw('handler failed');
             expect((await result).error).to.contain('glue.js');
+        });
+
+        it('fails every waiting request also when an error callback throws', async function () {
+            const name = uniqueName();
+            WasmModule.setConfig(name, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', errorHandler() {} });
+            WasmModule.getInstance(name, () => {}, () => {
+                throw new Error('callback failed');
+            });
+            const second = request(name);
+            expect(() => failScript(0)).to.throw('callback failed');
+            expect((await second).error).to.contain('glue.js');
+        });
+
+        it('gives every waiting request the instance also when a callback throws', async function () {
+            const name = uniqueName();
+            WasmModule.setConfig(name, { glueUrl: 'glue.js', wasmUrl: 'module.wasm' });
+            WasmModule.getInstance(name, () => {
+                throw new Error('callback failed');
+            });
+            const second = request(name);
+            // a thenable that calls back synchronously, as the modules of older Emscripten builds do
+            expect(() => loadScript(0, () => {
+                window[name] = () => ({ then: resolve => resolve('instance') });
+            })).to.throw('callback failed');
+            expect(await second).to.deep.equal({ instance: 'instance' });
         });
 
         it('serves a request the error handler makes for a new configuration', async function () {
