@@ -112,6 +112,16 @@ describe('WasmModule', function () {
             expect(await second).to.deep.equal({ instance: 'instance' });
         });
 
+        it('fails the request when the module factory returns no promise', async function () {
+            const name = uniqueName();
+            WasmModule.setConfig(name, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', errorHandler() {} });
+            const result = request(name);
+            loadScript(0, () => {
+                window[name] = () => undefined;
+            });
+            expect((await result).error).to.be.a('string');
+        });
+
         it('reports an aborted module once, with the reason it aborted', async function () {
             const name = uniqueName();
             const errorHandler = stub();

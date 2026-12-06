@@ -70,23 +70,20 @@ class Impl {
                         finish(`wasm module failed: ${String(err?.message ?? err)}`, null);
                     };
 
-                    // instantiate the module, a factory that throws before returning its promise
-                    // failing the load like one that rejects
-                    let instantiate;
+                    // instantiate the module. A factory that throws, or returns no promise, fails the
+                    // load like one that rejects; then() calls neither handler synchronously
                     try {
-                        instantiate = module({
+                        module({
                             locateFile: () => config.wasmUrl,
                             onAbort: (what) => {
                                 finish(what ? `wasm module aborted: ${what}` : 'wasm module aborted.', null);
                             }
-                        });
+                        }).then((instance) => {
+                            finish(null, instance);
+                        }, fail);
                     } catch (err) {
                         fail(err);
-                        return;
                     }
-                    instantiate.then((instance) => {
-                        finish(null, instance);
-                    }, fail);
                 }
             });
         } else {
