@@ -791,11 +791,13 @@ class GSplatHybridRenderer extends GSplatRenderer {
      * this with the cached `clipPos` to recover linear view depth, used by fog / overdraw
      * / prepass.
      *
-     * - Perspective + orthographic: `dst = -inverse(matrix_projection)[row 2]`. The
+     * - Perspective + orthographic: `dst = -inverse(matrix_projection)[row 2]`, with the depth
+     *   of reverse-z when the camera renders with it (as the projector). The
      *   projector stores `clipPos.w` in slot [3] and the dot-product yields `-view.z`.
      * - Fisheye: `dst = (0, 0, far - near, near)`. The projector stores depthNdc in
      *   slot [2] and `1.0` in slot [3], so the dot-product reduces to
-     *   `depthNdc * (far - near) + near`, which equals linear `-view.z`.
+     *   `depthNdc * (far - near) + near`, which equals linear `-view.z`. With reverse-z the
+     *   stored depthNdc is reversed, and `dst = (0, 0, near - far, far)`.
      *
      * The destination buffer must be retained by the caller (typically a per-material
      * instance field) because the GPU upload happens at draw time.
@@ -811,13 +813,21 @@ class GSplatHybridRenderer extends GSplatRenderer {
             const far = cam.farClip;
             dst[0] = 0;
             dst[1] = 0;
-            dst[2] = far - near;
-            dst[3] = near;
+            if (cam.reverseZActive) {
+                // the projector stores the reversed depthNdc, 1 at near and 0 at far
+                dst[2] = near - far;
+                dst[3] = far;
+            } else {
+                dst[2] = far - near;
+                dst[3] = near;
+            }
             return;
         }
-        // canonical (unflipped) projection - matches the projector cache; the raster-time flip
-        // (projectionFlipY) is applied to the output position only and does not affect depth
-        _invProjMat.copy(Camera.applyShaderProjectionTransform(cam.projectionMatrix, _shaderProjMat, false, this.device.isWebGPU)).invert();
+        // canonical (unflipped) projection - matches the projector cache, including the depth of
+        // reverse-z; the raster-time flip (projectionFlipY) is applied to the output position only
+        // and does not affect depth
+        Camera.applyShaderProjectionTransform(cam.projectionMatrix, _shaderProjMat, false, this.device.isWebGPU);
+        _invProjMat.copy(cam._applyReverseZDepth(_shaderProjMat)).invert();
         const d = _invProjMat.data;
         dst[0] = -d[2];
         dst[1] = -d[6];

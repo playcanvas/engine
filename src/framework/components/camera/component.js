@@ -859,8 +859,13 @@ class CameraComponent extends Component {
      * {@link GraphicsDevice#supportsReverseZ}, which is true on WebGPU. It is not applied to the
      * views of an XR session. The features reading the depth the camera renders do not support it
      * yet: the scene depth map ({@link CameraComponent#requestSceneDepthMap}), the depth prepass of
-     * the camera frame, picking and gaussian splats, which render incorrectly with it. Defaults to
-     * false.
+     * the camera frame and picking.
+     *
+     * Gaussian splats render with it. Those sorted on the GPU are projected before the camera
+     * renders, so a change of the setting from a {@link Scene.EVENT_PRERENDER} handler, which
+     * fires as the camera renders, leaves them with the depth of the previous setting for that
+     * frame, and they render incorrectly once. Change it earlier, for example in a handler of the
+     * application's `prerender` event. Defaults to false.
      *
      * @type {boolean}
      */
