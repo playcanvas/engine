@@ -92,6 +92,26 @@ describe('WasmModule', function () {
             expect((await result).error).to.contain('instantiate failed');
         });
 
+        it('fails the request when the module factory throws before returning its promise', async function () {
+            const name = uniqueName();
+            WasmModule.setConfig(name, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', errorHandler() {} });
+            const first = request(name);
+            loadScript(0, () => {
+                window[name] = () => {
+                    throw new Error('factory failed');
+                };
+            });
+            expect((await first).error).to.contain('factory failed');
+
+            // the failed load does not leave the module initializing, so a later request loads it
+            const second = request(name);
+            expect(scripts).to.have.lengthOf(2);
+            loadScript(1, () => {
+                window[name] = () => Promise.resolve('instance');
+            });
+            expect(await second).to.deep.equal({ instance: 'instance' });
+        });
+
         it('reports an aborted module once, with the reason it aborted', async function () {
             const name = uniqueName();
             const errorHandler = stub();
