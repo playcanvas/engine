@@ -40,51 +40,13 @@ class Impl {
         document.body.appendChild(s);
     }
 
-    // a non-empty description of an error, as an empty one would read as a success. String() also
-    // describes a symbol, and a value that cannot be described gets the fallback
-    static describeError(err) {
-        let description = '';
-        try {
-            description = String(err?.message ?? err ?? '');
-        } catch (e) {
-            description = '';
-        }
-        return description || 'unknown error';
-    }
-
-    // call every request, also when some throw, and then rethrow the first exception
-    static notify(requests, call) {
-        let failed = false;
-        let exception;
-        requests.forEach((request) => {
-            try {
-                call(request);
-            } catch (e) {
-                if (!failed) {
-                    failed = true;
-                    exception = e;
-                }
-            }
-        });
-        if (failed) {
-            throw exception;
-        }
-    }
-
-    // load a wasm module. The callback is called once, with an error or the instance.
+    // load a wasm module, calling the callback once, with an error or the instance
     static loadWasm(moduleName, config, callback) {
         let done = false;
-        let callbackThrew = false;
         const finish = (err, instance) => {
             if (!done) {
                 done = true;
-                try {
-                    callback(err, instance);
-                } catch (e) {
-                    // flagged, so that it is not taken for an error of the module's factory
-                    callbackThrew = true;
-                    throw e;
-                }
+                callback(err, instance);
             }
         };
 
@@ -93,51 +55,32 @@ class Impl {
             Impl.loadScript(loadUrl, (err) => {
                 if (err) {
                     finish(err, null);
-                    return;
-                }
+                } else {
+                    const module = window[moduleName];
 
-                const module = window[moduleName];
+                    // clear the module from the global window since we used to store global instance here
+                    window[moduleName] = undefined;
 
-                // clear the module from the global window since we used to store global instance here
-                window[moduleName] = undefined;
-
-                if (typeof module !== 'function') {
-                    finish(`Script='${loadUrl}' did not define module=${moduleName}`, null);
-                    return;
-                }
-
-                // instantiate the module, which can also fail by aborting or rejecting
-                let instantiated;
-                try {
-                    instantiated = module({
-                        locateFile: () => config.wasmUrl,
-                        onAbort: () => {
-                            finish('wasm module aborted.', null);
-                        }
-                    });
-                } catch (err) {
-                    // an exception of the callbacks a synchronous abort ran propagates
-                    if (callbackThrew) {
-                        throw err;
+                    if (typeof module !== 'function') {
+                        finish(`Script='${loadUrl}' did not define module=${moduleName}`, null);
+                        return;
                     }
-                    finish(Impl.describeError(err), null);
-                    return;
-                }
 
-                if (typeof instantiated?.then !== 'function') {
-                    finish(`Module=${moduleName} did not return a promise`, null);
-                    return;
+                    // instantiate the module
+                    module({
+                        locateFile: () => config.wasmUrl,
+                        onAbort: (what) => {
+                            finish(what ? `wasm module aborted: ${what}` : 'wasm module aborted.', null);
+                        }
+                    }).then((instance) => {
+                        finish(null, instance);
+                    }, (err) => {
+                        finish(`wasm module failed: ${String(err?.message ?? err)}`, null);
+                    });
                 }
-                instantiated.then((instance) => {
-                    finish(null, instance);
-                }, (err) => {
-                    finish(Impl.describeError(err), null);
-                });
             });
         } else {
-            finish(Impl.wasmSupported() ?
-                `Module=${moduleName} has no glueUrl and wasmUrl, nor a fallbackUrl` :
-                `Module=${moduleName} has no fallbackUrl, and WebAssembly is not supported`, null);
+            finish('No supported wasm modules found.', null);
         }
     }
 
@@ -161,52 +104,27 @@ class Impl {
 
         const config = module.config;
 
-        // a configuration cleared while requests wait leaves them for the next one
-        if (!config) {
-            return;
-        }
         module.initializing = true;
-
-        // a configuration without a usable url fails here too, so that no request waits forever
         Impl.loadWasm(moduleName, config, (err, instance) => {
+            // after a failure, the next request or configuration loads the module again
             module.initializing = false;
+            const requests = module.callbacks;
             if (err) {
-                // the requests with an error callback fail; those without one keep waiting, and are
-                // served by a later attempt, which the next request or configuration starts. They
-                // are taken before the error handler runs, so that a request the handler makes
-                // belongs to the attempt it starts
-                const waiting = module.callbacks;
-                module.callbacks = waiting.filter(request => !request.errorCallback);
-
-                // every request fails also when the error handler or an error callback throws, and
-                // the first exception propagates afterwards
-                let handlerFailed = false;
-                let handlerException;
+                // requests without an error callback keep waiting for a later load
+                module.callbacks = requests.filter(request => !request.errorCallback);
                 try {
                     if (config.errorHandler) {
                         config.errorHandler(err);
                     } else {
                         console.error(`failed to initialize module=${moduleName} error=${err}`);
                     }
-                } catch (e) {
-                    handlerFailed = true;
-                    handlerException = e;
-                }
-                try {
-                    Impl.notify(waiting, request => request.errorCallback?.(err));
-                } catch (e) {
-                    if (!handlerFailed) {
-                        throw e;
-                    }
-                }
-                if (handlerFailed) {
-                    throw handlerException;
+                } finally {
+                    requests.forEach(request => request.errorCallback?.(err));
                 }
             } else {
                 module.instance = instance;
-                const waiting = module.callbacks;
                 module.callbacks = [];
-                Impl.notify(waiting, request => request.callback(instance));
+                requests.forEach(request => request.callback(instance));
             }
         });
     }
@@ -287,19 +205,11 @@ class WasmModule {
      * Get a wasm module instance. The instance will be created if necessary and returned
      * in the second parameter to callback.
      *
-     * If the module fails to load, the error callback is called with the error, and the next
-     * request tries to load the module again. A request without an error callback keeps waiting
-     * for a later attempt to succeed.
-     *
      * @param {string} moduleName - Name of the module.
      * @param {ModuleInstanceCallback} callback - The function called when the instance is
      * available.
      * @param {ModuleErrorCallback} [errorCallback] - The function called if the module fails to
-     * load, after the error handler of the configuration.
-     * @example
-     * const decoder = await new Promise((resolve, reject) => {
-     *     WasmModule.getInstance('ZstdDecoderModule', resolve, err => reject(new Error(err)));
-     * });
+     * load. A request without one keeps waiting, and a later request loads the module again.
      */
     static getInstance(moduleName, callback, errorCallback) {
         const module = Impl.getModule(moduleName);

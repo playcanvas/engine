@@ -683,6 +683,8 @@ class SpzParser {
 
             WasmModule.getInstance('ZstdDecoderModule', (decoder) => {
                 finish(() => parseSpz(data, decoder));
+            }, (err) => {
+                fail(`SpzParser: failed to load the ZSTD decoder module: ${err}`);
             });
         }, asset);
     }

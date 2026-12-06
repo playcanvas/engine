@@ -264,16 +264,22 @@ describe('SogParser', function () {
             }
         });
 
-        const err = await Promise.race([
-            new Promise((resolve, reject) => {
-                sog.once('load', () => reject(new Error('loaded')));
-                sog.once('error', resolve);
-                app.assets.load(sog);
-            }),
-            new Promise((resolve, reject) => {
-                setTimeout(() => reject(new Error('the load did not settle')), 1000);
-            })
-        ]);
+        let err;
+        try {
+            err = await Promise.race([
+                new Promise((resolve, reject) => {
+                    sog.once('load', () => reject(new Error('loaded')));
+                    sog.once('error', resolve);
+                    app.assets.load(sog);
+                }),
+                new Promise((resolve, reject) => {
+                    setTimeout(() => reject(new Error('the load did not settle')), 1000);
+                })
+            ]);
+        } finally {
+            // the module state is static, so leave the decoder unregistered for other tests
+            WasmModule.setConfig('ZstdDecoderModule', null);
+        }
         expect(String(err)).to.contain('ZSTD decoder');
         expect(sog.resources).to.be.empty;
     });
