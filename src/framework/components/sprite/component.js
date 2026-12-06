@@ -1174,6 +1174,11 @@ class SpriteComponent extends Component {
      * @param {string} name - The name of the animation clip to remove.
      */
     removeClip(name) {
+        const clip = this._clips[name];
+        // a clip that is not the current one never advances, so the system can forget it
+        if (clip && clip !== this._currentClip) {
+            this.system._playingClips.delete(clip);
+        }
         delete this._clips[name];
     }
 

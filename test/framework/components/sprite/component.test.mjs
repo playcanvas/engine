@@ -1,10 +1,12 @@
 import { expect } from 'chai';
+import { restore, spy } from 'sinon';
 
 import { Color } from '../../../../src/core/math/color.js';
 import { Vec2 } from '../../../../src/core/math/vec2.js';
 import { Vec4 } from '../../../../src/core/math/vec4.js';
 import { Asset } from '../../../../src/framework/asset/asset.js';
 import { SPRITETYPE_ANIMATED, SPRITETYPE_SIMPLE } from '../../../../src/framework/components/sprite/constants.js';
+import { SpriteAnimationClip } from '../../../../src/framework/components/sprite/sprite-animation-clip.js';
 import { Entity } from '../../../../src/framework/entity.js';
 import { PIXELFORMAT_SRGBA8 } from '../../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../../src/platform/graphics/texture.js';
@@ -340,6 +342,163 @@ describe('SpriteComponent', function () {
 
             sprite.atlas.destroy();
             sprite.destroy();
+        });
+
+        describe('the system update', function () {
+            afterEach(function () {
+                restore();
+            });
+
+            const addAnimated = (sprite) => {
+                const e = new Entity();
+                e.addComponent('sprite', { type: SPRITETYPE_ANIMATED });
+                e.sprite.addClip({ name: 'walk', fps: 10, loop: true, sprite });
+                e.sprite.addClip({ name: 'run', fps: 10, loop: true, sprite });
+                app.root.addChild(e);
+                return e;
+            };
+
+            it('advances only the clips that are playing', function () {
+                const sprite = createSprite();
+
+                for (let i = 0; i < 3; i++) {
+                    const e = new Entity();
+                    e.addComponent('sprite', { type: SPRITETYPE_SIMPLE, sprite });
+                    app.root.addChild(e);
+                }
+
+                addAnimated(sprite);
+                const paused = addAnimated(sprite);
+                paused.sprite.play('walk');
+                paused.sprite.pause();
+                const stopped = addAnimated(sprite);
+                stopped.sprite.play('walk');
+                stopped.sprite.stop();
+                const playing = addAnimated(sprite);
+                const clip = playing.sprite.play('walk');
+
+                const update = spy(SpriteAnimationClip.prototype, '_update');
+                app.systems.fire('update', 0.15);
+                expect(update.callCount).to.equal(1);
+                expect(update.firstCall.thisValue).to.equal(clip);
+                expect(playing.sprite.frame).to.equal(1);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
+            it('advances a clip again once it is resumed or played again', function () {
+                const sprite = createSprite();
+                const e = addAnimated(sprite);
+
+                e.sprite.play('walk');
+                e.sprite.pause();
+                app.systems.fire('update', 0.15);
+                expect(e.sprite.frame).to.equal(0);
+
+                e.sprite.resume();
+                app.systems.fire('update', 0.15);
+                expect(e.sprite.frame).to.equal(1);
+
+                e.sprite.stop();
+                app.systems.fire('update', 0.15);
+                expect(e.sprite.frame).to.equal(0);
+
+                e.sprite.play('walk');
+                app.systems.fire('update', 0.15);
+                expect(e.sprite.frame).to.equal(1);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
+            it('stops advancing a clip that ends, and advances the clip played after it', function () {
+                const sprite = createSprite();
+                const e = addAnimated(sprite);
+                const walk = e.sprite.clip('walk');
+                walk.loop = false;
+
+                const run = e.sprite.clip('run');
+                e.sprite.on('end', () => e.sprite.play('run'));
+
+                e.sprite.play('walk');
+                app.systems.fire('update', 0.5);
+                expect(walk.isPlaying).to.equal(false);
+                expect(e.sprite.currentClip).to.equal(run);
+                // the clip played from the end event starts on the next update
+                expect(e.sprite.frame).to.equal(0);
+
+                const update = spy(SpriteAnimationClip.prototype, '_update');
+                app.systems.fire('update', 0.15);
+                expect(update.callCount).to.equal(1);
+                expect(update.firstCall.thisValue).to.equal(run);
+                expect(e.sprite.frame).to.equal(1);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
+            it('advances a playing clip only while it is the current clip and its entity is enabled', function () {
+                const sprite = createSprite();
+                const e = addAnimated(sprite);
+                const walk = e.sprite.clip('walk');
+
+                // a clip played directly keeps playing, but only the current clip advances
+                walk.play();
+                expect(e.sprite.currentClip).to.not.equal(walk);
+                app.systems.fire('update', 0.15);
+                expect(walk.frame).to.equal(0);
+
+                e.sprite.play('walk');
+                app.systems.fire('update', 0.15);
+                expect(e.sprite.frame).to.equal(1);
+
+                e.enabled = false;
+                app.systems.fire('update', 0.15);
+                expect(walk.frame).to.equal(0);
+
+                e.enabled = true;
+                e.sprite.play('walk');
+                app.systems.fire('update', 0.15);
+                expect(e.sprite.frame).to.equal(1);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
+            it('no longer visits a playing clip that is removed while it is not the current clip', function () {
+                const sprite = createSprite();
+                const e = addAnimated(sprite);
+                e.sprite.play('walk');
+                const run = e.sprite.clip('run');
+                run.play();
+                e.sprite.removeClip('run');
+
+                const update = spy(SpriteAnimationClip.prototype, '_update');
+                app.systems.fire('update', 0.15);
+                expect(update.callCount).to.equal(1);
+                expect(update.firstCall.thisValue).to.equal(e.sprite.clip('walk'));
+                expect(app.systems.sprite._playingClips.has(run)).to.equal(false);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
+            it('no longer visits the clips of a destroyed entity', function () {
+                const sprite = createSprite();
+                const e = addAnimated(sprite);
+                e.sprite.play('walk');
+                // a clip that is playing but not the current one
+                e.sprite.clip('run').play();
+                e.destroy();
+
+                const update = spy(SpriteAnimationClip.prototype, '_update');
+                app.systems.fire('update', 0.15);
+                expect(update.callCount).to.equal(0);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
         });
     });
 

@@ -65,6 +65,19 @@ class SpriteComponentSystem extends ComponentSystem {
         // material used for 9-slicing in tiled mode
         this._default9SlicedMaterialTiledMode = null;
 
+        /**
+         * The clips that have been played or resumed, and may need advancing. A clip leaves the
+         * set at the first update that finds it stopped or paused, so the update visits only the
+         * animating clips, not every sprite.
+         *
+         * @type {Set<SpriteAnimationClip>}
+         * @ignore
+         */
+        this._playingClips = new Set();
+
+        // the clips to advance in the current update, reused between updates
+        this._clipsToUpdate = [];
+
         this.app.systems.on('update', this.onUpdate, this);
         this.on('beforeremove', this.onBeforeRemove, this);
     }
@@ -143,6 +156,7 @@ class SpriteComponentSystem extends ComponentSystem {
         super.destroy();
 
         this.app.systems.off('update', this.onUpdate, this);
+        this._playingClips.clear();
 
         if (this._defaultTexture) {
             this._defaultTexture.destroy();
@@ -257,20 +271,31 @@ class SpriteComponentSystem extends ComponentSystem {
     }
 
     onUpdate(dt) {
-        const components = this.store;
+        const playing = this._playingClips;
+        if (playing.size === 0) return;
 
-        for (const id in components) {
-            if (components.hasOwnProperty(id)) {
-                const { entity } = components[id];
-                // if sprite component is enabled advance its current clip
-                if (entity.sprite.enabled && entity.enabled) {
-                    const sprite = entity.sprite;
-                    if (sprite._currentClip) {
-                        sprite._currentClip._update(dt);
-                    }
-                }
+        // advance the clips that were playing when the update started: a clip played from an
+        // event of another clip during the update starts advancing on the next update
+        const clips = this._clipsToUpdate;
+        for (const clip of playing) {
+            clips.push(clip);
+        }
+
+        for (let i = 0; i < clips.length; i++) {
+            const clip = clips[i];
+            if (!clip._playing || clip._paused) {
+                playing.delete(clip);
+                continue;
+            }
+
+            // only the current clip of an enabled component advances
+            const component = clip._component;
+            if (component._currentClip === clip && component.enabled && component.entity.enabled) {
+                clip._update(dt);
             }
         }
+
+        clips.length = 0;
     }
 
     onBeforeRemove(entity, component) {

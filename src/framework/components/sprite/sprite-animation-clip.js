@@ -520,6 +520,8 @@ class SpriteAnimationClip extends EventHandler {
     }
 
     _destroy() {
+        this._component.system._playingClips.delete(this);
+
         // cleanup events
         if (this._spriteAsset) {
             const assets = this._component.system.app.assets;
@@ -548,6 +550,7 @@ class SpriteAnimationClip extends EventHandler {
         this._playing = true;
         this._paused = false;
         this.frame = 0;
+        this._component.system._playingClips.add(this);
 
         this.fire('play');
         this._component.fire('play', this);
@@ -574,6 +577,7 @@ class SpriteAnimationClip extends EventHandler {
         if (!this._paused) return;
 
         this._paused = false;
+        this._component.system._playingClips.add(this);
         this.fire('resume');
         this._component.fire('resume', this);
     }
