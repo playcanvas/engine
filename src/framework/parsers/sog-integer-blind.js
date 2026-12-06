@@ -47,7 +47,9 @@ const zstdDecoder = () => new Promise((resolve, reject) => {
             'Use WasmModule.setConfig(\'ZstdDecoderModule\', { glueUrl, wasmUrl }) before loading it.'));
         return;
     }
-    WasmModule.getInstance('ZstdDecoderModule', resolve);
+    WasmModule.getInstance('ZstdDecoderModule', resolve, (err) => {
+        reject(new Error(`failed to load the ZSTD decoder module: ${err}`));
+    });
 });
 
 /**
