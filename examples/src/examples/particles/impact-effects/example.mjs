@@ -16,7 +16,6 @@ import {
     CameraFrame,
     CollisionComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -39,6 +38,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfAssets,
     featureParticles,
     featureTextureAssets
 } from 'playcanvas';
@@ -99,7 +99,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureParticles];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -108,7 +108,6 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

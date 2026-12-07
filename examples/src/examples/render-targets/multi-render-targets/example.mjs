@@ -13,7 +13,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ElementComponentSystem,
     Entity,
@@ -42,6 +41,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureAssets
 } from 'playcanvas';
@@ -87,7 +87,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureGltfDraco];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -96,7 +96,7 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

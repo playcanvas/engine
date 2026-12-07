@@ -162,7 +162,9 @@ class ContainerResource {
 
 /**
  * Resource handler for the `container` asset type. Loads glTF and GLB files, whose meshes,
- * materials, textures, animations and Gaussian splats become one {@link ContainerResource}.
+ * materials, textures, animations and Gaussian splats become one {@link ContainerResource}. It is
+ * registered by {@link featureGltfAssets}, listed in {@link AppOptions#features}, and reached with
+ * `app.loader.getHandler('container')`.
  *
  * For glTF files, the asset options object can be used to pass load time callbacks for handling
  * the various resources at different stages of loading. The table below lists the resource types

@@ -11,7 +11,6 @@ import {
     AssetListLoader,
     ButtonComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
@@ -38,6 +37,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureFontAssets,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -65,7 +65,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -74,7 +74,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [TextureAtlasHandler, ContainerHandler];
+createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

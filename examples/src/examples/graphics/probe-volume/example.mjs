@@ -16,7 +16,6 @@ import {
     BoxGizmo,
     CameraFrame,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     DynamicSkyEffect,
     Entity,
@@ -55,6 +54,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureAnim,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureAssets,
     math
@@ -99,10 +99,10 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.batchManager = BatchManager;
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, BinaryHandler];
+createOptions.resourceHandlers = [ScriptHandler, BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

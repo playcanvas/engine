@@ -24,7 +24,6 @@ import {
     AssetListLoader,
     BLEND_PREMULTIPLIED,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -47,6 +46,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 import { BlurredPlanarReflection } from 'playcanvas/scripts/esm/blurred-planar-reflection.mjs';
@@ -207,10 +207,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -16,7 +16,6 @@ import {
     AssetListLoader,
     BoundingBox,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_TEXT,
@@ -38,6 +37,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureAssets,
     meshoptInitialize
@@ -73,7 +73,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureGltfDraco];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -82,7 +82,7 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

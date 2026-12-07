@@ -5,7 +5,6 @@ import {
     AssetListLoader,
     BLEND_PREMULTIPLIED,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -37,6 +36,7 @@ import {
     calculateNormals,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -87,7 +87,7 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -95,7 +95,6 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

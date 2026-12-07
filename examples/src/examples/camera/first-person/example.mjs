@@ -15,7 +15,6 @@ import {
     AssetListLoader,
     CameraFrame,
     CollisionComponentSystem,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -36,6 +35,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 import { FirstPersonController } from 'playcanvas/scripts/esm/first-person-controller.mjs';
@@ -82,7 +82,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -90,7 +90,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

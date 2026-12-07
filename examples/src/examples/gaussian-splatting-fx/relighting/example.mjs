@@ -23,7 +23,6 @@ import {
     AssetListLoader,
     CameraFrame,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
@@ -63,6 +62,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGltfDraco,
     featureGsplat,
     featureTextureHdr,
@@ -114,10 +114,10 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureGltfDraco, featureGsplat, featureTextureHdr];
+createOptions.features = [featureGltfAssets, featureGltfDraco, featureGsplat, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

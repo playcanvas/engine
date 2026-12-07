@@ -90,6 +90,14 @@ export const FEATURE_TEXTURE_HDR = 'textureHdr';
 export const FEATURE_TEXTURE_BASIS = 'textureBasis';
 
 /**
+ * The name of the glTF assets feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_GLTF_ASSETS = 'gltfAssets';
+
+/**
  * The name of the glTF Draco feature.
  *
  * @type {string}

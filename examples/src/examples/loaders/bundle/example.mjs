@@ -12,7 +12,6 @@ import {
     BoundingBox,
     CameraFrame,
     Color,
-    ContainerHandler,
     CylinderGeometry,
     DEVICETYPE_NULL,
     Entity,
@@ -32,6 +31,7 @@ import {
     TONEMAP_ACES2,
     createGraphicsDevice,
     featureBundles,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -71,8 +71,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
-createOptions.features = [featureTextureAssets, featureBundles];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureBundles];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

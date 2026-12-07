@@ -2,7 +2,6 @@ import {
     AppBase,
     AppOptions,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -16,6 +15,7 @@ import {
     ScriptHandler,
     StandardMaterial,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -37,7 +37,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -45,7 +45,7 @@ createOptions.componentSystems = [
     ScriptComponentSystem,
     ModelComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler, ModelHandler];
+createOptions.resourceHandlers = [ScriptHandler, ModelHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

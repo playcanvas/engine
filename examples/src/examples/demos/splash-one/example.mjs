@@ -64,7 +64,6 @@ import {
     Asset,
     AssetListLoader,
     AudioHandler,
-    ContainerHandler,
     ButtonComponentSystem,
     CameraFrame,
     CLOUDTYPE_FLAT,
@@ -136,6 +135,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureTextureAssets,
     math,
     platform
@@ -417,7 +417,7 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -426,7 +426,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [AudioHandler, ContainerHandler];
+createOptions.resourceHandlers = [AudioHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

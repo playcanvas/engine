@@ -14,7 +14,6 @@ import {
     BLEND_NONE,
     CameraFrame,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     DepthState,
     Entity,
@@ -37,6 +36,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureAssets
 } from 'playcanvas';
@@ -79,10 +79,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

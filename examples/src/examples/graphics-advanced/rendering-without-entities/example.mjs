@@ -17,7 +17,6 @@ import {
     AssetListLoader,
     BoundingBox,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -40,6 +39,7 @@ import {
     VertexBuffer,
     VertexFormat,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -58,9 +58,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
 // Geometry registered with a layer does not need RenderComponentSystem or ModelComponentSystem.
-options.features = [featureTextureAssets];
+options.features = [featureTextureAssets, featureGltfAssets];
 options.componentSystems = [LightComponentSystem];
-options.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(options);

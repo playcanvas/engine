@@ -32,7 +32,6 @@ import {
     AssetListLoader,
     ButtonComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ElementComponentSystem,
     ElementInput,
@@ -60,6 +59,7 @@ import {
     XrManager,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureGsplat,
     featureTextureAssets,
     math,
@@ -95,7 +95,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
 // featureFontAssets loads the HUD font asset
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -106,7 +106,7 @@ createOptions.componentSystems = [
     ElementComponentSystem,
     ButtonComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 createOptions.xr = XrManager;
 // Enables element click events (desktop fallback); XR ray/finger picking is handled inside XrMenu.
 createOptions.elementInput = new ElementInput(canvas);

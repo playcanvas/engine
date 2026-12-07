@@ -23,7 +23,6 @@ import {
     AssetListLoader,
     BinaryHandler,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -42,6 +41,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -97,11 +97,11 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 
-createOptions.resourceHandlers = [ContainerHandler, BinaryHandler];
+createOptions.resourceHandlers = [BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

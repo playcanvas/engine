@@ -18,7 +18,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    ContainerHandler,
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_RASTER_CPU_SORT,
@@ -31,6 +30,7 @@ import {
     Vec3,
     WebglGraphicsDevice,
     WebgpuGraphicsDevice,
+    featureGltfAssets,
     featureGsplat,
     featureTextureAssets
 } from 'playcanvas';
@@ -755,10 +755,10 @@ async function runBenchmark(config, colIndex, budgetIndices) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureTextureAssets, featureGsplat];
+    createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
 
     createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-    createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+    createOptions.resourceHandlers = [ScriptHandler];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

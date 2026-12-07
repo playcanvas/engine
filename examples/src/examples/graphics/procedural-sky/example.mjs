@@ -26,7 +26,6 @@ import {
     CURVE_SMOOTHSTEP,
     CameraFrame,
     Color,
-    ContainerHandler,
     Curve,
     DEVICETYPE_NULL,
     DepthState,
@@ -51,6 +50,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureAssets,
     math
@@ -91,10 +91,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

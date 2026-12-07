@@ -13,7 +13,6 @@ import {
     AssetListLoader,
     ButtonComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ElementComponentSystem,
     ElementInput,
@@ -39,6 +38,7 @@ import {
     XrManager,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -83,7 +83,7 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -93,7 +93,6 @@ createOptions.componentSystems = [
     ButtonComponentSystem,
     ScriptComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

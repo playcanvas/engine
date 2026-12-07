@@ -15,7 +15,6 @@ import {
     BoundingBox,
     CameraFrame,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     ElementComponentSystem,
@@ -45,6 +44,7 @@ import {
     Vec4,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -171,7 +171,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
 createOptions.componentSystems = [
     RenderComponentSystem,
     LightComponentSystem,
@@ -179,7 +179,6 @@ createOptions.componentSystems = [
     ScreenComponentSystem,
     ElementComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

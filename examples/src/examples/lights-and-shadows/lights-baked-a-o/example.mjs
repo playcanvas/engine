@@ -13,7 +13,6 @@ import {
     AssetListLoader,
     BAKE_COLOR,
     Color,
-    ContainerHandler,
     CubemapHandler,
     DEVICETYPE_NULL,
     Entity,
@@ -32,6 +31,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -70,10 +70,10 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.lightmapper = Lightmapper;
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, ContainerHandler, CubemapHandler];
+createOptions.resourceHandlers = [ScriptHandler, CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
