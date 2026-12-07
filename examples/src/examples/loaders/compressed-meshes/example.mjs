@@ -38,7 +38,6 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
-    featureGltfDraco,
     featureTextureAssets,
     meshoptInitialize
 } from 'playcanvas';
@@ -73,7 +72,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

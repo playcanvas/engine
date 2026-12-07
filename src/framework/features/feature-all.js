@@ -4,7 +4,6 @@ import { featureAnim } from './feature-anim.js';
 import { featureBundles } from './feature-bundles.js';
 import { featureFontAssetsWebgl, featureFontAssetsWebgpu } from './feature-font-assets.js';
 import { featureGltfAssets } from './feature-gltf-assets.js';
-import { featureGltfDraco } from './feature-gltf-draco.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from './feature-gsplat.js';
 import { featureI18n } from './feature-i18n.js';
 import { featureParticlesWebgl, featureParticlesWebgpu } from './feature-particles.js';
@@ -16,7 +15,6 @@ const allCore = /* #__PURE__ */ new Feature({
     requires: [
         featureTextureAssets,
         featureGltfAssets,
-        featureGltfDraco,
         featureAnim,
         featureBundles,
         featureI18n
@@ -48,7 +46,7 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
 
 /**
  * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
- * {@link featureGltfAssets}, {@link featureGltfDraco}, {@link featureAnim}, {@link featureGsplat},
+ * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat},
  * {@link featureParticles}, {@link featureBundles} and {@link featureI18n}, with the shader chunks
  * of both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start with
  * everything, and list the individual features instead to bundle only what an application uses.

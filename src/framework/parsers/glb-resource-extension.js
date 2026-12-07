@@ -23,6 +23,12 @@
  * and the data of the buffer views. A mesh completed later, such as one decoded on a worker, adds
  * the promise of its completion to the promises. Returns null for a primitive the extension does
  * not handle.
+ * @property {(gltfBuffer: object) => boolean} [skipBuffer] - Returns true when a glTF buffer is
+ * not loaded, such as a buffer of uncompressed fallback data the extension decodes the compressed
+ * data of instead.
+ * @property {(gltfBufferView: object, buffers: Promise<Uint8Array|null>[]) => Promise<Uint8Array>|null} [decodeBufferView] -
+ * Decodes a compressed glTF buffer view, given the promises of the loaded glTF buffers. Returns
+ * null for a buffer view the extension does not decode, which then uses its buffer data.
  * @property {(device: GraphicsDevice, gltf: object, bufferViews: Uint8Array[], nodes: object[], options: object) => *} [createResources] -
  * Creates the resources, given the graphics device, the glTF json, the data of its buffer views,
  * the created nodes and the options of the asset.

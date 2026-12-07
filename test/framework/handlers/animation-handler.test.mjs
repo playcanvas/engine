@@ -3,6 +3,9 @@ import { restore, stub } from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
+import { glbAnimations } from '../../../src/framework/parsers/glb/animations.js';
+import { khrDracoMeshCompression } from '../../../src/framework/parsers/glb/extensions/khr-draco-mesh-compression.js';
+import { meshoptCompression } from '../../../src/framework/parsers/glb/extensions/meshopt-compression.js';
 import { GlbAnimationParser } from '../../../src/framework/parsers/glb-animation.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -95,9 +98,14 @@ describe('AnimationHandler (parser selection)', function () {
 
     it('parses a glb animation without creating its meshes, keeping the options of the asset', function (done) {
         // the glb data is handed over as asset contents, so nothing is fetched
-        stub(GlbParser, 'parse').callsFake((filename, urlBase, data, device, registry, options) => {
+        stub(GlbParser, 'parse').callsFake((filename, urlBase, data, device, registry, options, extensions) => {
             expect(options.skipMeshes).to.equal(true);
             expect(options.morphPreserveData).to.equal(true);
+            // with the glTF animations, and the meshopt extension, which decodes compressed
+            // animation data, but not the Draco one, as the meshes are not created
+            expect(extensions).to.include(glbAnimations);
+            expect(extensions).to.include(meshoptCompression);
+            expect(extensions).to.not.include(khrDracoMeshCompression);
             done();
         });
 
