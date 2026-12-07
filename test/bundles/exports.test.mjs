@@ -61,7 +61,8 @@ describe('build / exports', function () {
                 create: 'graphics-device-create-webgl.js',
                 particles: 'featureParticlesWebgl',
                 gsplat: 'featureGsplatWebgl',
-                fontAssets: 'featureFontAssetsWebgl'
+                fontAssets: 'featureFontAssetsWebgl',
+                all: 'featureAllWebgl'
             },
             {
                 specifier: 'playcanvas/webgpu',
@@ -69,7 +70,8 @@ describe('build / exports', function () {
                 create: 'graphics-device-create-webgpu.js',
                 particles: 'featureParticlesWebgpu',
                 gsplat: 'featureGsplatWebgpu',
-                fontAssets: 'featureFontAssetsWebgpu'
+                fontAssets: 'featureFontAssetsWebgpu',
+                all: 'featureAllWebgpu'
             }
         ];
 
@@ -86,6 +88,7 @@ describe('build / exports', function () {
                     const particles = await loadEsm(build(`${tree}/src/framework/features/feature-particles.js`));
                     const gsplat = await loadEsm(build(`${tree}/src/framework/features/feature-gsplat.js`));
                     const fontAssets = await loadEsm(build(`${tree}/src/framework/features/feature-font-assets.js`));
+                    const all = await loadEsm(build(`${tree}/src/framework/features/feature-all.js`));
 
                     expect(exportNames(ns)).to.deep.equal(source);
                     expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.equal(create.createGraphicsDevice);
@@ -93,6 +96,7 @@ describe('build / exports', function () {
                     expect(ns.featureParticles, 'featureParticles').to.equal(particles[entry.particles]);
                     expect(ns.featureGsplat, 'featureGsplat').to.equal(gsplat[entry.gsplat]);
                     expect(ns.featureFontAssets, 'featureFontAssets').to.equal(fontAssets[entry.fontAssets]);
+                    expect(ns.featureAll, 'featureAll').to.equal(all[entry.all]);
 
                     // the same module instances as the root entry point
                     expect(ns.Entity).to.equal(root.Entity);

@@ -11,3 +11,4 @@ export { createGraphicsDevice } from './platform/graphics/graphics-device-create
 export { featureParticlesWebgpu as featureParticles } from './framework/features/feature-particles.js';
 export { featureGsplatWebgpu as featureGsplat } from './framework/features/feature-gsplat.js';
 export { featureFontAssetsWebgpu as featureFontAssets } from './framework/features/feature-font-assets.js';
+export { featureAllWebgpu as featureAll } from './framework/features/feature-all.js';

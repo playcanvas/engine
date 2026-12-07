@@ -19,19 +19,7 @@ import { ScrollbarComponentSystem } from '../src/framework/components/scrollbar/
 import { SoundComponentSystem } from '../src/framework/components/sound/system.js';
 import { SpriteComponentSystem } from '../src/framework/components/sprite/system.js';
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
-import { featureAnim } from '../src/framework/features/feature-anim.js';
-import { featureBundles } from '../src/framework/features/feature-bundles.js';
-import { featureFontAssets } from '../src/framework/features/feature-font-assets.js';
-import { featureGltfAssets } from '../src/framework/features/feature-gltf-assets.js';
-import { featureGltfDraco } from '../src/framework/features/feature-gltf-draco.js';
-import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
-import { featureI18n } from '../src/framework/features/feature-i18n.js';
-import { featureParticles } from '../src/framework/features/feature-particles.js';
-import { featureTextureAssets } from '../src/framework/features/feature-texture-assets.js';
-import { featureTextureBasis } from '../src/framework/features/feature-texture-basis.js';
-import { featureTextureDds } from '../src/framework/features/feature-texture-dds.js';
-import { featureTextureHdr } from '../src/framework/features/feature-texture-hdr.js';
-import { featureTextureKtx } from '../src/framework/features/feature-texture-ktx.js';
+import { featureAll } from '../src/framework/features/feature-all.js';
 import { AudioHandler } from '../src/framework/handlers/audio.js';
 import { BinaryHandler } from '../src/framework/handlers/binary.js';
 import { CssHandler } from '../src/framework/handlers/css.js';
@@ -61,21 +49,7 @@ import { BatchManager } from '../src/scene/batching/batch-manager.js';
 
 // every feature, component system and resource handler the engine implements, so a test can add
 // any component or load any asset type without registering it first
-const features = [
-    featureAnim,
-    featureBundles,
-    featureParticles,
-    featureGsplat,
-    featureI18n,
-    featureTextureAssets,
-    featureFontAssets,
-    featureGltfAssets,
-    featureTextureDds,
-    featureTextureKtx,
-    featureTextureHdr,
-    featureTextureBasis,
-    featureGltfDraco
-];
+const features = [featureAll];
 
 const componentSystems = [
     RigidBodyComponentSystem,
