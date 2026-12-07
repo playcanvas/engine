@@ -5,9 +5,11 @@ import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { FEATURE_FONT_ASSETS, FEATURE_TEXTURE_ASSETS } from '../../../src/framework/features/constants.js';
 import { featureFontAssets } from '../../../src/framework/features/feature-font-assets.js';
+import { featureTextureImage } from '../../../src/framework/features/feature-texture-image.js';
 import { FontHandler } from '../../../src/framework/handlers/font.js';
 import { ResourceHandler } from '../../../src/framework/handlers/handler.js';
 import { TextureHandler } from '../../../src/framework/handlers/texture.js';
+import { ImgParser } from '../../../src/framework/parsers/texture/img.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
@@ -40,10 +42,13 @@ describe('Font assets feature', function () {
         expect(app.loader.getHandler('font')).to.be.an.instanceof(FontHandler);
     });
 
-    it('brings the texture assets feature, which loads the texture pages of the fonts', function () {
+    it('loads the texture pages of the fonts, without the public image texture feature', function () {
         createAppWith([featureFontAssets]);
+        const handler = app.loader.getHandler('texture');
         expect(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ASSETS)).to.equal(true);
-        expect(app.loader.getHandler('texture')).to.be.an.instanceof(TextureHandler);
+        expect(handler).to.be.an.instanceof(TextureHandler);
+        expect(handler.imgParser).to.be.an.instanceof(ImgParser);
+        expect(app.graphicsDevice.features.has(featureTextureImage)).to.equal(false);
     });
 
     it('adds the shader chunks of MSDF text of both shader languages', function () {
