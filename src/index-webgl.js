@@ -16,5 +16,6 @@ export { featureClusteredLightsWebgl as featureClusteredLights } from './framewo
 export { featureDirectionalShadowsWebgl as featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';
 export { featureDirectionalPcfWebgl as featureDirectionalPcf } from './framework/features/feature-directional-pcf.js';
 export { featureDirectionalPcssWebgl as featureDirectionalPcss } from './framework/features/feature-directional-pcss.js';
+export { featureDirectionalVsmWebgl as featureDirectionalVsm } from './framework/features/feature-directional-vsm.js';
 export { featureLocalShadowsWebgl as featureLocalShadows } from './framework/features/feature-local-shadows.js';
 export { featureAreaLightsWebgl as featureAreaLights } from './framework/features/feature-area-lights.js';

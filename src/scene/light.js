@@ -18,7 +18,7 @@ import {
     LIGHT_COLOR_DIVIDER
 } from './constants.js';
 import { LightCamera } from './renderer/light-camera.js';
-import { FEATURE_AREA_LIGHTS, FEATURE_DIRECTIONAL_PCSS, FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LOCAL_SHADOWS, hasFeature } from './features/constants.js';
+import { FEATURE_AREA_LIGHTS, FEATURE_DIRECTIONAL_PCSS, FEATURE_DIRECTIONAL_SHADOWS, FEATURE_DIRECTIONAL_VSM, FEATURE_LOCAL_SHADOWS, FEATURE_VSM, hasFeature } from './features/constants.js';
 import { DepthState } from '../platform/graphics/depth-state.js';
 import { FloatPacking } from '../core/math/float-packing.js';
 
@@ -627,6 +627,9 @@ class Light {
         this._isPcss = shadowInfo?.pcss ?? false;
 
         Debug.assert(!this._isPcss || this._type !== LIGHTTYPE_DIRECTIONAL || hasFeature(device, FEATURE_DIRECTIONAL_PCSS), 'PCSS shadows of a directional light need featureDirectionalPcss, listed in AppOptions#features.');
+        Debug.assert(!this._isVsm || this._type !== LIGHTTYPE_DIRECTIONAL || hasFeature(device, FEATURE_DIRECTIONAL_VSM), 'VSM shadows of a directional light need featureDirectionalVsm, listed in AppOptions#features.');
+        // clustered lighting ignores the shadow type of spot lights, so only non-clustered ones use VSM
+        Debug.assert(!this._isVsm || this._type === LIGHTTYPE_DIRECTIONAL || this.clusteredLighting || hasFeature(device, FEATURE_VSM), 'VSM shadows of a non-clustered spot light need featureLocalShadows, listed in AppOptions#features.');
 
         this._shadowType = value;
 

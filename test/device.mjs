@@ -8,6 +8,7 @@ import { directionalShadowChunksGLSL } from '../src/scene/shader-lib/glsl/collec
 import { localShadowChunksGLSL } from '../src/scene/shader-lib/glsl/collections/local-shadow-chunks-glsl.js';
 import { shaderChunksGLSL } from '../src/scene/shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { shadowChunksGLSL } from '../src/scene/shader-lib/glsl/collections/shadow-chunks-glsl.js';
+import { vsmChunksGLSL } from '../src/scene/shader-lib/glsl/collections/vsm-chunks-glsl.js';
 import { ProgramLibrary } from '../src/scene/shader-lib/program-library.js';
 import { ShaderChunks } from '../src/scene/shader-lib/shader-chunks.js';
 import { areaLightChunksWGSL } from '../src/scene/shader-lib/wgsl/collections/area-light-chunks-wgsl.js';
@@ -16,6 +17,7 @@ import { directionalShadowChunksWGSL } from '../src/scene/shader-lib/wgsl/collec
 import { localShadowChunksWGSL } from '../src/scene/shader-lib/wgsl/collections/local-shadow-chunks-wgsl.js';
 import { shaderChunksWGSL } from '../src/scene/shader-lib/wgsl/collections/shader-chunks-wgsl.js';
 import { shadowChunksWGSL } from '../src/scene/shader-lib/wgsl/collections/shadow-chunks-wgsl.js';
+import { vsmChunksWGSL } from '../src/scene/shader-lib/wgsl/collections/vsm-chunks-wgsl.js';
 
 /**
  * @typedef {object} WebgpuTestDevice
@@ -110,6 +112,8 @@ export const setupShaderLibrary = (device) => {
     ShaderChunks.get(device, SHADERLANGUAGE_WGSL).add(shaderChunksWGSL);
     ShaderChunks.get(device, SHADERLANGUAGE_GLSL).add(shadowChunksGLSL.chunks);
     ShaderChunks.get(device, SHADERLANGUAGE_WGSL).add(shadowChunksWGSL.chunks);
+    ShaderChunks.get(device, SHADERLANGUAGE_GLSL).add(vsmChunksGLSL.chunks);
+    ShaderChunks.get(device, SHADERLANGUAGE_WGSL).add(vsmChunksWGSL.chunks);
     ShaderChunks.get(device, SHADERLANGUAGE_GLSL).add(directionalShadowChunksGLSL.chunks);
     ShaderChunks.get(device, SHADERLANGUAGE_WGSL).add(directionalShadowChunksWGSL.chunks);
     ShaderChunks.get(device, SHADERLANGUAGE_GLSL).add(localShadowChunksGLSL.chunks);

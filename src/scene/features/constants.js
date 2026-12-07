@@ -72,3 +72,19 @@ export const FEATURE_LIGHTS = 'lights';
  * @ignore
  */
 export const FEATURE_CLUSTERED_LIGHTS = 'clusteredLights';
+
+/**
+ * The name of the VSM shadows feature, the VSM shadows of directional and spot lights.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_VSM = 'vsm';
+
+/**
+ * The name of the directional VSM feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_DIRECTIONAL_VSM = 'directionalVsm';
