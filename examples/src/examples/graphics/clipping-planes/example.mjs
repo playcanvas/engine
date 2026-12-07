@@ -14,7 +14,6 @@ import {
     CULLFACE_FRONT,
     CameraFrame,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -44,6 +43,7 @@ import {
     WasmModule,
     basisInitialize,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureBasis,
     math
@@ -91,10 +91,10 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureGltfDraco, featureTextureBasis];
+createOptions.features = [featureGltfAssets, featureGltfDraco, featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

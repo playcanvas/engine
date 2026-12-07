@@ -17,7 +17,6 @@ import {
     AssetListLoader,
     BlendState,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     EVENT_MOUSEDOWN,
     EVENT_MOUSEMOVE,
@@ -44,6 +43,7 @@ import {
     Vec3,
     WORKBUFFER_UPDATE_ONCE,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGsplat,
     featureTextureAssets
 } from 'playcanvas';
@@ -153,10 +153,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

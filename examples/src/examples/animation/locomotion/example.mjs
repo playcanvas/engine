@@ -11,7 +11,6 @@ import {
     AssetListLoader,
     CollisionComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -32,6 +31,7 @@ import {
     createGraphicsDevice,
     createScript,
     featureAnim,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -90,7 +90,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -99,7 +99,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

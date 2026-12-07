@@ -5,7 +5,6 @@ import {
     AssetListLoader,
     CollisionComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -25,6 +24,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureAnim,
+    featureGltfAssets,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -66,7 +66,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -75,7 +75,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

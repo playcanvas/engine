@@ -16,7 +16,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -35,6 +34,7 @@ import {
     VertexBuffer,
     VertexFormat,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -71,10 +71,9 @@ const shaderChunks = device.isWebGPU ? shaderChunksWgsl : shaderChunksGlsl;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

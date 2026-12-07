@@ -21,7 +21,6 @@ import {
     AssetListLoader,
     CollisionComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     EVENT_KEYDOWN,
     Entity,
@@ -46,6 +45,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureAnim,
+    featureGltfAssets,
     featureGltfDraco,
     featureGsplat,
     featureTextureAssets
@@ -102,7 +102,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfDraco, featureGsplat];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGltfDraco, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -111,7 +111,7 @@ createOptions.componentSystems = [
     CollisionComponentSystem,
     RigidBodyComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

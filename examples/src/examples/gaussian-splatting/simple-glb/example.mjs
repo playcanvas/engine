@@ -9,7 +9,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -27,6 +26,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGsplat,
     featureTextureAssets
 } from 'playcanvas';
@@ -53,10 +53,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

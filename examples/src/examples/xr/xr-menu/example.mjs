@@ -15,7 +15,6 @@ import {
     AudioListenerComponentSystem,
     ButtonComponentSystem,
     CollisionComponentSystem,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ElementComponentSystem,
     ElementInput,
@@ -44,6 +43,7 @@ import {
     XrManager,
     createGraphicsDevice,
     featureFontAssets,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -131,7 +131,7 @@ createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
 
 createOptions.componentSystems = [
     AudioListenerComponentSystem,
@@ -145,7 +145,7 @@ createOptions.componentSystems = [
     ScriptComponentSystem,
     SoundComponentSystem
 ];
-createOptions.resourceHandlers = [AudioHandler, ContainerHandler];
+createOptions.resourceHandlers = [AudioHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

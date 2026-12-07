@@ -6,7 +6,6 @@ import {
     AssetListLoader,
     CameraFrame,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     ElementInput,
     Entity,
@@ -23,6 +22,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureAnim,
+    featureGltfAssets,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -55,10 +55,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

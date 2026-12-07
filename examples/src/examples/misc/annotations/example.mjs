@@ -12,7 +12,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
@@ -32,6 +31,7 @@ import {
     WasmModule,
     basisInitialize,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureBasis,
     featureTextureHdr
@@ -77,10 +77,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureGltfDraco, featureTextureBasis, featureTextureHdr];
+createOptions.features = [featureGltfAssets, featureGltfDraco, featureTextureBasis, featureTextureHdr];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

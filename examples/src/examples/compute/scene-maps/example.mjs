@@ -24,7 +24,6 @@ import {
     Color,
     Compute,
     ComputePass,
-    ContainerHandler,
     DEVICETYPE_NULL,
     DepthState,
     Entity,
@@ -55,6 +54,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureAnim,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureAssets,
     math
@@ -100,10 +100,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, ContainerHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

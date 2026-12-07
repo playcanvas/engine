@@ -22,6 +22,7 @@ import { ZoneComponentSystem } from '../src/framework/components/zone/system.js'
 import { featureAnim } from '../src/framework/features/feature-anim.js';
 import { featureBundles } from '../src/framework/features/feature-bundles.js';
 import { featureFontAssets } from '../src/framework/features/feature-font-assets.js';
+import { featureGltfAssets } from '../src/framework/features/feature-gltf-assets.js';
 import { featureGltfDraco } from '../src/framework/features/feature-gltf-draco.js';
 import { featureGsplat } from '../src/framework/features/feature-gsplat.js';
 import { featureI18n } from '../src/framework/features/feature-i18n.js';
@@ -33,7 +34,6 @@ import { featureTextureHdr } from '../src/framework/features/feature-texture-hdr
 import { featureTextureKtx } from '../src/framework/features/feature-texture-ktx.js';
 import { AudioHandler } from '../src/framework/handlers/audio.js';
 import { BinaryHandler } from '../src/framework/handlers/binary.js';
-import { ContainerHandler } from '../src/framework/handlers/container.js';
 import { CssHandler } from '../src/framework/handlers/css.js';
 import { CubemapHandler } from '../src/framework/handlers/cubemap.js';
 import { FolderHandler } from '../src/framework/handlers/folder.js';
@@ -69,6 +69,7 @@ const features = [
     featureI18n,
     featureTextureAssets,
     featureFontAssets,
+    featureGltfAssets,
     featureTextureDds,
     featureTextureKtx,
     featureTextureHdr,
@@ -115,8 +116,7 @@ const resourceHandlers = [
     BinaryHandler,
     TextureAtlasHandler,
     SpriteHandler,
-    TemplateHandler,
-    ContainerHandler
+    TemplateHandler
 ];
 
 /**

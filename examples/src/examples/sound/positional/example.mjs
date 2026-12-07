@@ -6,7 +6,6 @@ import {
     AudioHandler,
     AudioListenerComponentSystem,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     EnvLighting,
     Entity,
@@ -24,6 +23,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureAnim,
+    featureGltfAssets,
     featureTextureHdr,
     math
 } from 'playcanvas';
@@ -50,7 +50,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureAnim, featureTextureHdr];
+createOptions.features = [featureGltfAssets, featureAnim, featureTextureHdr];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -59,7 +59,7 @@ createOptions.componentSystems = [
     AudioListenerComponentSystem,
     ScriptComponentSystem
 ];
-createOptions.resourceHandlers = [ContainerHandler, AudioHandler];
+createOptions.resourceHandlers = [AudioHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

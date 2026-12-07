@@ -19,7 +19,6 @@ import {
     AssetListLoader,
     Color,
     ConeGeometry,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -37,6 +36,7 @@ import {
     WasmModule,
     basisInitialize,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureBasis
 } from 'playcanvas';
@@ -99,10 +99,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureGltfDraco, featureTextureBasis];
+createOptions.features = [featureGltfAssets, featureGltfDraco, featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

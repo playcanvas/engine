@@ -13,7 +13,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    ContainerHandler,
     Curve,
     CurveSet,
     DEVICETYPE_NULL,
@@ -39,6 +38,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGsplat,
     featureParticles,
     featureTextureAssets
@@ -78,10 +78,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureParticles, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureGsplat];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

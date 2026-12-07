@@ -18,7 +18,6 @@ import {
     AssetListLoader,
     BoundingBox,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -48,6 +47,7 @@ import {
     WORKBUFFER_UPDATE_ONCE,
     WireRenderer,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGsplat,
     featureTextureAssets
 } from 'playcanvas';
@@ -81,10 +81,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler, ScriptHandler];
+createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

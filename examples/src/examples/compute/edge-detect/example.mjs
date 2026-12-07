@@ -19,7 +19,6 @@ import {
     AssetListLoader,
     Color,
     Compute,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -41,6 +40,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureGltfAssets,
     featureGltfDraco,
     featureTextureAssets
 } from 'playcanvas';
@@ -83,10 +83,9 @@ const device =
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGltfDraco];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -9,10 +9,10 @@ import { AnimComponentSystem } from '../../../src/framework/components/anim/syst
 import { Entity } from '../../../src/framework/entity.js';
 import { FEATURE_ANIM } from '../../../src/framework/features/constants.js';
 import { featureAnim } from '../../../src/framework/features/feature-anim.js';
+import { featureGltfAssets } from '../../../src/framework/features/feature-gltf-assets.js';
 import { AnimClipHandler } from '../../../src/framework/handlers/anim-clip.js';
 import { AnimStateGraphHandler } from '../../../src/framework/handlers/anim-state-graph.js';
 import { AnimationHandler } from '../../../src/framework/handlers/animation.js';
-import { ContainerHandler } from '../../../src/framework/handlers/container.js';
 import { glbAnimations } from '../../../src/framework/parsers/glb/animations.js';
 import { getGlbResourceExtensions } from '../../../src/framework/parsers/glb-resource-extension.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
@@ -123,7 +123,7 @@ describe('Anim feature', function () {
         });
 
         it('loads the animations of a container with the feature', async function () {
-            app = createMinimalApp({ features: [featureAnim], resourceHandlers: [ContainerHandler] });
+            app = createMinimalApp({ features: [featureAnim, featureGltfAssets] });
 
             const container = await loadContainer();
 
@@ -136,7 +136,7 @@ describe('Anim feature', function () {
 
         it('loads a container without its animations, and reports them, without the feature', async function () {
             const warn = sinon.stub(Debug, 'warnOnce');
-            app = createMinimalApp({ resourceHandlers: [ContainerHandler] });
+            app = createMinimalApp({ features: [featureGltfAssets] });
 
             const container = await loadContainer();
 

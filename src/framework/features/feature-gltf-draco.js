@@ -11,7 +11,8 @@ import { FEATURE_GLTF_DRACO } from './constants.js';
 /**
  * Draco compressed glTF meshes: the loading of glTF files using `KHR_draco_mesh_compression`. The
  * meshes are decoded by the Draco decoder, which {@link dracoInitialize} configures. Add it to
- * {@link AppOptions#features} to load Draco compressed glTF files. Without it, they fail to load.
+ * {@link AppOptions#features}, together with {@link featureGltfAssets}, to load Draco compressed
+ * glTF files. Without it, they fail to load.
  *
  * @type {Feature}
  * @category Asset
@@ -22,8 +23,7 @@ import { FEATURE_GLTF_DRACO } from './constants.js';
  * });
  *
  * const options = new AppOptions();
- * options.resourceHandlers = [ContainerHandler];
- * options.features = [featureTextureAssets, featureGltfDraco];
+ * options.features = [featureTextureAssets, featureGltfAssets, featureGltfDraco];
  */
 export const featureGltfDraco = /* #__PURE__ */ new Feature({
     // registers the glTF extension decoding Draco compressed meshes

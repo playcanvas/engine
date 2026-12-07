@@ -263,24 +263,50 @@ describe('build / treeshake', function () {
         });
     });
 
+    // the glTF parser and the container handler are brought by the glTF assets feature, so an
+    // application that loads no glTF files does not retain them
+    it('AppBase does not retain the glTF parser, which the glTF assets feature brings', async function () {
+        const modules = ['/handlers/container.js', '/parsers/glb-parser.js', '/parsers/glb-container-parser.js', '/features/feature-gltf-assets.js'];
+        const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retained(inputs), 'retained glTF modules').to.deep.equal([]);
+
+        // and the feature does bring them, without the texture handler, which glTF files with
+        // textures load with featureTextureAssets
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureGltfAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureGltfAssets };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        for (const module of modules) {
+            expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+        }
+        expect(featureInputs.some(path => path.endsWith('/handlers/texture.js')), 'texture handler').to.equal(false);
+    });
+
     // the decoding of Draco compressed glTF meshes is brought by the glTF Draco feature, so the
-    // container handler alone does not retain it
-    it('ContainerHandler does not retain the Draco decoder, which the glTF Draco feature brings', async function () {
+    // glTF assets feature alone does not retain it
+    it('featureGltfAssets does not retain the Draco decoder, which the glTF Draco feature brings', async function () {
         const modules = ['/glb/extensions/khr-draco-mesh-compression.js', '/parsers/draco-decoder.js', '/parsers/draco-worker.js'];
         const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)) ||
             path.endsWith('/features/feature-gltf-draco.js'));
 
         const result = await bundle(`
-            import { AppBase, AppOptions, ContainerHandler } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, ContainerHandler };
+            import { AppBase, AppOptions, featureGltfAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureGltfAssets };
         `);
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
         expect(retained(inputs), 'retained Draco modules').to.deep.equal([]);
 
         // and the feature does bring them
         const withFeature = await bundle(`
-            import { AppBase, AppOptions, ContainerHandler, featureGltfDraco } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, ContainerHandler, featureGltfDraco };
+            import { AppBase, AppOptions, featureGltfDraco } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureGltfDraco };
         `);
         const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
         for (const module of modules) {
@@ -325,11 +351,11 @@ describe('build / treeshake', function () {
     });
 
     // anim components, and the animations of glTF files, are brought by the anim feature, so the
-    // application and container loading alone do not retain them
-    it('AppBase with container loading does not retain animation, which the anim feature brings', async function () {
+    // application and glTF loading alone do not retain them
+    it('AppBase with glTF loading does not retain animation, which the anim feature brings', async function () {
         const result = await bundle(`
-            import { AppBase, AppOptions, ContainerHandler } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, ContainerHandler };
+            import { AppBase, AppOptions, featureGltfAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureGltfAssets };
         `);
         const output = Object.values(result.metafile.outputs)[0];
         const inputs = Object.keys(output.inputs);
@@ -345,8 +371,8 @@ describe('build / treeshake', function () {
 
         // and the anim feature does bring them
         const withFeature = await bundle(`
-            import { AppBase, AppOptions, ContainerHandler, featureAnim } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, ContainerHandler, featureAnim };
+            import { AppBase, AppOptions, featureGltfAssets, featureAnim } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureGltfAssets, featureAnim };
         `);
         const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
         expect(featureInputs.some(path => path.endsWith('/parsers/glb/animations.js')), 'glTF animations').to.equal(true);
@@ -380,10 +406,10 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/particle-chunks-wgsl.js')), 'WGSL particle chunks').to.equal(true);
     });
 
-    it('AppBase with container loading does not retain the gsplat implementation', async function () {
+    it('AppBase with glTF loading does not retain the gsplat implementation', async function () {
         const result = await bundle(`
-            import { AppBase, ContainerHandler } from "playcanvas";
-            globalThis.__appBaseImports = { AppBase, ContainerHandler };
+            import { AppBase, featureGltfAssets } from "playcanvas";
+            globalThis.__appBaseImports = { AppBase, featureGltfAssets };
         `);
 
         const output = Object.values(result.metafile.outputs)[0];
@@ -400,8 +426,8 @@ describe('build / treeshake', function () {
 
         // and the gsplat feature does bring them, with the gsplat handler
         const withFeature = await bundle(`
-            import { AppBase, ContainerHandler, featureGsplat } from "playcanvas";
-            globalThis.__appBaseImports = { AppBase, ContainerHandler, featureGsplat };
+            import { AppBase, featureGltfAssets, featureGsplat } from "playcanvas";
+            globalThis.__appBaseImports = { AppBase, featureGltfAssets, featureGsplat };
         `);
         const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
         expect(featureInputs.some(path => path.endsWith('/components/gsplat/system.js')), 'gsplat component system').to.equal(true);

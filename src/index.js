@@ -359,6 +359,7 @@ export { featureTextureDds } from './framework/features/feature-texture-dds.js';
 export { featureTextureKtx } from './framework/features/feature-texture-ktx.js';
 export { featureTextureHdr } from './framework/features/feature-texture-hdr.js';
 export { featureTextureBasis } from './framework/features/feature-texture-basis.js';
+export { featureGltfAssets } from './framework/features/feature-gltf-assets.js';
 export { featureGltfDraco } from './framework/features/feature-gltf-draco.js';
 
 // FRAMEWORK / GRAPHICS

@@ -132,6 +132,7 @@ class ResourceLoader {
                 const typeFeatures = {
                     texture: 'featureTextureAssets',
                     font: 'featureFontAssets',
+                    container: 'featureGltfAssets',
                     bundle: 'featureBundles',
                     animation: 'featureAnim',
                     animclip: 'featureAnim',

@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    ContainerHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -21,6 +20,7 @@ import {
     TorusGeometry,
     basisInitialize,
     createGraphicsDevice,
+    featureGltfAssets,
     featureTextureBasis
 } from 'playcanvas';
 
@@ -64,10 +64,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureBasis];
+createOptions.features = [featureGltfAssets, featureTextureBasis];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [ContainerHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
