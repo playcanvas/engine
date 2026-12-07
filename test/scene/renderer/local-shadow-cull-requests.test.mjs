@@ -62,7 +62,7 @@ describe('Local shadow cull requests', function () {
                     if (!clustered && app.graphicsDevice.isWebGPU) {
                         this.skip();
                     }
-                    app.scene.clusteredLightingEnabled = clustered;
+                    app.scene._clusteredLightingEnabled = clustered;
                     light = createLight(type);
                 });
 

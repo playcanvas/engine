@@ -6,14 +6,17 @@ import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
 import { LightComponentSystem } from '../../../src/framework/components/light/system.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { featureClusteredLights } from '../../../src/framework/features/feature-clustered-lights.js';
 import { featureLightsBasic } from '../../../src/framework/features/feature-lights-basic.js';
 import { featureLights, featureLightsWebgl } from '../../../src/framework/features/feature-lights.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
+import { clusteredLightChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/clustered-light-chunks-glsl.js';
 import { lightChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/light-chunks-glsl.js';
 import { shaderChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { LitShaderOptions } from '../../../src/scene/shader-lib/programs/lit-shader-options.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
+import { clusteredLightChunksWGSL } from '../../../src/scene/shader-lib/wgsl/collections/clustered-light-chunks-wgsl.js';
 import { lightChunksWGSL } from '../../../src/scene/shader-lib/wgsl/collections/light-chunks-wgsl.js';
 import { shaderChunksWGSL } from '../../../src/scene/shader-lib/wgsl/collections/shader-chunks-wgsl.js';
 import { createGraphicsDevice } from '../../device.mjs';
@@ -80,6 +83,14 @@ describe('Lights feature', function () {
         }
     });
 
+    it('keeps the clustered chunks out of the core and light collections, the same in both languages', function () {
+        expect(Object.keys(clusteredLightChunksWGSL.chunks)).to.have.members(Object.keys(clusteredLightChunksGLSL.chunks));
+        for (const name of Object.keys(clusteredLightChunksGLSL.chunks)) {
+            expect(shaderChunksGLSL, name).to.not.have.property(name);
+            expect(lightChunksGLSL.chunks, name).to.not.have.property(name);
+        }
+    });
+
     it('an application without it has no lights, and lit shaders evaluate no clustered lights', function () {
         app = createMinimalApp();
 
@@ -87,8 +98,8 @@ describe('Lights feature', function () {
         expect(chunks(SHADERLANGUAGE_GLSL).has('lightDiffuseLambertPS')).to.equal(false);
         expect(chunks(SHADERLANGUAGE_WGSL).has('clusteredLightPS')).to.equal(false);
 
-        // clustered lighting is enabled by default, but needs the light chunks
-        expect(app.scene.clusteredLightingEnabled).to.equal(true);
+        // clustered lighting is enabled only by featureClusteredLights
+        expect(app.scene.clusteredLightingEnabled).to.equal(false);
         expect(clusteredOptions().clusteredLightingEnabled).to.equal(false);
     });
 
@@ -106,14 +117,29 @@ describe('Lights feature', function () {
         })).to.include(SYSTEM_ASSERT);
     });
 
-    it('featureLightsBasic brings the light component and light chunks, without the shadows of clustered lights', function () {
+    it('featureLightsBasic brings the light component and light chunks, without clustering', function () {
         app = createMinimalApp({ features: [featureLightsBasic] });
 
         expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
         expect(new Entity('light', app).addComponent('light')).to.not.equal(null);
         expect(chunks(SHADERLANGUAGE_GLSL).has('lightDiffuseLambertPS')).to.equal(true);
-        expect(chunks(SHADERLANGUAGE_WGSL).has('clusteredLightPS')).to.equal(true);
+        expect(chunks(SHADERLANGUAGE_WGSL).has('clusteredLightPS')).to.equal(false);
         expect(chunks(SHADERLANGUAGE_GLSL).has('shadowPCF3PS')).to.equal(false);
+
+        expect(app.scene.clusteredLightingEnabled).to.equal(false);
+        expect(app.renderer.worldClustersAllocator).to.equal(null);
+        expect(clusteredOptions().clusteredLightingEnabled).to.equal(false);
+    });
+
+    it('featureClusteredLights enables clustered lighting, without the shadows of featureLocalShadows', function () {
+        app = createMinimalApp({ features: [featureClusteredLights] });
+
+        expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
+        expect(chunks(SHADERLANGUAGE_GLSL).has('clusteredLightPS')).to.equal(true);
+        expect(chunks(SHADERLANGUAGE_WGSL).has('cookieBlitVS')).to.equal(true);
+        expect(app.scene.clusteredLightingEnabled).to.equal(true);
+        expect(app.renderer.worldClustersAllocator).to.not.equal(null);
+        expect(app.renderer.lightTextureAtlas).to.not.equal(null);
 
         // clustered lights are evaluated, their shadows are not, as their chunks are not installed
         const options = clusteredOptions();
@@ -121,13 +147,39 @@ describe('Lights feature', function () {
         expect(options.clusteredLightingShadowsEnabled).to.equal(false);
     });
 
+    it('omni and spot lights without featureClusteredLights are not rendered on WebGPU', function () {
+        app = createMinimalApp({ features: [featureLightsBasic] });
+        app.graphicsDevice.isWebGPU = true;
+        const warn = sinon.stub(Debug, 'warnOnce');
+
+        const omni = new Entity('omni', app);
+        omni.addComponent('light', { type: 'omni' });
+        app.root.addChild(omni);
+        app.renderer.collectLights(app.scene.layers);
+
+        expect(app.renderer.localLights).to.deep.equal([]);
+        expect(warn.calledWithMatch('need featureClusteredLights')).to.equal(true);
+    });
+
+    it('the setter of clustered lighting is removed', function () {
+        app = createMinimalApp({ features: [featureLightsBasic] });
+        const removed = sinon.stub(Debug, 'removed');
+
+        app.scene.clusteredLightingEnabled = true;
+
+        expect(app.scene.clusteredLightingEnabled).to.equal(false);
+        expect(removed.calledOnce).to.equal(true);
+    });
+
     it('featureLights brings every light feature, and the light component system once', function () {
         app = createMinimalApp({ features: [featureLights, featureLightsBasic] });
 
         expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
         expect([...app.graphicsDevice.featureNames]).to.include.members([
-            'lights', 'lights-all', 'lightsBasic-all', 'directionalShadows-webgpu', 'localShadows-webgl', 'areaLights-webgpu'
+            'lights', 'lights-all', 'lightsBasic-all', 'directionalShadows-webgpu', 'localShadows-webgl', 'areaLights-webgpu',
+            'clusteredLights-webgl', 'clusteredLights-webgpu'
         ]);
+        expect(app.scene.clusteredLightingEnabled).to.equal(true);
         expect(clusteredOptions().clusteredLightingShadowsEnabled).to.equal(true);
     });
 

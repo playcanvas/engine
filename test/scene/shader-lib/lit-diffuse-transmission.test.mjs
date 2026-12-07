@@ -174,7 +174,7 @@ describe('Lit shader diffuse transmission', function () {
     });
 
     it('shadows the transmission of punctual lights, offset towards the light', function () {
-        app.scene.clusteredLightingEnabled = false;
+        app.scene._clusteredLightingEnabled = false;
         addLight({ type: 'directional', castShadows: true });
         addLight({ type: 'omni', castShadows: true });
         addLight({ type: 'spot', castShadows: true });
@@ -202,7 +202,7 @@ describe('Lit shader diffuse transmission', function () {
         if (app.graphicsDevice.isWebGPU) {
             this.skip();
         }
-        app.scene.clusteredLightingEnabled = false;
+        app.scene._clusteredLightingEnabled = false;
         addLight({ type: 'spot', shape: LIGHTSHAPE_RECT });
         const material = transmissive();
         material.useMetalness = true;
@@ -214,7 +214,7 @@ describe('Lit shader diffuse transmission', function () {
     });
 
     it('evaluates the transmission of clustered lights', function () {
-        app.scene.clusteredLightingEnabled = true;
+        app.scene._clusteredLightingEnabled = true;
         app.scene.lighting.shadowsEnabled = true;
         addLight({ type: 'omni', castShadows: true });
         const source = forwardShader(addBox(transmissive()));
@@ -228,7 +228,7 @@ describe('Lit shader diffuse transmission', function () {
     });
 
     it('evaluates the transmission of clustered area lights with the flipped normal', function () {
-        app.scene.clusteredLightingEnabled = true;
+        app.scene._clusteredLightingEnabled = true;
         app.scene.lighting.areaLightsEnabled = true;
         addLight({ type: 'spot', shape: LIGHTSHAPE_RECT });
         const material = transmissive();

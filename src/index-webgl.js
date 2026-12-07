@@ -12,6 +12,7 @@ export { featureFontAssetsWebgl as featureFontAssets } from './framework/feature
 export { featureAllWebgl as featureAll } from './framework/features/feature-all.js';
 export { featureLightsWebgl as featureLights } from './framework/features/feature-lights.js';
 export { featureLightsBasicWebgl as featureLightsBasic } from './framework/features/feature-lights-basic.js';
+export { featureClusteredLightsWebgl as featureClusteredLights } from './framework/features/feature-clustered-lights.js';
 export { featureDirectionalShadowsWebgl as featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';
 export { featureDirectionalPcfWebgl as featureDirectionalPcf } from './framework/features/feature-directional-pcf.js';
 export { featureDirectionalPcssWebgl as featureDirectionalPcss } from './framework/features/feature-directional-pcss.js';

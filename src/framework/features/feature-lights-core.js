@@ -8,16 +8,7 @@ import { LightComponentSystem } from '../components/light/system.js';
 // The device independent part of lights, shared by the features of both devices, so that the
 // component system is added once however many of them an application installs.
 const lightsCode = /* #__PURE__ */ new Feature({
-    componentSystems: [LightComponentSystem],
-
-    // lets lit shaders of the scene evaluate clustered lights, which need the shader chunks of
-    // lights
-    install: (host) => {
-        const scene = host.renderer?.scene;
-        if (scene) {
-            scene._lightsEnabled = true;
-        }
-    }
+    componentSystems: [LightComponentSystem]
 });
 DebugHelper.setName(lightsCode, FEATURE_LIGHTS);
 

@@ -513,7 +513,9 @@ class ForwardRenderer extends Renderer {
                 this.constantLightCube.setValue(this.lightCube.colors);
             }
 
-            lightList = layer.getLightList(clusteredLightingEnabled);
+            // omni and spot lights take a light slot only with non-clustered lighting, which
+            // WebGPU does not support
+            lightList = layer.getLightList(clusteredLightingEnabled || this.device.isWebGPU);
 
         } else {
             visible = options.meshInstances;

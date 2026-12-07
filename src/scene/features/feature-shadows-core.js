@@ -20,7 +20,7 @@ const shadowsCoreCode = /* #__PURE__ */ new Feature({
 
         const shadowMapCache = new ShadowMapCache();
         renderer.shadowMapCache = shadowMapCache;
-        renderer.shadowRenderer = new ShadowRenderer(renderer, renderer.lightTextureAtlas, shadowMapCache);
+        renderer.shadowRenderer = new ShadowRenderer(renderer, shadowMapCache);
     }
 });
 DebugHelper.setName(shadowsCoreCode, FEATURE_SHADOWS);

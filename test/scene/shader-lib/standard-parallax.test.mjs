@@ -48,7 +48,7 @@ describe('StandardMaterial parallax mapping', function () {
         if (app.graphicsDevice.isWebGPU) {
             this.skip();
         }
-        app.scene.clusteredLightingEnabled = false;
+        app.scene._clusteredLightingEnabled = false;
     });
 
     afterEach(function () {

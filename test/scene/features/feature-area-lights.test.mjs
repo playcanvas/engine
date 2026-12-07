@@ -130,7 +130,7 @@ describe('Area lights feature', function () {
         });
 
         it('asserts when clustered area lights generate a lit shader', function () {
-            app.scene.clusteredLightingEnabled = true;
+            app.scene._clusteredLightingEnabled = true;
             app.scene.lighting.areaLightsEnabled = true;
             const box = new Entity('Box');
             box.addComponent('render', { type: 'box' });
@@ -167,7 +167,7 @@ describe('Area lights feature', function () {
         const app = createApp();
         const error = sinon.spy(console, 'error');
         try {
-            app.scene.clusteredLightingEnabled = true;
+            app.scene._clusteredLightingEnabled = true;
             app.scene.lighting.areaLightsEnabled = true;
 
             const camera = new Entity('Camera');

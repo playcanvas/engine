@@ -29,7 +29,7 @@ const cellColor = new Vec3();
  * rendered on the immediate layer ({@link LAYERID_IMMEDIATE}). It reflects the clusters used in
  * the previous frame.
  *
- * Clustered lighting must be enabled, see {@link Scene#clusteredLightingEnabled}.
+ * Clustered lighting must be enabled, see {@link featureClusteredLights}.
  *
  * @example
  * const clustersDebug = new WorldClustersDebug(app);

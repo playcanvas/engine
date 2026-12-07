@@ -9,6 +9,7 @@ import { RenderPassShadowLocalNonClustered } from './render-pass-shadow-local-no
  * @import { FrameGraph } from '../../scene/frame-graph.js'
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  * @import { Light } from '../../scene/light.js'
+ * @import { LightTextureAtlas } from '../lighting/light-texture-atlas.js'
  * @import { Renderer } from './renderer.js'
  * @import { ShadowRenderer } from './shadow-renderer.js'
  */
@@ -81,9 +82,11 @@ class ShadowRendererLocal {
 
                 // when rendering omni shadows to an atlas, use larger fov by few pixels to allow shadow filtering to stay on a single face
                 if (isClustered) {
-                    const tileSize = this.shadowRenderer.lightTextureAtlas.shadowAtlasResolution * light.atlasViewport.z / 3;    // using 3x3 for cubemap
+                    // the atlas of clustered lights, created by featureClusteredLights
+                    const atlas = /** @type {LightTextureAtlas} */ (this.renderer.lightTextureAtlas);
+                    const tileSize = atlas.shadowAtlasResolution * light.atlasViewport.z / 3;    // using 3x3 for cubemap
                     const texelSize = 2 / tileSize;
-                    const filterSize = texelSize * this.shadowRenderer.lightTextureAtlas.shadowEdgePixels;
+                    const filterSize = texelSize * atlas.shadowEdgePixels;
                     shadowCam.fov = Math.atan(1 + filterSize) * math.RAD_TO_DEG * 2;
                 } else {
                     shadowCam.fov = 90;

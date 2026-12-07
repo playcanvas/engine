@@ -20,17 +20,6 @@ import { shaderDefsToLightMask } from '../light-mask.js';
 
 class LitMaterialOptionsBuilder {
     /**
-     * Returns true if lit shaders of a scene evaluate clustered lights: clustered lighting is
-     * enabled, and featureLights brought the shader chunks of lights.
-     *
-     * @param {Scene} scene - The scene.
-     * @returns {boolean} True if lit shaders evaluate clustered lights.
-     */
-    static clusteredLights(scene) {
-        return scene.clusteredLightingEnabled && scene._lightsEnabled;
-    }
-
-    /**
      * Sets the clustered lighting options of lit shaders, shared by the forward and shadow passes.
      *
      * @param {LitShaderOptions} litOptions - The lit shader options.
@@ -38,7 +27,7 @@ class LitMaterialOptionsBuilder {
      * @param {boolean} useLighting - Whether the material is lit.
      */
     static updateClusteredOptions(litOptions, scene, useLighting) {
-        if (useLighting && LitMaterialOptionsBuilder.clusteredLights(scene)) {
+        if (useLighting && scene.clusteredLightingEnabled) {
             litOptions.clusteredLightingEnabled = true;
             litOptions.clusteredLightingCookiesEnabled = scene.lighting.cookiesEnabled;
             // clustered shadows need the shader chunks of featureLocalShadows
@@ -184,7 +173,7 @@ class LitMaterialOptionsBuilder {
             litOptions.lights = [];
         }
 
-        if ((litOptions.lights.length === 0 && !LitMaterialOptionsBuilder.clusteredLights(scene)) || ((objDefs & SHADERDEF_NOSHADOW) !== 0)) {
+        if ((litOptions.lights.length === 0 && !scene.clusteredLightingEnabled) || ((objDefs & SHADERDEF_NOSHADOW) !== 0)) {
             litOptions.noShadow = true;
         }
     }

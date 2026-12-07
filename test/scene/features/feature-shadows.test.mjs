@@ -169,7 +169,7 @@ describe('Shadows feature', function () {
         });
 
         it('asserts when clustered lighting with shadows generates a lit shader', function () {
-            app.scene.clusteredLightingEnabled = true;
+            app.scene._clusteredLightingEnabled = true;
             const box = new Entity('Box');
             box.addComponent('render', { type: 'box' });
             app.root.addChild(box);
@@ -181,7 +181,7 @@ describe('Shadows feature', function () {
 
         it('compiles lit shaders for lights without shadows, with no shadow chunks registered', function () {
             // WebGPU keeps clustered lighting on, so its shadows are disabled too
-            app.scene.clusteredLightingEnabled = false;
+            app.scene._clusteredLightingEnabled = false;
             app.scene.lighting.shadowsEnabled = false;
 
             // remove the shadow chunks, as if the feature had not registered them
@@ -212,7 +212,7 @@ describe('Shadows feature', function () {
         });
 
         it('does not assert for clustered lighting with shadows disabled', function () {
-            app.scene.clusteredLightingEnabled = true;
+            app.scene._clusteredLightingEnabled = true;
             app.scene.lighting.shadowsEnabled = false;
             const box = new Entity('Box');
             box.addComponent('render', { type: 'box' });
