@@ -16,7 +16,7 @@ const areaLightsCode = /* #__PURE__ */ new Feature({
 DebugHelper.setName(areaLightsCode, FEATURE_AREA_LIGHTS);
 
 /**
- * Area lights on a WebGL device.
+ * {@link featureAreaLights} on a WebGL device, with the shader chunks of WebGL only.
  *
  * @type {Feature}
  * @ignore
@@ -28,7 +28,7 @@ export const featureAreaLightsWebgl = /* #__PURE__ */ new Feature({
 DebugHelper.setName(featureAreaLightsWebgl, 'areaLights-webgl');
 
 /**
- * Area lights on a WebGPU device.
+ * {@link featureAreaLights} on a WebGPU device, with the shader chunks of WebGPU only.
  *
  * @type {Feature}
  * @ignore
@@ -38,3 +38,19 @@ export const featureAreaLightsWebgpu = /* #__PURE__ */ new Feature({
     requires: [areaLightsCode]
 });
 DebugHelper.setName(featureAreaLightsWebgpu, 'areaLights-webgpu');
+
+/**
+ * Area lights: lights of rectangle, disk and sphere shapes, evaluated with linearly transformed
+ * cosines, and their lookup tables. Add it to {@link AppOptions#features} for lights whose
+ * {@link LightComponent#shape} is not punctual.
+ *
+ * @type {Feature}
+ * @category Graphics
+ * @example
+ * const options = new AppOptions();
+ * options.features = [featureAreaLights];
+ */
+export const featureAreaLights = /* #__PURE__ */ new Feature({
+    requires: [featureAreaLightsWebgl, featureAreaLightsWebgpu]
+});
+DebugHelper.setName(featureAreaLights, 'areaLights-all');

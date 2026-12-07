@@ -62,7 +62,12 @@ describe('build / exports', function () {
                 particles: 'featureParticlesWebgl',
                 gsplat: 'featureGsplatWebgl',
                 fontAssets: 'featureFontAssetsWebgl',
-                all: 'featureAllWebgl'
+                all: 'featureAllWebgl',
+                lighting: [
+                    ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
+                    ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
+                    ['featureAreaLights', 'feature-area-lights.js']
+                ].map(([name, file]) => ({ name, file, device: `${name}Webgl` }))
             },
             {
                 specifier: 'playcanvas/webgpu',
@@ -71,7 +76,12 @@ describe('build / exports', function () {
                 particles: 'featureParticlesWebgpu',
                 gsplat: 'featureGsplatWebgpu',
                 fontAssets: 'featureFontAssetsWebgpu',
-                all: 'featureAllWebgpu'
+                all: 'featureAllWebgpu',
+                lighting: [
+                    ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
+                    ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
+                    ['featureAreaLights', 'feature-area-lights.js']
+                ].map(([name, file]) => ({ name, file, device: `${name}Webgpu` }))
             }
         ];
 
@@ -97,6 +107,10 @@ describe('build / exports', function () {
                     expect(ns.featureGsplat, 'featureGsplat').to.equal(gsplat[entry.gsplat]);
                     expect(ns.featureFontAssets, 'featureFontAssets').to.equal(fontAssets[entry.fontAssets]);
                     expect(ns.featureAll, 'featureAll').to.equal(all[entry.all]);
+                    const lightingModules = await Promise.all(entry.lighting.map(({ file }) => loadEsm(build(`${tree}/src/scene/features/${file}`))));
+                    entry.lighting.forEach(({ name, device }, i) => {
+                        expect(ns[name], name).to.equal(lightingModules[i][device]);
+                    });
 
                     // the same module instances as the root entry point
                     expect(ns.Entity).to.equal(root.Entity);

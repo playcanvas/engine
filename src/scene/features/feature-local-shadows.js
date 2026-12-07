@@ -21,7 +21,7 @@ const localShadowsCode = /* #__PURE__ */ new Feature({
 DebugHelper.setName(localShadowsCode, FEATURE_LOCAL_SHADOWS);
 
 /**
- * The shadows of local (omni and spot) lights on a WebGL device.
+ * {@link featureLocalShadows} on a WebGL device, with the shader chunks of WebGL only.
  *
  * @type {Feature}
  * @ignore
@@ -34,7 +34,7 @@ export const featureLocalShadowsWebgl = /* #__PURE__ */ new Feature({
 DebugHelper.setName(featureLocalShadowsWebgl, 'localShadows-webgl');
 
 /**
- * The shadows of local (omni and spot) lights on a WebGPU device.
+ * {@link featureLocalShadows} on a WebGPU device, with the shader chunks of WebGPU only.
  *
  * @type {Feature}
  * @ignore
@@ -45,3 +45,19 @@ export const featureLocalShadowsWebgpu = /* #__PURE__ */ new Feature({
     requires: [shadowsCoreWebgpu, localShadowsCode]
 });
 DebugHelper.setName(featureLocalShadowsWebgpu, 'localShadows-webgpu');
+
+/**
+ * Shadows of local lights: the shadow rendering of omni and spot lights, in their shadow atlas
+ * with clustered lighting. Add it to {@link AppOptions#features} for omni and spot lights casting
+ * shadows.
+ *
+ * @type {Feature}
+ * @category Graphics
+ * @example
+ * const options = new AppOptions();
+ * options.features = [featureLocalShadows];
+ */
+export const featureLocalShadows = /* #__PURE__ */ new Feature({
+    requires: [featureLocalShadowsWebgl, featureLocalShadowsWebgpu]
+});
+DebugHelper.setName(featureLocalShadows, 'localShadows-all');

@@ -38,9 +38,9 @@ import { script } from './script.js';
 import { AppStats } from './app-stats.js';
 import { getApplication, setApplication } from './globals.js';
 import { FEATURE_BUNDLES } from './features/constants.js';
-import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../scene/features/feature-directional-pcss.js';
 import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../scene/features/feature-area-lights.js';
-import { featureShadowsWebgl, featureShadowsWebgpu } from '../scene/features/feature-shadows.js';
+import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../scene/features/feature-directional-shadows.js';
+import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../scene/features/feature-local-shadows.js';
 import { hasFeature } from '../scene/features/constants.js';
 import { installFeatures } from '../scene/features/install-features.js';
 import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../scene/features/feature-core-chunks.js';
@@ -638,8 +638,8 @@ class AppBase extends EventHandler {
         // every feature, for both devices. Installed once the renderer exists, as features create
         // their objects on it, and before anything that uses them, such as the lightmapper
         installFeatures(this, [
-            featureShadowsWebgl, featureShadowsWebgpu,
-            featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu,
+            featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu,
+            featureLocalShadowsWebgl, featureLocalShadowsWebgpu,
             featureAreaLightsWebgl, featureAreaLightsWebgpu
         ]);
 
@@ -1847,11 +1847,11 @@ class AppBase extends EventHandler {
     }
 
     /**
-     * @deprecated The area lights feature brings its LUT tables.
+     * @deprecated featureAreaLights brings its LUT tables.
      * @ignore
      */
     setAreaLightLuts() {
-        Debug.removed('AppBase#setAreaLightLuts is removed. The area lights feature brings its LUT tables, so no call is needed.');
+        Debug.removed('AppBase#setAreaLightLuts is removed. featureAreaLights brings its LUT tables, so no call is needed.');
     }
 
     /**

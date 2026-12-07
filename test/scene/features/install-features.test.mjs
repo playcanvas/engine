@@ -9,7 +9,8 @@ import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-gra
 import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/scene/features/feature-area-lights.js';
 import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../../src/scene/features/feature-core-chunks.js';
 import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../../../src/scene/features/feature-directional-pcss.js';
-import { featureShadowsWebgl, featureShadowsWebgpu } from '../../../src/scene/features/feature-shadows.js';
+import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../../../src/scene/features/feature-directional-shadows.js';
+import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../src/scene/features/feature-local-shadows.js';
 import { Feature } from '../../../src/scene/features/feature.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
@@ -118,7 +119,8 @@ describe('installFeatures', function () {
     it('the engine features do not share chunk names', function () {
         const features = [
             featureCoreChunksWebgl, featureCoreChunksWebgpu,
-            featureShadowsWebgl, featureShadowsWebgpu,
+            featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu,
+            featureLocalShadowsWebgl, featureLocalShadowsWebgpu,
             featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu,
             featureAreaLightsWebgl, featureAreaLightsWebgpu,
             featureParticlesWebgl, featureParticlesWebgpu,
@@ -147,16 +149,21 @@ describe('installFeatures', function () {
         const scene = new Scene(device);
         const renderer = new Renderer(device, scene);
 
-        installFeatures({ graphicsDevice: device, renderer }, [featureShadowsWebgl, featureShadowsWebgpu]);
+        installFeatures({ graphicsDevice: device, renderer }, [
+            featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu,
+            featureLocalShadowsWebgl, featureLocalShadowsWebgpu
+        ]);
         renderer.destroy();
         scene.destroy();
 
         // the features of each device, and the code of each light type they share, recorded once
         expect([...device.featureNames]).to.have.members([
             'shadows', 'shadowsCore-webgl', 'shadowsCore-webgpu',
-            'directionalShadows', 'directionalShadows-webgl', 'directionalShadows-webgpu',
-            'localShadows', 'localShadows-webgl', 'localShadows-webgpu',
-            'shadows-webgl', 'shadows-webgpu'
+            'directionalShadows', 'directionalShadowsCore-webgl', 'directionalShadowsCore-webgpu',
+            'directionalPcf-webgl', 'directionalPcf-webgpu',
+            'directionalPcss', 'directionalPcss-webgl', 'directionalPcss-webgpu',
+            'directionalShadows-webgl', 'directionalShadows-webgpu',
+            'localShadows', 'localShadows-webgl', 'localShadows-webgpu'
         ]);
     });
 });

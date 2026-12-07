@@ -443,7 +443,7 @@ class LitShader {
 
             // shadows
             if (options.clusteredLightingShadowsEnabled && !options.noShadow) {
-                Debug.assert(hasFeature(this.device, FEATURE_LOCAL_SHADOWS), 'Clustered lighting with shadows needs the local shadows feature to be installed. Install it, or set scene.lighting.shadowsEnabled to false.');
+                Debug.assert(hasFeature(this.device, FEATURE_LOCAL_SHADOWS), 'Clustered lighting with shadows needs featureLocalShadows, listed in AppOptions#features, or scene.lighting.shadowsEnabled set to false.');
                 const clusteredShadowInfo = shadowTypeInfo.get(options.clusteredLightingShadowType);
                 fDefines.set('CLUSTER_SHADOWS', true);
                 fDefines.set(`SHADOW_KIND_${clusteredShadowInfo.kind}`, true);
@@ -528,7 +528,7 @@ class LitShader {
         const hasAreaLights = clusteredAreaLights || options.lights.some((light) => {
             return light._shape && light._shape !== LIGHTSHAPE_PUNCTUAL;
         });
-        Debug.assert(!hasAreaLights || hasFeature(this.device, FEATURE_AREA_LIGHTS), 'Area lights need the area lights feature to be installed. Install it, or set scene.lighting.areaLightsEnabled to false.');
+        Debug.assert(!hasAreaLights || hasFeature(this.device, FEATURE_AREA_LIGHTS), 'Area lights need featureAreaLights, listed in AppOptions#features, or scene.lighting.areaLightsEnabled set to false.');
         const addAmbient = !options.lightMapEnabled || options.lightMapWithoutAmbient;
         // parallax mapping transforms the view direction to tangent space, so it needs the TBN matrix
         // as well

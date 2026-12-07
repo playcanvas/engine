@@ -349,6 +349,11 @@ export { BundleRegistry } from './framework/bundle/bundle-registry.js';
 
 // FRAMEWORK / FEATURES
 export { featureAll } from './framework/features/feature-all.js';
+export { featureDirectionalShadows } from './scene/features/feature-directional-shadows.js';
+export { featureDirectionalPcf } from './scene/features/feature-directional-pcf.js';
+export { featureDirectionalPcss } from './scene/features/feature-directional-pcss.js';
+export { featureLocalShadows } from './scene/features/feature-local-shadows.js';
+export { featureAreaLights } from './scene/features/feature-area-lights.js';
 export { featureAnim } from './framework/features/feature-anim.js';
 export { featureBundles } from './framework/features/feature-bundles.js';
 export { featureParticles } from './framework/features/feature-particles.js';
