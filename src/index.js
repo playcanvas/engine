@@ -348,6 +348,7 @@ export { Bundle } from './framework/bundle/bundle.js';
 export { BundleRegistry } from './framework/bundle/bundle-registry.js';
 
 // FRAMEWORK / FEATURES
+export { featureAll } from './framework/features/feature-all.js';
 export { featureAnim } from './framework/features/feature-anim.js';
 export { featureBundles } from './framework/features/feature-bundles.js';
 export { featureParticles } from './framework/features/feature-particles.js';

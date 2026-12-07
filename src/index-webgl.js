@@ -9,3 +9,4 @@ export { createGraphicsDevice } from './platform/graphics/graphics-device-create
 export { featureParticlesWebgl as featureParticles } from './framework/features/feature-particles.js';
 export { featureGsplatWebgl as featureGsplat } from './framework/features/feature-gsplat.js';
 export { featureFontAssetsWebgl as featureFontAssets } from './framework/features/feature-font-assets.js';
+export { featureAllWebgl as featureAll } from './framework/features/feature-all.js';

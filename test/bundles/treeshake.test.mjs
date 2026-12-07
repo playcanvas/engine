@@ -53,7 +53,8 @@ describe('build / treeshake', function () {
         { module: 'scene/features/feature-directional-pcss.js', webgl: 'featureDirectionalPcssWebgl', webgpu: 'featureDirectionalPcssWebgpu' },
         { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' },
         { module: 'framework/features/feature-gsplat.js', webgl: 'featureGsplatWebgl', webgpu: 'featureGsplatWebgpu' },
-        { module: 'framework/features/feature-font-assets.js', webgl: 'featureFontAssetsWebgl', webgpu: 'featureFontAssetsWebgpu' }
+        { module: 'framework/features/feature-font-assets.js', webgl: 'featureFontAssetsWebgl', webgpu: 'featureFontAssetsWebgpu' },
+        { module: 'framework/features/feature-all.js', webgl: 'featureAllWebgl', webgpu: 'featureAllWebgpu' }
     ];
 
     for (const feature of features) {
@@ -136,6 +137,32 @@ describe('build / treeshake', function () {
         const retained = inputs.filter(path => path.endsWith('/frag/msdf.js') || path.endsWith('/vert/msdf.js') ||
             path.includes('/msdf-chunks-'));
         expect(retained, 'retained MSDF chunk modules').to.deep.equal([]);
+    });
+
+    // every feature is brought by the all feature, which the application alone does not retain
+    it('AppBase does not retain the all feature, which brings every feature', async function () {
+        const modules = ['feature-all.js', 'feature-texture-assets.js', 'feature-texture-image.js', 'feature-texture-dds.js',
+            'feature-texture-ktx.js', 'feature-texture-hdr.js', 'feature-texture-basis.js', 'feature-font-assets.js',
+            'feature-gltf-assets.js', 'feature-gltf-draco.js', 'feature-anim.js', 'feature-gsplat.js',
+            'feature-particles.js', 'feature-bundles.js', 'feature-i18n.js'].map(file => `/features/${file}`);
+        const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retained(inputs), 'retained feature modules').to.deep.equal([]);
+
+        // and the all feature does bring every feature
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureAll } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureAll };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        for (const module of modules) {
+            expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+        }
     });
 
     // asset bundles are brought by the bundles feature, so the asset code that loads from bundles
