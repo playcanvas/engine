@@ -12,3 +12,8 @@ export { featureParticlesWebgpu as featureParticles } from './framework/features
 export { featureGsplatWebgpu as featureGsplat } from './framework/features/feature-gsplat.js';
 export { featureFontAssetsWebgpu as featureFontAssets } from './framework/features/feature-font-assets.js';
 export { featureAllWebgpu as featureAll } from './framework/features/feature-all.js';
+export { featureDirectionalShadowsWebgpu as featureDirectionalShadows } from './scene/features/feature-directional-shadows.js';
+export { featureDirectionalPcfWebgpu as featureDirectionalPcf } from './scene/features/feature-directional-pcf.js';
+export { featureDirectionalPcssWebgpu as featureDirectionalPcss } from './scene/features/feature-directional-pcss.js';
+export { featureLocalShadowsWebgpu as featureLocalShadows } from './scene/features/feature-local-shadows.js';
+export { featureAreaLightsWebgpu as featureAreaLights } from './scene/features/feature-area-lights.js';

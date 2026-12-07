@@ -1,0 +1,90 @@
+import { expect } from 'chai';
+
+import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
+import {
+    FEATURE_AREA_LIGHTS, FEATURE_DIRECTIONAL_PCSS, FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LOCAL_SHADOWS, hasFeature
+} from '../../../src/scene/features/constants.js';
+import { featureAreaLights } from '../../../src/scene/features/feature-area-lights.js';
+import { featureDirectionalPcf, featureDirectionalPcfWebgl } from '../../../src/scene/features/feature-directional-pcf.js';
+import { featureDirectionalPcss, featureDirectionalPcssWebgl } from '../../../src/scene/features/feature-directional-pcss.js';
+import { featureDirectionalShadows } from '../../../src/scene/features/feature-directional-shadows.js';
+import { featureLocalShadows } from '../../../src/scene/features/feature-local-shadows.js';
+import { installFeatures } from '../../../src/scene/features/install-features.js';
+import { Renderer } from '../../../src/scene/renderer/renderer.js';
+import { ShadowRendererDirectional } from '../../../src/scene/renderer/shadow-renderer-directional.js';
+import { Scene } from '../../../src/scene/scene.js';
+import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
+import { createGraphicsDevice } from '../../device.mjs';
+
+// the public lighting features, each with a feature for each device, and the debug names they
+// install
+describe('Lighting features', function () {
+    let device;
+    let scene;
+    let renderer;
+
+    const install = features => installFeatures({ graphicsDevice: device, renderer }, features);
+    const names = () => [...device.featureNames];
+
+    beforeEach(function () {
+        device = createGraphicsDevice({ width: 1, height: 1 });
+        scene = new Scene(device);
+        renderer = new Renderer(device, scene);
+    });
+
+    afterEach(function () {
+        renderer.destroy();
+        scene.destroy();
+        device.destroy();
+    });
+
+    it('directional shadows bring the PCF and PCSS shadow types, for both devices', function () {
+        install([featureDirectionalShadows]);
+
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_SHADOWS)).to.equal(true);
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(true);
+        expect(names()).to.include.members([
+            'directionalPcf-webgl', 'directionalPcf-webgpu', 'directionalPcss-webgl', 'directionalPcss-webgpu',
+            'directionalShadows-webgl', 'directionalShadows-webgpu', 'directionalShadows-all'
+        ]);
+        expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
+    });
+
+    it('directional PCF brings the directional shadow rendering, without PCSS', function () {
+        install([featureDirectionalPcf]);
+
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_SHADOWS)).to.equal(true);
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(false);
+        expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowSoftPS')).to.equal(false);
+    });
+
+    it('directional PCSS brings the directional shadow rendering, without the directional shadows feature', function () {
+        install([featureDirectionalPcss]);
+
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(true);
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_SHADOWS)).to.equal(true);
+        expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
+        expect(device.features.has(featureDirectionalShadows)).to.equal(false);
+        expect(device.features.has(featureDirectionalPcf)).to.equal(false);
+    });
+
+    it('the feature of a device brings the shader chunks of its language only', function () {
+        install([featureDirectionalPcfWebgl, featureDirectionalPcssWebgl]);
+
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowSoftPS')).to.equal(true);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowSoftPS')).to.equal(false);
+        expect(names()).to.not.include('directionalPcf-webgpu');
+    });
+
+    it('local shadows and area lights install the features of both devices', function () {
+        install([featureLocalShadows, featureAreaLights]);
+
+        expect(hasFeature(device, FEATURE_LOCAL_SHADOWS)).to.equal(true);
+        expect(hasFeature(device, FEATURE_AREA_LIGHTS)).to.equal(true);
+        expect(names()).to.include.members([
+            'localShadows-webgl', 'localShadows-webgpu', 'localShadows-all',
+            'areaLights-webgl', 'areaLights-webgpu', 'areaLights-all'
+        ]);
+    });
+});

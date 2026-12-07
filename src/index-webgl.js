@@ -10,3 +10,8 @@ export { featureParticlesWebgl as featureParticles } from './framework/features/
 export { featureGsplatWebgl as featureGsplat } from './framework/features/feature-gsplat.js';
 export { featureFontAssetsWebgl as featureFontAssets } from './framework/features/feature-font-assets.js';
 export { featureAllWebgl as featureAll } from './framework/features/feature-all.js';
+export { featureDirectionalShadowsWebgl as featureDirectionalShadows } from './scene/features/feature-directional-shadows.js';
+export { featureDirectionalPcfWebgl as featureDirectionalPcf } from './scene/features/feature-directional-pcf.js';
+export { featureDirectionalPcssWebgl as featureDirectionalPcss } from './scene/features/feature-directional-pcss.js';
+export { featureLocalShadowsWebgl as featureLocalShadows } from './scene/features/feature-local-shadows.js';
+export { featureAreaLightsWebgl as featureAreaLights } from './scene/features/feature-area-lights.js';

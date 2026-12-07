@@ -45,7 +45,8 @@ describe('build / treeshake', function () {
     // Without its pure annotation, a feature an application does not import would be kept, and with
     // it the shader chunks of the language the application does not use.
     const features = [
-        { module: 'scene/features/feature-shadows.js', webgl: 'featureShadowsWebgl', webgpu: 'featureShadowsWebgpu' },
+        { module: 'scene/features/feature-directional-shadows-core.js', webgl: 'directionalShadowsCoreWebgl', webgpu: 'directionalShadowsCoreWebgpu' },
+        { module: 'scene/features/feature-directional-pcf.js', webgl: 'featureDirectionalPcfWebgl', webgpu: 'featureDirectionalPcfWebgpu' },
         { module: 'scene/features/feature-directional-shadows.js', webgl: 'featureDirectionalShadowsWebgl', webgpu: 'featureDirectionalShadowsWebgpu' },
         { module: 'scene/features/feature-local-shadows.js', webgl: 'featureLocalShadowsWebgl', webgpu: 'featureLocalShadowsWebgpu' },
         { module: 'scene/features/feature-area-lights.js', webgl: 'featureAreaLightsWebgl', webgpu: 'featureAreaLightsWebgpu' },
@@ -96,11 +97,22 @@ describe('build / treeshake', function () {
             path.endsWith('/renderer/render-pass-shadow-directional.js') ||
             path.endsWith('/renderer/render-pass-shadow-local-non-clustered.js') ||
             path.includes('/shadow-chunks-') ||
-            path.endsWith('/features/feature-shadows.js') ||
             path.includes('/features/feature-shadows-core') ||
-            path.endsWith('/features/feature-directional-shadows.js') ||
+            path.includes('/features/feature-directional-') ||
             path.endsWith('/features/feature-local-shadows.js'));
         expect(retained, 'retained shadow rendering modules').to.deep.equal([]);
+    });
+
+    // the PCSS shadows of directional lights are brought by their own feature, so the PCF one does
+    // not retain them
+    it('featureDirectionalPcf does not retain the directional PCSS chunks, which featureDirectionalPcss brings', async function () {
+        const result = await bundle(`
+            import { featureDirectionalPcf } from "playcanvas";
+            globalThis.__feature = featureDirectionalPcf;
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(inputs.some(path => path.includes('/directional-shadow-chunks-')), 'directional shadow chunks').to.equal(true);
+        expect(inputs.filter(path => path.includes('/directional-pcss-chunks-') || path.endsWith('/features/feature-directional-pcss.js')), 'retained PCSS modules').to.deep.equal([]);
     });
 
     // area lights are brought by the area lights feature, so the core shader chunks and the

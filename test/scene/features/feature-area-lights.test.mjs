@@ -116,7 +116,7 @@ describe('Area lights feature', function () {
             light.addComponent('light', { type: 'spot' });
             light.light.shape = LIGHTSHAPE_RECT;
 
-            expect(failedAsserts()).to.include('A light of an area shape needs the area lights feature to be installed.');
+            expect(failedAsserts()).to.include('A light of an area shape needs featureAreaLights, listed in AppOptions#features.');
         });
 
         it('does not assert for a punctual light', function () {
@@ -138,7 +138,7 @@ describe('Area lights feature', function () {
 
             app.render();
 
-            expect(failedAsserts().some(message => message.startsWith('Area lights need the area lights feature'))).to.equal(true);
+            expect(failedAsserts().some(message => message.startsWith('Area lights need featureAreaLights'))).to.equal(true);
         });
     });
 

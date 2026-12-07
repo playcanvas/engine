@@ -1,46 +1,43 @@
 import { DebugHelper } from '../../core/debug.js';
-import { ShadowRendererDirectional } from '../renderer/shadow-renderer-directional.js';
-import { directionalShadowChunksGLSL } from '../shader-lib/glsl/collections/directional-shadow-chunks-glsl.js';
-import { directionalShadowChunksWGSL } from '../shader-lib/wgsl/collections/directional-shadow-chunks-wgsl.js';
-import { FEATURE_DIRECTIONAL_SHADOWS } from './constants.js';
 import { Feature } from './feature.js';
-import { shadowsCoreWebgl, shadowsCoreWebgpu } from './feature-shadows-core.js';
-
-// The engine code of the shadows of directional lights, installed once when a host installs the features of
-// both devices.
-const directionalShadowsCode = /* #__PURE__ */ new Feature({
-    // creates the renderer of the shadows of directional lights on the renderer of the host
-    install: (host) => {
-        const renderer = host.renderer;
-        if (renderer?.shadowRenderer) {
-            renderer._shadowRendererDirectional = new ShadowRendererDirectional(renderer, renderer.shadowRenderer);
-        }
-    }
-});
-DebugHelper.setName(directionalShadowsCode, FEATURE_DIRECTIONAL_SHADOWS);
+import { featureDirectionalPcfWebgl, featureDirectionalPcfWebgpu } from './feature-directional-pcf.js';
+import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from './feature-directional-pcss.js';
 
 /**
- * The shadows of directional lights on a WebGL device.
+ * {@link featureDirectionalShadows} on a WebGL device, with the shader chunks of WebGL only.
  *
  * @type {Feature}
  * @ignore
  */
 export const featureDirectionalShadowsWebgl = /* #__PURE__ */ new Feature({
-    chunks: directionalShadowChunksGLSL,
-    // the shared shadow rendering of the same device, installed before the code that builds on it
-    requires: [shadowsCoreWebgl, directionalShadowsCode]
+    requires: [featureDirectionalPcfWebgl, featureDirectionalPcssWebgl]
 });
 DebugHelper.setName(featureDirectionalShadowsWebgl, 'directionalShadows-webgl');
 
 /**
- * The shadows of directional lights on a WebGPU device.
+ * {@link featureDirectionalShadows} on a WebGPU device, with the shader chunks of WebGPU only.
  *
  * @type {Feature}
  * @ignore
  */
 export const featureDirectionalShadowsWebgpu = /* #__PURE__ */ new Feature({
-    chunks: directionalShadowChunksWGSL,
-    // the shared shadow rendering of the same device, installed before the code that builds on it
-    requires: [shadowsCoreWebgpu, directionalShadowsCode]
+    requires: [featureDirectionalPcfWebgpu, featureDirectionalPcssWebgpu]
 });
 DebugHelper.setName(featureDirectionalShadowsWebgpu, 'directionalShadows-webgpu');
+
+/**
+ * Shadows of directional lights: the shadow rendering of directional lights, with all their shadow
+ * types. It brings the feature of each type: {@link featureDirectionalPcf} and
+ * {@link featureDirectionalPcss}. Add it to {@link AppOptions#features} for directional lights
+ * casting shadows, or list the features of only the shadow types an application uses.
+ *
+ * @type {Feature}
+ * @category Graphics
+ * @example
+ * const options = new AppOptions();
+ * options.features = [featureDirectionalShadows];
+ */
+export const featureDirectionalShadows = /* #__PURE__ */ new Feature({
+    requires: [featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu]
+});
+DebugHelper.setName(featureDirectionalShadows, 'directionalShadows-all');

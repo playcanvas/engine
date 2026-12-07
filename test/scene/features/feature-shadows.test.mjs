@@ -7,7 +7,6 @@ import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/
 import { FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../../src/scene/features/constants.js';
 import { featureDirectionalShadowsWebgl } from '../../../src/scene/features/feature-directional-shadows.js';
 import { featureLocalShadowsWebgl } from '../../../src/scene/features/feature-local-shadows.js';
-import { featureShadowsWebgl } from '../../../src/scene/features/feature-shadows.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
 import { ShadowMapCache } from '../../../src/scene/renderer/shadow-map-cache.js';
@@ -70,7 +69,7 @@ describe('Shadows feature', function () {
         });
 
         it('creates the shadow renderers on the renderer when installed', function () {
-            installFeatures({ graphicsDevice: device, renderer }, [featureShadowsWebgl]);
+            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadowsWebgl, featureLocalShadowsWebgl]);
 
             expect(renderer.shadowMapCache).to.be.an.instanceof(ShadowMapCache);
             expect(renderer.shadowRenderer).to.be.an.instanceof(ShadowRenderer);
@@ -146,7 +145,7 @@ describe('Shadows feature', function () {
             light.addComponent('light', { type: 'directional' });
             light.light.castShadows = true;
 
-            expect(failedAsserts()).to.include('A directional light casting shadows needs the directional shadows feature to be installed.');
+            expect(failedAsserts()).to.include('A directional light casting shadows needs featureDirectionalShadows, or the feature of its shadow type, listed in AppOptions#features.');
         });
 
         it('asserts when an omni light is set to cast shadows', function () {
@@ -154,7 +153,7 @@ describe('Shadows feature', function () {
             light.addComponent('light', { type: 'omni' });
             light.light.castShadows = true;
 
-            expect(failedAsserts()).to.include('An omni or spot light casting shadows needs the local shadows feature to be installed.');
+            expect(failedAsserts()).to.include('An omni or spot light casting shadows needs featureLocalShadows, listed in AppOptions#features.');
         });
 
         it('asserts when a shadow casting light changes to a type whose shadows are not installed', function () {
@@ -166,7 +165,7 @@ describe('Shadows feature', function () {
 
             light.light.type = 'spot';
 
-            expect(failedAsserts()).to.include('An omni or spot light casting shadows needs the local shadows feature to be installed.');
+            expect(failedAsserts()).to.include('An omni or spot light casting shadows needs featureLocalShadows, listed in AppOptions#features.');
         });
 
         it('asserts when clustered lighting with shadows generates a lit shader', function () {
@@ -177,7 +176,7 @@ describe('Shadows feature', function () {
 
             app.render();
 
-            expect(failedAsserts().some(message => message.startsWith('Clustered lighting with shadows needs the local shadows feature'))).to.equal(true);
+            expect(failedAsserts().some(message => message.startsWith('Clustered lighting with shadows needs featureLocalShadows'))).to.equal(true);
         });
 
         it('compiles lit shaders for lights without shadows, with no shadow chunks registered', function () {

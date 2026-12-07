@@ -560,7 +560,7 @@ class Light {
             return;
         }
 
-        Debug.assert(value === LIGHTSHAPE_PUNCTUAL || hasFeature(this.device, FEATURE_AREA_LIGHTS), 'A light of an area shape needs the area lights feature to be installed.');
+        Debug.assert(value === LIGHTSHAPE_PUNCTUAL || hasFeature(this.device, FEATURE_AREA_LIGHTS), 'A light of an area shape needs featureAreaLights, listed in AppOptions#features.');
 
         this._shape = value;
         this._destroyShadowMap();
@@ -626,7 +626,7 @@ class Light {
         this._isPcf = shadowInfo?.pcf ?? false;
         this._isPcss = shadowInfo?.pcss ?? false;
 
-        Debug.assert(!this._isPcss || this._type !== LIGHTTYPE_DIRECTIONAL || hasFeature(device, FEATURE_DIRECTIONAL_PCSS), 'PCSS shadows of a directional light need the directional PCSS feature to be installed.');
+        Debug.assert(!this._isPcss || this._type !== LIGHTTYPE_DIRECTIONAL || hasFeature(device, FEATURE_DIRECTIONAL_PCSS), 'PCSS shadows of a directional light need featureDirectionalPcss, listed in AppOptions#features.');
 
         this._shadowType = value;
 
@@ -1373,9 +1373,9 @@ function needsShadowRendering(light) {
  */
 function assertShadowsFeature(device, type) {
     if (type === LIGHTTYPE_DIRECTIONAL) {
-        Debug.assert(hasFeature(device, FEATURE_DIRECTIONAL_SHADOWS), 'A directional light casting shadows needs the directional shadows feature to be installed.');
+        Debug.assert(hasFeature(device, FEATURE_DIRECTIONAL_SHADOWS), 'A directional light casting shadows needs featureDirectionalShadows, or the feature of its shadow type, listed in AppOptions#features.');
     } else {
-        Debug.assert(hasFeature(device, FEATURE_LOCAL_SHADOWS), 'An omni or spot light casting shadows needs the local shadows feature to be installed.');
+        Debug.assert(hasFeature(device, FEATURE_LOCAL_SHADOWS), 'An omni or spot light casting shadows needs featureLocalShadows, listed in AppOptions#features.');
     }
 }
 

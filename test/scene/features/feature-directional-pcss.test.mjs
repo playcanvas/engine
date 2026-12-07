@@ -136,7 +136,7 @@ describe('Directional PCSS feature', function () {
             addLight({ type: 'directional', castShadows: true, shadowType: SHADOW_PCSS_32F });
 
             const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
-            expect(failed).to.include('PCSS shadows of a directional light need the directional PCSS feature to be installed.');
+            expect(failed).to.include('PCSS shadows of a directional light need featureDirectionalPcss, listed in AppOptions#features.');
         });
     });
 });
