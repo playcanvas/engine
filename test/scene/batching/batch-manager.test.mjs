@@ -1,8 +1,13 @@
 import { expect } from 'chai';
 
+import { Vec3 } from '../../../src/core/math/vec3.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { SEMANTIC_NORMAL, SEMANTIC_TANGENT } from '../../../src/platform/graphics/constants.js';
 import { LAYERID_WORLD, RENDERSTYLE_WIREFRAME } from '../../../src/scene/constants.js';
+import { SphereGeometry } from '../../../src/scene/geometry/sphere-geometry.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
+import { MeshInstance } from '../../../src/scene/mesh-instance.js';
+import { Mesh } from '../../../src/scene/mesh.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -295,5 +300,65 @@ describe('BatchManager', function () {
         const copy = batchInstance._materialUniformBuffer;
         const offset = copy.format.get('material_diffuse').offset;
         expect(Array.from(copy.storageFloat32.subarray(offset, offset + 3))).to.deep.equal(diffuse);
+    });
+
+    describe('create: static batch tangents', function () {
+
+        /**
+         * Bakes a sphere with tangents into a static batch.
+         *
+         * @param {number} batchGroupId - The batch group.
+         * @param {number[]} scale - The scale of the sphere.
+         * @returns {object} The tangents of the sphere as source, the normals and tangents of the
+         * batch, and the world transform of the sphere as transform.
+         */
+        const bake = (batchGroupId, scale) => {
+            const geometry = new SphereGeometry({ latitudeBands: 8, longitudeBands: 8, calculateTangents: true });
+            const mesh = Mesh.fromGeometry(app.graphicsDevice, geometry);
+
+            const entity = new Entity('sphere');
+            entity.setLocalEulerAngles(30, 45, 10);
+            entity.setLocalScale(...scale);
+            entity.addComponent('render', {
+                meshInstances: [new MeshInstance(mesh, new StandardMaterial())],
+                batchGroupId
+            });
+            app.root.addChild(entity);
+
+            app.batcher.generate();
+
+            const batchMesh = app.batcher._batchList[0].meshInstance.mesh;
+            const normals = [];
+            const tangents = [];
+            batchMesh.getVertexStream(SEMANTIC_NORMAL, normals);
+            batchMesh.getVertexStream(SEMANTIC_TANGENT, tangents);
+            return { source: geometry.tangents, normals, tangents, transform: entity.getWorldTransform() };
+        };
+
+        it('transforms tangents by the world transform, which keeps them in the surface', function () {
+            // a non-uniform scale, which tilts tangents transformed as normals off the surface
+            const { source, normals, tangents, transform } = bake(this.bg.id, [0.16, 0.045, 0.11]);
+
+            const expected = new Vec3();
+            const normal = new Vec3();
+            const tangent = new Vec3();
+            for (let i = 0; i < normals.length / 3; i++) {
+                transform.transformVector(expected.set(source[i * 4], source[i * 4 + 1], source[i * 4 + 2]), expected);
+                tangent.set(tangents[i * 4], tangents[i * 4 + 1], tangents[i * 4 + 2]);
+                expect(tangent.distance(expected)).to.be.below(1e-6);
+                expect(tangents[i * 4 + 3]).to.equal(source[i * 4 + 3]);
+
+                normal.set(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
+                expect(Math.abs(normal.dot(tangent))).to.be.at.most(1e-5 * normal.length() * tangent.length());
+            }
+        });
+
+        it('flips the handedness of the tangents of a mirrored mesh', function () {
+            const { source, tangents } = bake(this.bg.id, [-1, 1, 1]);
+
+            for (let i = 3; i < tangents.length; i += 4) {
+                expect(tangents[i]).to.equal(-source[i]);
+            }
+        });
     });
 });
