@@ -67,7 +67,9 @@ class OverlayIcons {
 
     /**
      * Adds an icon at a point, a glyph over a backdrop in the theme color that
-     * {@link OverlayIcons#pick} picks.
+     * {@link OverlayIcons#pick} picks. A point no further in front of the camera than its near
+     * clip, or than the camera itself where that clip is zero or negative, shows no icon, which
+     * would otherwise cover the view and take every click.
      *
      * @param {OverlayIcon} kind - The icon.
      * @param {Vec3} position - The world position.
@@ -76,6 +78,13 @@ class OverlayIcons {
     add(kind, position, node) {
         const camera = this._gizmo.camera;
         const entity = camera.entity;
+
+        // an orthographic near clip can be zero or negative, but behind the camera still hides
+        const depth = tmpV.sub2(position, entity.getPosition()).dot(entity.forward);
+        if (depth <= Math.max(camera.nearClip, 0)) {
+            return;
+        }
+
         const renderer = this._renderer;
         const size = renderer.pixels(position, renderer.iconSize);
 
