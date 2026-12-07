@@ -374,6 +374,39 @@ class Shape {
     }
 
     /**
+     * The contrast strength.
+     *
+     * @private
+     */
+    _contrast = 0;
+
+    /**
+     * Set how far the shape's colors move toward black over light parts of the scene and white
+     * over dark ones, from 0 to 1. Needs the scene color map.
+     *
+     * @type {number}
+     */
+    set contrast(value) {
+        this._contrast = value;
+        for (const material of [this._material, this._occludedMaterial]) {
+            if (material) {
+                material.setDefine('CONTRAST', value > 0);
+                material.setParameter('uContrast', value);
+                material.update();
+            }
+        }
+    }
+
+    /**
+     * Get the contrast strength.
+     *
+     * @type {number}
+     */
+    get contrast() {
+        return this._contrast;
+    }
+
+    /**
      * Set whether the shape writes the depth buffer where it is visible.
      *
      * @type {boolean}
