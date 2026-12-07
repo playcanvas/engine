@@ -5,10 +5,12 @@ import { Debug } from '../../../src/core/debug.js';
 import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
 import { LightComponentSystem } from '../../../src/framework/components/light/system.js';
+import { Entity } from '../../../src/framework/entity.js';
 import { featureLightmapper, featureLightmapperWebgl } from '../../../src/framework/features/feature-lightmapper.js';
 import { featureLightsBasic } from '../../../src/framework/features/feature-lights-basic.js';
 import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { BakeLightAmbient } from '../../../src/framework/lightmapper/bake-light-ambient.js';
+import { BakeLightSimple } from '../../../src/framework/lightmapper/bake-light-simple.js';
 import { BakeLight } from '../../../src/framework/lightmapper/bake-light.js';
 import { Lightmapper } from '../../../src/framework/lightmapper/lightmapper.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
@@ -96,6 +98,26 @@ describe('Lightmapper feature', function () {
         app = createMinimalApp({ features: [featureLights, featureLightmapper] });
         expect(BakeLight.canBakeShadows(app.scene, LIGHTTYPE_DIRECTIONAL)).to.equal(true);
         expect(BakeLight.canBakeShadows(app.scene, LIGHTTYPE_OMNI)).to.equal(true);
+    });
+
+    it('bakes a bake-only light without its shadows when its shadows feature is not installed', function () {
+        app = createMinimalApp({ features: [featureLightmapper] });
+        const warn = sinon.stub(Debug, 'warnOnce');
+
+        const entity = new Entity('light', app);
+        entity.addComponent('light', { type: 'omni', bake: true, affectDynamic: false, affectLightmapped: false });
+        app.root.addChild(entity);
+
+        // set the stored flag directly, as the castShadows setter asserts the missing feature
+        const light = entity.light.light;
+        light._castShadows = true;
+
+        const bakeLight = new BakeLightSimple(app.lightmapper, light);
+        expect(light._castShadows).to.equal(false);
+        expect(warn.calledWithMatch('without their shadows')).to.equal(true);
+
+        bakeLight.restore();
+        expect(light._castShadows).to.equal(true);
     });
 
     it('bakes the ambient light without occlusion when directional shadows are not installed', function () {

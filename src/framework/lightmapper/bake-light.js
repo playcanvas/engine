@@ -42,8 +42,9 @@ class BakeLight {
             light.castShadows = false;
         }
 
-        // the shadows of a light type are baked only when its shadows feature is installed
-        if (light.castShadows && !BakeLight.canBakeShadows(scene, light.type)) {
+        // the shadows of a light type are baked only when its shadows feature is installed. Read
+        // the stored flag, as castShadows is false for a bake-only light until the bake sets its mask
+        if (light._castShadows && !BakeLight.canBakeShadows(scene, light.type)) {
             Debug.warnOnce(`The lightmapper bakes ${light.type === LIGHTTYPE_DIRECTIONAL ? 'directional' : 'omni and spot'} lights without their shadows, as ${light.type === LIGHTTYPE_DIRECTIONAL ? 'featureDirectionalShadows' : 'featureLocalShadows'} is not listed in AppOptions#features.`);
             light.castShadows = false;
         }
