@@ -16,6 +16,10 @@ import shadowPCF5PS from '../chunks/lit/frag/lighting/shadowPCF5.js';
  * The WGSL shader chunks shared by the shadows of all light types: the shadow pass, shadow
  * casters, and the PCF and VSM sampling of shadow maps by lit materials.
  *
+ * The PCF chunks are shared rather than owned by the PCF shadow features, as every shadow type
+ * can end up sampled with PCF: a light defaults to PCF3 shadows, and PCSS and VSM shadows fall
+ * back to PCF3 on a device that cannot render or filter the float textures they need.
+ *
  * @type {ShaderChunkCollection}
  * @ignore
  */

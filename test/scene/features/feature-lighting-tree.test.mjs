@@ -69,6 +69,15 @@ describe('Lighting features', function () {
         expect(device.features.has(featureDirectionalPcf)).to.equal(false);
     });
 
+    it('directional PCSS brings the PCF3 chunks it falls back to, for both languages', function () {
+        install([featureDirectionalPcss]);
+
+        // a light defaults to PCF3 shadows, and PCSS falls back to PCF3 on a device without
+        // renderable and filterable float textures
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowPCF3PS')).to.equal(true);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowPCF3PS')).to.equal(true);
+    });
+
     it('the feature of a device brings the shader chunks of its language only', function () {
         install([featureDirectionalPcfWebgl, featureDirectionalPcssWebgl]);
 
