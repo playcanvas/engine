@@ -17,7 +17,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    Lightmapper,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -31,6 +30,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLightmapper,
     featureLights,
     featureTextureAssets
 } from 'playcanvas';
@@ -68,9 +68,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.lightmapper = Lightmapper;
-
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureLightmapper];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, CubemapHandler];

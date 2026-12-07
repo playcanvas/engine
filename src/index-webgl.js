@@ -11,6 +11,7 @@ export { featureGsplatWebgl as featureGsplat } from './framework/features/featur
 export { featureFontAssetsWebgl as featureFontAssets } from './framework/features/feature-font-assets.js';
 export { featureAllWebgl as featureAll } from './framework/features/feature-all.js';
 export { featureLightsWebgl as featureLights } from './framework/features/feature-lights.js';
+export { featureLightmapperWebgl as featureLightmapper } from './framework/features/feature-lightmapper.js';
 export { featureLightsBasicWebgl as featureLightsBasic } from './framework/features/feature-lights-basic.js';
 export { featureClusteredLightsWebgl as featureClusteredLights } from './framework/features/feature-clustered-lights.js';
 export { featureDirectionalShadowsWebgl as featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';

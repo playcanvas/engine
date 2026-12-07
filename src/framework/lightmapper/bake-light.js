@@ -1,3 +1,4 @@
+import { Debug } from '../../core/debug.js';
 import { BoundingBox } from '../../core/shape/bounding-box.js';
 import { BoundingSphere } from '../../core/shape/bounding-sphere.js';
 import { LIGHTTYPE_DIRECTIONAL } from '../../scene/constants.js';
@@ -41,6 +42,12 @@ class BakeLight {
             light.castShadows = false;
         }
 
+        // the shadows of a light type are baked only when its shadows feature is installed
+        if (light.castShadows && !BakeLight.canBakeShadows(scene, light.type)) {
+            Debug.warnOnce(`The lightmapper bakes ${light.type === LIGHTTYPE_DIRECTIONAL ? 'directional' : 'omni and spot'} lights without their shadows, as ${light.type === LIGHTTYPE_DIRECTIONAL ? 'featureDirectionalShadows' : 'featureLocalShadows'} is not listed in AppOptions#features.`);
+            light.castShadows = false;
+        }
+
         // bounds for non-directional light
         if (light.type !== LIGHTTYPE_DIRECTIONAL) {
 
@@ -53,6 +60,19 @@ class BakeLight {
             this.lightBounds.center.copy(tempSphere.center);
             this.lightBounds.halfExtents.set(tempSphere.radius, tempSphere.radius, tempSphere.radius);
         }
+    }
+
+    /**
+     * Returns true if the shadows of a light type can be baked: the shadows feature of the type is
+     * installed, which created its shadow renderer.
+     *
+     * @param {Scene} scene - The scene.
+     * @param {number} type - The light type, one of the `LIGHTTYPE_*` constants.
+     * @returns {boolean} True if the shadows of the light type can be baked.
+     */
+    static canBakeShadows(scene, type) {
+        const renderer = scene.renderer;
+        return !!(type === LIGHTTYPE_DIRECTIONAL ? renderer?._shadowRendererDirectional : renderer?._shadowRendererLocal);
     }
 
     store() {

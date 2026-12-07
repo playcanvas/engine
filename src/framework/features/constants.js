@@ -128,3 +128,11 @@ export const FEATURE_GLTF_MESHOPT = 'gltfMeshopt';
  * @ignore
  */
 export const FEATURE_GLTF_DRACO = 'gltfDraco';
+
+/**
+ * The name of the lightmapper feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_LIGHTMAPPER = 'lightmapper';

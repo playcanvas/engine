@@ -350,6 +350,7 @@ export { BundleRegistry } from './framework/bundle/bundle-registry.js';
 // FRAMEWORK / FEATURES
 export { featureAll } from './framework/features/feature-all.js';
 export { featureLights } from './framework/features/feature-lights.js';
+export { featureLightmapper } from './framework/features/feature-lightmapper.js';
 export { featureLightsBasic } from './framework/features/feature-lights-basic.js';
 export { featureClusteredLights } from './framework/features/feature-clustered-lights.js';
 export { featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';

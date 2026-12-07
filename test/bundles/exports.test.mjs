@@ -64,7 +64,7 @@ describe('build / exports', function () {
                 fontAssets: 'featureFontAssetsWebgl',
                 all: 'featureAllWebgl',
                 lighting: [
-                    ['featureLights', 'feature-lights.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
+                    ['featureLights', 'feature-lights.js'], ['featureLightmapper', 'feature-lightmapper.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
                     ['featureClusteredLights', 'feature-clustered-lights.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureDirectionalVsm', 'feature-directional-vsm.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
@@ -80,7 +80,7 @@ describe('build / exports', function () {
                 fontAssets: 'featureFontAssetsWebgpu',
                 all: 'featureAllWebgpu',
                 lighting: [
-                    ['featureLights', 'feature-lights.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
+                    ['featureLights', 'feature-lights.js'], ['featureLightmapper', 'feature-lightmapper.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
                     ['featureClusteredLights', 'feature-clustered-lights.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureDirectionalVsm', 'feature-directional-vsm.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
