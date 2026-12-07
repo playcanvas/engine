@@ -10,6 +10,26 @@ import { textureAssetsCore } from './feature-texture-assets-core.js';
  */
 
 /**
+ * The texture handler with the parser of the image formats the browser decodes, shared by
+ * {@link featureTextureImage} and the features that load image files, such as the texture pages of
+ * fonts, so that those do not bring the public image texture feature itself.
+ *
+ * @type {Feature}
+ * @ignore
+ */
+export const textureImageCore = /* #__PURE__ */ new Feature({
+    requires: [textureAssetsCore],
+    // adds the parser of the image formats the browser decodes to the texture handler
+    install: (host) => {
+        const app = /** @type {AppBase} */ (host);
+        const parser = new ImgParser(app.assets, app.graphicsDevice);
+        addTextureParsers(app, [parser]);
+        app.loader.getHandler('texture').imgParser = parser;
+    }
+});
+DebugHelper.setName(textureImageCore, FEATURE_TEXTURE_IMAGE);
+
+/**
  * Image textures: the loading of texture assets from the image formats the browser decodes, such
  * as PNG, JPEG, WebP and AVIF. Add it to {@link AppOptions#features} to load image files, or add
  * {@link featureTextureAssets}, which brings all texture formats.
@@ -21,13 +41,6 @@ import { textureAssetsCore } from './feature-texture-assets-core.js';
  * options.features = [featureTextureImage];
  */
 export const featureTextureImage = /* #__PURE__ */ new Feature({
-    requires: [textureAssetsCore],
-    // adds the parser of the image formats the browser decodes to the texture handler
-    install: (host) => {
-        const app = /** @type {AppBase} */ (host);
-        const parser = new ImgParser(app.assets, app.graphicsDevice);
-        addTextureParsers(app, [parser]);
-        app.loader.getHandler('texture').imgParser = parser;
-    }
+    requires: [textureImageCore]
 });
-DebugHelper.setName(featureTextureImage, FEATURE_TEXTURE_IMAGE);
+DebugHelper.setName(featureTextureImage, 'textureImage-public');
