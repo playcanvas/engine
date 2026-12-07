@@ -33,6 +33,7 @@ import { ComponentSystem } from '../../../src/framework/components/system.js';
 import { ZoneComponentSystem } from '../../../src/framework/components/zone/system.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { featureAnim } from '../../../src/framework/features/feature-anim.js';
+import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { NullPhysicsWorld } from '../../../src/framework/physics/null/null-physics-world.js';
 import { Script } from '../../../src/framework/script/script.js';
@@ -106,7 +107,7 @@ describe('Component system order', function () {
 
     it('creates the listed systems in their order, whatever order they are listed in', function () {
         // the systems installed by features, which assert when listed
-        const featureSystems = [AnimComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem];
+        const featureSystems = [AnimComponentSystem, LightComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
         const listed = created.filter(system => system !== CameraComponentSystem);
@@ -203,7 +204,8 @@ describe('Component system order', function () {
 
         it('run in the order they set', function () {
             app = createMinimalApp({
-                componentSystems: [ScriptComponentSystem, EarlyComponentSystem, LightComponentSystem]
+                features: [featureLights],
+                componentSystems: [ScriptComponentSystem, EarlyComponentSystem]
             });
 
             expect(systemTypes()).to.deep.equal([

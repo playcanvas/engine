@@ -10,7 +10,6 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -23,6 +22,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -55,9 +55,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

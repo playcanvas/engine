@@ -20,7 +20,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA16F,
     RESOLUTION_AUTO,
@@ -29,6 +28,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureFontAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -56,8 +56,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureFontAssets];
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
+createOptions.componentSystems = [RenderComponentSystem, ElementComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

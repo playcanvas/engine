@@ -75,22 +75,7 @@ class StandardMaterialOptionsBuilder {
         options.litOptions.nineSlicedMode = stdMat.nineSlicedMode || 0;
 
         // clustered lighting features (in shared options as shadow pass needs this too)
-        if (scene.clusteredLightingEnabled && stdMat.useLighting) {
-            options.litOptions.clusteredLightingEnabled = true;
-            options.litOptions.clusteredLightingCookiesEnabled = scene.lighting.cookiesEnabled;
-            options.litOptions.clusteredLightingShadowsEnabled = scene.lighting.shadowsEnabled;
-            options.litOptions.clusteredLightingShadowType = scene.lighting.shadowType;
-            // area light shapes the shaders support, none when area lights are disabled
-            const areaLightShapes = scene.lighting.areaLightShapes;
-            options.litOptions.clusteredLightingAreaLightsEnabled = areaLightShapes !== 0;
-            options.litOptions.clusteredLightingAreaLightShapes = areaLightShapes;
-        } else {
-            options.litOptions.clusteredLightingEnabled = false;
-            options.litOptions.clusteredLightingCookiesEnabled = false;
-            options.litOptions.clusteredLightingShadowsEnabled = false;
-            options.litOptions.clusteredLightingAreaLightsEnabled = false;
-            options.litOptions.clusteredLightingAreaLightShapes = 0;
-        }
+        LitMaterialOptionsBuilder.updateClusteredOptions(options.litOptions, scene, stdMat.useLighting);
     }
 
     _updateUVOptions(options, stdMat, objDefs, vertexFormat, minimalOptions, cameraShaderParams) {
@@ -403,7 +388,7 @@ class StandardMaterialOptionsBuilder {
             options.litOptions.lights = [];
         }
 
-        if (options.litOptions.lights.length === 0 && !scene.clusteredLightingEnabled) {
+        if (options.litOptions.lights.length === 0 && !LitMaterialOptionsBuilder.clusteredLights(scene)) {
             options.litOptions.noShadow = true;
         }
     }

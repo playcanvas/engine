@@ -23,7 +23,6 @@ import {
     FILTER_LINEAR,
     Keyboard,
     LAYERID_UI,
-    LightComponentSystem,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
@@ -39,6 +38,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -134,9 +134,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

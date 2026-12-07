@@ -24,7 +24,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     LIGHTFALLOFF_LINEAR,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
@@ -41,6 +40,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -74,9 +74,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

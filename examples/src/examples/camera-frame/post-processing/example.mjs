@@ -23,7 +23,6 @@ import {
     LAYERID_UI,
     LensFlare,
     LensFlareEffect,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     Quat,
@@ -45,6 +44,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -171,10 +171,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem

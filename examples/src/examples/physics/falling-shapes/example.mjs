@@ -11,7 +11,6 @@ import {
     FILLMODE_FILL_WINDOW,
     JsonHandler,
     Keyboard,
-    LightComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -24,6 +23,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -62,11 +62,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem,

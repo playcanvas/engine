@@ -26,7 +26,6 @@ import {
     LAYERID_SKYBOX,
     LAYERID_UI,
     Layer,
-    LightComponentSystem,
     Mat4,
     Mesh,
     MeshInstance,
@@ -55,6 +54,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -98,9 +98,9 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.batchManager = BatchManager;
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, BinaryHandler];
 
 const app = new AppBase(canvas);

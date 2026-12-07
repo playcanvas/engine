@@ -7,10 +7,9 @@ import {
     AudioListenerComponentSystem,
     Color,
     DEVICETYPE_NULL,
-    EnvLighting,
     Entity,
+    EnvLighting,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -24,6 +23,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -50,11 +50,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     SoundComponentSystem,
     AudioListenerComponentSystem,
     ScriptComponentSystem

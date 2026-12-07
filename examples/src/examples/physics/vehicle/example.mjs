@@ -19,7 +19,6 @@ import {
     KEY_UP,
     KEY_W,
     Keyboard,
-    LightComponentSystem,
     ModelComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -33,6 +32,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -75,11 +75,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
 createOptions.componentSystems = [
     ModelComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem

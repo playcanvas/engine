@@ -22,7 +22,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -38,6 +37,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     meshoptInitialize
 } from 'playcanvas';
@@ -72,11 +72,10 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem

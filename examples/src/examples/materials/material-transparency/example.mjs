@@ -7,10 +7,10 @@ import {
     Color,
     DEVICETYPE_NULL,
     DISPLAYFORMAT_LDR_SRGB,
+    DITHER_BAYER16,
     DITHER_BAYER2,
     DITHER_BAYER4,
     DITHER_BAYER8,
-    DITHER_BAYER16,
     DITHER_BLUENOISE,
     DITHER_IGNNOISE,
     DITHER_NONE,
@@ -18,7 +18,6 @@ import {
     ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -26,6 +25,7 @@ import {
     TONEMAP_LINEAR,
     createGraphicsDevice,
     featureFontAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -57,9 +57,9 @@ device.maxPixelRatio = 1;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ElementComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

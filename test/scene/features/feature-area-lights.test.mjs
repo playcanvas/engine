@@ -3,10 +3,10 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/framework/features/feature-area-lights.js';
 import { PIXELFORMAT_RGBA16F, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { LIGHTSHAPE_DISK, LIGHTSHAPE_PUNCTUAL, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE } from '../../../src/scene/constants.js';
 import { FEATURE_AREA_LIGHTS, hasFeature } from '../../../src/scene/features/constants.js';
-import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/scene/features/feature-area-lights.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { areaLightChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/area-light-chunks-glsl.js';
 import { shaderChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/shader-chunks-glsl.js';

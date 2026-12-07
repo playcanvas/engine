@@ -11,7 +11,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     LAYERID_WORLD,
-    LightComponentSystem,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     PIXELFORMAT_SRGBA8,
@@ -20,10 +19,11 @@ import {
     RenderComponentSystem,
     RenderTarget,
     StandardMaterial,
+    TONEMAP_ACES,
     Texture,
     TextureRenderer,
-    TONEMAP_ACES,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureLights
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -42,7 +42,9 @@ const device =
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [RenderComponentSystem, LightComponentSystem];
+options.features = [featureLights];
+
+options.componentSystems = [RenderComponentSystem];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

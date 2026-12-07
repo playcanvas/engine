@@ -23,7 +23,7 @@ import { ShaderPass } from '../../shader-pass.js';
 import { validateUserChunks } from '../chunk-validation.js';
 import { Debug } from '../../../core/debug.js';
 import { ShaderChunks } from '../shader-chunks.js';
-import { FEATURE_AREA_LIGHTS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../features/constants.js';
+import { FEATURE_AREA_LIGHTS, FEATURE_LIGHTS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../features/constants.js';
 
 /**
  * @import { GraphicsDevice } from '../../../platform/graphics/graphics-device.js'
@@ -157,6 +157,7 @@ class LitShader {
         this.shadowPass = this.shaderPassInfo.isShadow;
 
         this.lighting = (options.lights.length > 0) || options.dirLightMapEnabled || options.clusteredLightingEnabled;
+        Debug.assert(!this.lighting || hasFeature(device, FEATURE_LIGHTS), 'Lights, and lightmaps baked with the direction of lights, need featureLights, listed in AppOptions#features.');
         this.reflections = options.reflectionSource !== REFLECTIONSRC_NONE;
         this.needsNormal =
             this.lighting ||

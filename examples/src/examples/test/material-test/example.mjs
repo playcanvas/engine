@@ -11,7 +11,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     LAYERID_DEPTH,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -22,6 +21,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -58,9 +58,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

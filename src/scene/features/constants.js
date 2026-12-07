@@ -56,3 +56,11 @@ export const FEATURE_DIRECTIONAL_SHADOWS = 'directionalShadows';
  * @ignore
  */
 export const FEATURE_LOCAL_SHADOWS = 'localShadows';
+
+/**
+ * The name of the lights feature, the directional, omni and spot lights of light components.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_LIGHTS = 'lights';

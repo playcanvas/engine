@@ -30,7 +30,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     Layer,
-    LightComponentSystem,
     MiniStats,
     Mouse,
     NullGraphicsDevice,
@@ -55,6 +54,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -99,9 +99,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

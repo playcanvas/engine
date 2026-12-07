@@ -85,8 +85,9 @@ class Lightmapper {
         this.renderer = renderer;
         this.assets = assets;
 
-        // baking renders the shadows of all light types, so both shadows features must be installed
-        Debug.assert(renderer._shadowRendererDirectional && renderer._shadowRendererLocal, 'The lightmapper needs featureDirectionalShadows and featureLocalShadows, listed in AppOptions#features.');
+        // baking renders the lights and the shadows of all light types, so the features of both
+        // shadows must be installed, which bring the lights
+        Debug.assert(renderer._shadowRendererDirectional && renderer._shadowRendererLocal, 'The lightmapper needs featureLights, or featureDirectionalShadows and featureLocalShadows, listed in AppOptions#features.');
 
         /**
          * @type {ShadowMapCache}

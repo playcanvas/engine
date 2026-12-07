@@ -1,8 +1,10 @@
+import { Debug } from '../../../core/debug.js';
 import { Color } from '../../../core/math/color.js';
 import { Vec2 } from '../../../core/math/vec2.js';
 import { SYSTEMORDER_LIGHT } from '../constants.js';
 import { ComponentSystem } from '../system.js';
 import { _properties, LightComponent } from './component.js';
+import { FEATURE_LIGHTS, hasFeature } from '../../../scene/features/constants.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -32,6 +34,8 @@ import { _properties, LightComponent } from './component.js';
 /**
  * Manages the {@link LightComponent}s of an application. Reach it through `app.systems.light`;
  * components are created with {@link Entity#addComponent}, never by calling the system directly.
+ * It is installed by {@link featureLights} or {@link featureLightsBasic}, listed in
+ * {@link AppOptions#features}.
  *
  * @category Graphics
  */
@@ -54,6 +58,8 @@ class LightComponentSystem extends ComponentSystem {
 
         // 'enable' is a deprecated alias for 'enabled', handled in initializeComponentData
         this.extraDataProperties = ['enable'];
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_LIGHTS), 'The light component system is installed by featureLights. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.on('beforeremove', this.onBeforeRemove, this);
     }

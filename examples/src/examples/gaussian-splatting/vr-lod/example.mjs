@@ -42,7 +42,6 @@ import {
     GSPLAT_RENDERER_RASTER_CPU_SORT,
     GSPLAT_RENDERER_RASTER_GPU_SORT,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -61,6 +60,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureGsplat,
+    featureLights,
     featureTextureAssets,
     math,
     platform
@@ -95,13 +95,11 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
 // featureFontAssets loads the HUD font asset
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureGsplat, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem,
-    // UI systems required by the in-XR HUD (XrMenu builds screen/element/button components).
+    ScriptComponentSystem, // UI systems required by the in-XR HUD (XrMenu builds screen/element/button components).
     ScreenComponentSystem,
     ElementComponentSystem,
     ButtonComponentSystem

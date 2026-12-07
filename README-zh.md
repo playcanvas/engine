@@ -44,10 +44,8 @@ const device = await pc.createGraphicsDevice(canvas, {
 // 创建应用，只注册它用到的组件系统
 const options = new pc.AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [
-  pc.RenderComponentSystem,
-  pc.LightComponentSystem
-];
+options.features = [pc.featureLights];
+options.componentSystems = [pc.RenderComponentSystem];
 const app = new pc.AppBase(canvas);
 app.init(options);
 

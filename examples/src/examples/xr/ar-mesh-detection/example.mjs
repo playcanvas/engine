@@ -13,7 +13,6 @@ import {
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
     Keyboard,
-    LightComponentSystem,
     Mat4,
     Mesh,
     MeshInstance,
@@ -37,6 +36,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -87,14 +87,9 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    LightComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

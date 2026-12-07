@@ -30,7 +30,6 @@ import {
     KEY_Q,
     Keyboard,
     LAYERID_SKYBOX,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -47,6 +46,7 @@ import {
     featureAnim,
     featureGltfAssets,
     featureGsplat,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
@@ -101,11 +101,10 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGsplat, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem

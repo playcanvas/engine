@@ -18,7 +18,6 @@ import {
     LINECAP_ROUND,
     LINEJOIN_ROUND,
     LINEWIDTH_WORLD,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA16F,
@@ -34,6 +33,7 @@ import {
     WideLine,
     WideLineRenderer,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -55,8 +55,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets];
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

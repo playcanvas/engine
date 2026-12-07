@@ -3,10 +3,10 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { featureDirectionalShadowsWebgl } from '../../../src/framework/features/feature-directional-shadows.js';
+import { featureLocalShadowsWebgl } from '../../../src/framework/features/feature-local-shadows.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../../src/scene/features/constants.js';
-import { featureDirectionalShadowsWebgl } from '../../../src/scene/features/feature-directional-shadows.js';
-import { featureLocalShadowsWebgl } from '../../../src/scene/features/feature-local-shadows.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
 import { ShadowMapCache } from '../../../src/scene/renderer/shadow-map-cache.js';

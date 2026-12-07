@@ -345,6 +345,12 @@ class Scene extends EventHandler {
 
         // clustered lighting
         this._clusteredLightingEnabled = true;
+
+        // set by the features that bring the shader chunks of lights and of the shadows of
+        // omni and spot lights. Without them, lit shaders evaluate no clustered lights, or no
+        // clustered shadows, also when clustered lighting enables them
+        this._lightsEnabled = false;
+        this._localShadowsEnabled = false;
         this._lightingParams = new LightingParams(this.device.supportsAreaLights, this.device.maxTextureSize, () => {
             this.updateShaders = true;
         });

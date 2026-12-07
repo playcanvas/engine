@@ -21,7 +21,6 @@ import {
     FOG_LINEAR,
     GAMMA_NONE,
     GAMMA_SRGB,
-    LightComponentSystem,
     LitMaterial,
     Mouse,
     NullGraphicsDevice,
@@ -40,6 +39,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureGsplat,
+    featureLights,
     featureParticles,
     featureTextureAssets
 } from 'playcanvas';
@@ -78,9 +78,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureGsplat, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

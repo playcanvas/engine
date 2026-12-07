@@ -14,7 +14,6 @@ import {
     GSPLAT_RENDERER_AUTO,
     GSplatContainer,
     GSplatFormat,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
@@ -24,7 +23,8 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
-    featureGsplat
+    featureGsplat,
+    featureLights
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -48,9 +48,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureGsplat, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

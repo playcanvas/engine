@@ -2,15 +2,15 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { Debug, DebugHelper } from '../../../src/core/debug.js';
+import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/framework/features/feature-area-lights.js';
+import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../../../src/framework/features/feature-directional-pcss.js';
+import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../../../src/framework/features/feature-directional-shadows.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from '../../../src/framework/features/feature-gsplat.js';
+import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../src/framework/features/feature-local-shadows.js';
 import { featureParticlesWebgl, featureParticlesWebgpu } from '../../../src/framework/features/feature-particles.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
-import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/scene/features/feature-area-lights.js';
 import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../../src/scene/features/feature-core-chunks.js';
-import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../../../src/scene/features/feature-directional-pcss.js';
-import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../../../src/scene/features/feature-directional-shadows.js';
-import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../src/scene/features/feature-local-shadows.js';
 import { Feature } from '../../../src/scene/features/feature.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
@@ -156,8 +156,10 @@ describe('installFeatures', function () {
         renderer.destroy();
         scene.destroy();
 
-        // the features of each device, and the code of each light type they share, recorded once
+        // the features of each device, and the lights and code of each light type they share,
+        // recorded once
         expect([...device.featureNames]).to.have.members([
+            'lights', 'lightsCore-webgl', 'lightsCore-webgpu',
             'shadows', 'shadowsCore-webgl', 'shadowsCore-webgpu',
             'directionalShadows', 'directionalShadowsCore-webgl', 'directionalShadowsCore-webgpu',
             'directionalPcf-webgl', 'directionalPcf-webgpu',

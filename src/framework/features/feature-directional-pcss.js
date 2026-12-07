@@ -1,9 +1,10 @@
 import { DebugHelper } from '../../core/debug.js';
-import { directionalPcssChunksGLSL } from '../shader-lib/glsl/collections/directional-pcss-chunks-glsl.js';
-import { directionalPcssChunksWGSL } from '../shader-lib/wgsl/collections/directional-pcss-chunks-wgsl.js';
-import { FEATURE_DIRECTIONAL_PCSS } from './constants.js';
-import { Feature } from './feature.js';
-import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from './feature-directional-shadows-core.js';
+import { directionalPcssChunksGLSL } from '../../scene/shader-lib/glsl/collections/directional-pcss-chunks-glsl.js';
+import { directionalPcssChunksWGSL } from '../../scene/shader-lib/wgsl/collections/directional-pcss-chunks-wgsl.js';
+import { FEATURE_DIRECTIONAL_PCSS } from '../../scene/features/constants.js';
+import { Feature } from '../../scene/features/feature.js';
+import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from '../../scene/features/feature-directional-shadows-core.js';
+import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 
 // The device independent part of the PCSS shadows of directional lights, shared by the feature
 // of each device, which carries the name the asserts ask for.
@@ -18,7 +19,7 @@ DebugHelper.setName(directionalPcssCode, FEATURE_DIRECTIONAL_PCSS);
  */
 export const featureDirectionalPcssWebgl = /* #__PURE__ */ new Feature({
     chunks: directionalPcssChunksGLSL,
-    requires: [directionalShadowsCoreWebgl, directionalPcssCode]
+    requires: [lightsCoreWebgl, directionalShadowsCoreWebgl, directionalPcssCode]
 });
 DebugHelper.setName(featureDirectionalPcssWebgl, 'directionalPcss-webgl');
 
@@ -30,7 +31,7 @@ DebugHelper.setName(featureDirectionalPcssWebgl, 'directionalPcss-webgl');
  */
 export const featureDirectionalPcssWebgpu = /* #__PURE__ */ new Feature({
     chunks: directionalPcssChunksWGSL,
-    requires: [directionalShadowsCoreWebgpu, directionalPcssCode]
+    requires: [lightsCoreWebgpu, directionalShadowsCoreWebgpu, directionalPcssCode]
 });
 DebugHelper.setName(featureDirectionalPcssWebgpu, 'directionalPcss-webgpu');
 

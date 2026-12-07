@@ -21,7 +21,6 @@ import {
     FILTER_LINEAR_MIPMAP_LINEAR,
     Keyboard,
     Layer,
-    LightComponentSystem,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RENDERTARGET_ORIGIN_TOP,
@@ -42,6 +41,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -86,11 +86,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem

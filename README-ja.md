@@ -41,13 +41,11 @@ const device = await pc.createGraphicsDevice(canvas, {
   deviceTypes: [pc.DEVICETYPE_WEBGPU]
 });
 
-// create an app with only the component systems it uses
+// create an app with only the features and component systems it uses
 const options = new pc.AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [
-  pc.RenderComponentSystem,
-  pc.LightComponentSystem
-];
+options.features = [pc.featureLights];
+options.componentSystems = [pc.RenderComponentSystem];
 const app = new pc.AppBase(canvas);
 app.init(options);
 

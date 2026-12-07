@@ -1,9 +1,10 @@
 import { DebugHelper } from '../../core/debug.js';
-import { AreaLightLuts } from '../area-light-luts.js';
-import { areaLightChunksGLSL } from '../shader-lib/glsl/collections/area-light-chunks-glsl.js';
-import { areaLightChunksWGSL } from '../shader-lib/wgsl/collections/area-light-chunks-wgsl.js';
-import { FEATURE_AREA_LIGHTS } from './constants.js';
-import { Feature } from './feature.js';
+import { AreaLightLuts } from '../../scene/area-light-luts.js';
+import { areaLightChunksGLSL } from '../../scene/shader-lib/glsl/collections/area-light-chunks-glsl.js';
+import { areaLightChunksWGSL } from '../../scene/shader-lib/wgsl/collections/area-light-chunks-wgsl.js';
+import { FEATURE_AREA_LIGHTS } from '../../scene/features/constants.js';
+import { Feature } from '../../scene/features/feature.js';
+import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 
 // The engine code of area lights, shared by the feature for each device, so that it is installed
 // once when a host installs both.
@@ -23,7 +24,7 @@ DebugHelper.setName(areaLightsCode, FEATURE_AREA_LIGHTS);
  */
 export const featureAreaLightsWebgl = /* #__PURE__ */ new Feature({
     chunks: areaLightChunksGLSL,
-    requires: [areaLightsCode]
+    requires: [lightsCoreWebgl, areaLightsCode]
 });
 DebugHelper.setName(featureAreaLightsWebgl, 'areaLights-webgl');
 
@@ -35,7 +36,7 @@ DebugHelper.setName(featureAreaLightsWebgl, 'areaLights-webgl');
  */
 export const featureAreaLightsWebgpu = /* #__PURE__ */ new Feature({
     chunks: areaLightChunksWGSL,
-    requires: [areaLightsCode]
+    requires: [lightsCoreWebgpu, areaLightsCode]
 });
 DebugHelper.setName(featureAreaLightsWebgpu, 'areaLights-webgpu');
 

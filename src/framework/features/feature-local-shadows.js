@@ -1,10 +1,11 @@
 import { DebugHelper } from '../../core/debug.js';
-import { ShadowRendererLocal } from '../renderer/shadow-renderer-local.js';
-import { localShadowChunksGLSL } from '../shader-lib/glsl/collections/local-shadow-chunks-glsl.js';
-import { localShadowChunksWGSL } from '../shader-lib/wgsl/collections/local-shadow-chunks-wgsl.js';
-import { FEATURE_LOCAL_SHADOWS } from './constants.js';
-import { Feature } from './feature.js';
-import { shadowsCoreWebgl, shadowsCoreWebgpu } from './feature-shadows-core.js';
+import { ShadowRendererLocal } from '../../scene/renderer/shadow-renderer-local.js';
+import { localShadowChunksGLSL } from '../../scene/shader-lib/glsl/collections/local-shadow-chunks-glsl.js';
+import { localShadowChunksWGSL } from '../../scene/shader-lib/wgsl/collections/local-shadow-chunks-wgsl.js';
+import { FEATURE_LOCAL_SHADOWS } from '../../scene/features/constants.js';
+import { Feature } from '../../scene/features/feature.js';
+import { shadowsCoreWebgl, shadowsCoreWebgpu } from '../../scene/features/feature-shadows-core.js';
+import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 
 // The engine code of the shadows of local (omni and spot) lights, installed once when a host installs the features of
 // both devices.
@@ -15,6 +16,9 @@ const localShadowsCode = /* #__PURE__ */ new Feature({
         const renderer = host.renderer;
         if (renderer?.shadowRenderer) {
             renderer._shadowRendererLocal = new ShadowRendererLocal(renderer, renderer.shadowRenderer);
+
+            // lets lit shaders of the scene evaluate the shadows of clustered lights
+            renderer.scene._localShadowsEnabled = true;
         }
     }
 });
@@ -28,8 +32,9 @@ DebugHelper.setName(localShadowsCode, FEATURE_LOCAL_SHADOWS);
  */
 export const featureLocalShadowsWebgl = /* #__PURE__ */ new Feature({
     chunks: localShadowChunksGLSL,
-    // the shared shadow rendering of the same device, installed before the code that builds on it
-    requires: [shadowsCoreWebgl, localShadowsCode]
+    // the lights and the shared shadow rendering of the same device, installed before the code
+    // that builds on them
+    requires: [lightsCoreWebgl, shadowsCoreWebgl, localShadowsCode]
 });
 DebugHelper.setName(featureLocalShadowsWebgl, 'localShadows-webgl');
 
@@ -41,8 +46,9 @@ DebugHelper.setName(featureLocalShadowsWebgl, 'localShadows-webgl');
  */
 export const featureLocalShadowsWebgpu = /* #__PURE__ */ new Feature({
     chunks: localShadowChunksWGSL,
-    // the shared shadow rendering of the same device, installed before the code that builds on it
-    requires: [shadowsCoreWebgpu, localShadowsCode]
+    // the lights and the shared shadow rendering of the same device, installed before the code
+    // that builds on them
+    requires: [lightsCoreWebgpu, shadowsCoreWebgpu, localShadowsCode]
 });
 DebugHelper.setName(featureLocalShadowsWebgpu, 'localShadows-webgpu');
 

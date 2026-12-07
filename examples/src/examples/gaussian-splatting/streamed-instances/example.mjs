@@ -22,7 +22,6 @@ import {
     FILTER_NEAREST,
     GSPLAT_RENDERER_AUTO,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_R32U,
@@ -39,6 +38,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureGsplat,
+    featureLights,
     featureTextureAssets,
     platform
 } from 'playcanvas';
@@ -65,9 +65,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

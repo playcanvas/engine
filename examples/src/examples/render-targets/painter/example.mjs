@@ -8,7 +8,6 @@ import {
     FILTER_LINEAR,
     Keyboard,
     Layer,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGB8,
@@ -24,6 +23,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
+    featureLights,
     featureParticles,
     featureTextureAssets
 } from 'playcanvas';
@@ -51,9 +51,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureParticles];
+createOptions.features = [featureTextureAssets, featureParticles, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

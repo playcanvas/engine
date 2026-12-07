@@ -40,7 +40,6 @@ import {
     LIGHTFALLOFF_INVERSESQUARED,
     LINECAP_ROUND,
     LINEJOIN_ROUND,
-    LightComponentSystem,
     Mat4,
     Mesh,
     MeshInstance,
@@ -70,6 +69,7 @@ import {
     featureAnim,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math,
     platform
@@ -251,11 +251,10 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureAnim, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem

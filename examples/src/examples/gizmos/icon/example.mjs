@@ -13,7 +13,6 @@ import {
     Gizmo,
     IconGizmo,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PROJECTION_PERSPECTIVE,
@@ -27,6 +26,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureAnim,
+    featureLights,
     featureParticles
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -55,11 +55,10 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureAnim, featureParticles];
+createOptions.features = [featureAnim, featureParticles, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     AudioListenerComponentSystem,
     SoundComponentSystem

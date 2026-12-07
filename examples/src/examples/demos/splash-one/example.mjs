@@ -65,10 +65,10 @@ import {
     AssetListLoader,
     AudioHandler,
     ButtonComponentSystem,
-    CameraFrame,
     CLOUDTYPE_FLAT,
     CLOUDTYPE_NONE,
     CLOUDTYPE_VOLUMETRIC,
+    CameraFrame,
     Color,
     DEVICETYPE_NULL,
     DynamicSkyEffect,
@@ -104,7 +104,6 @@ import {
     Layer,
     LensFlare,
     LensFlareEffect,
-    LightComponentSystem,
     MOUSEBUTTON_LEFT,
     MOUSEBUTTON_RIGHT,
     Mat4,
@@ -136,6 +135,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math,
     platform
@@ -417,10 +417,9 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,

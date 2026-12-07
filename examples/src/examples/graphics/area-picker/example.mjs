@@ -18,7 +18,6 @@ import {
     LAYERID_IMMEDIATE,
     LAYERID_UI,
     LAYERID_WORLD,
-    LightComponentSystem,
     MOUSEBUTTON_LEFT,
     MOUSEBUTTON_RIGHT,
     MeshInstance,
@@ -38,6 +37,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -73,9 +73,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -15,7 +15,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -29,6 +28,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -65,8 +65,8 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.batchManager = BatchManager;
-createOptions.features = [featureTextureAssets];
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

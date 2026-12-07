@@ -23,7 +23,6 @@ import {
     FOG_LINEAR,
     GraphNode,
     LAYERID_WORLD,
-    LightComponentSystem,
     Mat4,
     Mesh,
     MeshInstance,
@@ -40,6 +39,7 @@ import {
     VertexFormat,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -58,9 +58,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
 // Geometry registered with a layer does not need RenderComponentSystem or ModelComponentSystem.
-options.features = [featureTextureAssets, featureGltfAssets];
-options.componentSystems = [LightComponentSystem];
-
+options.features = [featureTextureAssets, featureGltfAssets, featureLights];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

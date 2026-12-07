@@ -3,10 +3,10 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { featureDirectionalPcssWebgl } from '../../../src/framework/features/feature-directional-pcss.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { SHADOW_PCF3_32F, SHADOW_PCSS_32F } from '../../../src/scene/constants.js';
 import { FEATURE_DIRECTIONAL_PCSS, FEATURE_SHADOWS, hasFeature } from '../../../src/scene/features/constants.js';
-import { featureDirectionalPcssWebgl } from '../../../src/scene/features/feature-directional-pcss.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';

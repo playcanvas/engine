@@ -15,14 +15,7 @@ import clearCoatPS from '../chunks/standard/frag/clearCoat.js';
 import clearCoatGlossPS from '../chunks/standard/frag/clearCoatGloss.js';
 import clearCoatNormalPS from '../chunks/standard/frag/clearCoatNormal.js';
 import clipPlanesPS from '../chunks/common/frag/clipPlanes.js';
-import clusteredLightUtilsPS from '../chunks/lit/frag/clusteredLightUtils.js';
-import clusteredLightCookiesPS from '../chunks/lit/frag/clusteredLightCookies.js';
-import clusteredLightPS from '../chunks/lit/frag/clusteredLight.js';
 import combinePS from '../chunks/lit/frag/combine.js';
-import cookieBlit2DPS from '../chunks/internal/frag/cookie-blit-2d.js';
-import cookieBlitCubePS from '../chunks/internal/frag/cookie-blit-cube.js';
-import cookieBlitVS from '../chunks/internal/vert/cookie-blit.js';
-import cookiePS from '../chunks/lit/frag/cookie.js';
 import cubeMapProjectPS from '../chunks/lit/frag/cubeMapProject.js';
 import cubeMapRotatePS from '../chunks/lit/frag/cubeMapRotate.js';
 import debugOutputPS from '../chunks/lit/frag/debug-output.js';
@@ -37,8 +30,6 @@ import encodePS from '../chunks/common/frag/encode.js';
 import endPS from '../chunks/lit/frag/end.js';
 import envAtlasPS from '../chunks/common/frag/envAtlas.js';
 import envProcPS from '../chunks/common/frag/envProc.js';
-import falloffInvSquaredPS from '../chunks/lit/frag/falloffInvSquared.js';
-import falloffLinearPS from '../chunks/lit/frag/falloffLinear.js';
 import flatNormalPS from '../chunks/common/frag/flat-normal.js';
 import floatAsUintPS from '../chunks/common/frag/float-as-uint.js';
 import sceneTexturesPS from '../chunks/common/frag/scene-textures.js';
@@ -54,18 +45,9 @@ import iridescenceDiffractionPS from '../chunks/lit/frag/iridescenceDiffraction.
 import iridescencePS from '../chunks/standard/frag/iridescence.js';
 import iridescenceThicknessPS from '../chunks/standard/frag/iridescenceThickness.js';
 import iorPS from '../chunks/standard/frag/ior.js';
-import lightDeclarationPS from '../chunks/lit/frag/lighting/lightDeclaration.js';
-import lightDiffuseLambertPS from '../chunks/lit/frag/lightDiffuseLambert.js';
-import lightDirPointPS from '../chunks/lit/frag/lightDirPoint.js';
-import lightEvaluationPS from '../chunks/lit/frag/lighting/lightEvaluation.js';
-import lightFunctionLightPS from '../chunks/lit/frag/lighting/lightFunctionLight.js';
-import lightFunctionShadowPS from '../chunks/lit/frag/lighting/lightFunctionShadow.js';
 import lightingPS from '../chunks/lit/frag/lighting/lighting.js';
 import lightmapAddPS from '../chunks/lit/frag/lightmapAdd.js';
 import lightmapPS from '../chunks/standard/frag/lightmap.js';
-import lightSpecularAnisoGGXPS from '../chunks/lit/frag/lightSpecularAnisoGGX.js';
-import lightSpecularGGXPS from '../chunks/lit/frag/lightSpecularGGX.js';
-import lightSpecularBlinnPS from '../chunks/lit/frag/lightSpecularBlinn.js';
 import lightSheenPS from '../chunks/lit/frag/lightSheen.js';
 import linearizeDepthPS from '../chunks/common/frag/linearizeDepth.js';
 import litForwardBackendPS from '../chunks/lit/frag/pass-forward/litForwardBackend.js';
@@ -118,7 +100,6 @@ import skyboxVS from '../chunks/skybox/vert/skybox.js';
 import specularPS from '../chunks/standard/frag/specular.js';
 import sphericalPS from '../chunks/common/frag/spherical.js';
 import specularityFactorPS from '../chunks/standard/frag/specularityFactor.js';
-import spotPS from '../chunks/lit/frag/spot.js';
 import startNineSlicedPS from '../chunks/lit/frag/startNineSliced.js';
 import startNineSlicedTiledPS from '../chunks/lit/frag/startNineSlicedTiled.js';
 import stdDeclarationPS from '../chunks/standard/frag/stdDeclaration.js';
@@ -173,14 +154,7 @@ const shaderChunksGLSL = {
     clearCoatGlossPS,
     clearCoatNormalPS,
     clipPlanesPS,
-    clusteredLightCookiesPS,
-    clusteredLightUtilsPS,
-    clusteredLightPS,
     combinePS,
-    cookieBlit2DPS,
-    cookieBlitCubePS,
-    cookieBlitVS,
-    cookiePS,
     cubeMapProjectPS,
     cubeMapRotatePS,
     debugOutputPS,
@@ -195,8 +169,6 @@ const shaderChunksGLSL = {
     endPS,
     envAtlasPS,
     envProcPS,
-    falloffInvSquaredPS,
-    falloffLinearPS,
     flatNormalPS,
     floatAsUintPS,
     sceneTexturesPS,
@@ -214,18 +186,9 @@ const shaderChunksGLSL = {
     iridescencePS,
     iridescenceThicknessPS,
     iorPS,
-    lightDeclarationPS,
-    lightDiffuseLambertPS,
-    lightDirPointPS,
-    lightEvaluationPS,
-    lightFunctionLightPS,
-    lightFunctionShadowPS,
     lightingPS,
     lightmapAddPS,
     lightmapPS,
-    lightSpecularAnisoGGXPS,
-    lightSpecularGGXPS,
-    lightSpecularBlinnPS,
     lightSheenPS,
     linearizeDepthPS,
     litForwardBackendPS,
@@ -286,7 +249,6 @@ const shaderChunksGLSL = {
     specularPS,
     sphericalPS,
     specularityFactorPS,
-    spotPS,
     startNineSlicedPS,
     startNineSlicedTiledPS,
     stdDeclarationPS,

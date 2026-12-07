@@ -22,7 +22,6 @@ import {
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_RASTER_CPU_SORT,
     GSPLAT_RENDERER_RASTER_GPU_SORT,
-    LightComponentSystem,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScriptComponentSystem,
@@ -32,6 +31,7 @@ import {
     WebgpuGraphicsDevice,
     featureGltfAssets,
     featureGsplat,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -755,9 +755,9 @@ async function runBenchmark(config, colIndex, budgetIndices) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
+    createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights];
 
-    createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+    createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
     createOptions.resourceHandlers = [ScriptHandler];
 
     const app = new AppBase(canvas);

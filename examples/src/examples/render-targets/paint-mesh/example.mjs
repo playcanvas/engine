@@ -11,7 +11,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Layer,
-    LightComponentSystem,
     Mat4,
     Mesh,
     MeshInstance,
@@ -30,6 +29,7 @@ import {
     Vec3,
     WireRenderer,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -70,9 +70,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);

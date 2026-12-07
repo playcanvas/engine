@@ -22,7 +22,6 @@ import {
     JsonHandler,
     LAYERID_UI,
     LAYERID_WORLD,
-    LightComponentSystem,
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
@@ -39,6 +38,7 @@ import {
     Vec4,
     createGraphicsDevice,
     featureFontAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -67,13 +67,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureFontAssets];
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem,
-    ElementComponentSystem
-];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem, ElementComponentSystem];
 createOptions.resourceHandlers = [JsonHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
