@@ -25,10 +25,11 @@ export const featureLightsBasicWebgpu = /* #__PURE__ */ new Feature({
 DebugHelper.setName(featureLightsBasicWebgpu, 'lightsBasic-webgpu');
 
 /**
- * Directional, omni and spot lights of the {@link LightComponent}, without shadows or area
- * shapes: the {@link LightComponentSystem}, and the shader chunks of lights for both WebGL and
- * WebGPU devices. Add it to {@link AppOptions#features} for lights that cast no shadows, or add
- * {@link featureLights}, which brings every light feature.
+ * Directional, omni and spot lights of the {@link LightComponent}, without shadows, area shapes
+ * or clustering: the {@link LightComponentSystem}, and the shader chunks of lights for both WebGL
+ * and WebGPU devices. Omni and spot lights use non-clustered lighting, on WebGL only, unless
+ * {@link featureClusteredLights} is added too. Add it to {@link AppOptions#features} for lights
+ * that cast no shadows, or add {@link featureLights}, which brings every light feature.
  *
  * @type {Feature}
  * @category Graphics

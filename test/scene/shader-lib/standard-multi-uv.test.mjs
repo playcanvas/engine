@@ -24,7 +24,7 @@ describe('StandardMaterial uv sets', function () {
 
         // the clustered lighting shader chunks are registered by the renderer, which does not run
         // in these tests - disable clustered lighting so they are not required
-        app.scene.clusteredLightingEnabled = false;
+        app.scene._clusteredLightingEnabled = false;
     });
 
     afterEach(function () {

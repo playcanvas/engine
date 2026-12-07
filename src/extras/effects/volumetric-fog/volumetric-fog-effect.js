@@ -222,7 +222,7 @@ class VolumetricFogEffect extends CameraFrameEffect {
         }
         let localLights = this.localOmniLights || this.localSpotLights;
         if (localLights && !cameraComponent.system.app.scene.clusteredLightingEnabled) {
-            Debug.warnOnce('CameraFrame.volumetricFog local lights require clustered lighting to be enabled, the local lights are ignored.');
+            Debug.warnOnce('CameraFrame.volumetricFog local lights need featureClusteredLights, listed in AppOptions#features, the local lights are ignored.');
             localLights = false;
         }
         if (!light && !localLights) {

@@ -724,7 +724,7 @@ describe('CameraFrameEffect', function () {
             fog.light = createLight();
             expect(fog.active).to.equal(true);
             expect(warnings()).to.have.lengthOf(2);
-            expect(warnings().every(warning => warning.includes('clustered lighting'))).to.equal(true);
+            expect(warnings().every(warning => warning.includes('featureClusteredLights'))).to.equal(true);
         });
 
         it('is disabled with a light other than a directional one, with a warning', function () {

@@ -103,10 +103,6 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Enable clustered lighting - this is what routes the cookie textures through the shared cookie
-// atlas (and the code path that this example exercises). It's a temporary API and will change.
-app.scene.clusteredLightingEnabled = true;
-
 // Cookies are disabled by default for clustered lighting, enable them
 const lighting = app.scene.lighting;
 lighting.cookiesEnabled = true;

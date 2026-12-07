@@ -74,8 +74,6 @@ const lightRange = 2;
 const numLights = gridSize * gridSize;
 const gridExtent = (gridSize - 1) * spacing;
 
-app.scene.clusteredLightingEnabled = true;
-
 const lighting = app.scene.lighting;
 
 // allow this many lights in a single frame - over 255 lights the light grid stores the light

@@ -64,3 +64,11 @@ export const FEATURE_LOCAL_SHADOWS = 'localShadows';
  * @ignore
  */
 export const FEATURE_LIGHTS = 'lights';
+
+/**
+ * The name of the clustered lights feature, the clustered lighting of omni and spot lights.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_CLUSTERED_LIGHTS = 'clusteredLights';

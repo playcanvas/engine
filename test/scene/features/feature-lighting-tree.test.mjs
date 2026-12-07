@@ -96,7 +96,6 @@ describe('Lighting features', function () {
 
             expect(hasFeature(leafDevice, FEATURE_LIGHTS), name).to.equal(true);
             expect(ShaderChunks.get(leafDevice, SHADERLANGUAGE_GLSL).has('lightDiffuseLambertPS'), name).to.equal(true);
-            expect(leafScene._lightsEnabled, name).to.equal(true);
 
             leafRenderer.destroy();
             leafScene.destroy();

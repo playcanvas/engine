@@ -112,7 +112,7 @@ describe('Lit shader clear coat of area lights', function () {
     };
 
     it('uses the clear coat LTC matrix for clustered area lights', function () {
-        app.scene.clusteredLightingEnabled = true;
+        app.scene._clusteredLightingEnabled = true;
         app.scene.lighting.areaLightsEnabled = true;
         addLight(LIGHTSHAPE_RECT);
         const source = forwardShader(1);
@@ -128,7 +128,7 @@ describe('Lit shader clear coat of area lights', function () {
         if (app.graphicsDevice.isWebGPU) {
             this.skip();
         }
-        app.scene.clusteredLightingEnabled = false;
+        app.scene._clusteredLightingEnabled = false;
         addLight(LIGHTSHAPE_RECT);
         addLight(LIGHTSHAPE_DISK);
         addLight(LIGHTSHAPE_SPHERE);
@@ -142,7 +142,7 @@ describe('Lit shader clear coat of area lights', function () {
     });
 
     it('applies the clear coat strength with clustered area lights', function () {
-        app.scene.clusteredLightingEnabled = true;
+        app.scene._clusteredLightingEnabled = true;
         app.scene.lighting.areaLightsEnabled = true;
         addLight(LIGHTSHAPE_RECT);
         expectClearcoatStrength(forwardShader(0.25), '0.04');
@@ -153,20 +153,20 @@ describe('Lit shader clear coat of area lights', function () {
         if (app.graphicsDevice.isWebGPU) {
             this.skip();
         }
-        app.scene.clusteredLightingEnabled = false;
+        app.scene._clusteredLightingEnabled = false;
         addLight(LIGHTSHAPE_RECT);
         expectClearcoatStrength(forwardShader(0.25), '0.04');
     });
 
     it('applies the clear coat strength of a lit material with clustered area lights', function () {
-        app.scene.clusteredLightingEnabled = true;
+        app.scene._clusteredLightingEnabled = true;
         app.scene.lighting.areaLightsEnabled = true;
         addLight(LIGHTSHAPE_RECT);
         expectClearcoatStrength(litShader(), '0.04');
     });
 
     it('leaves the clear coat LTC matrix out without clear coat', function () {
-        app.scene.clusteredLightingEnabled = true;
+        app.scene._clusteredLightingEnabled = true;
         app.scene.lighting.areaLightsEnabled = true;
         addLight(LIGHTSHAPE_RECT);
         const source = forwardShader(0);

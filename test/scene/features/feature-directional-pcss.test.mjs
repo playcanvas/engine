@@ -121,7 +121,7 @@ describe('Directional PCSS feature', function () {
             // WebGPU supports clustered lighting only, which has no PCSS
             if (app.graphicsDevice.isWebGPU) this.skip();
 
-            app.scene.clusteredLightingEnabled = false;
+            app.scene._clusteredLightingEnabled = false;
             addLight({ type: 'spot', castShadows: true, shadowType: SHADOW_PCSS_32F });
             const source = forwardShader();
 

@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { spy } from 'sinon';
 
+import { featureClusteredLightsWebgl } from '../../../src/framework/features/feature-clustered-lights.js';
 import { featureDirectionalShadowsWebgl } from '../../../src/framework/features/feature-directional-shadows.js';
 import { featureLocalShadowsWebgl } from '../../../src/framework/features/feature-local-shadows.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
@@ -17,12 +18,28 @@ describe('Renderer destruction', function () {
         device = createGraphicsDevice({ width: 1, height: 1 });
         scene = new Scene(device);
         renderer = new Renderer(device, scene);
+
+        // the clustered lighting the tests destroy
+        installFeatures({ graphicsDevice: device, renderer }, [featureClusteredLightsWebgl]);
     });
 
     afterEach(function () {
         renderer?.destroy();
         scene.destroy();
         device.destroy();
+    });
+
+    it('creates no clustered lighting without featureClusteredLights, and destroys without it', function () {
+        const plainScene = new Scene(device);
+        const plainRenderer = new Renderer(device, plainScene);
+
+        expect(plainScene.clusteredLightingEnabled).to.equal(false);
+        expect(plainRenderer.worldClustersAllocator).to.be.null;
+        expect(plainRenderer.lightTextureAtlas).to.be.null;
+        expect(plainRenderer._renderPassUpdateClustered).to.be.null;
+
+        plainRenderer.destroy();
+        plainScene.destroy();
     });
 
     it('is the renderer of its scene until it is destroyed', function () {

@@ -28,7 +28,6 @@ import { BlendState } from '../../platform/graphics/blend-state.js';
 /**
  * @import { Camera } from '../camera.js'
  * @import { LayerComposition } from '../composition/layer-composition.js'
- * @import { LightTextureAtlas } from '../lighting/light-texture-atlas.js'
  * @import { Light } from '../light.js'
  * @import { MeshInstance } from '../mesh-instance.js'
  * @import { Renderer } from './renderer.js'
@@ -103,22 +102,14 @@ class ShadowRenderer {
 
     /**
      * @param {Renderer} renderer - The renderer.
-     * @param {LightTextureAtlas} lightTextureAtlas - The shadow map atlas.
-     */
-    /**
-     * @param {Renderer} renderer - The renderer.
-     * @param {LightTextureAtlas} lightTextureAtlas - The atlas of the shadow maps of local lights.
      * @param {ShadowMapCache} shadowMapCache - The cache of the temporary shadow maps used by the
      * VSM blur.
      */
-    constructor(renderer, lightTextureAtlas, shadowMapCache) {
+    constructor(renderer, shadowMapCache) {
         this.device = renderer.device;
 
         /** @type {Renderer} */
         this.renderer = renderer;
-
-        /** @type {LightTextureAtlas} */
-        this.lightTextureAtlas = lightTextureAtlas;
 
         /** @type {ShadowMapCache} */
         this.shadowMapCache = shadowMapCache;

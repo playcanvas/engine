@@ -97,9 +97,6 @@ const spotLightList = [];
 /** @type {Entity|null} */
 let dirLight = null;
 
-// Enable clustered lighting. This is a temporary API and will change in the future
-app.scene.clusteredLightingEnabled = true;
-
 // Adjust default clustered lighting parameters to handle many lights
 const lighting = app.scene.lighting;
 

@@ -343,13 +343,11 @@ class Scene extends EventHandler {
         this._lightmapFilterRange = 10;
         this._lightmapFilterSmoothness = 0.2;
 
-        // clustered lighting
-        this._clusteredLightingEnabled = true;
+        // clustered lighting, enabled by featureClusteredLights when it is installed
+        this._clusteredLightingEnabled = false;
 
-        // set by the features that bring the shader chunks of lights and of the shadows of
-        // omni and spot lights. Without them, lit shaders evaluate no clustered lights, or no
-        // clustered shadows, also when clustered lighting enables them
-        this._lightsEnabled = false;
+        // set by featureLocalShadows, which brings the shader chunks of the shadows of omni and
+        // spot lights. Without it, lit shaders evaluate no clustered shadows
         this._localShadowsEnabled = false;
         this._lightingParams = new LightingParams(this.device.supportsAreaLights, this.device.maxTextureSize, () => {
             this.updateShaders = true;
@@ -451,30 +449,20 @@ class Scene extends EventHandler {
     }
 
     /**
-     * Sets whether clustered lighting is enabled. Set to false before the first frame is rendered
-     * to use non-clustered lighting. Defaults to true.
-     *
      * @type {boolean}
+     * @ignore
      */
     set clusteredLightingEnabled(value) {
-
-        if (this.device.isWebGPU && !value) {
-            Debug.warnOnce('WebGPU currently only supports clustered lighting, and this cannot be disabled.');
-            return;
-        }
-
-        if (!this._clusteredLightingEnabled && value) {
-            console.error('Turning on disabled clustered lighting is not currently supported');
-            return;
-        }
-
-        this._clusteredLightingEnabled = value;
+        Debug.removed('Scene#clusteredLightingEnabled can no longer be set. Clustered lighting is enabled by featureClusteredLights, listed in AppOptions#features, and without it omni and spot lights are not clustered.');
     }
 
     /**
-     * Gets whether clustered lighting is enabled.
+     * Gets whether clustered lighting is enabled: true when featureClusteredLights is installed.
+     * Without it, omni and spot lights use non-clustered lighting on WebGL, and are not rendered
+     * on WebGPU.
      *
      * @type {boolean}
+     * @ignore
      */
     get clusteredLightingEnabled() {
         return this._clusteredLightingEnabled;
@@ -877,7 +865,6 @@ class Scene extends EventHandler {
 
         this.sky.applySettings(render);
 
-        this.clusteredLightingEnabled = render.clusteredLightingEnabled ?? false;
         this.lighting.applySettings(render);
 
         this.getGsplatParams()?.applySettings(render);

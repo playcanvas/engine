@@ -42,7 +42,7 @@ describe('VSM cascade blur', function () {
             if (app.graphicsDevice.isWebGPU) {
                 this.skip();
             }
-            app.scene.clusteredLightingEnabled = false;
+            app.scene._clusteredLightingEnabled = false;
             app.root.findByName('Light').light.type = 'spot';
             light.shadowType = type;
             expect(light.shadowType).to.equal(type);
@@ -115,7 +115,7 @@ describe('VSM cascade blur', function () {
         if (app.graphicsDevice.isWebGPU) {
             this.skip();
         }
-        app.scene.clusteredLightingEnabled = false;
+        app.scene._clusteredLightingEnabled = false;
         app.root.findByName('Light').light.type = 'spot';
         light.shadowType = SHADOW_VSM_16F;
         app.render();

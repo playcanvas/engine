@@ -37,8 +37,11 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureAnim,
+    featureAreaLights,
+    featureDirectionalShadows,
     featureGltfAssets,
-    featureLights,
+    featureLightsBasic,
+    featureLocalShadows,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -83,7 +86,17 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureLights];
+// the light features without featureClusteredLights, so omni and spot lights are not clustered, which
+// lets area lights render without enabling them for clustered lighting
+createOptions.features = [
+    featureTextureAssets,
+    featureAnim,
+    featureGltfAssets,
+    featureLightsBasic,
+    featureDirectionalShadows,
+    featureLocalShadows,
+    featureAreaLights
+];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
@@ -113,8 +126,6 @@ app.scene.ambientLight.set(0, 0, 0);
 app.scene.ambientLuminance = 0;
 app.scene.setSkybox(assets.helipad.resources);
 
-// Enable area lights which are disabled by default for clustered lighting
-app.scene.clusteredLightingEnabled = false;
 app.scene.skyboxIntensity = 0.1;
 
 const planeMaterial = new StandardMaterial();

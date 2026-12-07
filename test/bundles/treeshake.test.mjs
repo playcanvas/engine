@@ -49,6 +49,7 @@ describe('build / treeshake', function () {
         { module: 'framework/features/feature-lights-core.js', webgl: 'lightsCoreWebgl', webgpu: 'lightsCoreWebgpu' },
         { module: 'framework/features/feature-lights-basic.js', webgl: 'featureLightsBasicWebgl', webgpu: 'featureLightsBasicWebgpu' },
         { module: 'framework/features/feature-lights.js', webgl: 'featureLightsWebgl', webgpu: 'featureLightsWebgpu' },
+        { module: 'framework/features/feature-clustered-lights.js', webgl: 'featureClusteredLightsWebgl', webgpu: 'featureClusteredLightsWebgpu' },
         { module: 'framework/features/feature-directional-pcf.js', webgl: 'featureDirectionalPcfWebgl', webgpu: 'featureDirectionalPcfWebgpu' },
         { module: 'framework/features/feature-directional-shadows.js', webgl: 'featureDirectionalShadowsWebgl', webgpu: 'featureDirectionalShadowsWebgpu' },
         { module: 'framework/features/feature-local-shadows.js', webgl: 'featureLocalShadowsWebgl', webgpu: 'featureLocalShadowsWebgpu' },
@@ -457,6 +458,34 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/components/light/system.js')), 'light component system').to.equal(true);
         expect(featureInputs.some(path => path.endsWith('/light-chunks-glsl.js')), 'GLSL light chunks').to.equal(true);
         expect(featureInputs.some(path => path.endsWith('/light-chunks-wgsl.js')), 'WGSL light chunks').to.equal(true);
+    });
+
+    // clustered lighting is brought by its own feature, so the basic lights do not retain the light
+    // clusters, the atlas of clustered lights, their update pass or their shader chunks
+    it('featureLightsBasic does not retain clustered lighting, which featureClusteredLights brings', async function () {
+        const retainedClustered = inputs => inputs.filter(path => path.endsWith('/renderer/world-clusters-allocator.js') ||
+            path.endsWith('/lighting/world-clusters.js') ||
+            path.endsWith('/lighting/light-texture-atlas.js') ||
+            path.endsWith('/renderer/frame-pass-update-clustered.js') ||
+            path.endsWith('/renderer/render-pass-cookie-renderer.js') ||
+            path.includes('/clustered-light-chunks-') ||
+            path.endsWith('/features/feature-clustered-lights.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureLightsBasic } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLightsBasic };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retainedClustered(inputs), 'retained clustered lighting modules').to.deep.equal([]);
+
+        // and the clustered lights feature does bring them
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureClusteredLights } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureClusteredLights };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/renderer/world-clusters-allocator.js')), 'light clusters').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/clustered-light-chunks-glsl.js')), 'GLSL clustered chunks').to.equal(true);
     });
 
     // particle systems are brought by the particles feature, so the application alone does not

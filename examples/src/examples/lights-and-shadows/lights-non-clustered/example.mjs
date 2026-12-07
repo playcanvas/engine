@@ -35,8 +35,11 @@ import {
     Vec3,
     WireRenderer,
     createGraphicsDevice,
+    featureAreaLights,
+    featureDirectionalShadows,
     featureGltfAssets,
-    featureLights,
+    featureLightsBasic,
+    featureLocalShadows,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -92,7 +95,16 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+// the light features without featureClusteredLights, so every light uses the forward lighting path
+// instead of the light clusters
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLightsBasic,
+    featureDirectionalShadows,
+    featureLocalShadows,
+    featureAreaLights
+];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler, ScriptHandler];
@@ -116,9 +128,6 @@ await new Promise((resolve) => {
 });
 
 app.start();
-
-// apply every light through the forward lighting path instead of the light clusters
-app.scene.clusteredLightingEnabled = false;
 
 // Ambient lighting
 app.scene.ambientLight = new Color(0.2, 0.2, 0.2);

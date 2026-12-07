@@ -21,7 +21,7 @@ describe('Lit shader clustered area light shapes', function () {
         app = createApp();
         consoleError = sinon.spy(console, 'error');
 
-        app.scene.clusteredLightingEnabled = true;
+        app.scene._clusteredLightingEnabled = true;
         app.scene.lighting.areaLightsEnabled = true;
 
         const camera = new Entity('camera');

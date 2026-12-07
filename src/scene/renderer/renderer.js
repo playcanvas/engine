@@ -24,10 +24,7 @@ import {
 import { LightCube } from '../graphics/light-cube.js';
 import { getBlueNoiseTexture } from '../graphics/noise-textures.js';
 import { LightSlotUniforms } from '../lighting/light-slot-uniforms.js';
-import { LightTextureAtlas } from '../lighting/light-texture-atlas.js';
 import { Material } from '../materials/material.js';
-import { WorldClustersAllocator } from './world-clusters-allocator.js';
-import { FramePassUpdateClustered } from './frame-pass-update-clustered.js';
 import { Culler } from './culler.js';
 import { MeshInstanceSorter } from './mesh-instance-sorter.js';
 import { Camera } from '../camera.js';
@@ -50,6 +47,9 @@ import { MAX_CLIP_PLANES } from '../clip-planes.js';
  * @import { Shader } from '../../platform/graphics/shader.js'
  * @import { GSplatDirector } from '../gsplat-unified/gsplat-director.js'
  * @import { ShadowMapCache } from './shadow-map-cache.js'
+ * @import { LightTextureAtlas } from '../lighting/light-texture-atlas.js'
+ * @import { WorldClustersAllocator } from './world-clusters-allocator.js'
+ * @import { FramePassUpdateClustered } from './frame-pass-update-clustered.js'
  * @import { ShadowRenderer } from './shadow-renderer.js'
  * @import { ShadowRendererDirectional } from './shadow-renderer-directional.js'
  * @import { ShadowRendererLocal } from './shadow-renderer-local.js'
@@ -180,10 +180,29 @@ class Renderer {
     meshInstanceSorter = new MeshInstanceSorter();
 
     /**
-     * @type {WorldClustersAllocator}
+     * The allocator of the light clusters, created by featureClusteredLights.
+     *
+     * @type {WorldClustersAllocator|null}
      * @ignore
      */
-    worldClustersAllocator;
+    worldClustersAllocator = null;
+
+    /**
+     * The atlas of the shadow maps and cookies of clustered omni and spot lights, created by
+     * featureClusteredLights.
+     *
+     * @type {LightTextureAtlas|null}
+     * @ignore
+     */
+    lightTextureAtlas = null;
+
+    /**
+     * The pass updating the clustered lighting each frame, created by featureClusteredLights.
+     *
+     * @type {FramePassUpdateClustered|null}
+     * @ignore
+     */
+    _renderPassUpdateClustered = null;
 
     /**
      * A list of all unique lights in the layer composition.
@@ -396,19 +415,8 @@ class Renderer {
         // the render passes rendering the scene find the renderer through it
         scene.renderer = this;
 
-        // TODO: allocate only when the scene has clustered lighting enabled
-        this.worldClustersAllocator = new WorldClustersAllocator(graphicsDevice);
-
-        // texture atlas managing shadow map / cookie texture atlassing for omni and spot lights
-        this.lightTextureAtlas = new LightTextureAtlas(graphicsDevice);
-
         // visibility culling (lights, mesh instances, shadow casters)
         this.culler = new Culler(this);
-
-        // clustered passes
-        if (this.scene.clusteredLightingEnabled) {
-            this._renderPassUpdateClustered = new FramePassUpdateClustered(this.device, this, this.lightTextureAtlas);
-        }
 
         // timing
         this._skinTime = 0;
@@ -484,10 +492,10 @@ class Renderer {
         this._renderPassUpdateClustered?.destroy();
         this._renderPassUpdateClustered = null;
 
-        this.worldClustersAllocator.destroy();
+        this.worldClustersAllocator?.destroy();
         this.worldClustersAllocator = null;
 
-        this.lightTextureAtlas.destroy();
+        this.lightTextureAtlas?.destroy();
         this.lightTextureAtlas = null;
 
         this._viewTextureBindGroups.forEach(bindGroup => bindGroup.destroy());
@@ -1307,6 +1315,10 @@ class Renderer {
         stats.dynamicLights = 0;
         stats.bakedLights = 0;
 
+        // omni and spot lights need clustered lighting on WebGPU, which has no non-clustered
+        // lighting of them
+        const localLightsSupported = this.scene.clusteredLightingEnabled || !this.device.isWebGPU;
+
         const count = comp.layerList.length;
         for (let i = 0; i < count; i++) {
             const layer = comp.layerList[i];
@@ -1326,7 +1338,11 @@ class Renderer {
                         this.lights.push(light);
 
                         if (light._type !== LIGHTTYPE_DIRECTIONAL) {
-                            this.localLights.push(light);
+                            if (localLightsSupported) {
+                                this.localLights.push(light);
+                            } else {
+                                Debug.warnOnce('Omni and spot lights on WebGPU need featureClusteredLights, listed in AppOptions#features. They are not rendered.');
+                            }
                         }
 
                         // if affects dynamic or baked objects in real-time
@@ -1447,7 +1463,7 @@ class Renderer {
     }
 
     updateLightTextureAtlas() {
-        this.lightTextureAtlas.update(this.localLights, this.scene.lighting);
+        this.lightTextureAtlas?.update(this.localLights, this.scene.lighting);
     }
 
     /**

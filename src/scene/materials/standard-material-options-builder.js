@@ -388,7 +388,7 @@ class StandardMaterialOptionsBuilder {
             options.litOptions.lights = [];
         }
 
-        if (options.litOptions.lights.length === 0 && !LitMaterialOptionsBuilder.clusteredLights(scene)) {
+        if (options.litOptions.lights.length === 0 && !scene.clusteredLightingEnabled) {
             options.litOptions.noShadow = true;
         }
     }

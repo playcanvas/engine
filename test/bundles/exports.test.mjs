@@ -65,6 +65,7 @@ describe('build / exports', function () {
                 all: 'featureAllWebgl',
                 lighting: [
                     ['featureLights', 'feature-lights.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
+                    ['featureClusteredLights', 'feature-clustered-lights.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
                     ['featureAreaLights', 'feature-area-lights.js']
@@ -80,6 +81,7 @@ describe('build / exports', function () {
                 all: 'featureAllWebgpu',
                 lighting: [
                     ['featureLights', 'feature-lights.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
+                    ['featureClusteredLights', 'feature-clustered-lights.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
                     ['featureAreaLights', 'feature-area-lights.js']
