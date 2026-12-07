@@ -1,5 +1,3 @@
-import { Debug } from '../../../core/debug.js';
-import { path } from '../../../core/path.js';
 import {
     PIXELFORMAT_RGBA8, TEXHINT_ASSET
 } from '../../../platform/graphics/constants.js';
@@ -13,6 +11,12 @@ import { Tracing } from '../../../core/tracing.js';
 // #endif
 
 import { TextureParser } from './texture.js';
+
+// the file extensions of the texture formats with parsers of their own, which the features of the
+// formats add. Files of these formats are not images the browser decodes, so the img parser does not
+// claim them, and they reach the texture handler unclaimed when the feature of their format is not
+// installed
+const otherFormats = new Set(['dds', 'ktx', 'ktx2', 'basis', 'hdr']);
 
 /**
  * Parser for browser-supported image formats.
@@ -34,34 +38,13 @@ class ImgParser extends TextureParser {
         // #endif
     }
 
-    canParse() {
-        // the browser can decode any image format, so this parser acts as the catch-all; it is
-        // registered first, letting the format-specific parsers take precedence
-        return true;
+    canParse(context) {
+        // the browser can decode any image format, so this parser acts as the catch-all, for all
+        // files other than those of the formats with parsers of their own
+        return !otherFormats.has(context.ext);
     }
 
     load(url, callback, asset) {
-        // report a file of a format whose feature is not installed, which reaches this parser, and
-        // which the browser fails to decode with an error that does not say why
-        Debug.call(() => {
-            // the formats a feature adds the parser of, by file extension, with the name of the
-            // feature. Only names are listed, so that this does not import, and bundle, the parsers
-            const formatFeatures = {
-                dds: 'featureTextureDds',
-                ktx: 'featureTextureKtx',
-                hdr: 'featureTextureHdr',
-                basis: 'featureTextureBasis',
-                ktx2: 'featureTextureBasis'
-            };
-
-            const original = url.original ?? '';
-            const ext = path.getExtension(original.split('?')[0]).toLowerCase().replace('.', '');
-            const feature = formatFeatures[ext];
-            if (feature) {
-                Debug.errorOnce(`Texture [${asset?.name ?? original}] is a .${ext} file, which needs ${feature}, listed in AppOptions#features.`);
-            }
-        });
-
         const hasContents = !!asset?.file?.contents;
 
         if (hasContents) {

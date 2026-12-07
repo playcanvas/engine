@@ -57,7 +57,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureFontAssets,
-    featureTextureHdr
+    featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -78,7 +78,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureFontAssets, featureTextureHdr];
+createOptions.features = [featureTextureAssets, featureFontAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, ElementComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];

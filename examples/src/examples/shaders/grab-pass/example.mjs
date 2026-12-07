@@ -43,7 +43,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
-    featureTextureHdr,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
@@ -81,7 +81,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureHdr];
+createOptions.features = [featureTextureAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 
