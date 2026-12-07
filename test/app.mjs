@@ -8,7 +8,6 @@ import { ElementComponentSystem } from '../src/framework/components/element/syst
 import { JointComponentSystem } from '../src/framework/components/joint/system.js';
 import { LayoutChildComponentSystem } from '../src/framework/components/layout-child/system.js';
 import { LayoutGroupComponentSystem } from '../src/framework/components/layout-group/system.js';
-import { LightComponentSystem } from '../src/framework/components/light/system.js';
 import { ModelComponentSystem } from '../src/framework/components/model/system.js';
 import { RenderComponentSystem } from '../src/framework/components/render/system.js';
 import { RigidBodyComponentSystem } from '../src/framework/components/rigid-body/system.js';
@@ -57,7 +56,6 @@ const componentSystems = [
     JointComponentSystem,
     ModelComponentSystem,
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     SoundComponentSystem,
     AudioListenerComponentSystem,
@@ -113,7 +111,9 @@ function createApp({ canvas = document.createElement('canvas'), graphicsDevice, 
     options.componentSystems = componentSystems;
     options.resourceHandlers = resourceHandlers;
     options.soundManager = new SoundManager();
-    options.lightmapper = Lightmapper;
+    // the lightmapper needs the lights of featureAll, so it is left out when a test lists its own
+    // features
+    options.lightmapper = appOptions.features ? undefined : Lightmapper;
     options.batchManager = BatchManager;
     options.xr = XrManager;
     Object.assign(options, appOptions);

@@ -1,6 +1,7 @@
 import { DebugHelper } from '../../core/debug.js';
-import { Feature } from './feature.js';
-import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from './feature-directional-shadows-core.js';
+import { Feature } from '../../scene/features/feature.js';
+import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from '../../scene/features/feature-directional-shadows-core.js';
+import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 
 /**
  * {@link featureDirectionalPcf} on a WebGL device, with the shader chunks of WebGL only.
@@ -9,7 +10,7 @@ import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from './fea
  * @ignore
  */
 export const featureDirectionalPcfWebgl = /* #__PURE__ */ new Feature({
-    requires: [directionalShadowsCoreWebgl]
+    requires: [lightsCoreWebgl, directionalShadowsCoreWebgl]
 });
 DebugHelper.setName(featureDirectionalPcfWebgl, 'directionalPcf-webgl');
 
@@ -20,7 +21,7 @@ DebugHelper.setName(featureDirectionalPcfWebgl, 'directionalPcf-webgl');
  * @ignore
  */
 export const featureDirectionalPcfWebgpu = /* #__PURE__ */ new Feature({
-    requires: [directionalShadowsCoreWebgpu]
+    requires: [lightsCoreWebgpu, directionalShadowsCoreWebgpu]
 });
 DebugHelper.setName(featureDirectionalPcfWebgpu, 'directionalPcf-webgpu');
 

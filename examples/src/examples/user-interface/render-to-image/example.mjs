@@ -20,7 +20,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Layer,
-    LightComponentSystem,
     NullGraphicsDevice,
     PIXELFORMAT_SRGBA8,
     RENDERTARGET_ORIGIN_TOP,
@@ -38,6 +37,7 @@ import {
     featureAnim,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -65,11 +65,10 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureAnim, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScreenComponentSystem,
     ElementComponentSystem,
     ButtonComponentSystem

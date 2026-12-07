@@ -46,12 +46,15 @@ describe('build / treeshake', function () {
     // it the shader chunks of the language the application does not use.
     const features = [
         { module: 'scene/features/feature-directional-shadows-core.js', webgl: 'directionalShadowsCoreWebgl', webgpu: 'directionalShadowsCoreWebgpu' },
-        { module: 'scene/features/feature-directional-pcf.js', webgl: 'featureDirectionalPcfWebgl', webgpu: 'featureDirectionalPcfWebgpu' },
-        { module: 'scene/features/feature-directional-shadows.js', webgl: 'featureDirectionalShadowsWebgl', webgpu: 'featureDirectionalShadowsWebgpu' },
-        { module: 'scene/features/feature-local-shadows.js', webgl: 'featureLocalShadowsWebgl', webgpu: 'featureLocalShadowsWebgpu' },
-        { module: 'scene/features/feature-area-lights.js', webgl: 'featureAreaLightsWebgl', webgpu: 'featureAreaLightsWebgpu' },
+        { module: 'framework/features/feature-lights-core.js', webgl: 'lightsCoreWebgl', webgpu: 'lightsCoreWebgpu' },
+        { module: 'framework/features/feature-lights-basic.js', webgl: 'featureLightsBasicWebgl', webgpu: 'featureLightsBasicWebgpu' },
+        { module: 'framework/features/feature-lights.js', webgl: 'featureLightsWebgl', webgpu: 'featureLightsWebgpu' },
+        { module: 'framework/features/feature-directional-pcf.js', webgl: 'featureDirectionalPcfWebgl', webgpu: 'featureDirectionalPcfWebgpu' },
+        { module: 'framework/features/feature-directional-shadows.js', webgl: 'featureDirectionalShadowsWebgl', webgpu: 'featureDirectionalShadowsWebgpu' },
+        { module: 'framework/features/feature-local-shadows.js', webgl: 'featureLocalShadowsWebgl', webgpu: 'featureLocalShadowsWebgpu' },
+        { module: 'framework/features/feature-area-lights.js', webgl: 'featureAreaLightsWebgl', webgpu: 'featureAreaLightsWebgpu' },
         { module: 'framework/features/feature-particles.js', webgl: 'featureParticlesWebgl', webgpu: 'featureParticlesWebgpu' },
-        { module: 'scene/features/feature-directional-pcss.js', webgl: 'featureDirectionalPcssWebgl', webgpu: 'featureDirectionalPcssWebgpu' },
+        { module: 'framework/features/feature-directional-pcss.js', webgl: 'featureDirectionalPcssWebgl', webgpu: 'featureDirectionalPcssWebgpu' },
         { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' },
         { module: 'framework/features/feature-gsplat.js', webgl: 'featureGsplatWebgl', webgpu: 'featureGsplatWebgpu' },
         { module: 'framework/features/feature-font-assets.js', webgl: 'featureFontAssetsWebgl', webgpu: 'featureFontAssetsWebgpu' },
@@ -427,6 +430,33 @@ describe('build / treeshake', function () {
         const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
         expect(featureInputs.some(path => path.endsWith('/parsers/glb/animations.js')), 'glTF animations').to.equal(true);
         expect(featureInputs.some(path => path.endsWith('/components/anim/system.js')), 'anim component system').to.equal(true);
+    });
+
+    // lights are brought by the lights feature, so the application alone does not retain the light
+    // component or the shader chunks of lights, and the feature brings them in both languages
+    it('AppBase does not retain lights, which the lights feature brings', async function () {
+        const retainedLights = inputs => inputs.filter(path => path.includes('/components/light/') ||
+            path.includes('/light-chunks-') ||
+            /\/lit\/frag\/(?:lightDiffuseLambert|lightSpecular\w*|falloff\w*|spot|lightDirPoint|clusteredLight|clusteredLightUtils|clusteredLightCookies)\.js$/.test(path) ||
+            /\/lit\/frag\/lighting\/(?:lightDeclaration|lightEvaluation|lightFunctionLight|lightFunctionShadow)\.js$/.test(path) ||
+            path.includes('/features/feature-lights'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(retainedLights(inputs), 'retained light modules').to.deep.equal([]);
+
+        // and the lights feature does bring them, in both languages
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureLightsBasic } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLightsBasic };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/components/light/system.js')), 'light component system').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/light-chunks-glsl.js')), 'GLSL light chunks').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/light-chunks-wgsl.js')), 'WGSL light chunks').to.equal(true);
     });
 
     // particle systems are brought by the particles feature, so the application alone does not

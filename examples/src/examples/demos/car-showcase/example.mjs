@@ -28,7 +28,6 @@ import {
     LIGHTFALLOFF_INVERSESQUARED,
     LIGHTSHAPE_RECT,
     Layer,
-    LightComponentSystem,
     MASK_AFFECT_DYNAMIC,
     MASK_AFFECT_LIGHTMAPPED,
     Mouse,
@@ -45,6 +44,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -78,9 +78,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

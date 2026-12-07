@@ -23,7 +23,6 @@ import {
     FILTER_LINEAR,
     INDEXFORMAT_UINT16,
     IndexBuffer,
-    LightComponentSystem,
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
@@ -40,7 +39,8 @@ import {
     VertexBuffer,
     VertexFormat,
     VertexIterator,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureLights
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -58,7 +58,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.features = [featureLights];
+
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

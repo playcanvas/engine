@@ -25,7 +25,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -40,6 +39,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -78,11 +78,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     RigidBodyComponentSystem,
     CollisionComponentSystem

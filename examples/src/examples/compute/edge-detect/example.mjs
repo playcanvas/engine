@@ -24,7 +24,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     Layer,
-    LightComponentSystem,
     MiniStats,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
@@ -41,6 +40,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -82,9 +82,9 @@ const device =
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

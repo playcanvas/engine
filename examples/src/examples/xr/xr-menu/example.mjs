@@ -23,7 +23,6 @@ import {
     KEY_B,
     KEY_R,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -44,6 +43,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -131,14 +131,13 @@ createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 
 createOptions.componentSystems = [
     AudioListenerComponentSystem,
     ButtonComponentSystem,
     CollisionComponentSystem,
     ElementComponentSystem,
-    LightComponentSystem,
     RenderComponentSystem,
     RigidBodyComponentSystem,
     ScreenComponentSystem,

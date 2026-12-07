@@ -21,7 +21,6 @@ import {
     FILLMODE_FILL_WINDOW,
     GraphNode,
     Layer,
-    LightComponentSystem,
     MeshInstance,
     Model,
     Mouse,
@@ -39,6 +38,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureParticles,
     featureTextureAssets
 } from 'playcanvas';
@@ -99,11 +99,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem

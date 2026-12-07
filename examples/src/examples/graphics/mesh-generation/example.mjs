@@ -7,7 +7,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
@@ -19,6 +18,7 @@ import {
     Vec3,
     calculateNormals,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -50,9 +50,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -15,7 +15,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RADIX_SORT_ONESWEEP,
@@ -26,7 +25,8 @@ import {
     SEMANTIC_TEXCOORD0,
     ShaderMaterial,
     StorageBuffer,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureLights
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -132,7 +132,9 @@ let pendingVerification = null;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.features = [featureLights];
+
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

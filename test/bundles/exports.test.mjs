@@ -64,6 +64,7 @@ describe('build / exports', function () {
                 fontAssets: 'featureFontAssetsWebgl',
                 all: 'featureAllWebgl',
                 lighting: [
+                    ['featureLights', 'feature-lights.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
                     ['featureAreaLights', 'feature-area-lights.js']
@@ -78,6 +79,7 @@ describe('build / exports', function () {
                 fontAssets: 'featureFontAssetsWebgpu',
                 all: 'featureAllWebgpu',
                 lighting: [
+                    ['featureLights', 'feature-lights.js'], ['featureLightsBasic', 'feature-lights-basic.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
                     ['featureAreaLights', 'feature-area-lights.js']
@@ -107,7 +109,7 @@ describe('build / exports', function () {
                     expect(ns.featureGsplat, 'featureGsplat').to.equal(gsplat[entry.gsplat]);
                     expect(ns.featureFontAssets, 'featureFontAssets').to.equal(fontAssets[entry.fontAssets]);
                     expect(ns.featureAll, 'featureAll').to.equal(all[entry.all]);
-                    const lightingModules = await Promise.all(entry.lighting.map(({ file }) => loadEsm(build(`${tree}/src/scene/features/${file}`))));
+                    const lightingModules = await Promise.all(entry.lighting.map(({ file }) => loadEsm(build(`${tree}/src/framework/features/${file}`))));
                     entry.lighting.forEach(({ name, device }, i) => {
                         expect(ns[name], name).to.equal(lightingModules[i][device]);
                     });

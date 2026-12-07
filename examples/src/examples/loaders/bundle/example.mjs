@@ -18,7 +18,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
     LAYERID_SKYBOX,
-    LightComponentSystem,
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
@@ -32,6 +31,7 @@ import {
     createGraphicsDevice,
     featureBundles,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -70,8 +70,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureBundles];
+createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureBundles, featureLights];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

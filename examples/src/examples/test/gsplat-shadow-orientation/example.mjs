@@ -19,7 +19,6 @@ import {
     GSPLAT_RENDERER_AUTO,
     GSplatContainer,
     GSplatFormat,
-    LightComponentSystem,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA32F,
     RESOLUTION_AUTO,
@@ -30,7 +29,8 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
-    featureGsplat
+    featureGsplat,
+    featureLights
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -50,9 +50,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureGsplat];
+createOptions.features = [featureGsplat, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

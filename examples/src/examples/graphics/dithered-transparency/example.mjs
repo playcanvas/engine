@@ -19,7 +19,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -34,6 +33,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -76,9 +76,9 @@ createOptions.keyboard = new Keyboard(document.body);
 // Render at full native resolution
 device.maxPixelRatio = window.devicePixelRatio;
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

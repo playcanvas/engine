@@ -39,7 +39,6 @@ import {
     JsonHandler,
     Keyboard,
     LAYERID_DEPTH,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     Quat,
@@ -56,6 +55,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -95,14 +95,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    LightComponentSystem,
-    ScriptComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem, ElementComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, JsonHandler];
 
 const app = new AppBase(canvas);

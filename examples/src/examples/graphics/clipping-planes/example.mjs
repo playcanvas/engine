@@ -23,7 +23,6 @@ import {
     LAYERID_IMMEDIATE,
     LAYERID_UI,
     LAYERID_WORLD,
-    LightComponentSystem,
     MeshInstance,
     Mouse,
     NullGraphicsDevice,
@@ -44,6 +43,7 @@ import {
     basisInitialize,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -90,9 +90,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

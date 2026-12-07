@@ -17,7 +17,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
     Lightmapper,
     Mouse,
     NullGraphicsDevice,
@@ -32,6 +31,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -70,9 +70,9 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.lightmapper = Lightmapper;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, CubemapHandler];
 
 const app = new AppBase(canvas);

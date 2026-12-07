@@ -463,7 +463,11 @@ class Entity extends GraphNode {
                     'AnimComponent#assignAnimation adds an animation track, and AnimComponentLayer#transition ' +
                     'plays it, with an optional crossfade.');
             } else {
-                Debug.error(`addComponent: System '${type}' doesn't exist`);
+                Debug.call(() => {
+                    // the component systems features bring, named so the error says which feature to add
+                    const feature = { anim: 'featureAnim', gsplat: 'featureGsplat', light: 'featureLights', particlesystem: 'featureParticles' }[type];
+                    Debug.error(`addComponent: System '${type}' doesn't exist${feature ? `. Add ${feature} to AppOptions#features.` : ''}`);
+                });
             }
             return null;
         }

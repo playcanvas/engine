@@ -27,7 +27,6 @@ import {
     GSPLAT_RENDERER_RASTER_GPU_SORT,
     GamePads,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -43,6 +42,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureGsplat,
+    featureLights,
     featureTextureAssets,
     platform
 } from 'playcanvas';
@@ -99,11 +99,10 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem

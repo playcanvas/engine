@@ -19,7 +19,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
-    LightComponentSystem,
     Mesh,
     MeshInstance,
     Mouse,
@@ -47,6 +46,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -210,9 +210,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

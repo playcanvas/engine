@@ -19,7 +19,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Layer,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_SRGBA8,
@@ -40,6 +39,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureParticles,
     featureTextureAssets
 } from 'playcanvas';
@@ -97,9 +97,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

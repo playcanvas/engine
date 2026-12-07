@@ -11,25 +11,25 @@ import {
     ADDRESS_REPEAT,
     AppBase,
     AppOptions,
-    Color,
     CULLFACE_NONE,
+    Color,
     DEVICETYPE_NULL,
     Entity,
-    FILTER_LINEAR,
     FILLMODE_FILL_WINDOW,
-    LightComponentSystem,
+    FILTER_LINEAR,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     StandardMaterial,
+    TRACEID_SHADER_ALLOC,
     Texture,
     TouchDevice,
-    TRACEID_SHADER_ALLOC,
     Tracing,
     Vec3,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureLights
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -49,7 +49,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.features = [featureLights];
+
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -14,7 +14,6 @@ import {
     JOINTTYPE_SLIDER,
     JointComponent,
     JointComponentSystem,
-    LightComponentSystem,
     MOTION_FREE,
     Mouse,
     NullGraphicsDevice,
@@ -25,7 +24,8 @@ import {
     Vec2,
     Vec3,
     WasmModule,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureLights
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -58,9 +58,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 
+createOptions.features = [featureLights];
+
 createOptions.componentSystems = [
     RenderComponentSystem,
-    LightComponentSystem,
     CollisionComponentSystem,
     RigidBodyComponentSystem,
     JointComponentSystem

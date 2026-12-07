@@ -38,9 +38,6 @@ import { script } from './script.js';
 import { AppStats } from './app-stats.js';
 import { getApplication, setApplication } from './globals.js';
 import { FEATURE_BUNDLES } from './features/constants.js';
-import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../scene/features/feature-area-lights.js';
-import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../scene/features/feature-directional-shadows.js';
-import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../scene/features/feature-local-shadows.js';
 import { hasFeature } from '../scene/features/constants.js';
 import { installFeatures } from '../scene/features/install-features.js';
 import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../scene/features/feature-core-chunks.js';
@@ -634,14 +631,6 @@ class AppBase extends EventHandler {
         this.scene.layers = defaultLayerComposition;
 
         this.renderer = new ForwardRenderer(graphicsDevice, this.scene);
-
-        // every feature, for both devices. Installed once the renderer exists, as features create
-        // their objects on it, and before anything that uses them, such as the lightmapper
-        installFeatures(this, [
-            featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu,
-            featureLocalShadowsWebgl, featureLocalShadowsWebgpu,
-            featureAreaLightsWebgl, featureAreaLightsWebgpu
-        ]);
 
         // create and register the listed resource handlers. Created before the features the
         // application requires are installed, as features add parsers to them, such as the parser

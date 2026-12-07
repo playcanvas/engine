@@ -13,7 +13,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Frustum,
-    LightComponentSystem,
     Mat4,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -21,7 +20,8 @@ import {
     StandardMaterial,
     Vec3,
     WireRenderer,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureLights
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -39,7 +39,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
+createOptions.features = [featureLights];
+
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

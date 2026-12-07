@@ -14,9 +14,49 @@ import { shaderDefsToLightMask } from '../light-mask.js';
 /**
  * @import { Light } from '../light.js'
  * @import { LightList } from '../lighting/light-list.js'
+ * @import { Scene } from '../scene.js'
+ * @import { LitShaderOptions } from '../shader-lib/programs/lit-shader-options.js'
  */
 
 class LitMaterialOptionsBuilder {
+    /**
+     * Returns true if lit shaders of a scene evaluate clustered lights: clustered lighting is
+     * enabled, and featureLights brought the shader chunks of lights.
+     *
+     * @param {Scene} scene - The scene.
+     * @returns {boolean} True if lit shaders evaluate clustered lights.
+     */
+    static clusteredLights(scene) {
+        return scene.clusteredLightingEnabled && scene._lightsEnabled;
+    }
+
+    /**
+     * Sets the clustered lighting options of lit shaders, shared by the forward and shadow passes.
+     *
+     * @param {LitShaderOptions} litOptions - The lit shader options.
+     * @param {Scene} scene - The scene.
+     * @param {boolean} useLighting - Whether the material is lit.
+     */
+    static updateClusteredOptions(litOptions, scene, useLighting) {
+        if (useLighting && LitMaterialOptionsBuilder.clusteredLights(scene)) {
+            litOptions.clusteredLightingEnabled = true;
+            litOptions.clusteredLightingCookiesEnabled = scene.lighting.cookiesEnabled;
+            // clustered shadows need the shader chunks of featureLocalShadows
+            litOptions.clusteredLightingShadowsEnabled = scene.lighting.shadowsEnabled && scene._localShadowsEnabled;
+            litOptions.clusteredLightingShadowType = scene.lighting.shadowType;
+            // area light shapes the shaders support, none when area lights are disabled
+            const areaLightShapes = scene.lighting.areaLightShapes;
+            litOptions.clusteredLightingAreaLightsEnabled = areaLightShapes !== 0;
+            litOptions.clusteredLightingAreaLightShapes = areaLightShapes;
+        } else {
+            litOptions.clusteredLightingEnabled = false;
+            litOptions.clusteredLightingCookiesEnabled = false;
+            litOptions.clusteredLightingShadowsEnabled = false;
+            litOptions.clusteredLightingAreaLightsEnabled = false;
+            litOptions.clusteredLightingAreaLightShapes = 0;
+        }
+    }
+
     static update(litOptions, material, scene, renderParams, objDefs, pass, lightList) {
         LitMaterialOptionsBuilder.updateSharedOptions(litOptions, material, scene, objDefs, pass, renderParams);
         LitMaterialOptionsBuilder.updateMaterialOptions(litOptions, material);
@@ -48,22 +88,7 @@ class LitMaterialOptionsBuilder {
         litOptions.nineSlicedMode = material.nineSlicedMode || SPRITE_RENDERMODE_SIMPLE;
 
         // clustered lighting features (in shared options as shadow pass needs this too)
-        if (material.useLighting && scene.clusteredLightingEnabled) {
-            litOptions.clusteredLightingEnabled = true;
-            litOptions.clusteredLightingCookiesEnabled = scene.lighting.cookiesEnabled;
-            litOptions.clusteredLightingShadowsEnabled = scene.lighting.shadowsEnabled;
-            litOptions.clusteredLightingShadowType = scene.lighting.shadowType;
-            // area light shapes the shaders support, none when area lights are disabled
-            const areaLightShapes = scene.lighting.areaLightShapes;
-            litOptions.clusteredLightingAreaLightsEnabled = areaLightShapes !== 0;
-            litOptions.clusteredLightingAreaLightShapes = areaLightShapes;
-        } else {
-            litOptions.clusteredLightingEnabled = false;
-            litOptions.clusteredLightingCookiesEnabled = false;
-            litOptions.clusteredLightingShadowsEnabled = false;
-            litOptions.clusteredLightingAreaLightsEnabled = false;
-            litOptions.clusteredLightingAreaLightShapes = 0;
-        }
+        LitMaterialOptionsBuilder.updateClusteredOptions(litOptions, scene, material.useLighting);
     }
 
     static updateMaterialOptions(litOptions, material) {
@@ -159,7 +184,7 @@ class LitMaterialOptionsBuilder {
             litOptions.lights = [];
         }
 
-        if ((litOptions.lights.length === 0 && !scene.clusteredLightingEnabled) || ((objDefs & SHADERDEF_NOSHADOW) !== 0)) {
+        if ((litOptions.lights.length === 0 && !LitMaterialOptionsBuilder.clusteredLights(scene)) || ((objDefs & SHADERDEF_NOSHADOW) !== 0)) {
             litOptions.noShadow = true;
         }
     }

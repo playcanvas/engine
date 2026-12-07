@@ -17,11 +17,10 @@ import {
     BLEND_NORMAL,
     Color,
     DEVICETYPE_NULL,
-    EnvLighting,
     Entity,
+    EnvLighting,
     FILLMODE_FILL_WINDOW,
     LAYERID_DEPTH,
-    LightComponentSystem,
     MIPMAPFILTER_BOX,
     MIPMAPFILTER_GAUSSIAN,
     Mesh,
@@ -43,6 +42,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -81,9 +81,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

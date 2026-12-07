@@ -27,7 +27,6 @@ import {
     FOG_LINEAR,
     LIGHTFALLOFF_INVERSESQUARED,
     LIGHTSHAPE_RECT,
-    LightComponentSystem,
     Mesh,
     MeshInstance,
     Mouse,
@@ -45,6 +44,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -67,8 +67,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureGltfAssets];
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -1,5 +1,5 @@
 import { DebugHelper } from '../../core/debug.js';
-import { Feature } from './feature.js';
+import { Feature } from '../../scene/features/feature.js';
 import { featureDirectionalPcfWebgl, featureDirectionalPcfWebgpu } from './feature-directional-pcf.js';
 import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from './feature-directional-pcss.js';
 

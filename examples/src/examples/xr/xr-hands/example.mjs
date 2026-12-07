@@ -7,7 +7,6 @@ import {
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
     Keyboard,
-    LightComponentSystem,
     ModelComponentSystem,
     Mouse,
     NullGraphicsDevice,
@@ -24,6 +23,7 @@ import {
     XrManager,
     createGraphicsDevice,
     featureGltfAssets,
+    featureLights,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -68,9 +68,9 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, ModelComponentSystem, LightComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ModelComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

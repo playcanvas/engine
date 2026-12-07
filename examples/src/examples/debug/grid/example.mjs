@@ -17,7 +17,6 @@ import {
     GSplatContainer,
     GSplatFormat,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     NullGraphicsDevice,
     PROJECTION_PERSPECTIVE,
@@ -28,7 +27,8 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
-    featureGsplat
+    featureGsplat,
+    featureLights
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { Grid } from 'playcanvas/scripts/esm/grid.mjs';
@@ -58,9 +58,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureGsplat];
+createOptions.features = [featureGsplat, featureLights];
 
-createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
