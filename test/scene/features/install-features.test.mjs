@@ -164,6 +164,8 @@ describe('installFeatures', function () {
             'directionalShadows', 'directionalShadowsCore-webgl', 'directionalShadowsCore-webgpu',
             'directionalPcf-webgl', 'directionalPcf-webgpu',
             'directionalPcss', 'directionalPcss-webgl', 'directionalPcss-webgpu',
+            'vsm', 'vsmCore-webgl', 'vsmCore-webgpu',
+            'directionalVsm', 'directionalVsm-webgl', 'directionalVsm-webgpu',
             'directionalShadows-webgl', 'directionalShadows-webgpu',
             'localShadows', 'localShadows-webgl', 'localShadows-webgpu'
         ]);

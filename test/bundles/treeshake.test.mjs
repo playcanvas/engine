@@ -56,6 +56,8 @@ describe('build / treeshake', function () {
         { module: 'framework/features/feature-area-lights.js', webgl: 'featureAreaLightsWebgl', webgpu: 'featureAreaLightsWebgpu' },
         { module: 'framework/features/feature-particles.js', webgl: 'featureParticlesWebgl', webgpu: 'featureParticlesWebgpu' },
         { module: 'framework/features/feature-directional-pcss.js', webgl: 'featureDirectionalPcssWebgl', webgpu: 'featureDirectionalPcssWebgpu' },
+        { module: 'framework/features/feature-directional-vsm.js', webgl: 'featureDirectionalVsmWebgl', webgpu: 'featureDirectionalVsmWebgpu' },
+        { module: 'scene/features/feature-vsm-core.js', webgl: 'vsmCoreWebgl', webgpu: 'vsmCoreWebgpu' },
         { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' },
         { module: 'framework/features/feature-gsplat.js', webgl: 'featureGsplatWebgl', webgpu: 'featureGsplatWebgpu' },
         { module: 'framework/features/feature-font-assets.js', webgl: 'featureFontAssetsWebgl', webgpu: 'featureFontAssetsWebgpu' },
@@ -98,6 +100,7 @@ describe('build / treeshake', function () {
         const inputs = Object.keys(output.inputs);
         const retained = inputs.filter(path => /\/renderer\/shadow-renderer[^/]*\.js$/.test(path) ||
             path.endsWith('/renderer/shadow-map-cache.js') ||
+            path.endsWith('/renderer/shadow-vsm-blur.js') ||
             path.endsWith('/renderer/render-pass-shadow-directional.js') ||
             path.endsWith('/renderer/render-pass-shadow-local-non-clustered.js') ||
             path.includes('/shadow-chunks-') ||
@@ -117,6 +120,33 @@ describe('build / treeshake', function () {
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
         expect(inputs.some(path => path.includes('/directional-shadow-chunks-')), 'directional shadow chunks').to.equal(true);
         expect(inputs.filter(path => path.includes('/directional-pcss-chunks-') || path.endsWith('/features/feature-directional-pcss.js')), 'retained PCSS modules').to.deep.equal([]);
+    });
+
+    // VSM shadows are brought by the directional VSM feature, and for spot lights by the local
+    // shadows of WebGL, so PCF shadows, and the local shadows of WebGPU, do not retain them
+    it('featureDirectionalPcf and the local shadows of WebGPU do not retain VSM shadows', async function () {
+        const retainedVsm = inputs => inputs.filter(path => path.includes('/vsm-chunks-') ||
+            path.endsWith('/renderer/shadow-vsm-blur.js') ||
+            path.endsWith('/features/feature-vsm-core.js'));
+
+        const result = await bundle(`
+            import { featureDirectionalPcf } from "playcanvas";
+            globalThis.__feature = featureDirectionalPcf;
+        `);
+        expect(retainedVsm(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained VSM modules').to.deep.equal([]);
+
+        const featureModule = fileURLToPath(new URL('../../build/playcanvas/src/framework/features/feature-local-shadows.js', import.meta.url));
+        const webgpu = await bundle(`
+            import { featureLocalShadowsWebgpu } from ${JSON.stringify(featureModule)};
+            globalThis.__feature = featureLocalShadowsWebgpu;
+        `);
+        expect(retainedVsm(Object.keys(Object.values(webgpu.metafile.outputs)[0].inputs)), 'retained VSM modules of WebGPU local shadows').to.deep.equal([]);
+
+        const webgl = await bundle(`
+            import { featureLocalShadowsWebgl } from ${JSON.stringify(featureModule)};
+            globalThis.__feature = featureLocalShadowsWebgl;
+        `);
+        expect(Object.keys(Object.values(webgl.metafile.outputs)[0].inputs).some(path => path.endsWith('/vsm-chunks-glsl.js')), 'VSM chunks of WebGL local shadows').to.equal(true);
     });
 
     // area lights are brought by the area lights feature, so the core shader chunks and the

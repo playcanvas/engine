@@ -355,6 +355,7 @@ export { featureClusteredLights } from './framework/features/feature-clustered-l
 export { featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';
 export { featureDirectionalPcf } from './framework/features/feature-directional-pcf.js';
 export { featureDirectionalPcss } from './framework/features/feature-directional-pcss.js';
+export { featureDirectionalVsm } from './framework/features/feature-directional-vsm.js';
 export { featureLocalShadows } from './framework/features/feature-local-shadows.js';
 export { featureAreaLights } from './framework/features/feature-area-lights.js';
 export { featureAnim } from './framework/features/feature-anim.js';

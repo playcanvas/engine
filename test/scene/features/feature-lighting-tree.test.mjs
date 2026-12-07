@@ -4,14 +4,17 @@ import { featureAreaLights } from '../../../src/framework/features/feature-area-
 import { featureDirectionalPcf, featureDirectionalPcfWebgl } from '../../../src/framework/features/feature-directional-pcf.js';
 import { featureDirectionalPcss, featureDirectionalPcssWebgl } from '../../../src/framework/features/feature-directional-pcss.js';
 import { featureDirectionalShadows } from '../../../src/framework/features/feature-directional-shadows.js';
-import { featureLocalShadows } from '../../../src/framework/features/feature-local-shadows.js';
+import { featureDirectionalVsm } from '../../../src/framework/features/feature-directional-vsm.js';
+import { featureLocalShadows, featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../src/framework/features/feature-local-shadows.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import {
-    FEATURE_AREA_LIGHTS, FEATURE_DIRECTIONAL_PCSS, FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LIGHTS, FEATURE_LOCAL_SHADOWS, hasFeature
+    FEATURE_AREA_LIGHTS, FEATURE_DIRECTIONAL_PCSS, FEATURE_DIRECTIONAL_SHADOWS, FEATURE_DIRECTIONAL_VSM, FEATURE_LIGHTS,
+    FEATURE_LOCAL_SHADOWS, FEATURE_VSM, hasFeature
 } from '../../../src/scene/features/constants.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
 import { ShadowRendererDirectional } from '../../../src/scene/renderer/shadow-renderer-directional.js';
+import { ShadowVsmBlur } from '../../../src/scene/renderer/shadow-vsm-blur.js';
 import { Scene } from '../../../src/scene/scene.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
 import { createGraphicsDevice } from '../../device.mjs';
@@ -38,14 +41,14 @@ describe('Lighting features', function () {
         device.destroy();
     });
 
-    it('directional shadows bring the PCF and PCSS shadow types, for both devices', function () {
+    it('directional shadows bring the PCF, PCSS and VSM shadow types, for both devices', function () {
         install([featureDirectionalShadows]);
 
         expect(hasFeature(device, FEATURE_DIRECTIONAL_SHADOWS)).to.equal(true);
         expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(true);
         expect(names()).to.include.members([
             'directionalPcf-webgl', 'directionalPcf-webgpu', 'directionalPcss-webgl', 'directionalPcss-webgpu',
-            'directionalShadows-webgl', 'directionalShadows-webgpu', 'directionalShadows-all'
+            'directionalVsm-webgl', 'directionalVsm-webgpu', 'directionalShadows-webgl', 'directionalShadows-webgpu', 'directionalShadows-all'
         ]);
         expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
     });
@@ -57,6 +60,32 @@ describe('Lighting features', function () {
         expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(false);
         expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
         expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowSoftPS')).to.equal(false);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowEVSMPS')).to.equal(false);
+        expect(renderer.shadowRenderer.vsmBlur).to.equal(null);
+    });
+
+    it('directional VSM brings the VSM chunks and blur, without PCSS', function () {
+        install([featureDirectionalVsm]);
+
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_VSM)).to.equal(true);
+        expect(hasFeature(device, FEATURE_VSM)).to.equal(true);
+        expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(false);
+        expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
+        expect(renderer.shadowRenderer.vsmBlur).to.be.an.instanceof(ShadowVsmBlur);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('blurVSMPS')).to.equal(true);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowEVSMPS')).to.equal(true);
+    });
+
+    it('local shadows bring the VSM of spot lights on WebGL only, which only non-clustered lighting supports', function () {
+        install([featureLocalShadowsWebgpu]);
+        expect(hasFeature(device, FEATURE_VSM)).to.equal(false);
+        expect(renderer.shadowRenderer.vsmBlur).to.equal(null);
+
+        install([featureLocalShadowsWebgl]);
+        expect(hasFeature(device, FEATURE_VSM)).to.equal(true);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowEVSMPS')).to.equal(true);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowEVSMPS')).to.equal(false);
+        expect(renderer.shadowRenderer.vsmBlur).to.be.an.instanceof(ShadowVsmBlur);
     });
 
     it('directional PCSS brings the directional shadow rendering, without the directional shadows feature', function () {
@@ -87,7 +116,7 @@ describe('Lighting features', function () {
     });
 
     it('every lighting feature brings the lights it builds on', function () {
-        const leaves = { featureDirectionalPcf, featureDirectionalPcss, featureLocalShadows, featureAreaLights };
+        const leaves = { featureDirectionalPcf, featureDirectionalPcss, featureDirectionalVsm, featureLocalShadows, featureAreaLights };
         for (const [name, feature] of Object.entries(leaves)) {
             const leafDevice = createGraphicsDevice({ width: 1, height: 1 });
             const leafScene = new Scene(leafDevice);

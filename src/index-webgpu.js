@@ -18,5 +18,6 @@ export { featureClusteredLightsWebgpu as featureClusteredLights } from './framew
 export { featureDirectionalShadowsWebgpu as featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';
 export { featureDirectionalPcfWebgpu as featureDirectionalPcf } from './framework/features/feature-directional-pcf.js';
 export { featureDirectionalPcssWebgpu as featureDirectionalPcss } from './framework/features/feature-directional-pcss.js';
+export { featureDirectionalVsmWebgpu as featureDirectionalVsm } from './framework/features/feature-directional-vsm.js';
 export { featureLocalShadowsWebgpu as featureLocalShadows } from './framework/features/feature-local-shadows.js';
 export { featureAreaLightsWebgpu as featureAreaLights } from './framework/features/feature-area-lights.js';

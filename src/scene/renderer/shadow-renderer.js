@@ -4,21 +4,16 @@ import { math } from '../../core/math/math.js';
 import { Mat3 } from '../../core/math/mat3.js';
 import { Mat4 } from '../../core/math/mat4.js';
 import { Vec3 } from '../../core/math/vec3.js';
-import { Vec4 } from '../../core/math/vec4.js';
 import {
-    SEMANTIC_POSITION,
     UNIFORMTYPE_FLOAT, UNIFORMTYPE_MAT4, UNIFORMTYPE_VEC3, UNIFORMTYPE_VEC4
 } from '../../platform/graphics/constants.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
-import { RenderPassShaderQuad } from '../graphics/render-pass-shader-quad.js';
 import {
-    BLUR_GAUSSIAN,
     EVENT_POSTCULL,
     EVENT_PRECULL,
     LIGHTTYPE_DIRECTIONAL, LIGHTTYPE_OMNI
 } from '../constants.js';
 import { ShaderPass } from '../shader-pass.js';
-import { ShaderUtils } from '../shader-lib/shader-utils.js';
 import { LightList } from '../lighting/light-list.js';
 import { needsShadowRendering } from '../light.js';
 import { UniformBufferFormat, UniformFormat } from '../../platform/graphics/uniform-buffer-format.js';
@@ -35,6 +30,7 @@ import { BlendState } from '../../platform/graphics/blend-state.js';
  * @import { Shader } from '../../platform/graphics/shader.js'
  * @import { ShaderPassInfo } from '../shader-pass.js'
  * @import { ShadowMapCache } from './shadow-map-cache.js'
+ * @import { ShadowVsmBlur } from './shadow-vsm-blur.js'
  */
 
 const tempSet = new Set();
@@ -50,30 +46,7 @@ const _faceCameras = [];
 
 const shadowCamView = new Mat4();
 const shadowCamViewProj = new Mat4();
-const pixelOffset = new Float32Array(2);
-const blurScissorRect = new Vec4(1, 1, 0, 0);
 const viewportMatrix = new Mat4();
-
-function gauss(x, sigma) {
-    return Math.exp(-(x * x) / (2.0 * sigma * sigma));
-}
-
-function gaussWeights(kernelSize) {
-    const sigma = (kernelSize - 1) / (2 * 3);
-
-    const halfWidth = (kernelSize - 1) * 0.5;
-    const values = new Array(kernelSize);
-    let sum = 0.0;
-    for (let i = 0; i < kernelSize; ++i) {
-        values[i] = gauss(i - halfWidth, sigma);
-        sum += values[i];
-    }
-
-    for (let i = 0; i < kernelSize; ++i) {
-        values[i] /= sum;
-    }
-    return values;
-}
 
 class ShadowRenderer {
     /**
@@ -93,12 +66,12 @@ class ShadowRenderer {
     _casterLists = [];
 
     /**
-     * The passes blurring VSM shadow maps, one for each blur shader, reused every frame.
+     * The VSM blur of shadow maps, created by the VSM feature. Without it, VSM shadow maps are not
+     * blurred, as no light uses VSM shadows.
      *
-     * @type {Map<Shader, RenderPassShaderQuad>}
-     * @private
+     * @type {ShadowVsmBlur|null}
      */
-    _vsmBlurPasses = new Map();
+    vsmBlur = null;
 
     /**
      * @param {Renderer} renderer - The renderer.
@@ -115,16 +88,6 @@ class ShadowRenderer {
         this.shadowMapCache = shadowMapCache;
 
         const scope = this.device.scope;
-
-        // VSM
-        this.sourceId = scope.resolve('source');
-        this.pixelOffsetId = scope.resolve('pixelOffset');
-        this.weightId = scope.resolve('weight[0]');
-
-        // cache for vsm blur shaders
-        this.blurVsmShader = [{}, {}];
-
-        this.blurVsmWeights = {};
 
         // uniforms
         this.shadowMapLightRadiusId = scope.resolve('light_radius');
@@ -748,136 +711,17 @@ class ShadowRenderer {
             // in clustered mode, only directional light can be vms
             const isClustered = this.renderer.scene.clusteredLightingEnabled;
             if (!isClustered || light._type === LIGHTTYPE_DIRECTIONAL) {
-                this.applyVsmBlur(light, camera, cascadeMask, precompile);
+                this.vsmBlur?.apply(light, camera, cascadeMask, precompile);
             }
         }
-    }
-
-    getVsmBlurShader(blurMode, filterSize) {
-
-        const cache = this.blurVsmShader;
-        let blurShader = cache[blurMode][filterSize];
-        if (!blurShader) {
-            this.blurVsmWeights[filterSize] = gaussWeights(filterSize);
-
-            const defines = new Map();
-            defines.set('{SAMPLES}', filterSize);
-            if (blurMode === 1) defines.set('GAUSS', '');
-
-            blurShader = ShaderUtils.createShader(this.device, {
-                uniqueName: `blurVsm${blurMode}${filterSize}`,
-                attributes: { vertex_position: SEMANTIC_POSITION },
-                vertexChunk: 'fullscreenQuadVS',
-                fragmentChunk: 'blurVSMPS',
-                fragmentDefines: defines
-            });
-
-            cache[blurMode][filterSize] = blurShader;
-        }
-
-        return blurShader;
     }
 
     /**
      * Releases the resources of the shadow renderer.
      */
     destroy() {
-        this._vsmBlurPasses.forEach(pass => pass.destroy());
-        this._vsmBlurPasses.clear();
-    }
-
-    /**
-     * Renders the VSM blur of a shadow map into a render target, within the blur scissor rectangle.
-     *
-     * @param {Shader} blurShader - The blur shader.
-     * @param {RenderTarget} target - The render target to render into.
-     * @param {boolean} precompile - True to only precompile the blur.
-     * @private
-     */
-    _renderVsmBlur(blurShader, target, precompile) {
-        let pass = this._vsmBlurPasses.get(blurShader);
-        if (!pass) {
-            pass = new RenderPassShaderQuad(this.device);
-            pass.name = 'VSMShadowBlur';
-            pass.shader = blurShader;
-
-            // the viewport is set to the whole render target, as the pass uses the scissor rectangle
-            // only together with it
-            pass.viewport = new Vec4();
-            pass.scissor = blurScissorRect;
-            this._vsmBlurPasses.set(blurShader, pass);
-        }
-
-        pass.init(target);
-        pass.viewport.set(0, 0, target.width, target.height);
-        if (precompile) {
-            pass.precompile();
-        } else {
-            pass.render();
-        }
-    }
-
-    applyVsmBlur(light, camera, cascadeMask, precompile = false) {
-
-        const device = this.device;
-
-        DebugGraphics.pushGpuMarker(device, `VSM ${light._node.name}`);
-
-        // render state
-        device.setBlendState(BlendState.NOBLEND);
-
-        const lightRenderData = light.getRenderData(light._type === LIGHTTYPE_DIRECTIONAL ? camera : null, 0);
-        const shadowCam = lightRenderData.shadowCamera;
-        const origShadowMap = shadowCam.renderTarget;
-
-        // temporary render target for blurring
-        // TODO: this is probably not optimal and shadow map could have depth buffer on in addition to color buffer,
-        // and for blurring only one buffer is needed.
-        const tempShadowMap = this.shadowMapCache.get(device, light);
-        const tempRt = tempShadowMap.renderTargets[0];
-
-        const blurMode = light.vsmBlurMode;
-        const filterSize = light._vsmBlurSize;
-        const blurShader = this.getVsmBlurShader(blurMode, filterSize);
-
-        const resolution = light._shadowResolution;
-        blurScissorRect.set(1, 1, resolution - 2, resolution - 2);
-
-        // Blur horizontal into scratch storage, including the samples needed at cascade edges.
-        this.sourceId.setValue(origShadowMap.colorBuffer);
-        pixelOffset[0] = 1 / light._shadowResolution;
-        pixelOffset[1] = 0;
-        this.pixelOffsetId.setValue(pixelOffset);
-        if (blurMode === BLUR_GAUSSIAN) this.weightId.setValue(this.blurVsmWeights[filterSize]);
-        this._renderVsmBlur(blurShader, tempRt, precompile);
-
-        // Blur vertical
-        this.sourceId.setValue(tempRt.colorBuffer);
-        pixelOffset[1] = pixelOffset[0];
-        pixelOffset[0] = 0;
-        this.pixelOffsetId.setValue(pixelOffset);
-        if (light._type === LIGHTTYPE_DIRECTIONAL && cascadeMask !== (1 << light.shadowCascadeCount) - 1) {
-            // Cached cascades already contain filtered moments. Blurring them again would
-            // progressively soften their shadows until their next scheduled update.
-            for (let cascade = 0; cascade < light.shadowCascadeCount; cascade++) {
-                if (!(cascadeMask & (1 << cascade))) continue;
-
-                const viewport = light.cascades[cascade];
-                const x = Math.max(1, viewport.x * resolution);
-                const y = Math.max(1, viewport.y * resolution);
-                const right = Math.min(resolution - 1, (viewport.x + viewport.z) * resolution);
-                const top = Math.min(resolution - 1, (viewport.y + viewport.w) * resolution);
-                blurScissorRect.set(x, y, right - x, top - y);
-                this._renderVsmBlur(blurShader, origShadowMap, precompile);
-            }
-        } else {
-            this._renderVsmBlur(blurShader, origShadowMap, precompile);
-        }
-
-        // return the temporary shadow map back to the cache
-        this.shadowMapCache.add(light, tempShadowMap);
-
-        DebugGraphics.popGpuMarker(device);
+        this.vsmBlur?.destroy();
+        this.vsmBlur = null;
     }
 
     initViewUniformFormat() {

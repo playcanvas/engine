@@ -5,6 +5,7 @@ import { localShadowChunksWGSL } from '../../scene/shader-lib/wgsl/collections/l
 import { FEATURE_LOCAL_SHADOWS } from '../../scene/features/constants.js';
 import { Feature } from '../../scene/features/feature.js';
 import { shadowsCoreWebgl, shadowsCoreWebgpu } from '../../scene/features/feature-shadows-core.js';
+import { vsmCoreWebgl } from '../../scene/features/feature-vsm-core.js';
 import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 
 // The engine code of the shadows of local (omni and spot) lights, installed once when a host installs the features of
@@ -33,8 +34,9 @@ DebugHelper.setName(localShadowsCode, FEATURE_LOCAL_SHADOWS);
 export const featureLocalShadowsWebgl = /* #__PURE__ */ new Feature({
     chunks: localShadowChunksGLSL,
     // the lights and the shared shadow rendering of the same device, installed before the code
-    // that builds on them
-    requires: [lightsCoreWebgl, shadowsCoreWebgl, localShadowsCode]
+    // that builds on them, and the VSM shadows of spot lights, which only non-clustered lighting
+    // supports, so WebGL only
+    requires: [lightsCoreWebgl, shadowsCoreWebgl, vsmCoreWebgl, localShadowsCode]
 });
 DebugHelper.setName(featureLocalShadowsWebgl, 'localShadows-webgl');
 
