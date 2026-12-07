@@ -946,6 +946,11 @@ class GSplatWorld {
      * @returns {boolean} True if any splat moved (requires re-sort).
      */
     applyWorkBufferUpdates(state, camera) {
+        // the lists are shared by all worlds, so drop anything a previous update that threw left behind
+        _updatedSplats.length = 0;
+        _splatsWithSH.length = 0;
+        _changedColorAllocIds.clear();
+
         // color update thresholds
         const { colorUpdateAngle } = this._gsplat;
         const ratio = Math.tan(colorUpdateAngle * math.DEG_TO_RAD);
