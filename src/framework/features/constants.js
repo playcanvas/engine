@@ -106,6 +106,22 @@ export const FEATURE_TEXTURE_BASIS = 'textureBasis';
 export const FEATURE_GLTF_ASSETS = 'gltfAssets';
 
 /**
+ * The name of the basic glTF feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_GLTF_BASIC = 'gltfBasic';
+
+/**
+ * The name of the glTF meshopt feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_GLTF_MESHOPT = 'gltfMeshopt';
+
+/**
  * The name of the glTF Draco feature.
  *
  * @type {string}

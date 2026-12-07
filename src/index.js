@@ -362,7 +362,9 @@ export { featureTextureKtx } from './framework/features/feature-texture-ktx.js';
 export { featureTextureHdr } from './framework/features/feature-texture-hdr.js';
 export { featureTextureBasis } from './framework/features/feature-texture-basis.js';
 export { featureGltfAssets } from './framework/features/feature-gltf-assets.js';
+export { featureGltfBasic } from './framework/features/feature-gltf-basic.js';
 export { featureGltfDraco } from './framework/features/feature-gltf-draco.js';
+export { featureGltfMeshopt } from './framework/features/feature-gltf-meshopt.js';
 
 // FRAMEWORK / GRAPHICS
 export { Picker } from './framework/graphics/picker.js';

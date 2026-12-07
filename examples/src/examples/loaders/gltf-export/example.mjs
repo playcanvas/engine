@@ -37,7 +37,6 @@ import {
     basisInitialize,
     createGraphicsDevice,
     featureGltfAssets,
-    featureGltfDraco,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -99,7 +98,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 

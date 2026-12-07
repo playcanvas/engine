@@ -39,7 +39,6 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
-    featureGltfDraco,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -135,7 +134,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureGltfAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem];
 

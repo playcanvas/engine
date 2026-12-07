@@ -43,9 +43,6 @@ import { ABSOLUTE_URL } from '../asset/constants.js';
 import { createInstancing } from './glb/extensions/ext-mesh-gpu-instancing.js';
 import { createLights } from './glb/extensions/khr-lights-punctual.js';
 import { createVariants, registerMeshVariants } from './glb/extensions/khr-materials-variants.js';
-import {
-    decodeMeshoptBufferView, getMeshoptCompression, skipMeshoptFallbackBuffer
-} from './glb/extensions/meshopt-compression.js';
 import { getTextureSource } from './glb/extensions/texture-source.js';
 import { glbMaterialExtensions } from './glb/extensions/index.js';
 import { extractTextureTransform } from './glb/extensions/khr-texture-transform.js';
@@ -1381,8 +1378,15 @@ const createTextures = (gltf, getImage, options, basisSupported) => {
     });
 };
 
+// returns the meshopt compression extension of a glTF buffer or buffer view. Only the names of the
+// extensions are used, so that this does not bundle their decoding, which featureGltfMeshopt brings
+const getMeshoptCompression = (gltfObject) => {
+    const extensions = gltfObject.extensions;
+    return extensions?.KHR_meshopt_compression ?? extensions?.EXT_meshopt_compression;
+};
+
 // load gltf buffers. returns an array of promises that resolve to typed arrays.
-const loadBuffers = (gltf, binaryChunk, urlBase, options) => {
+const loadBuffers = (gltf, binaryChunk, urlBase, options, resourceExtensions) => {
     if (!gltf.buffers || gltf.buffers.length === 0) {
         return [];
     }
@@ -1417,7 +1421,7 @@ const loadBuffers = (gltf, binaryChunk, urlBase, options) => {
         promise = promise.then((arrayBuffer) => {
             if (arrayBuffer) {
                 return arrayBuffer;
-            } else if (skipMeshoptFallbackBuffer(gltfBuffer, i)) {
+            } else if (resourceExtensions.some(extension => extension.skipBuffer?.(gltfBuffer))) {
                 // the buffer views using it are decoded from compressed data instead
                 return null;
             } else if (gltfBuffer.hasOwnProperty('uri')) {
@@ -1450,6 +1454,12 @@ const loadBuffers = (gltf, binaryChunk, urlBase, options) => {
                         }
                     );
                 });
+            }
+
+            // a buffer of meshopt fallback data without a uri holds no data, unless it is the
+            // binary chunk of a glb
+            if (i > 0 && getMeshoptCompression(gltfBuffer)?.fallback === true) {
+                return null;
             }
 
             // glb buffer reference
@@ -1559,7 +1569,7 @@ const parseChunk = (filename, data, callback) => {
 };
 
 // create buffer views
-const createBufferViews = (gltf, buffers, options) => {
+const createBufferViews = (gltf, buffers, options, resourceExtensions) => {
 
     const result = [];
 
@@ -1602,16 +1612,19 @@ const createBufferViews = (gltf, buffers, options) => {
                 return buffer;
             }
 
-            const decoded = decodeMeshoptBufferView(gltfBufferView, buffers);
-            if (decoded) {
-                return decoded;
+            // a compressed buffer view, which an extension decodes
+            for (let e = 0; e < resourceExtensions.length; e++) {
+                const decoded = resourceExtensions[e].decodeBufferView?.(gltfBufferView, buffers);
+                if (decoded) {
+                    return decoded;
+                }
             }
 
             // convert buffer to typed array
             return buffers[gltfBufferView.buffer].then((buffer) => {
                 if (!buffer) {
                     const reason = getMeshoptCompression(gltfBufferView) ?
-                        'is meshopt compressed, call meshoptInitialize to load it' :
+                        'is meshopt compressed, which needs featureGltfMeshopt, listed in AppOptions#features, and a decoder, set with meshoptInitialize' :
                         `references buffer ${gltfBufferView.buffer}, which has no data`;
                     throw new Error(`glTF buffer view ${i} ${reason}`);
                 }
@@ -1659,8 +1672,8 @@ class GlbParser {
                     return;
                 }
 
-                const buffers = loadBuffers(gltf, chunks.binaryChunk, urlBase, options);
-                const bufferViews = createBufferViews(gltf, buffers, options);
+                const buffers = loadBuffers(gltf, chunks.binaryChunk, urlBase, options, resourceExtensions);
+                const bufferViews = createBufferViews(gltf, buffers, options, resourceExtensions);
 
                 // whether the Basis textures of KHR_texture_basisu can be loaded, as the texture
                 // handler has their parser, which featureTextureBasis adds. Otherwise the textures

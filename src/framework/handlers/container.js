@@ -163,8 +163,8 @@ class ContainerResource {
 /**
  * Resource handler for the `container` asset type. Loads glTF and GLB files, whose meshes,
  * materials, textures, animations and Gaussian splats become one {@link ContainerResource}. It is
- * registered by {@link featureGltfAssets}, listed in {@link AppOptions#features}, and reached with
- * `app.loader.getHandler('container')`.
+ * registered by {@link featureGltfAssets}, or the glTF features it brings, listed in
+ * {@link AppOptions#features}, and reached with `app.loader.getHandler('container')`.
  *
  * For glTF files, the asset options object can be used to pass load time callbacks for handling
  * the various resources at different stages of loading. The table below lists the resource types
@@ -186,7 +186,9 @@ class ContainerResource {
  * Images are loaded only when a texture uses them, and the image callbacks are called for those
  * images only. A texture using `KHR_texture_basisu` uses its Basis image when
  * {@link featureTextureBasis} is listed in {@link AppOptions#features}, and its fallback image
- * otherwise. Meshes compressed with `KHR_draco_mesh_compression` need {@link featureGltfDraco}.
+ * otherwise. Meshes compressed with `KHR_draco_mesh_compression` need {@link featureGltfDraco}, and
+ * data compressed with `KHR_meshopt_compression` or `EXT_meshopt_compression` needs
+ * {@link featureGltfMeshopt}.
  *
  * Additional options that can be passed for glTF files:
  * [options.morphPreserveData] - When true, the morph target keeps its data passed using the options,

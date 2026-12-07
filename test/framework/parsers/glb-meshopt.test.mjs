@@ -10,6 +10,7 @@ import { MeshoptDecoder } from '../../../examples/assets/wasm/meshopt/meshopt_de
 import { MeshoptEncoder } from '../../../examples/assets/wasm/meshopt/meshopt_encoder.js';
 import { platform } from '../../../src/core/platform.js';
 import { glbAnimations } from '../../../src/framework/parsers/glb/animations.js';
+import { meshoptCompression } from '../../../src/framework/parsers/glb/extensions/meshopt-compression.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
 import { meshoptInitialize } from '../../../src/framework/parsers/meshopt-decoder.js';
 import { http } from '../../../src/platform/net/http.js';
@@ -264,20 +265,21 @@ describe('GlbParser meshopt compression', function () {
         jsdomTeardown();
     });
 
-    const parse = (data) => {
+    // parses with the glTF animations, which the anim feature installs, as the test file animates,
+    // and the meshopt extension, which featureGltfMeshopt installs
+    const parse = (data, extensions = [glbAnimations, meshoptCompression]) => {
         return new Promise((resolve, reject) => {
             const { graphicsDevice, assets } = app;
-            // with the glTF animations, which the anim feature installs, as the test file animates
-            GlbParser.parse('meshopt.glb', '', data, graphicsDevice, assets, {}, [glbAnimations], (err, res) => {
+            GlbParser.parse('meshopt.glb', '', data, graphicsDevice, assets, {}, extensions, (err, res) => {
                 if (err) reject(err);
                 else resolve(res);
             });
         });
     };
 
-    const parseError = async (data) => {
+    const parseError = async (data, extensions) => {
         try {
-            await parse(data);
+            await parse(data, extensions);
         } catch (err) {
             return err;
         }
@@ -410,7 +412,21 @@ describe('GlbParser meshopt compression', function () {
     it('fails clearly without a decoder or a fallback', async function () {
         const err = await parseError(createFile());
 
-        expect(err.message).to.contain('call meshoptInitialize');
+        expect(err.message).to.contain('featureGltfMeshopt').and.to.contain('meshoptInitialize');
+    });
+
+    it('fails clearly without the meshopt feature, even with a decoder', async function () {
+        meshoptInitialize({ decoder: MeshoptDecoder });
+        const err = await parseError(createFile(), [glbAnimations]);
+
+        expect(err.message).to.contain('featureGltfMeshopt');
+    });
+
+    it('loads the uncompressed fallback without the meshopt feature', async function () {
+        meshoptInitialize({ decoder: MeshoptDecoder });
+        const result = await parse(createFile({ required: false, fallbackUri: 'embed' }), [glbAnimations]);
+
+        expectGeometry(getMesh(result));
     });
 
     it('loads the uncompressed fallback when there is no decoder', async function () {

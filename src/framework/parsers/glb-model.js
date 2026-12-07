@@ -36,8 +36,10 @@ class GlbModelParser {
      */
     parse(data, callback, asset, loadUrl = '') {
         // a model only uses the meshes, so only the registered extensions that create meshes, such
-        // as the one decoding Draco compressed meshes, take part
-        const extensions = getGlbResourceExtensions(this.handler?._loader).filter(extension => extension.createMesh);
+        // as the one decoding Draco compressed meshes, or decode their data, such as the one decoding
+        // meshopt compressed buffer views, take part
+        const extensions = getGlbResourceExtensions(this.handler?._loader).filter(extension => extension.createMesh ||
+            extension.decodeBufferView || extension.skipBuffer);
 
         GlbParser.parse('filename.glb', path.extractPath(loadUrl), data, this._device, this._assets, asset?.options ?? {}, extensions, (err, result) => {
             if (err) {

@@ -1,5 +1,9 @@
 import { isMeshoptConfigured, meshoptDecode } from '../../meshopt-decoder.js';
 
+/**
+ * @import { GlbResourceExtension } from '../../glb-resource-extension.js'
+ */
+
 // https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_meshopt_compression
 // https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_meshopt_compression
 // The two extensions share their JSON schema. KHR adds the v1 vertex bitstream and the COLOR
@@ -18,18 +22,14 @@ const getMeshoptCompression = (gltfObject) => {
 
 /**
  * Returns whether a buffer holding only uncompressed fallback data for meshopt compressed buffer
- * views should not be loaded. A fallback buffer without a uri holds no data, unless it is the
- * binary chunk of a glb, and one with a uri is not downloaded when a decoder is available.
+ * views is not downloaded, as a decoder is available to decode the compressed data instead.
  *
  * @param {object} gltfBuffer - The glTF buffer.
- * @param {number} index - The index of the buffer.
  * @returns {boolean} True if the buffer should resolve to no data.
  */
-const skipMeshoptFallbackBuffer = (gltfBuffer, index) => {
-    if (getMeshoptCompression(gltfBuffer)?.fallback !== true) {
-        return false;
-    }
-    return gltfBuffer.hasOwnProperty('uri') ? isMeshoptConfigured() : index > 0;
+const skipMeshoptFallbackBuffer = (gltfBuffer) => {
+    return getMeshoptCompression(gltfBuffer)?.fallback === true && gltfBuffer.hasOwnProperty('uri') &&
+        isMeshoptConfigured();
 };
 
 /**
@@ -54,4 +54,17 @@ const decodeMeshoptBufferView = (gltfBufferView, buffers) => {
     });
 };
 
-export { getMeshoptCompression, skipMeshoptFallbackBuffer, decodeMeshoptBufferView };
+/**
+ * The glTF resource extension decoding buffer views compressed with `KHR_meshopt_compression` or
+ * `EXT_meshopt_compression`, which featureGltfMeshopt registers.
+ *
+ * @type {GlbResourceExtension}
+ * @ignore
+ */
+const meshoptCompression = {
+    name: 'KHR_meshopt_compression',
+    skipBuffer: skipMeshoptFallbackBuffer,
+    decodeBufferView: decodeMeshoptBufferView
+};
+
+export { meshoptCompression };

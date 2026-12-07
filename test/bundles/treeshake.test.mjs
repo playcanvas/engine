@@ -315,29 +315,41 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/texture.js')), 'texture handler').to.equal(false);
     });
 
-    // the decoding of Draco compressed glTF meshes is brought by the glTF Draco feature, so the
-    // glTF assets feature alone does not retain it
-    it('featureGltfAssets does not retain the Draco decoder, which the glTF Draco feature brings', async function () {
-        const modules = ['/glb/extensions/khr-draco-mesh-compression.js', '/parsers/draco-decoder.js', '/parsers/draco-worker.js'];
-        const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)) ||
-            path.endsWith('/features/feature-gltf-draco.js'));
-
-        const result = await bundle(`
-            import { AppBase, AppOptions, featureGltfAssets } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, featureGltfAssets };
-        `);
-        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
-        expect(retained(inputs), 'retained Draco modules').to.deep.equal([]);
-
-        // and the feature does bring them
-        const withFeature = await bundle(`
-            import { AppBase, AppOptions, featureGltfDraco } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, featureGltfDraco };
-        `);
-        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
-        for (const module of modules) {
-            expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+    // the decoding of Draco and meshopt compressed glTF data is brought by their glTF features, so
+    // the basic glTF feature alone does not retain it, and each brings only its own decoding
+    [
+        {
+            name: 'Draco',
+            feature: 'featureGltfDraco',
+            modules: ['/glb/extensions/khr-draco-mesh-compression.js', '/parsers/draco-decoder.js', '/parsers/draco-worker.js']
+        },
+        {
+            name: 'meshopt',
+            feature: 'featureGltfMeshopt',
+            modules: ['/glb/extensions/meshopt-compression.js', '/parsers/meshopt-decoder.js']
         }
+    ].forEach(({ name, feature, modules }) => {
+        it(`featureGltfBasic does not retain the ${name} decoding, which ${feature} brings`, async function () {
+            const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
+
+            const result = await bundle(`
+                import { AppBase, AppOptions, featureGltfBasic } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, featureGltfBasic };
+            `);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            expect(inputs.some(path => path.endsWith('/parsers/glb-parser.js')), 'glTF parser').to.equal(true);
+            expect(retained(inputs), `retained ${name} modules`).to.deep.equal([]);
+
+            // and the feature does bring them, with the glTF parser
+            const withFeature = await bundle(`
+                import { AppBase, AppOptions, ${feature} } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, ${feature} };
+            `);
+            const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+            for (const module of [...modules, '/parsers/glb-parser.js']) {
+                expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+            }
+        });
     });
 
     // localization is brought by the i18n feature, so text elements and localized assets alone do

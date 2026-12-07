@@ -79,9 +79,9 @@ const loadDecoder = () => {
 
 /**
  * Initializes the decoder used to load glTF files compressed with the `EXT_meshopt_compression`
- * or `KHR_meshopt_compression` extensions, such as files produced by gltfpack or glTF-Transform.
- * Without a decoder, these files fail to load unless they also contain uncompressed fallback
- * data.
+ * or `KHR_meshopt_compression` extensions, such as files produced by gltfpack or glTF-Transform,
+ * which {@link featureGltfMeshopt} loads. Without a decoder, these files fail to load unless they
+ * also contain uncompressed fallback data.
  *
  * The decoder is the meshoptimizer JavaScript decoder (`meshopt_decoder.mjs`). Pass the decoder
  * object itself, or the URL of the decoder module, which is then imported the first time a

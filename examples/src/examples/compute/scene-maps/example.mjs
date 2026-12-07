@@ -55,7 +55,6 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
-    featureGltfDraco,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -100,7 +99,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGltfDraco];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets];
 
 createOptions.componentSystems = [RenderComponentSystem, LightComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];

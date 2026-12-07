@@ -42,7 +42,6 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
-    featureGltfDraco,
     featureGsplat,
     featureTextureAssets,
     platform
@@ -100,7 +99,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGltfDraco, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

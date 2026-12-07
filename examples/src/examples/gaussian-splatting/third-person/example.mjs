@@ -46,7 +46,6 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
-    featureGltfDraco,
     featureGsplat,
     featureTextureAssets
 } from 'playcanvas';
@@ -102,7 +101,7 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGltfDraco, featureGsplat];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGsplat];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
