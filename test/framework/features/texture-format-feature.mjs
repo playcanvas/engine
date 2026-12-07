@@ -5,6 +5,7 @@ import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { FEATURE_TEXTURE_ASSETS } from '../../../src/framework/features/constants.js';
 import { featureTextureAssets } from '../../../src/framework/features/feature-texture-assets.js';
+import { featureTextureImage } from '../../../src/framework/features/feature-texture-image.js';
 import { TextureHandler } from '../../../src/framework/handlers/texture.js';
 import { ImgParser } from '../../../src/framework/parsers/texture/img.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
@@ -34,10 +35,10 @@ export const describeTextureFormatFeature = ({ format, ext, feature, featureName
     describe(`${format} texture feature`, function () {
         let app;
 
-        // an application without the feature, which loads texture assets
+        // an application without the feature, which loads the image formats the browser decodes
         const createAppWithoutFeature = () => {
             app.destroy();
-            app = createApp({ appOptions: { features: [featureTextureAssets] } });
+            app = createApp({ appOptions: { features: [featureTextureImage] } });
         };
 
         // the parser the texture handler selects for a url
@@ -90,13 +91,14 @@ export const describeTextureFormatFeature = ({ format, ext, feature, featureName
             expect(parserFor(`tex.${ext}`)).to.be.an.instanceof(Parser);
             expect(parserFor('tex.png')).to.be.an.instanceof(ImgParser);
             expect(app.loader.getHandler('texture').hasFormatParser(ext)).to.equal(true);
-            expect(app.loader.getHandler('texture').hasFormatParser('png')).to.equal(false);
+            expect(parserFor('tex.png')).to.be.an.instanceof(ImgParser);
         });
 
         it('is not installed when not listed', function () {
             createAppWithoutFeature();
             expect(hasFeature(app.graphicsDevice, name)).to.equal(false);
-            expect(parserFor(`tex.${ext}`)).to.be.an.instanceof(ImgParser);
+            // the image parser does not claim files of the formats with parsers of their own
+            expect(parserFor(`tex.${ext}`)).to.equal(null);
             expect(app.loader.getHandler('texture').hasFormatParser(ext)).to.equal(false);
         });
 
@@ -120,12 +122,21 @@ export const describeTextureFormatFeature = ({ format, ext, feature, featureName
             expect(loadErrors('tex.png')).to.deep.equal([]);
         });
 
-        it('brings the texture assets feature, which registers the texture handler', function () {
+        it('registers the texture handler, without the parser of the image formats', function () {
             app.destroy();
             app = createApp({ appOptions: { features: [feature] } });
 
             expect(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ASSETS)).to.equal(true);
             expect(app.loader.getHandler('texture')).to.be.an.instanceof(TextureHandler);
+            expect(parserFor(`tex.${ext}`)).to.be.an.instanceof(Parser);
+            expect(parserFor('tex.png')).to.equal(null);
+        });
+
+        it('is brought by the texture assets feature', function () {
+            app.destroy();
+            app = createApp({ appOptions: { features: [featureTextureAssets] } });
+
+            expect(hasFeature(app.graphicsDevice, name)).to.equal(true);
             expect(parserFor(`tex.${ext}`)).to.be.an.instanceof(Parser);
         });
     });

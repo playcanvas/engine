@@ -24,7 +24,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
-    featureTextureHdr,
+    featureTextureAssets,
     math
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
@@ -50,7 +50,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureGltfAssets, featureAnim, featureTextureHdr];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

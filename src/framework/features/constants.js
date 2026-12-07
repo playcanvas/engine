@@ -58,6 +58,14 @@ export const FEATURE_FONT_ASSETS = 'fontAssets';
 export const FEATURE_TEXTURE_ASSETS = 'textureAssets';
 
 /**
+ * The name of the image texture feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_TEXTURE_IMAGE = 'textureImage';
+
+/**
  * The name of the DDS texture feature.
  *
  * @type {string}

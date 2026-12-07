@@ -1,3 +1,4 @@
+import { Debug } from '../../core/debug.js';
 import { path } from '../../core/path.js';
 import {
     TEXHINT_ASSET,
@@ -8,12 +9,13 @@ import {
 } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { TextureUtils } from '../../platform/graphics/texture-utils.js';
-import { ImgParser } from '../parsers/texture/img.js';
 import { ResourceHandler } from './handler.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
  * @import { Asset } from '../asset/asset.js'
+ * @import { ResourceHandlerCallback } from './handler.js'
+ * @import { ImgParser } from '../parsers/texture/img.js'
  */
 
 const JSON_ADDRESS_MODE = {
@@ -160,16 +162,26 @@ const _completePartialMipmapChain = function (texture) {
 };
 
 /**
- * Resource handler for the `texture` asset type. Loads 2D and 3D {@link Texture} resources from
- * any image format the browser decodes, such as PNG, JPEG, WebP and AVIF. It is registered by
- * {@link featureTextureAssets}, listed in {@link AppOptions#features}, and reached with
- * `app.loader.getHandler('texture')`. Other file formats need their own features:
- * {@link featureTextureBasis} for Basis and KTX2 files, {@link featureTextureDds} for DDS files,
- * {@link featureTextureKtx} for KTX files and {@link featureTextureHdr} for HDR files.
+ * Resource handler for the `texture` asset type. Loads 2D and 3D {@link Texture} resources with the
+ * parsers of the texture formats, which their features add: {@link featureTextureImage} for the
+ * image formats the browser decodes, such as PNG, JPEG, WebP and AVIF, {@link featureTextureBasis}
+ * for Basis and KTX2 files, {@link featureTextureDds} for DDS files, {@link featureTextureKtx} for
+ * KTX files and {@link featureTextureHdr} for HDR files. {@link featureTextureAssets} brings all of
+ * them. It is registered by the first of these features listed in {@link AppOptions#features}, and
+ * reached with `app.loader.getHandler('texture')`.
  *
  * @category Asset
  */
 class TextureHandler extends ResourceHandler {
+    /**
+     * The parser of the image formats the browser decodes, which featureTextureImage adds. Null
+     * without it.
+     *
+     * @type {ImgParser|null}
+     * @ignore
+     */
+    imgParser = null;
+
     /**
      * Create a new TextureHandler instance.
      *
@@ -179,20 +191,12 @@ class TextureHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'texture');
 
-        const device = app.graphicsDevice;
-        this._device = device;
-
-        // img parser handles all browser-supported image formats and acts as the catch-all. It is
-        // registered first so the parsers of other formats, which features and users register,
-        // take precedence during newest-first selection.
-        this.imgParser = new ImgParser(app.assets, device);
-        this.addParser(this.imgParser);
+        this._device = app.graphicsDevice;
     }
 
     /**
-     * Returns whether files of a format are loaded by a parser of the format, rather than by the
-     * img parser, which loads the image formats the browser decodes. Files of a format whose
-     * feature is not installed reach the img parser, and fail to load.
+     * Returns whether files of a format can be loaded, that is whether a parser of the format is
+     * registered, which the feature of the format adds.
      *
      * @param {string} ext - The file extension of the format, such as `ktx2`.
      * @returns {boolean} True if a parser of the format is registered.
@@ -200,16 +204,60 @@ class TextureHandler extends ResourceHandler {
      */
     hasFormatParser(ext) {
         const url = `texture.${ext}`;
-        const parser = this._selectParser({ url, ext, basename: url, asset: null, app: this._app });
-        return !!parser && parser !== this.imgParser;
+        return !!this._selectParser({ url, ext, basename: url, asset: null, app: this._app });
     }
 
     set crossOrigin(value) {
-        this.imgParser.crossOrigin = value;
+        if (this.imgParser) {
+            this.imgParser.crossOrigin = value;
+        }
     }
 
     get crossOrigin() {
-        return this.imgParser.crossOrigin;
+        return this.imgParser?.crossOrigin ?? null;
+    }
+
+    /**
+     * Load a texture from a remote URL with the parser of its format. A file of a format whose
+     * feature is not installed fails to load, and is reported in debug builds.
+     *
+     * @param {string | {load: string, original: string}} url - Either the URL of the resource to
+     * load or a structure containing the load URL (used for loading the resource) and the original
+     * URL (used for identifying the resource format; necessary when loading, for example, from
+     * a blob URL).
+     * @param {ResourceHandlerCallback} callback - The callback used when the resource is loaded or
+     * an error occurs.
+     * @param {Asset} [asset] - Optional asset that is passed by ResourceLoader.
+     */
+    load(url, callback, asset) {
+        if (typeof url === 'string') {
+            url = { load: url, original: url };
+        }
+
+        const context = this._makeContext(url, asset);
+        const parser = this._selectParser(context);
+        if (!parser) {
+            // report the feature the file needs. Only names are listed, so that this does not
+            // import, and bundle, the features
+            Debug.call(() => {
+                const formatFeatures = {
+                    dds: 'featureTextureDds',
+                    ktx: 'featureTextureKtx',
+                    hdr: 'featureTextureHdr',
+                    basis: 'featureTextureBasis',
+                    ktx2: 'featureTextureBasis'
+                };
+                const feature = formatFeatures[context.ext] ?? 'featureTextureImage';
+                const name = asset?.name ?? context.url;
+                Debug.errorOnce(context.ext ?
+                    `Texture [${name}] is a .${context.ext} file, which needs ${feature}, listed in AppOptions#features.` :
+                    `Texture [${name}] needs ${feature}, listed in AppOptions#features.`);
+            });
+            callback(`No parser found for texture: ${context.url}`);
+            return;
+        }
+
+        parser.load(url, callback, asset);
     }
 
     _getTextureOptions(asset) {
@@ -279,8 +327,7 @@ class TextureHandler extends ResourceHandler {
         // handler drives the delegation (and the shared post-processing below) instead of the base open
         const parser = this._selectParser(this._makeContext(url, asset));
 
-        // the img catch-all normally guarantees a parser - guard against a user-modified registry
-        // (for example with the img parser removed to reject unknown formats)
+        // no parser of the format, whose feature is not installed, and which load reported
         if (!parser) {
             return undefined;
         }

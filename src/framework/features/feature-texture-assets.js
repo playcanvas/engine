@@ -1,19 +1,20 @@
 import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
-import { TextureHandler } from '../handlers/texture.js';
-import { FEATURE_TEXTURE_ASSETS } from './constants.js';
+import { featureTextureBasis } from './feature-texture-basis.js';
+import { featureTextureDds } from './feature-texture-dds.js';
+import { featureTextureHdr } from './feature-texture-hdr.js';
+import { featureTextureImage } from './feature-texture-image.js';
+import { featureTextureKtx } from './feature-texture-ktx.js';
 
 /**
- * @import { AppBase } from '../app-base.js'
- */
-
-/**
- * Texture assets: the loading of `texture` assets from the image formats the browser decodes,
- * such as PNG, JPEG, WebP and AVIF, with the {@link TextureHandler}. Add it to
- * {@link AppOptions#features} to load texture assets, including the textures of glTF files, fonts,
- * sprites and cubemaps. Textures created in code do not need it. Other file formats need their own
- * features, which bring this one: {@link featureTextureBasis}, {@link featureTextureDds},
- * {@link featureTextureKtx} and {@link featureTextureHdr}.
+ * Texture assets: the loading of `texture` assets from all texture formats, with the
+ * {@link TextureHandler}. Add it to {@link AppOptions#features} to load texture assets, including
+ * the textures of glTF files, sprites and cubemaps. Textures created in code do not need it. It
+ * brings the feature of each format: {@link featureTextureImage} for the image formats the browser
+ * decodes, {@link featureTextureBasis} for Basis and KTX2 files, {@link featureTextureDds} for DDS
+ * files, {@link featureTextureKtx} for KTX files and {@link featureTextureHdr} for HDR files. To
+ * bundle only the formats an application loads, list their features instead. Basis and KTX2 files
+ * need the Basis transcoder, which is loaded only when the first of them is.
  *
  * @type {Feature}
  * @category Asset
@@ -22,14 +23,6 @@ import { FEATURE_TEXTURE_ASSETS } from './constants.js';
  * options.features = [featureTextureAssets];
  */
 export const featureTextureAssets = /* #__PURE__ */ new Feature({
-    // registers the handler of texture assets, unless the application registered its own, such
-    // as a custom handler listed in AppOptions#resourceHandlers, which the features of texture
-    // file formats then add their parsers to
-    install: (host) => {
-        const app = /** @type {AppBase} */ (host);
-        if (!app.loader.getHandler('texture')) {
-            app.loader.addHandler('texture', new TextureHandler(app));
-        }
-    }
+    requires: [featureTextureImage, featureTextureDds, featureTextureKtx, featureTextureHdr, featureTextureBasis]
 });
-DebugHelper.setName(featureTextureAssets, FEATURE_TEXTURE_ASSETS);
+DebugHelper.setName(featureTextureAssets, 'textureAssets-all');

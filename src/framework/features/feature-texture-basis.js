@@ -4,7 +4,7 @@ import { BasisParser } from '../parsers/texture/basis.js';
 import { Ktx2Parser } from '../parsers/texture/ktx2.js';
 import { addTextureParsers } from './add-texture-parsers.js';
 import { FEATURE_TEXTURE_BASIS } from './constants.js';
-import { featureTextureAssets } from './feature-texture-assets.js';
+import { textureAssetsCore } from './feature-texture-assets-core.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
@@ -15,7 +15,7 @@ import { featureTextureAssets } from './feature-texture-assets.js';
  * and the KTX2 container, including the Basis variants of texture assets and the KTX2 textures of
  * glTF files using `KHR_texture_basisu`. The textures are transcoded by the Basis transcoder,
  * which {@link basisInitialize} configures. Add it to {@link AppOptions#features} to load Basis
- * and KTX2 files. It brings {@link featureTextureAssets}, which loads the texture assets.
+ * and KTX2 files. {@link featureTextureAssets} brings it, with the other texture formats.
  *
  * @type {Feature}
  * @category Asset
@@ -30,7 +30,7 @@ import { featureTextureAssets } from './feature-texture-assets.js';
  * options.features = [featureTextureBasis];
  */
 export const featureTextureBasis = /* #__PURE__ */ new Feature({
-    requires: [featureTextureAssets],
+    requires: [textureAssetsCore],
     // adds the parsers of Basis and KTX2 files to the texture handler
     install: (host) => {
         const app = /** @type {AppBase} */ (host);

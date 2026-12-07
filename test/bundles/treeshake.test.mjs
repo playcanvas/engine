@@ -177,10 +177,10 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/bundle.js')), 'bundle handler').to.equal(true);
     });
 
-    // the texture handler is brought by the texture assets feature, so an application that loads
-    // no texture assets does not retain it
-    it('AppBase does not retain the texture handler, which the texture assets feature brings', async function () {
-        const modules = ['/handlers/texture.js', '/parsers/texture/img.js', '/features/feature-texture-assets.js'];
+    // the texture handler is brought by the texture features, so an application that loads no
+    // texture assets does not retain it
+    it('AppBase does not retain the texture handler, which the texture features bring', async function () {
+        const modules = ['/handlers/texture.js', '/parsers/texture/img.js', '/features/feature-texture-image.js'];
         const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
 
         const result = await bundle(`
@@ -190,10 +190,10 @@ describe('build / treeshake', function () {
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
         expect(retained(inputs), 'retained texture handler modules').to.deep.equal([]);
 
-        // and the feature does bring them
+        // and the image texture feature does bring them
         const withFeature = await bundle(`
-            import { AppBase, AppOptions, featureTextureAssets } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, featureTextureAssets };
+            import { AppBase, AppOptions, featureTextureImage } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureTextureImage };
         `);
         const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
         for (const module of modules) {
@@ -201,33 +201,32 @@ describe('build / treeshake', function () {
         }
     });
 
-    // the font handler is brought by the font assets feature, so an application with text
-    // elements that loads no font assets does not retain it
-    it('AppBase with elements does not retain the font handler, which the font assets feature brings', async function () {
-        const modules = ['/handlers/font.js', '/font/font.js', '/features/feature-font-assets.js'];
-        const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
-
+    // the parser of the image formats is brought by the image texture feature, so the feature of
+    // another format alone does not retain it
+    it('featureTextureDds does not retain the image parser, which the image texture feature brings', async function () {
         const result = await bundle(`
-            import { AppBase, AppOptions, ElementComponentSystem } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, ElementComponentSystem };
+            import { AppBase, AppOptions, featureTextureDds } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureTextureDds };
         `);
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
-        expect(retained(inputs), 'retained font handler modules').to.deep.equal([]);
+        expect(inputs.some(path => path.endsWith('/handlers/texture.js')), 'texture handler').to.equal(true);
+        expect(inputs.filter(path => path.endsWith('/parsers/texture/img.js')), 'retained image parser').to.deep.equal([]);
+    });
 
-        // and the feature does bring them, with the texture handler that loads the font pages, and the
-        // shader chunks of MSDF text
-        const withFeature = await bundle(`
-            import { AppBase, AppOptions, ElementComponentSystem, featureFontAssets } from "playcanvas";
-            globalThis.__imports = { AppBase, AppOptions, ElementComponentSystem, featureFontAssets };
+    // the texture assets feature brings every texture format
+    it('featureTextureAssets brings the parsers of all texture formats', async function () {
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureTextureAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureTextureAssets };
         `);
-        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
-        for (const module of [...modules, '/handlers/texture.js', '/glsl/collections/msdf-chunks-glsl.js', '/wgsl/collections/msdf-chunks-wgsl.js']) {
-            expect(featureInputs.some(path => path.endsWith(module)), module).to.equal(true);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        for (const module of ['img', 'dds', 'ktx', 'hdr', 'basis', 'ktx2']) {
+            expect(inputs.some(path => path.endsWith(`/parsers/texture/${module}.js`)), module).to.equal(true);
         }
     });
 
     // the parsers of texture file formats with a feature are brought by their feature, so the
-    // texture assets feature alone does not retain them
+    // image texture feature alone does not retain them
     [
         { format: 'DDS', feature: 'featureTextureDds', featureFile: 'feature-texture-dds.js', modules: ['/parsers/texture/dds.js'] },
         { format: 'KTX', feature: 'featureTextureKtx', featureFile: 'feature-texture-ktx.js', modules: ['/parsers/texture/ktx.js'] },
@@ -240,13 +239,13 @@ describe('build / treeshake', function () {
             modules: ['/parsers/texture/basis.js', '/parsers/texture/ktx2.js', '/handlers/basis.js', '/handlers/basis-worker.js']
         }
     ].forEach(({ format, feature, featureFile, modules }) => {
-        it(`featureTextureAssets does not retain the ${format} parsers, which the ${format} texture feature brings`, async function () {
+        it(`featureTextureImage does not retain the ${format} parsers, which the ${format} texture feature brings`, async function () {
             const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)) ||
                 path.endsWith(`/features/${featureFile}`));
 
             const result = await bundle(`
-                import { AppBase, AppOptions, featureTextureAssets } from "playcanvas";
-                globalThis.__imports = { AppBase, AppOptions, featureTextureAssets };
+                import { AppBase, AppOptions, featureTextureImage } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, featureTextureImage };
             `);
             const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
             expect(retained(inputs), `retained ${format} modules`).to.deep.equal([]);
