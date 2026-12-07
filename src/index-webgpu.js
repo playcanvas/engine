@@ -13,6 +13,7 @@ export { featureGsplatWebgpu as featureGsplat } from './framework/features/featu
 export { featureFontAssetsWebgpu as featureFontAssets } from './framework/features/feature-font-assets.js';
 export { featureAllWebgpu as featureAll } from './framework/features/feature-all.js';
 export { featureLightsWebgpu as featureLights } from './framework/features/feature-lights.js';
+export { featureLightmapperWebgpu as featureLightmapper } from './framework/features/feature-lightmapper.js';
 export { featureLightsBasicWebgpu as featureLightsBasic } from './framework/features/feature-lights-basic.js';
 export { featureClusteredLightsWebgpu as featureClusteredLights } from './framework/features/feature-clustered-lights.js';
 export { featureDirectionalShadowsWebgpu as featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';

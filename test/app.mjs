@@ -37,7 +37,6 @@ import { SpriteHandler } from '../src/framework/handlers/sprite.js';
 import { TemplateHandler } from '../src/framework/handlers/template.js';
 import { TextHandler } from '../src/framework/handlers/text.js';
 import { TextureAtlasHandler } from '../src/framework/handlers/texture-atlas.js';
-import { Lightmapper } from '../src/framework/lightmapper/lightmapper.js';
 import { XrManager } from '../src/framework/xr/xr-manager.js';
 import { SoundManager } from '../src/platform/sound/manager.js';
 import { BatchManager } from '../src/scene/batching/batch-manager.js';
@@ -111,9 +110,6 @@ function createApp({ canvas = document.createElement('canvas'), graphicsDevice, 
     options.componentSystems = componentSystems;
     options.resourceHandlers = resourceHandlers;
     options.soundManager = new SoundManager();
-    // the lightmapper needs the lights of featureAll, so it is left out when a test lists its own
-    // features
-    options.lightmapper = appOptions.features ? undefined : Lightmapper;
     options.batchManager = BatchManager;
     options.xr = XrManager;
     Object.assign(options, appOptions);

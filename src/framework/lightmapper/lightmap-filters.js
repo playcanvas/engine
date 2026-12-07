@@ -1,25 +1,9 @@
 import { ShaderUtils } from '../../scene/shader-lib/shader-utils.js';
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
-import glslBilateralDeNoisePS from '../../scene/shader-lib/glsl/chunks/lightmapper/frag/bilateralDeNoise.js';
-import glslDilatePS from '../../scene/shader-lib/glsl/chunks/lightmapper/frag/dilate.js';
-import wgslBilateralDeNoisePS from '../../scene/shader-lib/wgsl/chunks/lightmapper/frag/bilateralDeNoise.js';
-import wgslDilatePS from '../../scene/shader-lib/wgsl/chunks/lightmapper/frag/dilate.js';
 import { ShaderChunks } from '../../scene/shader-lib/shader-chunks.js';
 
 // size of the kernel - needs to match the constant in the shader
 const DENOISE_FILTER_SIZE = 15;
-
-// glsl shaders
-const lightmapFiltersChunksGLSL = {
-    glslBilateralDeNoisePS,
-    glslDilatePS
-};
-
-// wgsl shaders
-const lightmapFiltersChunksWGSL = {
-    wgslBilateralDeNoisePS,
-    wgslDilatePS
-};
 
 // helper class used by lightmapper, wrapping functionality of dilate and denoise shaders
 class LightmapFilters {
@@ -29,10 +13,6 @@ class LightmapFilters {
 
     constructor(device) {
         this.device = device;
-
-        // register shader chunks
-        ShaderChunks.get(this.device, SHADERLANGUAGE_GLSL).add(lightmapFiltersChunksGLSL);
-        ShaderChunks.get(this.device, SHADERLANGUAGE_WGSL).add(lightmapFiltersChunksWGSL);
 
         this.constantTexSource = device.scope.resolve('source');
 
@@ -70,8 +50,8 @@ class LightmapFilters {
                 attributes: { vertex_position: SEMANTIC_POSITION },
                 vertexGLSL: ShaderChunks.get(this.device, SHADERLANGUAGE_GLSL).get('fullscreenQuadVS'),
                 vertexWGSL: ShaderChunks.get(this.device, SHADERLANGUAGE_WGSL).get('fullscreenQuadVS'),
-                fragmentGLSL: ShaderChunks.get(this.device, SHADERLANGUAGE_GLSL).get('glslBilateralDeNoisePS'),
-                fragmentWGSL: ShaderChunks.get(this.device, SHADERLANGUAGE_WGSL).get('wgslBilateralDeNoisePS'),
+                fragmentGLSL: ShaderChunks.get(this.device, SHADERLANGUAGE_GLSL).get('bilateralDeNoisePS'),
+                fragmentWGSL: ShaderChunks.get(this.device, SHADERLANGUAGE_WGSL).get('bilateralDeNoisePS'),
                 fragmentDefines: defines
             });
 
@@ -102,8 +82,8 @@ class LightmapFilters {
                 attributes: { vertex_position: SEMANTIC_POSITION },
                 vertexGLSL: ShaderChunks.get(this.device, SHADERLANGUAGE_GLSL).get('fullscreenQuadVS'),
                 vertexWGSL: ShaderChunks.get(this.device, SHADERLANGUAGE_WGSL).get('fullscreenQuadVS'),
-                fragmentGLSL: define + ShaderChunks.get(this.device, SHADERLANGUAGE_GLSL).get('glslDilatePS'),
-                fragmentWGSL: define + ShaderChunks.get(this.device, SHADERLANGUAGE_WGSL).get('wgslDilatePS')
+                fragmentGLSL: define + ShaderChunks.get(this.device, SHADERLANGUAGE_GLSL).get('dilatePS'),
+                fragmentWGSL: define + ShaderChunks.get(this.device, SHADERLANGUAGE_WGSL).get('dilatePS')
             });
         }
         return this.shaderDilate[index];

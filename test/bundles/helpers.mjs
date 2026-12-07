@@ -112,15 +112,14 @@ export const teardownDom = () => {
 };
 
 // build an app from a loaded bundle, like test/app.mjs but sourced from `pc` and with only the
-// core component systems, resource handlers, and texture and glTF assets
+// core component systems, resource handlers, texture and glTF assets, lights and the lightmapper
 export const createAppFrom = (pc, doc) => {
     const canvas = doc.createElement('canvas');
     const options = new pc.AppOptions();
     options.graphicsDevice = new pc.NullGraphicsDevice(canvas);
-    options.componentSystems = [pc.RenderComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem];
+    options.componentSystems = [pc.RenderComponentSystem, pc.ScriptComponentSystem];
     options.resourceHandlers = [pc.ScriptHandler];
-    options.features = [pc.featureTextureAssets, pc.featureGltfAssets];
-    options.lightmapper = pc.Lightmapper;
+    options.features = [pc.featureTextureAssets, pc.featureGltfAssets, pc.featureLights, pc.featureLightmapper];
     options.batchManager = pc.BatchManager;
 
     const app = new pc.AppBase(canvas);

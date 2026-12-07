@@ -433,7 +433,8 @@ class AppBase extends EventHandler {
     scene;
 
     /**
-     * The run-time lightmapper.
+     * The run-time lightmapper, created by {@link featureLightmapper} when it is listed in
+     * {@link AppOptions#features}, and null otherwise.
      *
      * @type {Lightmapper|null}
      */
@@ -592,7 +593,7 @@ class AppBase extends EventHandler {
     init(appOptions) {
         const {
             assetPrefix, batchManager, componentSystems, elementInput, features = [], gamepads, graphicsDevice,
-            keyboard, lightmapper, mouse, physicsWorld, resourceHandlers, scriptsOrder, scriptPrefix,
+            keyboard, mouse, physicsWorld, resourceHandlers, scriptsOrder, scriptPrefix,
             soundManager, touch, xr
         } = appOptions;
 
@@ -643,10 +644,11 @@ class AppBase extends EventHandler {
         // the features the application requires, and the component systems they bring
         const featureSystems = /** @type {typeof ComponentSystem[]} */ (installFeatures(this, features));
 
-        if (lightmapper) {
-            this.lightmapper = new lightmapper(graphicsDevice, this.root, this.scene, this.renderer, this.assets);
-            this.once('prerender', this._firstBake, this);
-        }
+        Debug.call(() => {
+            if (/** @type {any} */ (appOptions).lightmapper) {
+                Debug.removed('AppOptions#lightmapper is removed. List featureLightmapper in AppOptions#features instead, which creates AppBase#lightmapper.');
+            }
+        });
 
         if (batchManager) {
             this._batcher = new batchManager(graphicsDevice, this.root, this.scene);
@@ -1882,11 +1884,6 @@ class AppBase extends EventHandler {
     /** @private */
     _onSkyboxChanged() {
         this.scene.setSkybox(this._skyboxAsset ? this._skyboxAsset.resources : null);
-    }
-
-    /** @private */
-    _firstBake() {
-        this.lightmapper?.bake(null, this.scene.lightmapMode);
     }
 
     /** @private */

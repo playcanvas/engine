@@ -8,6 +8,7 @@ import { featureGsplatWebgl, featureGsplatWebgpu } from './feature-gsplat.js';
 import { featureI18n } from './feature-i18n.js';
 import { featureParticlesWebgl, featureParticlesWebgpu } from './feature-particles.js';
 import { featureTextureAssets } from './feature-texture-assets.js';
+import { featureLightmapperWebgl, featureLightmapperWebgpu } from './feature-lightmapper.js';
 import { featureLightsWebgl, featureLightsWebgpu } from './feature-lights.js';
 
 // The features that do not depend on the device, shared by the feature of each device, so that
@@ -32,7 +33,7 @@ DebugHelper.setName(allCore, 'all-core');
 export const featureAllWebgl = /* #__PURE__ */ new Feature({
     requires: [
         allCore, featureFontAssetsWebgl, featureParticlesWebgl, featureGsplatWebgl,
-        featureLightsWebgl
+        featureLightsWebgl, featureLightmapperWebgl
     ]
 });
 DebugHelper.setName(featureAllWebgl, 'all-webgl');
@@ -46,7 +47,7 @@ DebugHelper.setName(featureAllWebgl, 'all-webgl');
 export const featureAllWebgpu = /* #__PURE__ */ new Feature({
     requires: [
         allCore, featureFontAssetsWebgpu, featureParticlesWebgpu, featureGsplatWebgpu,
-        featureLightsWebgpu
+        featureLightsWebgpu, featureLightmapperWebgpu
     ]
 });
 DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
@@ -54,8 +55,8 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
 /**
  * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
  * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
- * {@link featureBundles}, {@link featureI18n} and {@link featureLights}, with the shader chunks of
- * both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start with
+ * {@link featureBundles}, {@link featureI18n}, {@link featureLights} and {@link featureLightmapper},
+ * with the shader chunks of both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start with
  * everything, and list the individual features instead to bundle only what an application uses.
  * Component systems and the resource handlers not yet brought by a feature are still listed in
  * {@link AppOptions#componentSystems} and {@link AppOptions#resourceHandlers}.

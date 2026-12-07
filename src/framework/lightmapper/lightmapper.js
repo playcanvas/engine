@@ -85,34 +85,6 @@ class Lightmapper {
         this.renderer = renderer;
         this.assets = assets;
 
-        // baking renders the lights and the shadows of all light types, so the features of both
-        // shadows must be installed, which bring the lights
-        Debug.assert(renderer._shadowRendererDirectional && renderer._shadowRendererLocal, 'The lightmapper needs featureLights, or featureDirectionalShadows and featureLocalShadows, listed in AppOptions#features.');
-
-        /**
-         * @type {ShadowMapCache}
-         * @private
-         */
-        this.shadowMapCache = /** @type {ShadowMapCache} */ (renderer.shadowMapCache);
-
-        /**
-         * @type {ShadowRenderer}
-         * @private
-         */
-        this.shadowRenderer = /** @type {ShadowRenderer} */ (renderer.shadowRenderer);
-
-        /**
-         * @type {ShadowRendererLocal}
-         * @private
-         */
-        this.shadowRendererLocal = /** @type {ShadowRendererLocal} */ (renderer._shadowRendererLocal);
-
-        /**
-         * @type {ShadowRendererDirectional}
-         * @private
-         */
-        this.shadowRendererDirectional = /** @type {ShadowRendererDirectional} */ (renderer._shadowRendererDirectional);
-
         this._tempSet = new Set();
         this._initCalled = false;
 
@@ -144,6 +116,50 @@ class Lightmapper {
             compileTime: 0,
             shadersLinked: 0
         };
+    }
+
+
+    /**
+     * The cache of the shadow maps used while baking, null without shadows features. The shadow
+     * renderers are read from the renderer when baking, as the features creating them can be
+     * installed after the lightmapper.
+     *
+     * @type {ShadowMapCache|null}
+     * @private
+     */
+    get shadowMapCache() {
+        return this.renderer.shadowMapCache;
+    }
+
+    /**
+     * The shadow renderer, null without shadows features.
+     *
+     * @type {ShadowRenderer|null}
+     * @private
+     */
+    get shadowRenderer() {
+        return this.renderer.shadowRenderer;
+    }
+
+    /**
+     * The renderer of the shadows of omni and spot lights, null without featureLocalShadows.
+     *
+     * @type {ShadowRendererLocal|null}
+     * @private
+     */
+    get shadowRendererLocal() {
+        return this.renderer._shadowRendererLocal;
+    }
+
+    /**
+     * The renderer of the shadows of directional lights, null without the directional shadows
+     * features.
+     *
+     * @type {ShadowRendererDirectional|null}
+     * @private
+     */
+    get shadowRendererDirectional() {
+        return this.renderer._shadowRendererDirectional;
     }
 
     destroy() {
@@ -242,12 +258,15 @@ class Lightmapper {
             this.worldClusters = new WorldClusters(device);
             this.worldClusters.name = 'ClusterLightmapper';
 
-            // render pass for clustered local light shadows
-            this.shadowLocalClusteredPass = new RenderPassShadowLocalClustered(
-                device,
-                this.shadowRenderer,
-                this.shadowRendererLocal
-            );
+            // render pass for clustered local light shadows, when their feature is installed
+            const shadowRendererLocal = this.shadowRendererLocal;
+            if (shadowRendererLocal) {
+                this.shadowLocalClusteredPass = new RenderPassShadowLocalClustered(
+                    device,
+                    /** @type {ShadowRenderer} */ (this.shadowRenderer),
+                    shadowRendererLocal
+                );
+            }
         }
     }
 
@@ -616,7 +635,7 @@ class Lightmapper {
         // bake nodes
         if (bakeNodes.length > 0) {
 
-            this.shadowRenderer.frameUpdate();
+            this.shadowRenderer?.frameUpdate();
 
             // disable lightmapping
             const passCount = mode === BAKE_COLORDIR ? 2 : 1;
@@ -1214,7 +1233,7 @@ class Lightmapper {
         // empty cache to minimize persistent memory use .. if some cached textures are needed,
         // they will be allocated again as needed
         if (!clusteredLightingEnabled) {
-            this.shadowMapCache.clear();
+            this.shadowMapCache?.clear();
         }
     }
 }

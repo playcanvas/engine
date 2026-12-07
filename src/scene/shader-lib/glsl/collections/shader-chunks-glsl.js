@@ -5,8 +5,6 @@ import anisotropyPS from '../chunks/standard/frag/anisotropy.js';
 import aoPS from '../chunks/standard/frag/ao.js';
 import aoDiffuseOccPS from '../chunks/lit/frag/aoDiffuseOcc.js';
 import aoSpecOccPS from '../chunks/lit/frag/aoSpecOcc.js';
-import bakeDirLmEndPS from '../chunks/lightmapper/frag/bakeDirLmEnd.js';
-import bakeLmEndPS from '../chunks/lightmapper/frag/bakeLmEnd.js';
 import basePS from '../chunks/lit/frag/base.js';
 import baseNineSlicedPS from '../chunks/lit/frag/baseNineSliced.js';
 import baseNineSlicedTiledPS from '../chunks/lit/frag/baseNineSlicedTiled.js';
@@ -144,8 +142,6 @@ const shaderChunksGLSL = {
     aoPS,
     aoDiffuseOccPS,
     aoSpecOccPS,
-    bakeDirLmEndPS,
-    bakeLmEndPS,
     basePS,
     baseNineSlicedPS,
     baseNineSlicedTiledPS,

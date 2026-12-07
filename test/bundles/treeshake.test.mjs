@@ -49,6 +49,7 @@ describe('build / treeshake', function () {
         { module: 'framework/features/feature-lights-core.js', webgl: 'lightsCoreWebgl', webgpu: 'lightsCoreWebgpu' },
         { module: 'framework/features/feature-lights-basic.js', webgl: 'featureLightsBasicWebgl', webgpu: 'featureLightsBasicWebgpu' },
         { module: 'framework/features/feature-lights.js', webgl: 'featureLightsWebgl', webgpu: 'featureLightsWebgpu' },
+        { module: 'framework/features/feature-lightmapper.js', webgl: 'featureLightmapperWebgl', webgpu: 'featureLightmapperWebgpu' },
         { module: 'framework/features/feature-clustered-lights.js', webgl: 'featureClusteredLightsWebgl', webgpu: 'featureClusteredLightsWebgpu' },
         { module: 'framework/features/feature-directional-pcf.js', webgl: 'featureDirectionalPcfWebgl', webgpu: 'featureDirectionalPcfWebgpu' },
         { module: 'framework/features/feature-directional-shadows.js', webgl: 'featureDirectionalShadowsWebgl', webgpu: 'featureDirectionalShadowsWebgpu' },
@@ -516,6 +517,29 @@ describe('build / treeshake', function () {
         const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
         expect(featureInputs.some(path => path.endsWith('/renderer/world-clusters-allocator.js')), 'light clusters').to.equal(true);
         expect(featureInputs.some(path => path.endsWith('/clustered-light-chunks-glsl.js')), 'GLSL clustered chunks').to.equal(true);
+    });
+
+    // the lightmapper is brought by its feature, so the application does not retain it, or the
+    // shader chunks of baking
+    it('AppBase does not retain the lightmapper, which featureLightmapper brings', async function () {
+        const retainedLightmapper = inputs => inputs.filter(path => path.includes('/framework/lightmapper/') ||
+            path.includes('/chunks/lightmapper/') ||
+            path.includes('/lightmapper-chunks-') ||
+            path.endsWith('/features/feature-lightmapper.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureLights } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLights };
+        `);
+        expect(retainedLightmapper(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained lightmapper modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureLightmapper } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLightmapper };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/framework/lightmapper/lightmapper.js')), 'lightmapper').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/lightmapper-chunks-wgsl.js')), 'WGSL lightmapper chunks').to.equal(true);
     });
 
     // particle systems are brought by the particles feature, so the application alone does not

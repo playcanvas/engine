@@ -2,7 +2,8 @@ import { Vec3 } from '../../core/math/vec3.js';
 import { random } from '../../core/math/random.js';
 import { Color } from '../../core/math/color.js';
 import { Entity } from '../entity.js';
-import { SHADOW_PCF3_32F } from '../../scene/constants.js';
+import { Debug } from '../../core/debug.js';
+import { LIGHTTYPE_DIRECTIONAL, SHADOW_PCF3_32F } from '../../scene/constants.js';
 import { BakeLight } from './bake-light.js';
 
 const _tempPoint = new Vec3();
@@ -12,6 +13,14 @@ class BakeLightAmbient extends BakeLight {
     constructor(lightmapper) {
 
         const scene = lightmapper.scene;
+
+        // the occlusion of the ambient light is baked from directional shadows, when their feature
+        // is installed
+        const castShadows = BakeLight.canBakeShadows(scene, LIGHTTYPE_DIRECTIONAL);
+        if (!castShadows) {
+            Debug.warnOnce('The lightmapper bakes the ambient light without its occlusion, as featureDirectionalShadows is not listed in AppOptions#features.');
+        }
+
         const lightEntity = new Entity('AmbientLight');
         lightEntity.addComponent('light', {
             type: 'directional',
@@ -19,7 +28,7 @@ class BakeLightAmbient extends BakeLight {
             affectLightmapped: false,
             bake: true,
             bakeNumSamples: scene.ambientBakeNumSamples,
-            castShadows: true,
+            castShadows,
             normalOffsetBias: 0.05,
             shadowBias: 0.2,
             shadowDistance: 1,  // this is updated during shadow map rendering

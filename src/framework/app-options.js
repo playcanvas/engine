@@ -6,7 +6,6 @@
  * @import { GamePads } from '../platform/input/game-pads.js'
  * @import { GraphicsDevice } from '../platform/graphics/graphics-device.js'
  * @import { Keyboard } from '../platform/input/keyboard.js'
- * @import { Lightmapper } from './lightmapper/lightmapper.js'
  * @import { Mouse } from '../platform/input/mouse.js'
  * @import { PhysicsWorld } from './physics/physics-world.js'
  * @import { ResourceHandler } from './handlers/handler.js'
@@ -108,13 +107,6 @@ class AppOptions {
      * @type {GraphicsDevice}
      */
     graphicsDevice;
-
-    /**
-     * The lightmapper.
-     *
-     * @type {typeof Lightmapper}
-     */
-    lightmapper;
 
     /**
      * The BatchManager.
