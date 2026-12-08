@@ -1178,11 +1178,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
             this.supportedExtensions = this.supportedExtensions.filter(name => bareExtensions.has(name));
         }
 
-        this.textureRG11B10Renderable = true;
-
         // In WebGL2 float texture renderability is dictated by the EXT_color_buffer_float extension
         this.extColorBufferFloat = this.getExtension('EXT_color_buffer_float');
         this.textureFloatRenderable = !!this.extColorBufferFloat;
+
+        // R11F_G11F_B10F is color-renderable in WebGL2 only with EXT_color_buffer_float as well
+        this.textureRG11B10Renderable = this.textureFloatRenderable;
 
         // iOS exposes this for half precision render targets on WebGL2 from iOS v 14.5beta
         this.extColorBufferHalfFloat = this.getExtension('EXT_color_buffer_half_float');
