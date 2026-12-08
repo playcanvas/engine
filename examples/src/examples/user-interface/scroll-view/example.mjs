@@ -14,13 +14,10 @@ import {
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
     FITTING_STRETCH,
-    LayoutChildComponentSystem,
-    LayoutGroupComponentSystem,
     Mouse,
     NullGraphicsDevice,
     ORIENTATION_VERTICAL,
@@ -28,15 +25,13 @@ import {
     SCALEMODE_BLEND,
     SCROLL_MODE_BOUNCE,
     SPRITE_RENDERMODE_SLICED,
-    ScreenComponentSystem,
-    ScrollViewComponentSystem,
-    ScrollbarComponentSystem,
     Sprite,
     TextureAtlasHandler,
     Vec2,
     createGraphicsDevice,
     featureFontAssets,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { uiAtlasData } from 'examples/assets/ui/ui-atlas.mjs';
@@ -64,15 +59,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets];
-createOptions.componentSystems = [
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    LayoutGroupComponentSystem,
-    LayoutChildComponentSystem,
-    ScrollViewComponentSystem,
-    ScrollbarComponentSystem
-];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
 createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);

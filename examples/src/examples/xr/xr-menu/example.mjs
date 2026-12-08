@@ -13,10 +13,8 @@ import {
     AssetListLoader,
     AudioHandler,
     AudioListenerComponentSystem,
-    ButtonComponentSystem,
     CollisionComponentSystem,
     DEVICETYPE_NULL,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -28,7 +26,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     RigidBodyComponentSystem,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     SoundComponentSystem,
     SoundManager,
@@ -44,6 +41,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     featureXr
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -130,16 +128,20 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureXr];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureXr,
+    featureUi
+];
 
 createOptions.componentSystems = [
     AudioListenerComponentSystem,
-    ButtonComponentSystem,
     CollisionComponentSystem,
-    ElementComponentSystem,
     RenderComponentSystem,
     RigidBodyComponentSystem,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     SoundComponentSystem
 ];

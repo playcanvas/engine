@@ -15,7 +15,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     Geometry,
@@ -40,6 +39,7 @@ import {
     featureFontAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     math
 } from 'playcanvas';
 
@@ -67,8 +67,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem, ElementComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [JsonHandler, ScriptHandler];
 
 const app = new AppBase(canvas);

@@ -7,19 +7,18 @@ import {
     Curve,
     DEVICETYPE_NULL,
     EMITTERSHAPE_SPHERE,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScreenComponentSystem,
     Vec2,
     Vec4,
     createGraphicsDevice,
     featureLights,
     featureParticles,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -49,9 +48,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureParticles, featureLights];
+createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureUi];
 
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

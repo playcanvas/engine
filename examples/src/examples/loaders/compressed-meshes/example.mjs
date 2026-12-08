@@ -19,14 +19,12 @@ import {
     DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SCALEMODE_BLEND,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
     TEXTURETYPE_RGBP,
@@ -39,6 +37,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     meshoptInitialize
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -72,14 +71,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

@@ -11,21 +11,20 @@ import {
     AssetListLoader,
     Color,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_NONE,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SCALEMODE_BLEND,
-    ScreenComponentSystem,
     Vec2,
     Vec4,
     WebglGraphicsDevice,
     WebgpuGraphicsDevice,
     featureFontAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { data } from 'examples/context';
@@ -70,8 +69,8 @@ async function createApp(deviceType) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
-    createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+    createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
+    createOptions.componentSystems = [RenderComponentSystem];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

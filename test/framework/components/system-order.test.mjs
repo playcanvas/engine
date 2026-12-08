@@ -107,7 +107,11 @@ describe('Component system order', function () {
 
     it('creates the listed systems in their order, whatever order they are listed in', function () {
         // the systems installed by features, which assert when listed
-        const featureSystems = [AnimComponentSystem, LightComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem];
+        const featureSystems = [
+            AnimComponentSystem, LightComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem,
+            ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem, ScrollViewComponentSystem,
+            ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem
+        ];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
         const listed = created.filter(system => system !== CameraComponentSystem);

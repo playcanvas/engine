@@ -15,19 +15,18 @@ import {
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SCALEMODE_BLEND,
-    ScreenComponentSystem,
     Vec2,
     Vec4,
     createGraphicsDevice,
     featureFontAssets,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -50,9 +49,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
 
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -30,10 +30,8 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    ButtonComponentSystem,
     Color,
     DEVICETYPE_NULL,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -46,7 +44,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
     TONEMAP_LINEAR,
@@ -61,6 +58,7 @@ import {
     featureGsplat,
     featureLights,
     featureTextureAssets,
+    featureUi,
     featureXr,
     math,
     platform
@@ -94,23 +92,19 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-// featureFontAssets loads the HUD font asset
+// featureFontAssets loads the HUD font asset, and featureUi brings the components of the in-XR HUD
+// (XrMenu builds screen, element and button components)
 createOptions.features = [
     featureTextureAssets,
     featureFontAssets,
     featureGltfAssets,
     featureGsplat,
     featureLights,
-    featureXr
+    featureXr,
+    featureUi
 ];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem, // UI systems required by the in-XR HUD (XrMenu builds screen/element/button components).
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    ButtonComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 // Enables element click events (desktop fallback); XR ray/finger picking is handled inside XrMenu.
 createOptions.elementInput = new ElementInput(canvas);

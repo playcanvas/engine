@@ -591,6 +591,25 @@ describe('build / treeshake', function () {
         expect(await xrModules('index-webgpu.js', ['featureXr'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
     });
 
+    // the UI components are brought by their feature, so the application does not retain them
+    it('AppBase does not retain the UI components, which featureUi brings', async function () {
+        const retainedUi = inputs => inputs.filter(path => /\/components\/(?:element|screen|button|layout-group|layout-child|scroll-view|scrollbar)\//.test(path));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureLights } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLights };
+        `);
+        expect(retainedUi(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained UI modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureUi } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureUi };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/components/element/system.js')), 'element component').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/components/scroll-view/system.js')), 'scroll view component').to.equal(true);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

@@ -31,7 +31,6 @@ import {
     DynamicSkyEffect,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
@@ -52,7 +51,6 @@ import {
     RenderComponentSystem,
     SCALEMODE_BLEND,
     SHADOW_PCF3_32F,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     SphereGeometry,
     StandardMaterial,
@@ -71,6 +69,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     math,
     platform
 } from 'playcanvas';
@@ -251,14 +250,16 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureAnim, featureLights];
-
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureAnim,
+    featureLights,
+    featureUi
 ];
+
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

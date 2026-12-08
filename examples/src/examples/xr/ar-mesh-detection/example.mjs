@@ -7,7 +7,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -23,7 +22,6 @@ import {
     RENDERSTYLE_WIREFRAME,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScreenComponentSystem,
     StandardMaterial,
     TouchDevice,
     Vec2,
@@ -37,6 +35,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     featureXr
 } from 'playcanvas';
 
@@ -86,9 +85,16 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureXr];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureXr,
+    featureUi
+];
 
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -9,12 +9,10 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    ButtonComponentSystem,
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -23,13 +21,13 @@ import {
     RESOLUTION_AUTO,
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
-    ScreenComponentSystem,
     Sprite,
     TextureAtlasHandler,
     Vec2,
     createGraphicsDevice,
     featureFontAssets,
     featureTextureAssets,
+    featureUi,
     math
 } from 'playcanvas';
 
@@ -57,8 +55,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets];
-createOptions.componentSystems = [ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
 createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);

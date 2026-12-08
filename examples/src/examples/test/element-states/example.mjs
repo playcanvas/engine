@@ -17,7 +17,6 @@ import {
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -27,8 +26,6 @@ import {
     FITTING_NONE,
     FITTING_SHRINK,
     FITTING_STRETCH,
-    LayoutChildComponentSystem,
-    LayoutGroupComponentSystem,
     Mouse,
     NullGraphicsDevice,
     ORIENTATION_HORIZONTAL,
@@ -42,9 +39,6 @@ import {
     SCROLL_MODE_BOUNCE,
     SCROLL_MODE_CLAMP,
     SCROLL_MODE_INFINITE,
-    ScreenComponentSystem,
-    ScrollViewComponentSystem,
-    ScrollbarComponentSystem,
     Sprite,
     SPRITE_RENDERMODE_SIMPLE,
     SPRITE_RENDERMODE_SLICED,
@@ -55,7 +49,8 @@ import {
     Vec4,
     createGraphicsDevice,
     featureFontAssets,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -75,15 +70,7 @@ const options = new AppOptions();
 options.graphicsDevice = device;
 options.elementInput = new ElementInput(canvas);
 options.mouse = new Mouse(canvas);
-options.features = [featureTextureAssets, featureFontAssets];
-options.componentSystems = [
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    LayoutGroupComponentSystem,
-    LayoutChildComponentSystem,
-    ScrollViewComponentSystem,
-    ScrollbarComponentSystem
-];
+options.features = [featureTextureAssets, featureFontAssets, featureUi];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

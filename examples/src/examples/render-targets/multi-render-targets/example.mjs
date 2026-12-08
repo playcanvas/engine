@@ -14,7 +14,6 @@ import {
     AssetListLoader,
     Color,
     DEVICETYPE_NULL,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
@@ -29,7 +28,6 @@ import {
     RenderTarget,
     SHADERLANGUAGE_GLSL,
     SHADERLANGUAGE_WGSL,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
     TEXTURETYPE_RGBP,
@@ -42,7 +40,8 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -86,14 +85,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

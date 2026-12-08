@@ -1,8 +1,11 @@
+import { Debug } from '../../../core/debug.js';
 import { IndexedList } from '../../../core/indexed-list.js';
 import { Vec2 } from '../../../core/math/vec2.js';
 import { SYSTEMORDER_SCREEN } from '../constants.js';
 import { ComponentSystem } from '../system.js';
 import { ScreenComponent } from './component.js';
+import { FEATURE_UI } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -43,6 +46,8 @@ class ScreenComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'screen';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The screen component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = ScreenComponent;
 

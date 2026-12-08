@@ -14,7 +14,6 @@ import {
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -24,7 +23,6 @@ import {
     RenderComponentSystem,
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
-    ScreenComponentSystem,
     Sprite,
     StandardMaterial,
     TextureAtlasHandler,
@@ -34,7 +32,8 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { uiAtlasData } from 'examples/assets/ui/ui-atlas.mjs';
@@ -63,8 +62,8 @@ createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);

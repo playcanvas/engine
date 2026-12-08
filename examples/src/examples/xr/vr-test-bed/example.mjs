@@ -11,10 +11,8 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    ButtonComponentSystem,
     Color,
     DEVICETYPE_NULL,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -24,7 +22,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     TEXTURETYPE_RGBP,
     TouchDevice,
@@ -39,6 +36,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     featureXr,
     math
 } from 'playcanvas';
@@ -82,15 +80,16 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureXr];
-
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    ButtonComponentSystem,
-    ScriptComponentSystem
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureXr,
+    featureUi
 ];
+
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

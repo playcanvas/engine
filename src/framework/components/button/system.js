@@ -1,6 +1,9 @@
+import { Debug } from '../../../core/debug.js';
 import { SYSTEMORDER_BUTTON } from '../constants.js';
 import { ComponentSystem } from '../system.js';
 import { ButtonComponent } from './component.js';
+import { FEATURE_UI } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -57,6 +60,8 @@ class ButtonComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'button';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The button component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = ButtonComponent;
 
