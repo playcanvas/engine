@@ -912,7 +912,7 @@ class ParticleEmitter {
 
                 // Copy positions and UVs using each element's own offset and stride (in floats),
                 // which handles both interleaved and non-interleaved source meshes. Procedurally
-                // generated meshes (e.g. createSphere) are non-interleaved.
+                // generated meshes (e.g. SphereGeometry) are non-interleaved.
                 const elements = this.mesh.vertexBuffer.format.elements;
                 const posElement = elements.find(el => el.name === SEMANTIC_POSITION);
                 const uvElement = elements.find(el => el.name === SEMANTIC_TEXCOORD0);

@@ -1,6 +1,5 @@
 import { expect } from 'chai';
 
-import { PIXELFORMAT_111110F } from '../../../src/deprecated/deprecated.js';
 import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT1_SRGB,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ, isMultisampleCapablePixelFormat
@@ -122,10 +121,6 @@ describe('Texture', function () {
             expect(isMultisampleCapablePixelFormat(PIXELFORMAT_RGBA8)).to.be.true;
             expect(isMultisampleCapablePixelFormat(PIXELFORMAT_RG11B10F)).to.be.true;
             expect(isMultisampleCapablePixelFormat(PIXELFORMAT_RGBA32F)).to.be.false;
-        });
-
-        it('keeps the deprecated PIXELFORMAT_111110F as an alias of PIXELFORMAT_RG11B10F', function () {
-            expect(PIXELFORMAT_111110F).to.equal(PIXELFORMAT_RG11B10F);
         });
 
         it('asserts on a multisampled texture with an incapable format', function () {
