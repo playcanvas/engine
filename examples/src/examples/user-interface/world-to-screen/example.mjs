@@ -14,7 +14,6 @@ import {
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -24,7 +23,6 @@ import {
     SCALEMODE_BLEND,
     SHADOW_PCF3_32F,
     SPRITE_RENDERMODE_SLICED,
-    ScreenComponentSystem,
     Sprite,
     StandardMaterial,
     TextureAtlasHandler,
@@ -35,6 +33,7 @@ import {
     featureFontAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     math
 } from 'playcanvas';
 
@@ -60,8 +59,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);

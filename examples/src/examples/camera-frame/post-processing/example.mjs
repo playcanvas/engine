@@ -17,7 +17,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     LAYERID_UI,
@@ -32,7 +31,6 @@ import {
     SHADOW_PCF3_32F,
     SHADOW_PCF5_16F,
     SSAOTYPE_LIGHTING,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     SmaaEffect,
     StandardMaterial,
@@ -46,6 +44,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     math
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -171,13 +170,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem
-];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

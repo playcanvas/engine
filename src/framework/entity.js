@@ -465,7 +465,19 @@ class Entity extends GraphNode {
             } else {
                 Debug.call(() => {
                     // the component systems features bring, named so the error says which feature to add
-                    const feature = { anim: 'featureAnim', gsplat: 'featureGsplat', light: 'featureLights', particlesystem: 'featureParticles' }[type];
+                    const feature = {
+                        anim: 'featureAnim',
+                        gsplat: 'featureGsplat',
+                        light: 'featureLights',
+                        particlesystem: 'featureParticles',
+                        element: 'featureUi',
+                        screen: 'featureUi',
+                        button: 'featureUi',
+                        layoutgroup: 'featureUi',
+                        layoutchild: 'featureUi',
+                        scrollview: 'featureUi',
+                        scrollbar: 'featureUi'
+                    }[type];
                     Debug.error(`addComponent: System '${type}' doesn't exist${feature ? `. Add ${feature} to AppOptions#features.` : ''}`);
                 });
             }

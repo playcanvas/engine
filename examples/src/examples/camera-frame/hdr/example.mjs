@@ -19,10 +19,8 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    ButtonComponentSystem,
     CameraFrame,
     DEVICETYPE_NULL,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     Keyboard,
@@ -31,7 +29,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SCALEMODE_BLEND,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
     TEXTURETYPE_RGBP,
@@ -43,7 +40,8 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 import { PerspectiveCorrection } from 'playcanvas/scripts/esm/camera/perspective-correction.mjs';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -98,15 +96,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    ScreenComponentSystem,
-    ButtonComponentSystem,
-    ElementComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

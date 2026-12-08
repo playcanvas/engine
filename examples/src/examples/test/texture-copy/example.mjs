@@ -15,7 +15,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
@@ -24,11 +23,11 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SCALEMODE_BLEND,
-    ScreenComponentSystem,
     Texture,
     Vec2,
     createGraphicsDevice,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -50,8 +49,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets];
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.features = [featureTextureAssets, featureUi];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

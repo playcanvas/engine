@@ -1,6 +1,9 @@
+import { Debug } from '../../../core/debug.js';
 import { SYSTEMORDER_SCROLLVIEW } from '../constants.js';
 import { ComponentSystem } from '../system.js';
 import { ScrollViewComponent } from './component.js';
+import { FEATURE_UI } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -62,6 +65,8 @@ class ScrollViewComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'scrollview';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The scroll view component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = ScrollViewComponent;
 

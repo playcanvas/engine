@@ -5,6 +5,7 @@ import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { FEATURE_I18N } from '../../../src/framework/features/constants.js';
 import { featureI18n } from '../../../src/framework/features/feature-i18n.js';
+import { featureUi } from '../../../src/framework/features/feature-ui.js';
 import { I18n } from '../../../src/framework/i18n/i18n.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
@@ -37,10 +38,10 @@ describe('I18n feature', function () {
     describe('application', function () {
         let app;
 
-        // an application without the i18n feature
+        // an application without the i18n feature, with the UI feature its text elements need
         const createAppWithoutI18n = () => {
             app.destroy();
-            app = createApp({ appOptions: { features: [] } });
+            app = createApp({ appOptions: { features: [featureUi] } });
         };
 
         beforeEach(function () {

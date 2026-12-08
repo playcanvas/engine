@@ -2,19 +2,12 @@ import { createGraphicsDevice } from './device.mjs';
 import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { AudioListenerComponentSystem } from '../src/framework/components/audio-listener/system.js';
-import { ButtonComponentSystem } from '../src/framework/components/button/system.js';
 import { CollisionComponentSystem } from '../src/framework/components/collision/system.js';
-import { ElementComponentSystem } from '../src/framework/components/element/system.js';
 import { JointComponentSystem } from '../src/framework/components/joint/system.js';
-import { LayoutChildComponentSystem } from '../src/framework/components/layout-child/system.js';
-import { LayoutGroupComponentSystem } from '../src/framework/components/layout-group/system.js';
 import { ModelComponentSystem } from '../src/framework/components/model/system.js';
 import { RenderComponentSystem } from '../src/framework/components/render/system.js';
 import { RigidBodyComponentSystem } from '../src/framework/components/rigid-body/system.js';
-import { ScreenComponentSystem } from '../src/framework/components/screen/system.js';
 import { ScriptComponentSystem } from '../src/framework/components/script/system.js';
-import { ScrollViewComponentSystem } from '../src/framework/components/scroll-view/system.js';
-import { ScrollbarComponentSystem } from '../src/framework/components/scrollbar/system.js';
 import { SoundComponentSystem } from '../src/framework/components/sound/system.js';
 import { SpriteComponentSystem } from '../src/framework/components/sprite/system.js';
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
@@ -56,14 +49,7 @@ const componentSystems = [
     ScriptComponentSystem,
     SoundComponentSystem,
     AudioListenerComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    ButtonComponentSystem,
-    ScrollViewComponentSystem,
-    ScrollbarComponentSystem,
     SpriteComponentSystem,
-    LayoutGroupComponentSystem,
-    LayoutChildComponentSystem,
     ZoneComponentSystem
 ];
 

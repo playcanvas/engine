@@ -1,8 +1,11 @@
+import { Debug } from '../../../core/debug.js';
 import { Vec2 } from '../../../core/math/vec2.js';
 import { Vec4 } from '../../../core/math/vec4.js';
 import { SYSTEMORDER_LAYOUTGROUP } from '../constants.js';
 import { ComponentSystem } from '../system.js';
 import { LayoutGroupComponent } from './component.js';
+import { FEATURE_UI } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -48,6 +51,8 @@ class LayoutGroupComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'layoutgroup';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The layout group component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = LayoutGroupComponent;
 

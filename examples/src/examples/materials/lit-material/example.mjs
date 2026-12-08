@@ -8,7 +8,6 @@ import {
     AssetListLoader,
     Color,
     DEVICETYPE_NULL,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     JsonHandler,
@@ -28,7 +27,8 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -63,9 +63,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureUi];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, JsonHandler];
 
 const app = new AppBase(canvas);

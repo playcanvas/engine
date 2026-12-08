@@ -7,7 +7,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     JsonHandler,
@@ -26,7 +25,8 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -67,14 +67,13 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
     ScriptComponentSystem,
     CollisionComponentSystem,
-    RigidBodyComponentSystem,
-    ElementComponentSystem
+    RigidBodyComponentSystem
 ];
 createOptions.resourceHandlers = [ScriptHandler, JsonHandler];
 

@@ -152,3 +152,11 @@ export const FEATURE_BATCHING = 'batching';
  * @ignore
  */
 export const FEATURE_XR = 'xr';
+
+/**
+ * The name of the UI feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_UI = 'ui';

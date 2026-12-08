@@ -1,3 +1,4 @@
+import { Debug } from '../../../core/debug.js';
 import { Color } from '../../../core/math/color.js';
 import { Vec2 } from '../../../core/math/vec2.js';
 import { Vec4 } from '../../../core/math/vec4.js';
@@ -9,6 +10,8 @@ import { SYSTEMORDER_ELEMENT } from '../constants.js';
 import { ComponentSystem } from '../system.js';
 import { ELEMENTTYPE_IMAGE, ELEMENTTYPE_TEXT } from './constants.js';
 import { ElementComponent } from './component.js';
+import { FEATURE_UI } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -57,6 +60,8 @@ class ElementComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'element';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The element component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = ElementComponent;
 

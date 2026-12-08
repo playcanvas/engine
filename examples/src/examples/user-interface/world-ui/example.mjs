@@ -9,12 +9,10 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    ButtonComponentSystem,
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -23,7 +21,6 @@ import {
     RenderComponentSystem,
     SHADOW_PCF3_32F,
     SPRITE_RENDERMODE_SLICED,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     Sprite,
     StandardMaterial,
@@ -33,7 +30,8 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -59,14 +57,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights];
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    ButtonComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);

@@ -7,7 +7,6 @@ import {
     Curve,
     DEVICETYPE_NULL,
     EMITTERSHAPE_SPHERE,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -15,14 +14,14 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScreenComponentSystem,
     TouchDevice,
     Vec2,
     Vec4,
     createGraphicsDevice,
     featureLights,
     featureParticles,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -63,9 +62,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureParticles, featureLights];
+createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureUi];
 
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

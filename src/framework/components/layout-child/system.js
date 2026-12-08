@@ -1,6 +1,9 @@
+import { Debug } from '../../../core/debug.js';
 import { SYSTEMORDER_LAYOUTCHILD } from '../constants.js';
 import { ComponentSystem } from '../system.js';
 import { LayoutChildComponent } from './component.js';
+import { FEATURE_UI } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 
 /**
  * @import { AppBase } from '../../app-base.js'
@@ -27,6 +30,8 @@ class LayoutChildComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'layoutchild';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The layout child component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = LayoutChildComponent;
     }

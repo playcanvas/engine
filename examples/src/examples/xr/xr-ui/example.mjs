@@ -3,25 +3,18 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    ButtonComponentSystem,
     Color,
     DEVICETYPE_NULL,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
     Keyboard,
-    LayoutChildComponentSystem,
-    LayoutGroupComponentSystem,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScreenComponentSystem,
     ScriptComponentSystem,
-    ScrollViewComponentSystem,
-    ScrollbarComponentSystem,
     TemplateHandler,
     TouchDevice,
     Vec3,
@@ -33,6 +26,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureTextureAssets,
+    featureUi,
     featureXr
 } from 'playcanvas';
 
@@ -85,19 +79,9 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureXr];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureXr, featureUi];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScreenComponentSystem,
-    LayoutGroupComponentSystem,
-    LayoutChildComponentSystem,
-    ButtonComponentSystem,
-    ScrollViewComponentSystem,
-    ScrollbarComponentSystem,
-    ElementComponentSystem,
-    ScriptComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [TemplateHandler];
 
 const app = new AppBase(canvas);

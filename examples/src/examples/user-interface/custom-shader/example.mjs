@@ -10,12 +10,10 @@ import {
     Asset,
     AssetListLoader,
     BLEND_NORMAL,
-    ButtonComponentSystem,
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -24,7 +22,6 @@ import {
     SCALEMODE_BLEND,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
-    ScreenComponentSystem,
     SPRITE_RENDERMODE_SLICED,
     ShaderMaterial,
     Sprite,
@@ -32,7 +29,8 @@ import {
     Vec2,
     createGraphicsDevice,
     featureFontAssets,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { uiAtlasData } from 'examples/assets/ui/ui-atlas.mjs';
@@ -63,8 +61,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets];
-createOptions.componentSystems = [ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
 createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);

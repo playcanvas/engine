@@ -21,7 +21,6 @@ import {
     DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
@@ -30,7 +29,6 @@ import {
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
     SCALEMODE_BLEND,
-    ScreenComponentSystem,
     Sprite,
     SPRITE_RENDERMODE_SIMPLE,
     SPRITE_RENDERMODE_SLICED,
@@ -42,7 +40,8 @@ import {
     Vec4,
     createGraphicsDevice,
     featureFontAssets,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -57,8 +56,7 @@ const device =
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.features = [featureTextureAssets, featureFontAssets];
-options.componentSystems = [ScreenComponentSystem, ElementComponentSystem];
+options.features = [featureTextureAssets, featureFontAssets, featureUi];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

@@ -64,7 +64,6 @@ import {
     Asset,
     AssetListLoader,
     AudioHandler,
-    ButtonComponentSystem,
     CLOUDTYPE_FLAT,
     CLOUDTYPE_NONE,
     CLOUDTYPE_VOLUMETRIC,
@@ -72,7 +71,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     DynamicSkyEffect,
-    ElementComponentSystem,
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -127,7 +125,6 @@ import {
     RenderComponentSystem,
     SHADOW_PCF3_32F,
     SORTMODE_MANUAL,
-    ScreenComponentSystem,
     ScriptComponentSystem,
     SoundManager,
     TONEMAP_ACES,
@@ -137,6 +134,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureUi,
     math,
     platform
 } from 'playcanvas';
@@ -417,14 +415,8 @@ createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    ScreenComponentSystem,
-    ElementComponentSystem,
-    ButtonComponentSystem
-];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [AudioHandler];
 
 const app = new AppBase(canvas);

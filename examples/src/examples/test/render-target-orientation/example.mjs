@@ -17,7 +17,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
-    ElementComponentSystem,
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
@@ -32,7 +31,6 @@ import {
     RenderTarget,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
-    ScreenComponentSystem,
     ShaderMaterial,
     ShaderUtils,
     StandardMaterial,
@@ -41,7 +39,8 @@ import {
     createGraphicsDevice,
     drawQuadWithShader,
     featureFontAssets,
-    featureTextureAssets
+    featureTextureAssets,
+    featureUi
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -89,8 +88,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureFontAssets];
-createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
