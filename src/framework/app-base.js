@@ -187,10 +187,12 @@ class AppBase extends EventHandler {
     _skyboxAsset = null;
 
     /**
-     * @type {SoundManager}
-     * @private
+     * The sound manager of the application, created by {@link featureSound}.
+     *
+     * @type {SoundManager|null}
+     * @ignore
      */
-    _soundManager;
+    _soundManager = null;
 
     /** @private */
     _visibilityChangeHandler;
@@ -599,7 +601,7 @@ class AppBase extends EventHandler {
         const {
             assetPrefix, componentSystems, elementInput, features = [], gamepads, graphicsDevice,
             keyboard, mouse, physicsWorld, resourceHandlers, scriptsOrder, scriptPrefix,
-            soundManager, touch
+            touch
         } = appOptions;
 
         Debug.assert(graphicsDevice, 'The application cannot be created without a valid GraphicsDevice');
@@ -612,7 +614,6 @@ class AppBase extends EventHandler {
         this._initProgramLibrary();
         this._stats = new AppStats(this);
 
-        this._soundManager = soundManager;
         this.scene = new Scene(graphicsDevice);
         this._registerSceneImmediate(this.scene);
 
@@ -652,6 +653,9 @@ class AppBase extends EventHandler {
         Debug.call(() => {
             if (/** @type {any} */ (appOptions).lightmapper) {
                 Debug.removed('AppOptions#lightmapper is removed. List featureLightmapper in AppOptions#features instead, which creates AppBase#lightmapper.');
+            }
+            if (/** @type {any} */ (appOptions).soundManager) {
+                Debug.removed('AppOptions#soundManager is removed. List featureSound in AppOptions#features instead, which creates the sound manager.');
             }
             if (/** @type {any} */ (appOptions).xr) {
                 Debug.removed('AppOptions#xr is removed. List featureXr in AppOptions#features instead, which creates AppBase#xr.');
@@ -748,7 +752,7 @@ class AppBase extends EventHandler {
     }
 
     /**
-     * @type {SoundManager}
+     * @type {SoundManager|null}
      * @ignore
      */
     get soundManager() {

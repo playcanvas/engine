@@ -8,7 +8,6 @@
  * @import { Mouse } from '../platform/input/mouse.js'
  * @import { PhysicsWorld } from './physics/physics-world.js'
  * @import { ResourceHandler } from './handlers/handler.js'
- * @import { SoundManager } from '../platform/sound/manager.js'
  * @import { TouchDevice } from '../platform/input/touch-device.js'
  */
 
@@ -74,13 +73,6 @@ class AppOptions {
      * @type {string[]}
      */
     scriptsOrder;
-
-    /**
-     * The sound manager
-     *
-     * @type {SoundManager}
-     */
-    soundManager;
 
     /**
      * The physics backend used to simulate rigid bodies, collisions and joints, such as

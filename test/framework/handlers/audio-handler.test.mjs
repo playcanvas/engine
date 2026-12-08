@@ -8,13 +8,17 @@ import { Sound } from '../../../src/platform/sound/sound.js';
 // a fake sound manager whose audio context "decodes" any fetched data into this buffer
 const fakeAudioBuffer = { duration: 1 };
 
+// a fake application with the given sound manager, on a device with the sound feature, which
+// creates the handler
+const fakeApp = soundManager => ({ soundManager, graphicsDevice: { featureNames: new Set(['sound']) } });
+
 function createHandler() {
     const manager = {
         context: {
             decodeAudioData: (data, success) => success(fakeAudioBuffer)
         }
     };
-    return new AudioHandler({ soundManager: manager });
+    return new AudioHandler(fakeApp(manager));
 }
 
 describe('AudioHandler', function () {
@@ -84,7 +88,7 @@ describe('AudioHandler', function () {
 
     it('reports an error when the sound manager has no audio context', function () {
         const manager = {};
-        const handler = new AudioHandler({ soundManager: manager });
+        const handler = new AudioHandler(fakeApp(manager));
         stub(console, 'warn');
 
         let err;
@@ -97,7 +101,7 @@ describe('AudioHandler', function () {
     it('reports an error instead of throwing when there is no sound manager', function () {
         stub(console, 'error'); // the debug-build assert in the handler constructor
         stub(console, 'warn');
-        const handler = new AudioHandler({});
+        const handler = new AudioHandler(fakeApp(undefined));
 
         let err;
         handler.load({ load: 'x.mp3', original: 'x.mp3' }, (e) => {
@@ -112,7 +116,7 @@ describe('AudioHandler', function () {
                 decodeAudioData: (data, success, error) => error(new Error('decode boom'))
             }
         };
-        const handler = new AudioHandler({ soundManager: manager });
+        const handler = new AudioHandler(fakeApp(manager));
         stub(console, 'warn');
         stub(http, 'get').callsFake((url, options, callback) => {
             callback(null, new ArrayBuffer(8));

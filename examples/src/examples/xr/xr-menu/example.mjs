@@ -11,8 +11,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    AudioHandler,
-    AudioListenerComponentSystem,
     DEVICETYPE_NULL,
     ElementInput,
     Entity,
@@ -25,8 +23,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScriptComponentSystem,
-    SoundComponentSystem,
-    SoundManager,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
     TouchDevice,
@@ -39,6 +35,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureSound,
     featureTextureAssets,
     featureUi,
     featureXr
@@ -125,7 +122,6 @@ createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.soundManager = new SoundManager();
 
 createOptions.features = [
     featureTextureAssets,
@@ -134,16 +130,11 @@ createOptions.features = [
     featureLights,
     featureXr,
     featureUi,
-    featurePhysicsAmmo
+    featurePhysicsAmmo,
+    featureSound
 ];
 
-createOptions.componentSystems = [
-    AudioListenerComponentSystem,
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    SoundComponentSystem
-];
-createOptions.resourceHandlers = [AudioHandler];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

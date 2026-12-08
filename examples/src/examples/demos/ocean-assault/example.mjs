@@ -14,7 +14,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    AudioHandler,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -45,8 +44,6 @@ import {
     RenderTarget,
     SPRITETYPE_ANIMATED,
     SPRITE_RENDERMODE_TILED,
-    SoundComponentSystem,
-    SoundManager,
     Sprite,
     SpriteComponentSystem,
     Texture,
@@ -55,6 +52,7 @@ import {
     Vec2,
     Vec4,
     createGraphicsDevice,
+    featureSound,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -104,10 +102,9 @@ device.maxPixelRatio = window.devicePixelRatio;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
-createOptions.soundManager = new SoundManager();
-createOptions.features = [featureTextureAssets];
-createOptions.componentSystems = [SpriteComponentSystem, SoundComponentSystem];
-createOptions.resourceHandlers = [TextureAtlasHandler, AudioHandler, JsonHandler];
+createOptions.features = [featureTextureAssets, featureSound];
+createOptions.componentSystems = [SpriteComponentSystem];
+createOptions.resourceHandlers = [TextureAtlasHandler, JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -1,5 +1,7 @@
 import { Debug } from '../../../core/debug.js';
 import { SYSTEMORDER_SOUND } from '../constants.js';
+import { FEATURE_SOUND } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { SoundComponent } from './component.js';
 
@@ -54,6 +56,8 @@ class SoundComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'sound';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SOUND), 'The sound component system is installed by featureSound. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = SoundComponent;
 

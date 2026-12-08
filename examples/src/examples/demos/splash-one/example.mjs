@@ -63,7 +63,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    AudioHandler,
     CLOUDTYPE_FLAT,
     CLOUDTYPE_NONE,
     CLOUDTYPE_VOLUMETRIC,
@@ -126,13 +125,13 @@ import {
     SHADOW_PCF3_32F,
     SORTMODE_MANUAL,
     ScriptComponentSystem,
-    SoundManager,
     TONEMAP_ACES,
     Vec3,
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureSound,
     featureTextureAssets,
     featureUi,
     math,
@@ -414,10 +413,15 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.soundManager = new SoundManager();
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureUi,
+    featureSound
+];
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [AudioHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
