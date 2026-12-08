@@ -69,8 +69,9 @@ const releaseSource = (source) => {
  *     - on WebGPU, rendering to float and half-float formats is always supported.
  *     - on WebGPU, rendering to small-float format is supported only if
  * {@link GraphicsDevice#textureRG11B10Renderable} is true.
- *     - on WebGL2, rendering to these 3 formats is supported only if
- * {@link GraphicsDevice#textureFloatRenderable} is true.
+ *     - on WebGL2, rendering to float, half-float and small-float formats is supported only if
+ * {@link GraphicsDevice#textureFloatRenderable} is true. For the small-float format, this is
+ * also reflected by {@link GraphicsDevice#textureRG11B10Renderable}.
  *     - on WebGL2, if {@link GraphicsDevice#textureFloatRenderable} is false, but
  * {@link GraphicsDevice#textureHalfFloatRenderable} is true, rendering to half-float formats only
  * is supported. This is the case of many mobile iOS devices.

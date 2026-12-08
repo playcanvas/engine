@@ -648,7 +648,8 @@ class GraphicsDevice extends EventHandler {
 
     /**
      * True if small-float textures with format {@link PIXELFORMAT_RG11B10F} can be used as a frame
-     * buffer. This is always true on WebGL2, but optional on WebGPU device.
+     * buffer. On WebGL2 this requires the EXT_color_buffer_float extension, and so matches
+     * {@link GraphicsDevice#textureFloatRenderable}. It is optional on WebGPU device.
      *
      * @type {boolean}
      * @readonly
