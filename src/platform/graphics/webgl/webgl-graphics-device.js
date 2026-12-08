@@ -49,8 +49,6 @@ import { WebglDrawCommands } from './webgl-draw-commands.js';
 import { WebglTexture } from './webgl-texture.js';
 import { WebglRenderTarget } from './webgl-render-target.js';
 import { WebglUploadStream } from './webgl-upload-stream.js';
-import { WebglXrBridge } from './webgl-xr-bridge.js';
-import { WebglXrMsaaCopy } from './webgl-xr-msaa-copy.js';
 import { WebglMipmapRenderer } from './webgl-mipmap-renderer.js';
 import { BlendState } from '../blend-state.js';
 import { validateClearValues } from '../render-pass.js';
@@ -187,10 +185,11 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
     /**
      * Helper for resolving MSAA color into the XR framebuffer via a blit-to-scratch + fullscreen
-     * quad copy on visionOS. Created lazily; null on all other platforms.
+     * quad copy on visionOS. Created by the XR presentation of the device, which featureXr brings;
+     * null without it.
      *
      * @type {import('./webgl-xr-msaa-copy.js').WebglXrMsaaCopy|null}
-     * @private
+     * @ignore
      */
     _xrMsaaCopy = null;
 
@@ -879,10 +878,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
         return new WebglTexture(texture);
     }
 
-    createXrBridgeImpl(xrBridge) {
-        return new WebglXrBridge(xrBridge);
-    }
-
     createRenderTargetImpl(renderTarget) {
         return new WebglRenderTarget();
     }
@@ -1360,8 +1355,8 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @ignore
      */
     resolveMsaaColorToXrFramebufferViaQuads(msaaReadFbo, xrDrawFbo, width, height) {
-        this._xrMsaaCopy ??= new WebglXrMsaaCopy(this);
-        this._xrMsaaCopy.copy(msaaReadFbo, xrDrawFbo, width, height);
+        Debug.assert(this._xrMsaaCopy, 'The XR presentation of the device creates the MSAA copy');
+        this._xrMsaaCopy?.copy(msaaReadFbo, xrDrawFbo, width, height);
     }
 
     /**

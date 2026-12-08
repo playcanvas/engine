@@ -144,3 +144,11 @@ export const FEATURE_LIGHTMAPPER = 'lightmapper';
  * @ignore
  */
 export const FEATURE_BATCHING = 'batching';
+
+/**
+ * The name of the XR feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_XR = 'xr';

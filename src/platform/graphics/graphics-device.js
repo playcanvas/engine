@@ -42,6 +42,7 @@ import { UniformBuffer } from './uniform-buffer.js';
  * @import { Shader } from './shader.js'
  * @import { ShaderChunkCollection } from './shader-chunk-collection.js'
  * @import { Texture } from './texture.js'
+ * @import { XrBridge } from './xr-bridge.js'
  * @import { DrawCommands } from './draw-commands.js';
  */
 
@@ -384,6 +385,16 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     featureNames = new Set();
+
+    /**
+     * The class presenting XR sessions with this device, set by the XR feature of the device, so
+     * that a device does not bundle XR presentation when the application does not use XR. Null
+     * when the feature is not installed.
+     *
+     * @type {(new (xrBridge: XrBridge) => object)|null}
+     * @ignore
+     */
+    xrBridgeImpl = null;
 
     /**
      * True if the device can read from StorageTexture in the compute shader. By default, the

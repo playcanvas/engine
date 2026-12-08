@@ -563,6 +563,34 @@ describe('build / treeshake', function () {
 
     // particle systems are brought by the particles feature, so the application alone does not
     // retain them, and the feature of both devices brings the shader chunks of both languages
+    // XR is brought by its feature: the application does not retain the XR manager, and a device
+    // does not retain its XR presentation, which the XR feature of the device brings
+    it('AppBase and the devices do not retain XR, which featureXr brings', async function () {
+        const xrModules = async (file, features) => {
+            const entry = fileURLToPath(new URL(`../../build/playcanvas/src/${file}`, import.meta.url));
+            const result = await bundle(`
+                import { AppBase, AppOptions, createGraphicsDevice, ${features.join(', ')} } from ${JSON.stringify(entry)};
+                createGraphicsDevice(document.createElement('canvas')).then((device) => {
+                    const options = new AppOptions();
+                    options.graphicsDevice = device;
+                    options.features = [${features.join(', ')}];
+                    new AppBase(document.createElement('canvas')).init(options);
+                });
+            `);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            const has = name => inputs.some(path => path.includes(name));
+            return {
+                manager: has('/framework/xr/'),
+                webgl: has('/webgl-xr-bridge.js') || has('/webgl-xr-msaa-copy.js'),
+                webgpu: has('/webgpu-xr-bridge.js')
+            };
+        };
+
+        expect(await xrModules('index.js', ['featureLights'])).to.deep.equal({ manager: false, webgl: false, webgpu: false });
+        expect(await xrModules('index-webgl.js', ['featureXr'])).to.deep.equal({ manager: true, webgl: true, webgpu: false });
+        expect(await xrModules('index-webgpu.js', ['featureXr'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

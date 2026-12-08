@@ -542,7 +542,8 @@ class AppBase extends EventHandler {
     elementInput = null;
 
     /**
-     * The XR Manager that provides ability to start VR/AR sessions.
+     * The XR Manager that provides ability to start VR/AR sessions. Created by {@link featureXr}
+     * when it is listed in {@link AppOptions#features}, and null otherwise.
      *
      * @type {XrManager|null}
      * @example
@@ -594,7 +595,7 @@ class AppBase extends EventHandler {
         const {
             assetPrefix, componentSystems, elementInput, features = [], gamepads, graphicsDevice,
             keyboard, mouse, physicsWorld, resourceHandlers, scriptsOrder, scriptPrefix,
-            soundManager, touch, xr
+            soundManager, touch
         } = appOptions;
 
         Debug.assert(graphicsDevice, 'The application cannot be created without a valid GraphicsDevice');
@@ -648,6 +649,9 @@ class AppBase extends EventHandler {
             if (/** @type {any} */ (appOptions).lightmapper) {
                 Debug.removed('AppOptions#lightmapper is removed. List featureLightmapper in AppOptions#features instead, which creates AppBase#lightmapper.');
             }
+            if (/** @type {any} */ (appOptions).xr) {
+                Debug.removed('AppOptions#xr is removed. List featureXr in AppOptions#features instead, which creates AppBase#xr.');
+            }
             if (/** @type {any} */ (appOptions).batchManager) {
                 Debug.removed('AppOptions#batchManager is removed. List featureBatching in AppOptions#features instead, which creates AppBase#batcher.');
             }
@@ -662,7 +666,6 @@ class AppBase extends EventHandler {
             this.elementInput.app = this;
         }
 
-        this.xr = xr ? new xr(this) : null;
         if (this.elementInput) this.elementInput.attachSelectEvents();
 
         this._scriptPrefix = scriptPrefix || '';

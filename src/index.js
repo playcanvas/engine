@@ -352,6 +352,7 @@ export { featureAll } from './framework/features/feature-all.js';
 export { featureLights } from './framework/features/feature-lights.js';
 export { featureLightmapper } from './framework/features/feature-lightmapper.js';
 export { featureBatching } from './framework/features/feature-batching.js';
+export { featureXr } from './framework/features/feature-xr.js';
 export { featureLightsBasic } from './framework/features/feature-lights-basic.js';
 export { featureClusteredLights } from './framework/features/feature-clustered-lights.js';
 export { featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';

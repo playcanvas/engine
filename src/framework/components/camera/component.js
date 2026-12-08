@@ -1596,7 +1596,13 @@ class CameraComponent extends Component {
      * });
      */
     startXr(type, spaceType, options) {
-        this.system.app.xr.start(this, type, spaceType, options);
+        const xr = this.system.app.xr;
+        if (!xr) {
+            Debug.assert(xr, 'CameraComponent#startXr needs featureXr, listed in AppOptions#features.');
+            options?.callback?.(new Error('XR is not available, as featureXr is not listed in AppOptions#features'));
+            return;
+        }
+        xr.start(this, type, spaceType, options);
     }
 
     /**

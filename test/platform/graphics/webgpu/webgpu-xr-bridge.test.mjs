@@ -80,7 +80,7 @@ describe('WebgpuXrBridge', function () {
             _clearXrState() {
                 this.xrSubImages.length = 0;
             },
-            createXrBridgeImpl: bridge => new WebgpuXrBridge(bridge)
+            xrBridgeImpl: WebgpuXrBridge
         };
         const bridge = new XrBridge(device, new EventHandler());
         bridge.attachPresentation({

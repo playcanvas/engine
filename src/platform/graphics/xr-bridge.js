@@ -1,3 +1,5 @@
+import { Debug } from '../../core/debug.js';
+
 /**
  * @import { GraphicsDevice } from './graphics-device.js'
  * @import { EventHandler } from '../../core/event-handler.js'
@@ -72,7 +74,8 @@ class XrBridge {
     constructor(device, eventHandler) {
         this.device = device;
         this.eventHandler = eventHandler;
-        this.impl = device.createXrBridgeImpl(this);
+        Debug.assert(device.xrBridgeImpl, 'XR presentation needs featureXr, listed in AppOptions#features.');
+        this.impl = new device.xrBridgeImpl(this);
 
         this._evtDeviceLost = device.on('devicelost', this._onDeviceLost, this);
         this._evtDeviceRestored = device.on('devicerestored', this._onDeviceRestored, this);

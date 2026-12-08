@@ -31,13 +31,13 @@ import {
     WireRenderer,
     XRSPACE_LOCALFLOOR,
     XRTYPE_AR,
-    XrManager,
     calculateNormals,
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureXr
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -84,10 +84,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
-createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureXr];
 
 createOptions.componentSystems = [RenderComponentSystem, ScreenComponentSystem, ElementComponentSystem];
 

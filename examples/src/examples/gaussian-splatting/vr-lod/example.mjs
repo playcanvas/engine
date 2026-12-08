@@ -55,13 +55,13 @@ import {
     Vec3,
     XRSPACE_LOCALFLOOR,
     XRTYPE_VR,
-    XrManager,
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
     featureGsplat,
     featureLights,
     featureTextureAssets,
+    featureXr,
     math,
     platform
 } from 'playcanvas';
@@ -95,7 +95,14 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
 // featureFontAssets loads the HUD font asset
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureGsplat, featureLights];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureGsplat,
+    featureLights,
+    featureXr
+];
 
 createOptions.componentSystems = [
     RenderComponentSystem,
@@ -105,7 +112,6 @@ createOptions.componentSystems = [
     ButtonComponentSystem
 ];
 createOptions.resourceHandlers = [ScriptHandler];
-createOptions.xr = XrManager;
 // Enables element click events (desktop fallback); XR ray/finger picking is handled inside XrMenu.
 createOptions.elementInput = new ElementInput(canvas);
 
