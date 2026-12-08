@@ -4,9 +4,9 @@ import { restore, stub } from 'sinon';
 import { Quat } from '../../src/core/math/quat.js';
 import { Vec3 } from '../../src/core/math/vec3.js';
 import { Vec4 } from '../../src/core/math/vec4.js';
-import { SHADERLANGUAGE_WGSL } from '../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_R32U, PIXELFORMAT_RGBA32U, PIXELFORMAT_RGBA8, SHADERLANGUAGE_WGSL } from '../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../src/platform/graphics/null/null-graphics-device.js';
-import { blindAccessors, parseBlindFields } from '../../src/scene/gsplat/gsplat-sog-blind.js';
+import { blindAccessors, blindRangeParameters, blindTextureFormats, parseBlindFields } from '../../src/scene/gsplat/gsplat-sog-blind.js';
 import { GSplatSogData } from '../../src/scene/gsplat/gsplat-sog-data.js';
 import { GSplatSogResource } from '../../src/scene/gsplat/gsplat-sog-resource.js';
 import { GSplatOctreeResource } from '../../src/scene/gsplat-unified/gsplat-octree.resource.js';
@@ -33,6 +33,16 @@ const meta = (extra = {}) => ({
     opacity: { max: 1.6 },
     ...extra
 });
+
+// A device generating GLSL or WGSL, with the gsplat chunks the blind field template comes from.
+const blindDevice = (wgsl) => {
+    const device = new NullGraphicsDevice({ width: 1, height: 1 });
+    if (wgsl) {
+        device.shaderLanguage = SHADERLANGUAGE_WGSL;
+    }
+    installGsplatChunks(device);
+    return device;
+};
 
 // Build one-gaussian v3 data with the given rotation bytes and sh0 alpha index.
 const makeData = (rot, alphaIndex = 0, extraMeta = {}) => {
@@ -160,6 +170,18 @@ describe('GSplatSogData v3', function () {
 });
 
 describe('SOG v3 blind data', function () {
+    let glslDevice, wgslDevice;
+
+    before(function () {
+        glslDevice = blindDevice(false);
+        wgslDevice = blindDevice(true);
+    });
+
+    after(function () {
+        glslDevice.destroy();
+        wgslDevice.destroy();
+    });
+
     const blindMeta = {
         blind: [
             { files: ['blind_0.webp'], fields: [{ name: 'weight', type: 'f16' }, { name: 'seg-id', type: 'u16' }] },
@@ -194,26 +216,111 @@ describe('SOG v3 blind data', function () {
     });
 
     it('generates accessors from the field template', function () {
-        // a device generating each shader language, with the gsplat chunks the template comes from
-        const glslDevice = new NullGraphicsDevice({ width: 1, height: 1 });
-        const wgslDevice = new NullGraphicsDevice({ width: 1, height: 1 });
-        wgslDevice.shaderLanguage = SHADERLANGUAGE_WGSL;
-        installGsplatChunks(glslDevice);
-        installGsplatChunks(wgslDevice);
-
         const fields = parseBlindFields(blindMeta);
         const glsl = blindAccessors(fields, glslDevice);
         expect(glsl).to.contain('#include "gsplatSogBlindVS"');
         expect(glsl).to.contain('float getBlind_weight() { uint bits = sogBlindBits(loadBlind0(), 0u, 2u); return sogBlindF16(bits); }');
         expect(glsl).to.contain('uint getBlind_seg_id() { uint bits = sogBlindBits(loadBlind0(), 2u, 2u); return bits; }');
-        expect(glsl).to.contain('float getBlind_depth() { uint bits = sogBlindBits(loadBlind1(), 0u, 1u); return sogBlindUnorm(bits, 255.0, 0.5, 2.0); }');
+        expect(glsl).to.contain('uniform vec2 blindRange_depth;');
+        expect(glsl).to.contain('float getBlind_depth() { uint bits = sogBlindBits(loadBlind1(), 0u, 1u); return sogBlindUnorm(bits, 255.0, blindRange_depth); }');
         expect(glsl).to.contain('float getBlind_f() { uint bits = sogBlindBits(loadBlind2(), 0u, 4u); return sogBlindF32(bits); }');
         const wgsl = blindAccessors(fields, wgslDevice);
         expect(wgsl).to.contain('fn getBlind_seg_id() -> u32 { let bits = sogBlindBits(loadBlind0(), 2u, 2u); return bits; }');
-        expect(wgsl).to.contain('fn getBlind_depth() -> f32 { let bits = sogBlindBits(loadBlind1(), 0u, 1u); return sogBlindUnorm(bits, 255.0, 0.5, 2.0); }');
+        expect(wgsl).to.contain('uniform blindRange_depth: vec2f;');
+        expect(wgsl).to.contain('fn getBlind_depth() -> f32 { let bits = sogBlindBits(loadBlind1(), 0u, 1u); return sogBlindUnorm(bits, 255.0, uniform.blindRange_depth); }');
         expect(blindAccessors([], glslDevice)).to.equal('');
+    });
 
+    it('passes unorm ranges as uniforms, so files that differ only in ranges share a shader', function () {
+        expect(blindRangeParameters(parseBlindFields(blindMeta))).to.deep.equal([['blindRange_depth', [0.5, 2]]]);
+        const other = { blind: blindMeta.blind.map(t => ({ ...t, fields: t.fields.map(f => (f.range ? { ...f, range: [-1, 7] } : f)) })) };
+        expect(blindAccessors(parseBlindFields(other), glslDevice)).to.equal(blindAccessors(parseBlindFields(blindMeta), glslDevice));
+    });
+});
+
+describe('SOG v3 integer blind data', function () {
+    let glslDevice, wgslDevice;
+
+    before(function () {
+        glslDevice = blindDevice(false);
+        wgslDevice = blindDevice(true);
+    });
+
+    after(function () {
         glslDevice.destroy();
         wgslDevice.destroy();
+    });
+
+    const intMeta = {
+        blind: [
+            { files: ['blind_0.webp'], fields: [{ name: 'id', type: 'u8' }] },
+            {
+                format: 'rgba32u',
+                compression: 'zstd',
+                files: ['motion.bin.zst'],
+                fields: [
+                    { name: 't0', type: 'unorm', bits: 16, channel: 'R', range: [0, 2] },
+                    { name: 'ln-sigma', type: 'unorm', bits: 10, channel: 'R', range: [-4, 1] },
+                    { name: 'bone_0', type: 'uint', bits: 11, channel: 'G' },
+                    { name: 'bone_1', type: 'uint', bits: 11, channel: 'G' },
+                    { name: 'velX', type: 'unorm', bits: 12, channel: 'A', range: [-3, 3] }
+                ]
+            },
+            { format: 'r32u', compression: 'none', files: ['w.bin'], fields: [{ name: 'all', type: 'uint', bits: 32, channel: 'R' }] }
+        ]
+    };
+
+    it('reports the texture formats', function () {
+        expect(blindTextureFormats(intMeta)).to.deep.equal([PIXELFORMAT_RGBA8, PIXELFORMAT_RGBA32U, PIXELFORMAT_R32U]);
+    });
+
+    it('packs each channel from bit 0, in order', function () {
+        const fields = parseBlindFields(intMeta);
+        expect(fields.map(f => [f.texture, f.id, f.integer, f.channel, f.offset, f.bits])).to.deep.equal([
+            [0, 'id', false, 0, 0, 0],
+            [1, 't0', true, 0, 0, 16],
+            [1, 'ln_sigma', true, 0, 16, 10],
+            [1, 'bone_0', true, 1, 0, 11],
+            [1, 'bone_1', true, 1, 11, 11],
+            [1, 'velX', true, 3, 0, 12],
+            [2, 'all', true, 0, 0, 32]
+        ]);
+    });
+
+    it('generates integer accessors with range uniforms', function () {
+        const fields = parseBlindFields(intMeta);
+        const glsl = blindAccessors(fields, glslDevice);
+        expect(glsl).to.contain('float getBlind_t0() { uint bits = sogBlindField32(loadBlind1().x, 0u, 16u); return sogBlindUnorm(bits, 65535.0, blindRange_t0); }');
+        expect(glsl).to.contain('float getBlind_ln_sigma() { uint bits = sogBlindField32(loadBlind1().x, 16u, 10u); return sogBlindUnorm(bits, 1023.0, blindRange_ln_sigma); }');
+        expect(glsl).to.contain('uint getBlind_bone_1() { uint bits = sogBlindField32(loadBlind1().y, 11u, 11u); return bits; }');
+        expect(glsl).to.contain('float getBlind_velX() { uint bits = sogBlindField32(loadBlind1().w, 0u, 12u); return sogBlindUnorm(bits, 4095.0, blindRange_velX); }');
+        expect(glsl).to.contain('uint getBlind_all() { uint bits = sogBlindField32(loadBlind2().x, 0u, 32u); return bits; }');
+        expect(glsl).to.contain('uniform vec2 blindRange_velX;');
+        const wgsl = blindAccessors(fields, wgslDevice);
+        expect(wgsl).to.contain('fn getBlind_velX() -> f32 { let bits = sogBlindField32(loadBlind1().w, 0u, 12u); return sogBlindUnorm(bits, 4095.0, uniform.blindRange_velX); }');
+        expect(wgsl).to.contain('fn getBlind_bone_0() -> u32 { let bits = sogBlindField32(loadBlind1().y, 0u, 11u); return bits; }');
+        expect(blindRangeParameters(fields).map(p => p[0])).to.deep.equal(['blindRange_t0', 'blindRange_ln_sigma', 'blindRange_velX']);
+    });
+
+    it('reports invalid integer fields in debug builds', function () {
+        const error = stub(console, 'error');
+        parseBlindFields({
+            blind: [{
+                format: 'rg32u',
+                files: ['a'],
+                fields: [
+                    { name: 'a', type: 'uint', bits: 20, channel: 'R' },
+                    { name: 'b', type: 'uint', bits: 20, channel: 'R' },
+                    { name: 'c', type: 'uint', bits: 4, channel: 'B' },
+                    { name: 'd', type: 'float', bits: 4, channel: 'G' }
+                ]
+            }, { format: 'rgb32u', files: ['b'], fields: [] }]
+        });
+        const messages = error.args.map(args => args.join(' '));
+        restore();
+        expect(messages.some(m => m.includes('b does not fit in its channel'))).to.equal(true);
+        expect(messages.some(m => m.includes('c names a channel'))).to.equal(true);
+        expect(messages.some(m => m.includes('d has unknown type float'))).to.equal(true);
+        expect(messages.some(m => m.includes('unknown format rgb32u'))).to.equal(true);
     });
 });

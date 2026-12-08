@@ -13,6 +13,10 @@ const TYPES_ENTRY = 'build/playcanvas/src/index.d.ts';
 const TYPES_DIR = 'build/playcanvas/src';
 const TYPES_INPUT = 'src/index.js';
 const TYPES_OUTPUT = 'build/playcanvas.d.ts';
+// The declarations use the WebXR types from @types/webxr, a dependency. TypeScript loads an @types
+// package unasked only when a project's tsconfig sets no `types` list, and from TypeScript 6 that
+// list defaults to empty, so the bundle references the package itself
+const TYPES_BANNER = '/// <reference types="webxr" />';
 const TYPES_FOOTER = 'export as namespace pc;\nexport as namespace pcx;';
 
 // the types of the 'playcanvas/webgl' and 'playcanvas/webgpu' entry points. They export the same
@@ -81,6 +85,7 @@ const bundleTypes = async (root, dir) => {
         input: path.join(root, TYPES_ENTRY),
         output: [{
             file: path.join(dir, 'playcanvas.d.ts'),
+            banner: TYPES_BANNER,
             footer: TYPES_FOOTER,
             format: 'es'
         }],

@@ -123,11 +123,22 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
     _uniformBufferFormat = null;
 
     /**
-     * Cached compute passes. Each entry contains {histogramCompute, reorderCompute} for one pass.
+     * Compute passes for the current sort configuration. Each entry contains {histogramCompute,
+     * reorderCompute} for one pass, taken from {@link _computeCache}.
      *
      * @type {Array<{histogramCompute: Compute, reorderCompute: Compute}>}
      */
     _passes = [];
+
+    /**
+     * Every compute built so far, keyed by its shader variant (bit offset and first / last pass
+     * mode). Kept until {@link destroy}, so switching between key bit counts or sort modes, for
+     * example when the element count crosses a threshold, reuses the built shaders instead of
+     * compiling them again.
+     *
+     * @type {Map<string, Compute>}
+     */
+    _computeCache = new Map();
 
     /**
      * @param {GraphicsDevice} device - The graphics device (must support compute).
@@ -176,7 +187,13 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
      */
     destroy() {
         this._destroyBuffers();
-        this._destroyPasses();
+
+        for (const compute of this._computeCache.values()) {
+            compute.destroy();
+            compute.shader?.destroy();
+        }
+        this._computeCache.clear();
+        this._passes.length = 0;
 
         this._histogramBindGroupFormat?.destroy();
         this._reorderBindGroupFormat?.destroy();
@@ -186,22 +203,6 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
         this._uniformBufferFormat = null;
 
         super.destroy();
-    }
-
-    /**
-     * Destroys all cached passes and their shaders.
-     *
-     * @private
-     */
-    _destroyPasses() {
-        for (const pass of this._passes) {
-            pass.histogramCompute.destroy();
-            pass.reorderCompute.destroy();
-            pass.histogramCompute.shader?.destroy();
-            pass.reorderCompute.shader?.destroy();
-        }
-        this._passes.length = 0;
-        this._numBits = 0;
     }
 
     /**
@@ -232,7 +233,7 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
     }
 
     /**
-     * Creates cached compute passes for all bit offsets.
+     * Selects the compute passes for all bit offsets, building the ones not used before.
      *
      * @param {number} numBits - Number of bits to sort.
      * @param {boolean} hasInitialValues - Whether pass 0 reads from caller-supplied initial values.
@@ -240,10 +241,8 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
      * @private
      */
     _createPasses(numBits, hasInitialValues, skipLastPassKeyWrite) {
-        // Destroy old passes and their shaders
-        this._destroyPasses();
+        this._passes.length = 0;
         this._numBits = numBits;
-
         this._hasInitialValues = hasInitialValues;
         this._skipLastPassKeyWrite = skipLastPassKeyWrite;
 
@@ -255,7 +254,7 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
             const isFirstPass = pass === 0 && !hasInitialValues;
             const isLastPass = skipLastPassKeyWrite && pass === numPasses - 1;
 
-            const histogramShader = this._createShader(
+            const histogramCompute = this._getCompute(
                 `RadixSort4bit-Histogram${suffix}-${bitOffset}`,
                 radixSort4bitSource,
                 bitOffset,
@@ -264,7 +263,7 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
                 this._histogramBindGroupFormat
             );
 
-            const reorderShader = this._createShader(
+            const reorderCompute = this._getCompute(
                 `RadixSort4bit-Reorder${suffix}-${bitOffset}`,
                 radixSortReorderSource,
                 bitOffset,
@@ -272,9 +271,6 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
                 isLastPass,
                 this._reorderBindGroupFormat
             );
-
-            const histogramCompute = new Compute(this.device, histogramShader, `RadixSort4bit-Histogram${suffix}-${bitOffset}`);
-            const reorderCompute = new Compute(this.device, reorderShader, `RadixSort4bit-Reorder${suffix}-${bitOffset}`);
 
             this._passes.push({ histogramCompute, reorderCompute });
         }
@@ -348,6 +344,29 @@ class ComputeRadixSortMultipass extends ComputeRadixSortBase {
         if (passesNeedRecreate) {
             this._createPasses(numBits, hasInitialValues, skipLastPassKeyWrite);
         }
+    }
+
+    /**
+     * Returns the compute for a shader variant from {@link _computeCache}, building it on first use.
+     *
+     * @param {string} name - Shader and compute name.
+     * @param {string} source - Shader source.
+     * @param {number} currentBit - Current bit offset for this pass.
+     * @param {boolean} isFirstPass - Whether this is the first pass (uses GID for indices).
+     * @param {boolean} isLastPass - Whether this is the last pass and can skip writing keys.
+     * @param {BindGroupFormat} bindGroupFormat - Bind group format.
+     * @returns {Compute} The compute.
+     * @private
+     */
+    _getCompute(name, source, currentBit, isFirstPass, isLastPass, bindGroupFormat) {
+        const key = `${name}-${isFirstPass ? 1 : 0}${isLastPass ? 1 : 0}`;
+        let compute = this._computeCache.get(key);
+        if (!compute) {
+            const shader = this._createShader(name, source, currentBit, isFirstPass, isLastPass, bindGroupFormat);
+            compute = new Compute(this.device, shader, name);
+            this._computeCache.set(key, compute);
+        }
+        return compute;
     }
 
     /**

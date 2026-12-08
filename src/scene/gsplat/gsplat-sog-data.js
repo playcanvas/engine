@@ -216,11 +216,21 @@ class GSplatSogData {
     sh_labels;
 
     /**
-     * V3 per-gaussian blind data textures (RGBA8), one per `meta.blind` entry.
+     * V3 per-gaussian blind data textures, one per `meta.blind` entry: RGBA8 (from WebP), or an
+     * integer format (R32U / RG32U / RGBA32U) for entries with a `format`.
      *
      * @type {Texture[]}
      */
     blind = [];
+
+    /**
+     * Textures this data owns and destroys even when its other textures come from a shared
+     * texture cache (see {@link GSplatSogData#textureHandle}): the integer blind textures, which
+     * the parser creates from raw data.
+     *
+     * @type {Texture[]}
+     */
+    ownedTextures = [];
 
     /**
      * Handle on the source textures, set by the parser when it takes them from a shared texture
@@ -283,8 +293,12 @@ class GSplatSogData {
             this.sh0?.destroy();
             this.sh_centroids?.destroy();
             this.sh_labels?.destroy();
-            this.blind.forEach(t => t.destroy());
+            this.blind.forEach((t) => {
+                if (!this.ownedTextures.includes(t)) t.destroy();
+            });
         }
+        this.ownedTextures.forEach(t => t.destroy());
+        this.ownedTextures.length = 0;
         this.codebookTexture?.destroy();
         this.codebookTexture = null;
     }

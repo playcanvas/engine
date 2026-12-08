@@ -1,8 +1,11 @@
 import { Debug } from '../../core/debug.js';
 import { getFetchCredentials } from '../../platform/net/http.js';
+import { Texture } from '../../platform/graphics/texture.js';
 import { GSplatResource } from '../../scene/gsplat/gsplat-resource.js';
+import { integerBlindFormat } from '../../scene/gsplat/gsplat-sog-blind.js';
 import { GSplatSogData } from '../../scene/gsplat/gsplat-sog-data.js';
 import { GSplatSogResource } from '../../scene/gsplat/gsplat-sog-resource.js';
+import { decodeIntegerBlind, fetchIntegerBlind, isIntegerBlind } from './sog-integer-blind.js';
 import { checkSharedSogPalette, getSogTextureCache } from './sog-texture-cache.js';
 
 /**
@@ -259,11 +262,20 @@ class SogBundleParser {
                 return;
             }
 
-            // extract filenames from meta.json (v3 may carry blind data)
+            // extract image filenames from meta.json (v3 may carry blind data; integer blind
+            // textures are raw texels, not images, and are read separately below)
+            const blindEntries = meta.blind ?? [];
             const filenames = [
                 ...['means', 'scales', 'quats', 'sh0', 'shN'].map(key => meta[key]?.files ?? []).flat(),
-                ...(meta.blind ?? []).map(t => t.files[0])
+                ...blindEntries.filter(t => !isIntegerBlind(t)).map(t => t.files[0])
             ];
+
+            // integer blind files: embedded in the bundle, or fetched as a url (null for images)
+            const integerBlind = blindEntries.map((t) => {
+                if (!isIntegerBlind(t)) return null;
+                const file = files.find(f => f.filename === t.files[0]);
+                return file ? Promise.resolve(file.data) : fetchIntegerBlind(this.handler, new URL(t.files[0], window.location.href).toString());
+            });
 
             // one handle on all textures from the app's texture cache: a url another file already
             // holds is shared, not loaded again. The texture cache drops the encoded bytes of an
@@ -280,7 +292,11 @@ class SogBundleParser {
             }));
             unique.forEach((filename, i) => refs.set(filename, handle.entries[i]));
 
-            const results = await Promise.allSettled(filenames.map(filename => refs.get(filename).promise));
+            // waited on together, so a failing integer file is handled while images still load
+            const [results, integerResults] = await Promise.all([
+                Promise.allSettled(filenames.map(filename => refs.get(filename).promise)),
+                Promise.allSettled(integerBlind.map(p => p ?? Promise.resolve(null)))
+            ]);
 
             if (this._shouldAbort(asset, unloaded)) {
                 releaseAll();
@@ -295,9 +311,20 @@ class SogBundleParser {
                 callback(`Error loading gsplat: failed to load ${filenames[failed]} in ${url.original}: ${results[failed].reason}`);
                 return;
             }
+            const failedBlind = integerResults.findIndex(r => r.status === 'rejected');
+            if (failedBlind !== -1) {
+                releaseAll();
+                callback(`Error loading gsplat: failed to load ${blindEntries[failedBlind].files[0]} in ${url.original}: ${integerResults[failedBlind].reason}`);
+                return;
+            }
 
             const textureOf = filename => refs.get(filename)?.texture;
             Debug.call(() => checkSharedSogPalette(refs.get(meta.shN?.files[0]), meta, url.original));
+
+            // decode the integer blind files: their textures take the size of the image textures
+            const { width, height } = textureOf(meta.means.files[0]);
+            const texels = await Promise.all(blindEntries.map((t, i) => (isIntegerBlind(t) ?
+                decodeIntegerBlind(t, integerResults[i].value, width, height) : null)));
 
             // construct the gsplat resource
             const decompress = asset.data?.decompress;
@@ -313,10 +340,20 @@ class SogBundleParser {
             data.sh0 = textureOf(meta.sh0.files[0]);
             data.sh_centroids = textureOf(meta.shN?.files[0]);
             data.sh_labels = textureOf(meta.shN?.files[1]);
-            data.blind = (meta.blind ?? []).map(t => textureOf(t.files[0]));
             data.shBands = GSplatSogData.calcBands(data.sh_centroids?.width);
             data.textureHandle = handle;
             ownedByData = true;
+
+            // blind textures in meta order: images from the cache, integer textures created here
+            // (the data owns those, so they go with it on a failure below)
+            data.blind = blindEntries.map((t, i) => {
+                if (!isIntegerBlind(t)) {
+                    return textureOf(t.files[0]);
+                }
+                const texture = Texture.createDataTexture2D(this.app.graphicsDevice, `${url.original}#${t.files[0]}`, width, height, integerBlindFormat(t).format, [texels[i]]);
+                data.ownedTextures.push(texture);
+                return texture;
+            });
 
             if (!decompress) {
                 if (this._shouldAbort(asset, unloaded)) {

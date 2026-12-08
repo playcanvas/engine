@@ -204,7 +204,7 @@ class XrViews extends EventHandler {
      * - `PIXELFORMAT_LA8`
      * - {@link PIXELFORMAT_R32F}
      *
-     * @type {PIXELFORMAT_LA8|PIXELFORMAT_R32F|null}
+     * @type {typeof PIXELFORMAT_LA8|typeof PIXELFORMAT_R32F|null}
      */
     get depthPixelFormat() {
         return this._depthFormats[this._depthFormat] ?? null;

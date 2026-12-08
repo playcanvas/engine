@@ -185,7 +185,7 @@ class RigidBodyComponent extends Component {
     _simulationEnabled = false;
 
     /**
-     * @type {BODYTYPE_DYNAMIC|BODYTYPE_KINEMATIC|BODYTYPE_STATIC}
+     * @type {typeof BODYTYPE_DYNAMIC|typeof BODYTYPE_KINEMATIC|typeof BODYTYPE_STATIC}
      * @private
      */
     _type = BODYTYPE_STATIC;
@@ -593,7 +593,7 @@ class RigidBodyComponent extends Component {
      * {@link RigidBodyComponent#group} and {@link RigidBodyComponent#mask} to the defaults for
      * the new type.
      *
-     * @type {BODYTYPE_DYNAMIC|BODYTYPE_KINEMATIC|BODYTYPE_STATIC}
+     * @type {typeof BODYTYPE_DYNAMIC|typeof BODYTYPE_KINEMATIC|typeof BODYTYPE_STATIC}
      */
     set type(type) {
         if (this._type !== type) {
@@ -626,7 +626,7 @@ class RigidBodyComponent extends Component {
     /**
      * Gets the rigid body type determines how the body is simulated.
      *
-     * @type {BODYTYPE_DYNAMIC|BODYTYPE_KINEMATIC|BODYTYPE_STATIC}
+     * @type {typeof BODYTYPE_DYNAMIC|typeof BODYTYPE_KINEMATIC|typeof BODYTYPE_STATIC}
      */
     get type() {
         return this._type;

@@ -2,7 +2,8 @@
     "$schema": "https://typedoc.org/schema.json",
     "compilerOptions": {
         "allowSyntheticDefaultImports": true,
-        "checkJs": false
+        "checkJs": false,
+        "types": ["node", "webxr"]
     },
     "entryPoints": [
         "./src/index.js"

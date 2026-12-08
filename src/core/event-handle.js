@@ -99,11 +99,29 @@ class EventHandle {
         this.handler.offByHandle(this);
     }
 
+    /**
+     * @param {string} name - Name of the event to bind the callback to.
+     * @param {HandleEventCallback} callback - Function that is called when the event is fired.
+     * @param {object} [scope] - Object to use as `this` when the event is fired. Defaults to this
+     * event handle.
+     * @returns {EventHandle} The handle of the new event.
+     * @deprecated Call {@link EventHandler#on} on the event handler instead.
+     * @ignore
+     */
     on(name, callback, scope = this) {
         Debug.deprecated('Using chaining with EventHandler.on is deprecated, subscribe to an event from EventHandler directly instead.');
         return this.handler._addCallback(name, callback, scope, false);
     }
 
+    /**
+     * @param {string} name - Name of the event to bind the callback to.
+     * @param {HandleEventCallback} callback - Function that is called when the event is fired.
+     * @param {object} [scope] - Object to use as `this` when the event is fired. Defaults to this
+     * event handle.
+     * @returns {EventHandle} The handle of the new event.
+     * @deprecated Call {@link EventHandler#once} on the event handler instead.
+     * @ignore
+     */
     once(name, callback, scope = this) {
         Debug.deprecated('Using chaining with EventHandler.once is deprecated, subscribe to an event from EventHandler directly instead.');
         return this.handler._addCallback(name, callback, scope, true);

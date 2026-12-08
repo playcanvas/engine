@@ -5,7 +5,6 @@ import { MeshInstance } from '../../scene/mesh-instance.js';
 import { Model } from '../../scene/model.js';
 import { MorphInstance } from '../../scene/morph-instance.js';
 import { SkinInstance } from '../../scene/skin-instance.js';
-import { SkinInstanceCache } from '../../scene/skin-instance-cache.js';
 
 import { Entity } from '../entity.js';
 import { Asset } from '../asset/asset.js';
@@ -98,7 +97,7 @@ class GlbContainerResource {
         const defaultMaterial = this._defaultMaterial;
         const skinnedMeshInstances = [];
 
-        const createMeshInstance = function (root, entity, mesh, materials, meshDefaultMaterials, skins, gltfNode, nodeInstancingMap) {
+        const createMeshInstance = function (root, mesh, materials, meshDefaultMaterials, skins, gltfNode, nodeInstancingMap) {
 
             // clone mesh instance
             const materialIndex = meshDefaultMaterials[mesh.id];
@@ -110,12 +109,11 @@ class GlbContainerResource {
                 meshInstance.morphInstance = new MorphInstance(mesh.morph);
             }
 
-            // store data to create skin instance after the hierarchy is created
+            // store data to set up skinning after the hierarchy is created
             if (gltfNode.hasOwnProperty('skin')) {
                 skinnedMeshInstances.push({
                     meshInstance: meshInstance,
-                    rootBone: root,
-                    entity: entity
+                    rootBone: root
                 });
             }
 
@@ -161,7 +159,7 @@ class GlbContainerResource {
                         for (let mi = 0; mi < meshGroup.length; mi++) {
                             const mesh = meshGroup[mi];
                             if (mesh) {
-                                const cloneMi = createMeshInstance(root, entity, mesh, glb.materials, glb.meshDefaultMaterials, glb.skins, gltfNode, glb.nodeInstancingMap);
+                                const cloneMi = createMeshInstance(root, mesh, glb.materials, glb.meshDefaultMaterials, glb.skins, gltfNode, glb.nodeInstancingMap);
 
                                 // add it to list
                                 if (!attachedMi) {
@@ -235,9 +233,10 @@ class GlbContainerResource {
             sceneClones.push(cloneHierarchy(null, scene, this.data));
         }
 
-        // now that the hierarchy is created, create skin instances and resolve bones using the hierarchy
+        // now that the hierarchy is created, set the root bone of the skinned render components - this creates the
+        // skin instances of their mesh instances and resolves bones using the hierarchy. The render component
+        // releases the skin instances it creates, so they are not created here.
         skinnedMeshInstances.forEach((data) => {
-            data.meshInstance.skinInstance = SkinInstanceCache.createCachedSkinInstance(data.meshInstance.mesh.skin, data.rootBone, data.entity);
             data.meshInstance.node.render.rootBone = data.rootBone;
         });
 

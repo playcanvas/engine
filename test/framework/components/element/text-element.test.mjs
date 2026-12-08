@@ -1394,7 +1394,7 @@ describe('TextElement', function () {
         expect(element.color.b).to.equal(1);
         expect(element.opacity).to.equal(1);
 
-        const meshes = element._text._model.meshInstances;
+        const meshes = element._text._renderable.meshInstances;
         expect(meshes.length).to.be.greaterThan(0);
         for (let i = 0; i < meshes.length; i++) {
             const color = meshes[i].getParameter('mesh_color').data;
@@ -1424,7 +1424,7 @@ describe('TextElement', function () {
         expect(e.element.opacity).to.be.closeTo(0.4, 0.001);
 
         const linear = new Color(0.1, 0.2, 0.3).linear();
-        const meshes = e.element._text._model.meshInstances;
+        const meshes = e.element._text._renderable.meshInstances;
         expect(meshes.length).to.be.greaterThan(0);
         for (let i = 0; i < meshes.length; i++) {
             const color = meshes[i].getParameter('mesh_color').data;
@@ -1448,7 +1448,7 @@ describe('TextElement', function () {
         expect(element.opacity).to.be.closeTo(1, 0.001);
 
         const linear = new Color(0.1, 0.2, 0.3).linear();
-        const meshes = element._text._model.meshInstances;
+        const meshes = element._text._renderable.meshInstances;
         expect(meshes.length).to.be.greaterThan(0);
         for (let i = 0; i < meshes.length; i++) {
             const color = meshes[i].getParameter('mesh_color').data;
@@ -1467,7 +1467,7 @@ describe('TextElement', function () {
         element.opacity = 0.4;
         expect(element.opacity).to.be.closeTo(0.4, 0.001);
 
-        const meshes = element._text._model.meshInstances;
+        const meshes = element._text._renderable.meshInstances;
         expect(meshes.length).to.be.greaterThan(0);
         for (let i = 0; i < meshes.length; i++) {
             const opacity = meshes[i].getParameter('mesh_color').data[3];
@@ -1482,8 +1482,8 @@ describe('TextElement', function () {
         const other = new Entity();
         app.root.addChild(other);
         other.addComponent('element', { type: 'text', fontAsset: fontAsset.id, text: 'test' });
-        const otherMesh = other.element._text._model.meshInstances[0];
-        const mi = element._text._model.meshInstances[0];
+        const otherMesh = other.element._text._renderable.meshInstances[0];
+        const mi = element._text._renderable.meshInstances[0];
         expect(mi.material).to.equal(otherMesh.material);
         element.color = new Color(0.5, 0.25, 0.75);
         element.opacity = 0.25;
@@ -1517,7 +1517,7 @@ describe('TextElement', function () {
         font.createTextures(`${text} `);
         element.font = font;
         element.text = text;
-        const meshes = element._text._model.meshInstances;
+        const meshes = element._text._renderable.meshInstances;
         expect(meshes.length).to.be.greaterThan(1);
         element.color = new Color(0.5, 0.25, 0.75);
         element.opacity = 0.25;
