@@ -11,6 +11,7 @@ import { featureParticlesWebgl, featureParticlesWebgpu } from './feature-particl
 import { featureTextureAssets } from './feature-texture-assets.js';
 import { featureLightmapperWebgl, featureLightmapperWebgpu } from './feature-lightmapper.js';
 import { featureLightsWebgl, featureLightsWebgpu } from './feature-lights.js';
+import { featureXrWebgl, featureXrWebgpu } from './feature-xr.js';
 
 // The features that do not depend on the device, shared by the feature of each device, so that
 // they are installed once when a host installs both.
@@ -35,7 +36,7 @@ DebugHelper.setName(allCore, 'all-core');
 export const featureAllWebgl = /* #__PURE__ */ new Feature({
     requires: [
         allCore, featureFontAssetsWebgl, featureParticlesWebgl, featureGsplatWebgl,
-        featureLightsWebgl, featureLightmapperWebgl
+        featureLightsWebgl, featureLightmapperWebgl, featureXrWebgl
     ]
 });
 DebugHelper.setName(featureAllWebgl, 'all-webgl');
@@ -49,7 +50,7 @@ DebugHelper.setName(featureAllWebgl, 'all-webgl');
 export const featureAllWebgpu = /* #__PURE__ */ new Feature({
     requires: [
         allCore, featureFontAssetsWebgpu, featureParticlesWebgpu, featureGsplatWebgpu,
-        featureLightsWebgpu, featureLightmapperWebgpu
+        featureLightsWebgpu, featureLightmapperWebgpu, featureXrWebgpu
     ]
 });
 DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
@@ -57,10 +58,10 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
 /**
  * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
  * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
- * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureLightmapper} and
- * {@link featureBatching}, with the shader chunks of both WebGL and WebGPU devices. Add it to
- * {@link AppOptions#features} to start with everything, and list the individual features instead
- * to bundle only what an application uses.
+ * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureLightmapper},
+ * {@link featureBatching} and {@link featureXr}, with the shader chunks and the device code of both
+ * WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start with everything, and
+ * list the individual features instead to bundle only what an application uses.
  * Component systems and the resource handlers not yet brought by a feature are still listed in
  * {@link AppOptions#componentSystems} and {@link AppOptions#resourceHandlers}.
  *

@@ -40,7 +40,6 @@ import { StorageBuffer } from '../storage-buffer.js';
 import { MeshInstanceStorage } from '../mesh-instance-storage.js';
 import { WebgpuDrawCommands } from './webgpu-draw-commands.js';
 import { WebgpuUploadStream } from './webgpu-upload-stream.js';
-import { WebgpuXrBridge } from './webgpu-xr-bridge.js';
 
 /**
  * @import { IndexBuffer } from '../index-buffer.js'
@@ -1189,10 +1188,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     createTextureImpl(texture) {
         this.textures.add(texture);
         return new WebgpuTexture(texture);
-    }
-
-    createXrBridgeImpl(xrBridge) {
-        return new WebgpuXrBridge(xrBridge);
     }
 
     createRenderTargetImpl(renderTarget) {

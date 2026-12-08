@@ -39,12 +39,12 @@ import {
     WasmModule,
     XRTYPE_AR,
     XRTYPE_VR,
-    XrManager,
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureXr
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { XrControllers } from 'playcanvas/scripts/esm/xr/xr-controllers.mjs';
@@ -127,11 +127,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
-createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureXr];
 
 createOptions.componentSystems = [
     AudioListenerComponentSystem,

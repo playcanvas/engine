@@ -30,10 +30,10 @@ import {
     XRTARGETRAY_POINTER,
     XRTYPE_AR,
     XRTYPE_VR,
-    XrManager,
     createGraphicsDevice,
     featureFontAssets,
-    featureTextureAssets
+    featureTextureAssets,
+    featureXr
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -83,10 +83,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
-createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureXr];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

@@ -3,9 +3,11 @@
  * @import { GraphicsDevice } from '../graphics-device.js'
  * @import { Texture } from '../texture.js'
  * @import { Vec2 } from '../../../core/math/vec2.js'
+ * @import { WebglGraphicsDevice } from './webgl-graphics-device.js'
  */
 
 import { PIXELFORMAT_DEPTH, PIXELFORMAT_R32F } from '../constants.js';
+import { WebglXrMsaaCopy } from './webgl-xr-msaa-copy.js';
 
 /**
  * WebGL graphics implementation for {@link XrBridge}.
@@ -47,6 +49,11 @@ class WebglXrBridge {
     constructor(xrBridge) {
         /** @type {XrBridge} */
         this.xrBridge = xrBridge;
+
+        // the device resolves MSAA into the XR framebuffer with it on visionOS, created here so
+        // that a device without XR presentation does not bundle it
+        const device = /** @type {WebglGraphicsDevice} */ (xrBridge.device);
+        device._xrMsaaCopy ??= new WebglXrMsaaCopy(device);
     }
 
     /**

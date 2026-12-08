@@ -34,12 +34,12 @@ import {
     XRSPACE_LOCALFLOOR,
     XRTARGETRAY_POINTER,
     XRTYPE_VR,
-    XrManager,
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureXr,
     math
 } from 'playcanvas';
 import { XrMenu } from 'playcanvas/scripts/esm/xr/xr-menu.mjs';
@@ -80,10 +80,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
-createOptions.xr = XrManager;
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureXr];
 
 createOptions.componentSystems = [
     RenderComponentSystem,

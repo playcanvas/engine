@@ -75,15 +75,27 @@ describe('XrManager', function () {
         attachPresentation = (session, options) => {
             session.updateRenderState({ depthNear: options.depthNear, depthFar: options.depthFar });
         };
-        app.graphicsDevice.createXrBridgeImpl = () => ({
-            attachPresentation: (session, options) => attachPresentation(session, options),
-            releasePresentation: () => {},
-            beginFrame: () => {},
-            endFrame: () => {},
-            getFramebufferSize: (frame, out) => out.set(1, 1),
-            getViewport: () => ({ x: 0, y: 0, width: 1, height: 1 }),
-            destroy: () => {}
-        });
+        app.graphicsDevice.xrBridgeImpl = class {
+            attachPresentation(session, options) {
+                attachPresentation(session, options);
+            }
+
+            releasePresentation() {}
+
+            beginFrame() {}
+
+            endFrame() {}
+
+            getFramebufferSize(frame, out) {
+                return out.set(1, 1);
+            }
+
+            getViewport() {
+                return { x: 0, y: 0, width: 1, height: 1 };
+            }
+
+            destroy() {}
+        };
 
         camera = new Entity();
         camera.addComponent('camera');

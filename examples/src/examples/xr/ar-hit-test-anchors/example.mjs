@@ -19,11 +19,11 @@ import {
     XRTRACKABLE_PLANE,
     XRTRACKABLE_POINT,
     XRTYPE_AR,
-    XrManager,
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
-    featureTextureAssets
+    featureTextureAssets,
+    featureXr
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -59,9 +59,8 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
-createOptions.xr = XrManager;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureXr];
 
 createOptions.componentSystems = [RenderComponentSystem];
 

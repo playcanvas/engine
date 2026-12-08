@@ -10,7 +10,6 @@
  * @import { ResourceHandler } from './handlers/handler.js'
  * @import { SoundManager } from '../platform/sound/manager.js'
  * @import { TouchDevice } from '../platform/input/touch-device.js'
- * @import { XrManager } from './xr/xr-manager.js'
  */
 
 /**
@@ -106,13 +105,6 @@ class AppOptions {
      * @type {GraphicsDevice}
      */
     graphicsDevice;
-
-    /**
-     * The XrManager.
-     *
-     * @type {typeof XrManager}
-     */
-    xr;
 
     /**
      * The features the app requires, such as {@link featureAnim}, {@link featureParticles} or

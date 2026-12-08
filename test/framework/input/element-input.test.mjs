@@ -108,12 +108,15 @@ describe('ElementInput', function () {
             // XR presentation backend, so provide one that presents nothing
             app.xr._supported = true;
             app.xr._available[XRTYPE_VR] = true;
-            app.graphicsDevice.createXrBridgeImpl = () => ({
-                attachPresentation: () => {},
-                releasePresentation: () => {},
-                endFrame: () => {},
-                destroy: () => {}
-            });
+            app.graphicsDevice.xrBridgeImpl = class {
+                attachPresentation() {}
+
+                releasePresentation() {}
+
+                endFrame() {}
+
+                destroy() {}
+            };
 
             // the element input listens for XR sessions once XR is supported
             app.elementInput.attachSelectEvents();

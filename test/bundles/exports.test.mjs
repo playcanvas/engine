@@ -68,7 +68,7 @@ describe('build / exports', function () {
                     ['featureClusteredLights', 'feature-clustered-lights.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureDirectionalVsm', 'feature-directional-vsm.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
-                    ['featureAreaLights', 'feature-area-lights.js']
+                    ['featureAreaLights', 'feature-area-lights.js'], ['featureXr', 'feature-xr.js']
                 ].map(([name, file]) => ({ name, file, device: `${name}Webgl` }))
             },
             {
@@ -84,7 +84,7 @@ describe('build / exports', function () {
                     ['featureClusteredLights', 'feature-clustered-lights.js'],
                     ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
                     ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureDirectionalVsm', 'feature-directional-vsm.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
-                    ['featureAreaLights', 'feature-area-lights.js']
+                    ['featureAreaLights', 'feature-area-lights.js'], ['featureXr', 'feature-xr.js']
                 ].map(([name, file]) => ({ name, file, device: `${name}Webgpu` }))
             }
         ];
