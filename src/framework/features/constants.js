@@ -160,3 +160,19 @@ export const FEATURE_XR = 'xr';
  * @ignore
  */
 export const FEATURE_UI = 'ui';
+
+/**
+ * The name of the physics feature, the part shared by every physics feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_PHYSICS = 'physics';
+
+/**
+ * The name of the Ammo physics feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_PHYSICS_AMMO = 'physicsAmmo';

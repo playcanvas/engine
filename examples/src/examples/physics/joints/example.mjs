@@ -1,7 +1,6 @@
 import {
     AppBase,
     AppOptions,
-    CollisionComponentSystem,
     Color,
     DEVICETYPE_NULL,
     EVENT_MOUSEDOWN,
@@ -13,19 +12,18 @@ import {
     JOINTTYPE_HINGE,
     JOINTTYPE_SLIDER,
     JointComponent,
-    JointComponentSystem,
     MOTION_FREE,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     StandardMaterial,
     Vec2,
     Vec3,
     WasmModule,
     createGraphicsDevice,
-    featureLights
+    featureLights,
+    featurePhysicsAmmo
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -58,14 +56,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 
-createOptions.features = [featureLights];
+createOptions.features = [featureLights, featurePhysicsAmmo];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    CollisionComponentSystem,
-    RigidBodyComponentSystem,
-    JointComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

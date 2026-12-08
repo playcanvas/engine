@@ -16,7 +16,6 @@ import {
     Asset,
     AssetListLoader,
     CameraFrame,
-    CollisionComponentSystem,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -28,7 +27,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
     TONEMAP_LINEAR,
@@ -39,6 +37,7 @@ import {
     featureGltfAssets,
     featureGsplat,
     featureLights,
+    featurePhysicsAmmo,
     featureTextureAssets
 } from 'playcanvas';
 import { FirstPersonController } from 'playcanvas/scripts/esm/first-person-controller.mjs';
@@ -125,14 +124,9 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights, featurePhysicsAmmo];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    CollisionComponentSystem,
-    RigidBodyComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

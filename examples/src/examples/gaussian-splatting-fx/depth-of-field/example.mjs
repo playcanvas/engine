@@ -18,7 +18,6 @@ import {
     Asset,
     AssetListLoader,
     CameraFrame,
-    CollisionComponentSystem,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -31,7 +30,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     SHADER_FORWARD,
     ScriptComponentSystem,
     ScriptHandler,
@@ -43,6 +41,7 @@ import {
     featureGltfAssets,
     featureGsplat,
     featureLights,
+    featurePhysicsAmmo,
     featureTextureAssets,
     platform
 } from 'playcanvas';
@@ -99,14 +98,9 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights, featurePhysicsAmmo];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    CollisionComponentSystem,
-    RigidBodyComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

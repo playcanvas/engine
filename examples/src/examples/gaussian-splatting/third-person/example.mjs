@@ -19,7 +19,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CollisionComponentSystem,
     Color,
     DEVICETYPE_NULL,
     EVENT_KEYDOWN,
@@ -34,7 +33,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
     TEXTURETYPE_RGBP,
@@ -47,6 +45,7 @@ import {
     featureGltfAssets,
     featureGsplat,
     featureLights,
+    featurePhysicsAmmo,
     featureTextureAssets
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
@@ -101,14 +100,16 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.gamepads = new GamePads();
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureGsplat, featureLights];
-
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    CollisionComponentSystem,
-    RigidBodyComponentSystem
+createOptions.features = [
+    featureTextureAssets,
+    featureAnim,
+    featureGltfAssets,
+    featureGsplat,
+    featureLights,
+    featurePhysicsAmmo
 ];
+
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);

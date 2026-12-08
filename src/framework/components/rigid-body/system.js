@@ -2,8 +2,9 @@ import { now } from '../../../core/time.js';
 import { ObjectPool } from '../../../core/object-pool.js';
 import { Debug } from '../../../core/debug.js';
 import { Vec3 } from '../../../core/math/vec3.js';
-import { AmmoPhysicsWorld } from '../../physics/ammo/ammo-physics-world.js';
 import { SYSTEMORDER_RIGIDBODY } from '../constants.js';
+import { FEATURE_PHYSICS } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import {
     BODYGROUP_TRIGGER, BODYMASK_NOT_STATIC,
@@ -246,6 +247,8 @@ class RigidBodyComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'rigidbody';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The rigid body component system is installed by featurePhysics or featurePhysicsAmmo. Add one to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
         this._stats = app.stats.frame;
 
         this.ComponentType = RigidBodyComponent;
@@ -260,22 +263,10 @@ class RigidBodyComponentSystem extends ComponentSystem {
     }
 
     /**
-     * Called once application libraries have loaded. Creates the Ammo backend when the Ammo
-     * global is present and no backend was injected via {@link AppOptions#physicsWorld}.
-     *
-     * @ignore
-     */
-    onLibraryLoaded() {
-        if (!this._world && typeof Ammo !== 'undefined') {
-            this.setPhysicsWorld(new AmmoPhysicsWorld());
-        }
-    }
-
-    /**
      * Installs a physics backend, applies the current gravity to it and registers the system's
      * contact listener with it. Called by
-     * {@link AppBase#init} when {@link AppOptions#physicsWorld} is supplied, and internally by
-     * Ammo auto-detection. A backend can be installed at most once.
+     * {@link AppBase#init} when {@link AppOptions#physicsWorld} is supplied, and by
+     * {@link featurePhysicsAmmo} once Ammo.js has loaded. A backend can be installed at most once.
      *
      * @param {PhysicsWorld} world - The physics backend.
      * @ignore
@@ -297,8 +288,8 @@ class RigidBodyComponentSystem extends ComponentSystem {
 
     /**
      * Gets the installed physics backend, or null when no backend is installed. Supply a
-     * backend via {@link AppOptions#physicsWorld}, or load the Ammo.js library to have one
-     * installed automatically.
+     * backend via {@link AppOptions#physicsWorld}, or list {@link featurePhysicsAmmo} and load
+     * the Ammo.js library to have one installed automatically.
      *
      * @type {PhysicsWorld|null}
      * @alpha

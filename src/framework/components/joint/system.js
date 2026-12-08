@@ -1,4 +1,7 @@
+import { Debug } from '../../../core/debug.js';
 import { SYSTEMORDER_JOINT } from '../constants.js';
+import { FEATURE_PHYSICS } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { JointComponent } from './component.js';
 
@@ -59,6 +62,8 @@ class JointComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'joint';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The joint component system is installed by featurePhysics or featurePhysicsAmmo. Add one to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = JointComponent;
 

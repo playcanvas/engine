@@ -6,6 +6,8 @@ import { BufferUtils } from '../../../platform/graphics/buffer-utils.js';
 import { SEMANTIC_POSITION } from '../../../platform/graphics/constants.js';
 import { BODYTYPE_DYNAMIC } from '../rigid-body/constants.js';
 import { SYSTEMORDER_COLLISION } from '../constants.js';
+import { FEATURE_PHYSICS } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { CollisionComponent } from './component.js';
 import { Trigger } from './trigger.js';
@@ -621,6 +623,8 @@ class CollisionComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'collision';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The collision component system is installed by featurePhysics or featurePhysicsAmmo. Add one to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = CollisionComponent;
 

@@ -654,6 +654,11 @@ class RigidBodyComponent extends Component {
         }
 
         const world = this.system.physicsWorld;
+        Debug.call(() => {
+            if (!world && this.system.app._librariesLoaded) {
+                Debug.warnOnce('Rigid bodies are not simulated, as no physics backend is installed. List featurePhysicsAmmo in AppOptions#features and load Ammo.js, or set AppOptions#physicsWorld.');
+            }
+        });
         if (shape && world) {
             if (this._body) {
                 world.removeBody(this._body);

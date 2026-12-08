@@ -35,6 +35,7 @@ import { Entity } from '../../../src/framework/entity.js';
 import { featureAnim } from '../../../src/framework/features/feature-anim.js';
 import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
+import { featurePhysics } from '../../../src/framework/features/feature-physics.js';
 import { NullPhysicsWorld } from '../../../src/framework/physics/null/null-physics-world.js';
 import { Script } from '../../../src/framework/script/script.js';
 import { SoundManager } from '../../../src/platform/sound/manager.js';
@@ -110,7 +111,8 @@ describe('Component system order', function () {
         const featureSystems = [
             AnimComponentSystem, LightComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem,
             ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem, ScrollViewComponentSystem,
-            ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem
+            ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem,
+            RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem
         ];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
@@ -137,12 +139,14 @@ describe('Component system order', function () {
 
     it('creates the systems of features in their order among the listed systems', function () {
         app = createMinimalApp({
-            features: [featureParticles, featureAnim],
-            componentSystems: [SoundComponentSystem, ScriptComponentSystem, RigidBodyComponentSystem]
+            features: [featureParticles, featureAnim, featurePhysics],
+            componentSystems: [SoundComponentSystem, ScriptComponentSystem]
         });
 
         expect(systemTypes()).to.deep.equal([
             RigidBodyComponentSystem,
+            CollisionComponentSystem,
+            JointComponentSystem,
             AnimComponentSystem,
             CameraComponentSystem,
             ScriptComponentSystem,
@@ -269,7 +273,7 @@ describe('Component system order', function () {
             record(RigidBodyComponent, 'rigidbody');
             record(CollisionComponent, 'collision');
             app = createMinimalApp({
-                componentSystems: [CollisionComponentSystem, RigidBodyComponentSystem],
+                features: [featurePhysics],
                 physicsWorld: new NullPhysicsWorld()
             });
 
@@ -309,8 +313,8 @@ describe('Component system order', function () {
         });
 
         const options = physicsWorld => ({
-            features: [featureAnim],
-            componentSystems: [ScriptComponentSystem, CustomComponentSystem, RigidBodyComponentSystem],
+            features: [featureAnim, featurePhysics],
+            componentSystems: [ScriptComponentSystem, CustomComponentSystem],
             physicsWorld
         });
 
@@ -353,10 +357,10 @@ describe('Component system order', function () {
             sinon.stub(ParticleSystemComponentSystem.prototype, 'onUpdate').callsFake(() => calls.push('particles'));
 
             app = createMinimalApp({
-                features: [featureAnim, featureParticles],
+                features: [featureAnim, featureParticles, featurePhysics],
                 componentSystems: [
-                    ScriptComponentSystem, CustomComponentSystem, RigidBodyComponentSystem, JointComponentSystem,
-                    SpriteComponentSystem, SoundComponentSystem, AudioListenerComponentSystem
+                    ScriptComponentSystem, CustomComponentSystem, SpriteComponentSystem, SoundComponentSystem,
+                    AudioListenerComponentSystem
                 ],
                 physicsWorld: new NullPhysicsWorld()
             });
