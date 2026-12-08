@@ -144,10 +144,10 @@ const coreSystems = [CameraComponentSystem];
  */
 class AppBase extends EventHandler {
     /**
-     * The application's batch manager.
+     * The application's batch manager, created by {@link featureBatching}.
      *
      * @type {BatchManager|null}
-     * @private
+     * @ignore
      */
     _batcher = null;
 
@@ -592,7 +592,7 @@ class AppBase extends EventHandler {
      */
     init(appOptions) {
         const {
-            assetPrefix, batchManager, componentSystems, elementInput, features = [], gamepads, graphicsDevice,
+            assetPrefix, componentSystems, elementInput, features = [], gamepads, graphicsDevice,
             keyboard, mouse, physicsWorld, resourceHandlers, scriptsOrder, scriptPrefix,
             soundManager, touch, xr
         } = appOptions;
@@ -648,12 +648,10 @@ class AppBase extends EventHandler {
             if (/** @type {any} */ (appOptions).lightmapper) {
                 Debug.removed('AppOptions#lightmapper is removed. List featureLightmapper in AppOptions#features instead, which creates AppBase#lightmapper.');
             }
+            if (/** @type {any} */ (appOptions).batchManager) {
+                Debug.removed('AppOptions#batchManager is removed. List featureBatching in AppOptions#features instead, which creates AppBase#batcher.');
+            }
         });
-
-        if (batchManager) {
-            this._batcher = new batchManager(graphicsDevice, this.root, this.scene);
-            this.once('prerender', this._firstBatch, this);
-        }
 
         this.keyboard = keyboard || null;
         this.mouse = mouse || null;
@@ -753,11 +751,13 @@ class AppBase extends EventHandler {
     /**
      * The application's batch manager. The batch manager is used to merge mesh instances in
      * the scene, which reduces the overall number of draw calls, thereby boosting performance.
+     * Created by {@link featureBatching} when it is listed in {@link AppOptions#features}, and
+     * null otherwise.
      *
-     * @type {BatchManager}
+     * @type {BatchManager|null}
      */
     get batcher() {
-        Debug.assert(this._batcher, 'BatchManager has not been created and is required for correct functionality.');
+        Debug.assert(this._batcher, 'AppBase#batcher needs featureBatching, listed in AppOptions#features.');
         return this._batcher;
     }
 
@@ -995,7 +995,7 @@ class AppBase extends EventHandler {
         }
 
         // add batch groups
-        if (props.batchGroups) {
+        if (props.batchGroups?.length) {
             const batcher = this.batcher;
             if (batcher) {
                 for (let i = 0, len = props.batchGroups.length; i < len; i++) {
@@ -1884,11 +1884,6 @@ class AppBase extends EventHandler {
     /** @private */
     _onSkyboxChanged() {
         this.scene.setSkybox(this._skyboxAsset ? this._skyboxAsset.resources : null);
-    }
-
-    /** @private */
-    _firstBatch() {
-        this.batcher?.generate();
     }
 
     /**

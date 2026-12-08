@@ -39,7 +39,6 @@ import { TextHandler } from '../src/framework/handlers/text.js';
 import { TextureAtlasHandler } from '../src/framework/handlers/texture-atlas.js';
 import { XrManager } from '../src/framework/xr/xr-manager.js';
 import { SoundManager } from '../src/platform/sound/manager.js';
-import { BatchManager } from '../src/scene/batching/batch-manager.js';
 
 /**
  * @import { GraphicsDevice } from '../src/platform/graphics/graphics-device.js'
@@ -110,7 +109,6 @@ function createApp({ canvas = document.createElement('canvas'), graphicsDevice, 
     options.componentSystems = componentSystems;
     options.resourceHandlers = resourceHandlers;
     options.soundManager = new SoundManager();
-    options.batchManager = BatchManager;
     options.xr = XrManager;
     Object.assign(options, appOptions);
 
