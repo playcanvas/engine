@@ -542,6 +542,25 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/lightmapper-chunks-wgsl.js')), 'WGSL lightmapper chunks').to.equal(true);
     });
 
+    // the batch manager is brought by its feature, so the application does not retain it
+    it('AppBase does not retain the batch manager, which featureBatching brings', async function () {
+        const retainedBatching = inputs => inputs.filter(path => path.endsWith('/batching/batch-manager.js') ||
+            path.endsWith('/features/feature-batching.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureLights } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLights };
+        `);
+        expect(retainedBatching(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained batching modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureBatching } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureBatching };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/batching/batch-manager.js')), 'batch manager').to.equal(true);
+    });
+
     // particle systems are brought by the particles feature, so the application alone does not
     // retain them, and the feature of both devices brings the shader chunks of both languages
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {

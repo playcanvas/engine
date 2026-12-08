@@ -8,7 +8,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BatchManager,
     BoundingBox,
     Color,
     DEVICETYPE_NULL,
@@ -28,6 +27,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureBatching,
     featureLights,
     featureTextureAssets,
     math
@@ -64,8 +64,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.batchManager = BatchManager;
-createOptions.features = [featureTextureAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureLights, featureBatching];
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);

@@ -1,5 +1,4 @@
 /**
- * @import { BatchManager } from '../scene/batching/batch-manager.js'
  * @import { ComponentSystem } from './components/system.js'
  * @import { ElementInput } from './input/element-input.js'
  * @import { Feature } from '../scene/features/feature.js'
@@ -107,13 +106,6 @@ class AppOptions {
      * @type {GraphicsDevice}
      */
     graphicsDevice;
-
-    /**
-     * The BatchManager.
-     *
-     * @type {typeof BatchManager}
-     */
-    batchManager;
 
     /**
      * The XrManager.

@@ -10,7 +10,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BatchManager,
     BinaryHandler,
     BoundingBox,
     BoxGizmo,
@@ -53,6 +52,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureAnim,
+    featureBatching,
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
@@ -96,9 +96,8 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
-createOptions.batchManager = BatchManager;
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureLights, featureBatching];
 
 createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, BinaryHandler];
