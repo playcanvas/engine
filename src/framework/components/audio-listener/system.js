@@ -1,5 +1,7 @@
 import { Debug } from '../../../core/debug.js';
 import { SYSTEMORDER_AUDIOLISTENER } from '../constants.js';
+import { FEATURE_SOUND } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { AudioListenerComponent } from './component.js';
 
@@ -28,6 +30,8 @@ class AudioListenerComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'audiolistener';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SOUND), 'The audio listener component system is installed by featureSound. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = AudioListenerComponent;
 

@@ -479,7 +479,9 @@ class Entity extends GraphNode {
                         scrollbar: 'featureUi',
                         collision: 'featurePhysicsAmmo or featurePhysics',
                         rigidbody: 'featurePhysicsAmmo or featurePhysics',
-                        joint: 'featurePhysicsAmmo or featurePhysics'
+                        joint: 'featurePhysicsAmmo or featurePhysics',
+                        sound: 'featureSound',
+                        audiolistener: 'featureSound'
                     }[type];
                     Debug.error(`addComponent: System '${type}' doesn't exist${feature ? `. Add ${feature} to AppOptions#features.` : ''}`);
                 });

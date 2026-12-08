@@ -3,8 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    AudioHandler,
-    AudioListenerComponentSystem,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -16,14 +14,13 @@ import {
     SHADOW_PCSS_32F,
     SKYTYPE_DOME,
     ScriptComponentSystem,
-    SoundComponentSystem,
-    SoundManager,
     TONEMAP_ACES,
     Vec3,
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
     featureLights,
+    featureSound,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -48,17 +45,10 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.soundManager = new SoundManager();
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights, featureSound];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    SoundComponentSystem,
-    AudioListenerComponentSystem,
-    ScriptComponentSystem
-];
-createOptions.resourceHandlers = [AudioHandler];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

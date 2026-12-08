@@ -36,9 +36,9 @@ import { featureAnim } from '../../../src/framework/features/feature-anim.js';
 import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { featurePhysics } from '../../../src/framework/features/feature-physics.js';
+import { featureSound } from '../../../src/framework/features/feature-sound.js';
 import { NullPhysicsWorld } from '../../../src/framework/physics/null/null-physics-world.js';
 import { Script } from '../../../src/framework/script/script.js';
-import { SoundManager } from '../../../src/platform/sound/manager.js';
 import { createApp } from '../../app.mjs';
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
@@ -90,7 +90,6 @@ describe('Component system order', function () {
         const canvas = document.createElement('canvas');
         const appOptions = new AppOptions();
         appOptions.graphicsDevice = createGraphicsDevice(canvas);
-        appOptions.soundManager = new SoundManager();
         Object.assign(appOptions, options);
 
         const minimal = new AppBase(canvas);
@@ -112,7 +111,8 @@ describe('Component system order', function () {
             AnimComponentSystem, LightComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem,
             ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem, ScrollViewComponentSystem,
             ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem,
-            RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem
+            RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem,
+            SoundComponentSystem, AudioListenerComponentSystem
         ];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
@@ -139,8 +139,8 @@ describe('Component system order', function () {
 
     it('creates the systems of features in their order among the listed systems', function () {
         app = createMinimalApp({
-            features: [featureParticles, featureAnim, featurePhysics],
-            componentSystems: [SoundComponentSystem, ScriptComponentSystem]
+            features: [featureParticles, featureAnim, featurePhysics, featureSound],
+            componentSystems: [ScriptComponentSystem]
         });
 
         expect(systemTypes()).to.deep.equal([
@@ -151,6 +151,7 @@ describe('Component system order', function () {
             CameraComponentSystem,
             ScriptComponentSystem,
             SoundComponentSystem,
+            AudioListenerComponentSystem,
             ParticleSystemComponentSystem
         ]);
     });
@@ -357,11 +358,8 @@ describe('Component system order', function () {
             sinon.stub(ParticleSystemComponentSystem.prototype, 'onUpdate').callsFake(() => calls.push('particles'));
 
             app = createMinimalApp({
-                features: [featureAnim, featureParticles, featurePhysics],
-                componentSystems: [
-                    ScriptComponentSystem, CustomComponentSystem, SpriteComponentSystem, SoundComponentSystem,
-                    AudioListenerComponentSystem
-                ],
+                features: [featureAnim, featureParticles, featurePhysics, featureSound],
+                componentSystems: [ScriptComponentSystem, CustomComponentSystem, SpriteComponentSystem],
                 physicsWorld: new NullPhysicsWorld()
             });
             app.update(1 / 60);
@@ -398,8 +396,8 @@ describe('Component system order', function () {
         record(ParticleSystemComponentSystem, 'particlesystem');
 
         app = createMinimalApp({
-            features: [featureParticles],
-            componentSystems: [ScriptComponentSystem, SoundComponentSystem, AudioListenerComponentSystem]
+            features: [featureParticles, featureSound],
+            componentSystems: [ScriptComponentSystem]
         });
 
         class LateMover extends Script {

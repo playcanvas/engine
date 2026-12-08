@@ -176,3 +176,11 @@ export const FEATURE_PHYSICS = 'physics';
  * @ignore
  */
 export const FEATURE_PHYSICS_AMMO = 'physicsAmmo';
+
+/**
+ * The name of the sound feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_SOUND = 'sound';

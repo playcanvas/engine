@@ -1,4 +1,6 @@
 import { Debug } from '../../core/debug.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_SOUND } from '../features/constants.js';
 import { AudioParser } from '../parsers/audio.js';
 import { ResourceHandler } from './handler.js';
 
@@ -21,6 +23,8 @@ class AudioHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'audio');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SOUND), 'The audio handler is installed by featureSound. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         // read by AudioParser via this.handler
         this.manager = app.soundManager;

@@ -631,6 +631,27 @@ describe('build / treeshake', function () {
         expect(await physicsModules('featurePhysicsAmmo')).to.deep.equal({ components: true, ammo: true });
     });
 
+    // sound is brought by its feature: the sound manager, the audio handler and the sound components
+    it('AppBase does not retain sound, which featureSound brings', async function () {
+        const retainedSound = inputs => inputs.filter(path => path.includes('/platform/sound/') ||
+            path.includes('/components/sound/') || path.includes('/components/audio-listener/') ||
+            path.endsWith('/handlers/audio.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureLights } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLights };
+        `);
+        expect(retainedSound(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained sound modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureSound } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureSound };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/platform/sound/manager.js')), 'sound manager').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/components/sound/system.js')), 'sound component').to.equal(true);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

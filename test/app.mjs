@@ -1,15 +1,12 @@
 import { createGraphicsDevice } from './device.mjs';
 import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
-import { AudioListenerComponentSystem } from '../src/framework/components/audio-listener/system.js';
 import { ModelComponentSystem } from '../src/framework/components/model/system.js';
 import { RenderComponentSystem } from '../src/framework/components/render/system.js';
 import { ScriptComponentSystem } from '../src/framework/components/script/system.js';
-import { SoundComponentSystem } from '../src/framework/components/sound/system.js';
 import { SpriteComponentSystem } from '../src/framework/components/sprite/system.js';
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
 import { featureAll } from '../src/framework/features/feature-all.js';
-import { AudioHandler } from '../src/framework/handlers/audio.js';
 import { BinaryHandler } from '../src/framework/handlers/binary.js';
 import { CssHandler } from '../src/framework/handlers/css.js';
 import { CubemapHandler } from '../src/framework/handlers/cubemap.js';
@@ -27,7 +24,6 @@ import { SpriteHandler } from '../src/framework/handlers/sprite.js';
 import { TemplateHandler } from '../src/framework/handlers/template.js';
 import { TextHandler } from '../src/framework/handlers/text.js';
 import { TextureAtlasHandler } from '../src/framework/handlers/texture-atlas.js';
-import { SoundManager } from '../src/platform/sound/manager.js';
 
 /**
  * @import { GraphicsDevice } from '../src/platform/graphics/graphics-device.js'
@@ -41,8 +37,6 @@ const componentSystems = [
     ModelComponentSystem,
     RenderComponentSystem,
     ScriptComponentSystem,
-    SoundComponentSystem,
-    AudioListenerComponentSystem,
     SpriteComponentSystem,
     ZoneComponentSystem
 ];
@@ -53,7 +47,6 @@ const resourceHandlers = [
     MaterialHandler,
     TextHandler,
     JsonHandler,
-    AudioHandler,
     ScriptHandler,
     SceneHandler,
     CubemapHandler,
@@ -87,7 +80,6 @@ function createApp({ canvas = document.createElement('canvas'), graphicsDevice, 
     options.features = features;
     options.componentSystems = componentSystems;
     options.resourceHandlers = resourceHandlers;
-    options.soundManager = new SoundManager();
     Object.assign(options, appOptions);
 
     const app = new AppBase(canvas);
