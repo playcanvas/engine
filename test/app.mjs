@@ -2,11 +2,8 @@ import { createGraphicsDevice } from './device.mjs';
 import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { AudioListenerComponentSystem } from '../src/framework/components/audio-listener/system.js';
-import { CollisionComponentSystem } from '../src/framework/components/collision/system.js';
-import { JointComponentSystem } from '../src/framework/components/joint/system.js';
 import { ModelComponentSystem } from '../src/framework/components/model/system.js';
 import { RenderComponentSystem } from '../src/framework/components/render/system.js';
-import { RigidBodyComponentSystem } from '../src/framework/components/rigid-body/system.js';
 import { ScriptComponentSystem } from '../src/framework/components/script/system.js';
 import { SoundComponentSystem } from '../src/framework/components/sound/system.js';
 import { SpriteComponentSystem } from '../src/framework/components/sprite/system.js';
@@ -41,9 +38,6 @@ import { SoundManager } from '../src/platform/sound/manager.js';
 const features = [featureAll];
 
 const componentSystems = [
-    RigidBodyComponentSystem,
-    CollisionComponentSystem,
-    JointComponentSystem,
     ModelComponentSystem,
     RenderComponentSystem,
     ScriptComponentSystem,

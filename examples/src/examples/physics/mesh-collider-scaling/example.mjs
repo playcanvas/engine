@@ -3,7 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CollisionComponentSystem,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -11,12 +10,12 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     StandardMaterial,
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featurePhysicsAmmo,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -50,9 +49,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featurePhysicsAmmo];
 
-createOptions.componentSystems = [RenderComponentSystem, CollisionComponentSystem, RigidBodyComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

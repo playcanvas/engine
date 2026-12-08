@@ -3,7 +3,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CollisionComponentSystem,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -13,7 +12,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     ScriptComponentSystem,
     ScriptHandler,
     StandardMaterial,
@@ -23,6 +21,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featurePhysicsAmmo,
     featureTextureAssets,
     featureUi,
     math
@@ -62,14 +61,16 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
-
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    CollisionComponentSystem,
-    RigidBodyComponentSystem
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureUi,
+    featurePhysicsAmmo
 ];
+
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 createOptions.resourceHandlers = [ScriptHandler, JsonHandler];
 
 const app = new AppBase(canvas);

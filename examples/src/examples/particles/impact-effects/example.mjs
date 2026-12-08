@@ -14,7 +14,6 @@ import {
     BoundingBox,
     CUBEPROJ_BOX,
     CameraFrame,
-    CollisionComponentSystem,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -27,7 +26,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     ScriptComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -40,6 +38,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureParticles,
+    featurePhysicsAmmo,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -99,14 +98,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights, featurePhysicsAmmo];
 
-createOptions.componentSystems = [
-    RenderComponentSystem,
-    ScriptComponentSystem,
-    CollisionComponentSystem,
-    RigidBodyComponentSystem
-];
+createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

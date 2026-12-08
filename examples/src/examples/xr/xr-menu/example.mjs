@@ -13,7 +13,6 @@ import {
     AssetListLoader,
     AudioHandler,
     AudioListenerComponentSystem,
-    CollisionComponentSystem,
     DEVICETYPE_NULL,
     ElementInput,
     Entity,
@@ -25,7 +24,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     ScriptComponentSystem,
     SoundComponentSystem,
     SoundManager,
@@ -40,6 +38,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featurePhysicsAmmo,
     featureTextureAssets,
     featureUi,
     featureXr
@@ -134,14 +133,13 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureXr,
-    featureUi
+    featureUi,
+    featurePhysicsAmmo
 ];
 
 createOptions.componentSystems = [
     AudioListenerComponentSystem,
-    CollisionComponentSystem,
     RenderComponentSystem,
-    RigidBodyComponentSystem,
     ScriptComponentSystem,
     SoundComponentSystem
 ];

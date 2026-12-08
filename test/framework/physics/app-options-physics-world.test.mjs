@@ -4,9 +4,9 @@ import { restore, spy, stub } from 'sinon';
 import { Debug } from '../../../src/core/debug.js';
 import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
-import { CollisionComponentSystem } from '../../../src/framework/components/collision/system.js';
-import { RigidBodyComponentSystem } from '../../../src/framework/components/rigid-body/system.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { featurePhysicsAmmo } from '../../../src/framework/features/feature-physics-ammo.js';
+import { featurePhysics } from '../../../src/framework/features/feature-physics.js';
 import { NullPhysicsWorld } from '../../../src/framework/physics/null/null-physics-world.js';
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
@@ -14,14 +14,14 @@ import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 describe('AppOptions.physicsWorld', function () {
     let app;
 
-    // Registers only the physics component systems, so the test controls the AppOptions instance
-    // and its physicsWorld field.
-    function createAppBase(physicsWorld) {
+    // Installs only a physics feature, so the test controls the AppOptions instance and its
+    // physicsWorld field.
+    function createAppBase(physicsWorld, features = [featurePhysics]) {
         const canvas = document.createElement('canvas');
         const appBase = new AppBase(canvas);
         const options = new AppOptions();
         options.graphicsDevice = createGraphicsDevice(canvas);
-        options.componentSystems = [RigidBodyComponentSystem, CollisionComponentSystem];
+        options.features = features;
         options.resourceHandlers = [];
         options.physicsWorld = physicsWorld;
         appBase.init(options);
@@ -55,12 +55,12 @@ describe('AppOptions.physicsWorld', function () {
 
     it('skips Ammo auto-detection when a world is injected', function () {
         const world = new NullPhysicsWorld();
-        app = createAppBase(world);
+        app = createAppBase(world, [featurePhysicsAmmo]);
 
         // any use of this stub by the Ammo backend would throw
         globalThis.Ammo = {};
         try {
-            // start() fires onLibrariesLoaded, the trigger for Ammo auto-detection
+            // start() loads the libraries, the trigger for Ammo auto-detection
             expect(() => app.start()).to.not.throw();
             expect(app.systems.rigidbody.physicsWorld).to.equal(world);
         } finally {

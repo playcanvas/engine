@@ -164,7 +164,11 @@ class AppBase extends EventHandler {
      */
     _devtoolsRegistered = false;
 
-    /** @private */
+    /**
+     * True once the code libraries of the application have loaded.
+     *
+     * @ignore
+     */
     _librariesLoaded = false;
 
     /** @private */
@@ -684,10 +688,10 @@ class AppBase extends EventHandler {
             this.systems.add(new componentSystem(this));
         });
 
-        // Install a user-supplied physics backend. When omitted, the rigid body system
-        // auto-detects Ammo once application libraries have loaded (see onLibrariesLoaded).
+        // install a physics backend the application provides. When omitted, featurePhysicsAmmo
+        // creates the Ammo backend once the application libraries have loaded
         if (physicsWorld) {
-            Debug.assert(this.systems.rigidbody, 'AppOptions.physicsWorld requires RigidBodyComponentSystem to be included in AppOptions.componentSystems.');
+            Debug.assert(this.systems.rigidbody, 'AppOptions#physicsWorld needs featurePhysics or featurePhysicsAmmo, listed in AppOptions#features.');
             this.systems.rigidbody?.setPhysicsWorld(physicsWorld);
         }
 
@@ -1656,9 +1660,8 @@ class AppBase extends EventHandler {
     onLibrariesLoaded() {
         this._librariesLoaded = true;
 
-        if (this.systems.rigidbody) {
-            this.systems.rigidbody.onLibraryLoaded();
-        }
+        // features that need the libraries, such as the Ammo physics backend, wait for this
+        this.fire('librariesloaded');
     }
 
     /**

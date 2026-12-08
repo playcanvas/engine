@@ -476,7 +476,10 @@ class Entity extends GraphNode {
                         layoutgroup: 'featureUi',
                         layoutchild: 'featureUi',
                         scrollview: 'featureUi',
-                        scrollbar: 'featureUi'
+                        scrollbar: 'featureUi',
+                        collision: 'featurePhysicsAmmo or featurePhysics',
+                        rigidbody: 'featurePhysicsAmmo or featurePhysics',
+                        joint: 'featurePhysicsAmmo or featurePhysics'
                     }[type];
                     Debug.error(`addComponent: System '${type}' doesn't exist${feature ? `. Add ${feature} to AppOptions#features.` : ''}`);
                 });

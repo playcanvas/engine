@@ -610,6 +610,27 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/components/scroll-view/system.js')), 'scroll view component').to.equal(true);
     });
 
+    // the physics components are brought by the physics features, and only featurePhysicsAmmo
+    // brings the Ammo backend, so an application with another backend does not retain it
+    it('AppBase does not retain physics, and featurePhysics does not retain the Ammo backend', async function () {
+        const physicsModules = async (name) => {
+            const result = await bundle(`
+                import { AppBase, AppOptions, ${name} } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, ${name} };
+            `);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            const has = path => inputs.some(input => input.includes(path));
+            return {
+                components: has('/components/rigid-body/') || has('/components/collision/') || has('/components/joint/'),
+                ammo: has('/physics/ammo/ammo-physics-world.js')
+            };
+        };
+
+        expect(await physicsModules('featureLights')).to.deep.equal({ components: false, ammo: false });
+        expect(await physicsModules('featurePhysics')).to.deep.equal({ components: true, ammo: false });
+        expect(await physicsModules('featurePhysicsAmmo')).to.deep.equal({ components: true, ammo: true });
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||
