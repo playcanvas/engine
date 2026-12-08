@@ -241,21 +241,26 @@ describe('WebglGraphicsDevice bare device type', function () {
 
 describe('WebglGraphicsDevice RG11B10F render targets', function () {
 
+    let dev;
+
+    afterEach(function () {
+        dev?.destroy();
+        dev = null;
+    });
+
     it('reports RG11B10F renderable with EXT_color_buffer_float', function () {
-        const dev = initDevice(DEVICETYPE_WEBGL2);
+        dev = initDevice(DEVICETYPE_WEBGL2);
         expect(dev.textureRG11B10Renderable).to.be.true;
         expect(dev.getRenderableHdrFormat()).to.equal(PIXELFORMAT_RG11B10F);
-        dev.destroy();
     });
 
     it('does not report RG11B10F renderable without EXT_color_buffer_float', function () {
         // R11F_G11F_B10F is not color-renderable in WebGL2 without the extension, so the
         // HDR format falls through to half float
         const extensions = allExtensions.filter(name => name !== 'EXT_color_buffer_float');
-        const dev = initDevice(DEVICETYPE_WEBGL2, fullCapabilities, extensions);
+        dev = initDevice(DEVICETYPE_WEBGL2, fullCapabilities, extensions);
         expect(dev.textureRG11B10Renderable).to.be.false;
         expect(dev.getRenderableHdrFormat()).to.equal(PIXELFORMAT_RGBA16F);
-        dev.destroy();
     });
 
 });
