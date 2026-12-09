@@ -18,7 +18,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADERLANGUAGE_WGSL,
     Shader,
     ShaderMaterial,
@@ -30,6 +29,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -67,9 +67,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

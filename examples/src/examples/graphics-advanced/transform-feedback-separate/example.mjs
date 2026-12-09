@@ -19,7 +19,6 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SEMANTIC_ATTR0,
     SEMANTIC_ATTR1,
     SEMANTIC_ATTR12,
@@ -35,6 +34,7 @@ import {
     VertexFormat,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     featureScripts
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -59,9 +59,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

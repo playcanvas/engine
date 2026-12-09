@@ -31,12 +31,12 @@ import {
     PIXELFORMAT_DEPTHSTENCIL,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     StandardMaterial,
     Texture,
     TextureRenderer,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureRender
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -54,7 +54,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const appOptions = new AppOptions();
 appOptions.graphicsDevice = device;
-appOptions.componentSystems = [RenderComponentSystem];
+appOptions.features = [featureRender];
 
 const app = new AppBase(canvas);
 app.init(appOptions);

@@ -216,3 +216,11 @@ export const FEATURE_TEXTURE_ATLAS_ASSETS = 'textureAtlasAssets';
  * @ignore
  */
 export const FEATURE_SPRITES = 'sprites';
+
+/**
+ * The name of the render feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_RENDER = 'render';

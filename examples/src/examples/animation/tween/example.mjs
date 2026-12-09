@@ -25,7 +25,6 @@ import {
     MeshInstance,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RoundedBoxGeometry,
     SHADOW_VSM_16F,
     StandardMaterial,
@@ -36,6 +35,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi,
@@ -66,8 +66,14 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureScripts];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureLights,
+    featureUi,
+    featureScripts,
+    featureRender
+];
 createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);

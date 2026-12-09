@@ -16,7 +16,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -29,6 +28,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -94,10 +94,9 @@ createOptions.features = [
     featureAnim,
     featureLights,
     featurePhysicsAmmo,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

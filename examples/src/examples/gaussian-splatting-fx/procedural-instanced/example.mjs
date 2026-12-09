@@ -18,13 +18,13 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TONEMAP_ACES,
     TouchDevice,
     Vec3,
     createGraphicsDevice,
     featureGsplat,
-    featureLights
+    featureLights,
+    featureRender
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -48,9 +48,8 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureGsplat, featureLights];
+createOptions.features = [featureGsplat, featureLights, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

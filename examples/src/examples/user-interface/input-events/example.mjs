@@ -20,7 +20,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
     Sprite,
@@ -31,6 +30,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureTextureAtlasAssets,
     featureUi
@@ -62,8 +62,14 @@ createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureTextureAtlasAssets];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureLights,
+    featureUi,
+    featureTextureAtlasAssets,
+    featureRender
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

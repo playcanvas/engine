@@ -11,7 +11,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     StandardMaterial,
     TONEMAP_ACES,
@@ -21,6 +20,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -70,9 +70,8 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights, featureScripts];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);

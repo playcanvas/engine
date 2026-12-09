@@ -57,7 +57,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const options = new AppOptions();
 options.graphicsDevice = device;
-// Geometry registered with a layer does not need RenderComponentSystem or ModelComponentSystem.
+// Geometry registered with a layer does not need featureRender or featureModel.
 options.features = [featureTextureAssets, featureGltfAssets, featureLights];
 const app = new AppBase(canvas);
 app.init(options);

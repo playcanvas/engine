@@ -10,7 +10,6 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCSS_32F,
     SKYTYPE_DOME,
     TONEMAP_ACES,
@@ -19,6 +18,7 @@ import {
     featureAnim,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureSound,
     featureTextureAssets,
@@ -52,10 +52,9 @@ createOptions.features = [
     featureAnim,
     featureLights,
     featureSound,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

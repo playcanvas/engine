@@ -22,7 +22,6 @@ import {
     PIXELFORMAT_SRGBA8,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
@@ -34,6 +33,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureTextureAtlasAssets,
     featureUi
@@ -70,10 +70,9 @@ createOptions.features = [
     featureAnim,
     featureLights,
     featureUi,
-    featureTextureAtlasAssets
+    featureTextureAtlasAssets,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

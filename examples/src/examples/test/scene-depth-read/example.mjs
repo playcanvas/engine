@@ -23,13 +23,13 @@ import {
     NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SceneDepthReader,
     Vec3,
     Vec4,
     createGraphicsDevice,
     featureGsplat,
-    featureLights
+    featureLights,
+    featureRender
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -47,9 +47,7 @@ const device =
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureGsplat, featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureGsplat, featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

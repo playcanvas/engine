@@ -14,7 +14,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -22,6 +21,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -58,9 +58,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

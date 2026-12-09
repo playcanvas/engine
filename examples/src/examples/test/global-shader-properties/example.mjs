@@ -26,7 +26,6 @@ import {
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     SPECOCC_AO,
     TEXTURETYPE_RGBP,
@@ -39,6 +38,7 @@ import {
     featureGsplat,
     featureLights,
     featureParticles,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -83,10 +83,9 @@ createOptions.features = [
     featureParticles,
     featureGsplat,
     featureLights,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

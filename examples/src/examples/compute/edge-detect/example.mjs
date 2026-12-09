@@ -28,7 +28,6 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     SHADERLANGUAGE_WGSL,
     Shader,
@@ -40,6 +39,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -82,9 +82,7 @@ const device =
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

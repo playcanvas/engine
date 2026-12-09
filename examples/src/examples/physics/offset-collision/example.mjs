@@ -10,7 +10,6 @@ import {
     Keyboard,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF5_32F,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -22,6 +21,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     math
@@ -70,10 +70,9 @@ createOptions.features = [
     featureAnim,
     featureLights,
     featurePhysicsAmmo,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

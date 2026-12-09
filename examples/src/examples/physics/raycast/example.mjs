@@ -12,7 +12,6 @@ import {
     Keyboard,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     Vec3,
     WasmModule,
@@ -22,6 +21,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi
@@ -72,10 +72,10 @@ createOptions.features = [
     featureLights,
     featureUi,
     featurePhysicsAmmo,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);

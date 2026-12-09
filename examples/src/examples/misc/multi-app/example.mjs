@@ -15,7 +15,6 @@ import {
     FILLMODE_NONE,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SCALEMODE_BLEND,
     Vec2,
     Vec4,
@@ -23,6 +22,7 @@ import {
     WebgpuGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -69,8 +69,7 @@ async function createApp(deviceType) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
-    createOptions.componentSystems = [RenderComponentSystem];
+    createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureRender];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

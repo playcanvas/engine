@@ -21,7 +21,6 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TRACEID_SHADER_ALLOC,
     Texture,
@@ -29,7 +28,8 @@ import {
     Tracing,
     Vec3,
     createGraphicsDevice,
-    featureLights
+    featureLights,
+    featureRender
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -49,9 +49,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

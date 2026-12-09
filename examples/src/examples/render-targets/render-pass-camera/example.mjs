@@ -26,7 +26,6 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderPassForward,
     RenderPassShaderQuad,
     RenderTarget,
@@ -39,6 +38,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -134,9 +134,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

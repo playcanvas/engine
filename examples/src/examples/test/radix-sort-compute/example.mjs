@@ -20,13 +20,13 @@ import {
     RADIX_SORT_ONESWEEP,
     RADIX_SORT_PORTABLE,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
     ShaderMaterial,
     StorageBuffer,
     createGraphicsDevice,
-    featureLights
+    featureLights,
+    featureRender
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -132,9 +132,8 @@ let pendingVerification = null;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureLights];
+createOptions.features = [featureLights, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

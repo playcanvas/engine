@@ -25,13 +25,13 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec3,
     createGraphicsDevice,
     featureGltfAssets,
     featureGsplat,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     platform
@@ -59,9 +59,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

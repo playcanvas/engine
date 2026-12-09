@@ -19,7 +19,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TouchDevice,
     Vec2,
@@ -27,7 +26,8 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureLights,
-    featurePhysicsAmmo
+    featurePhysicsAmmo,
+    featureRender
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -57,9 +57,8 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureLights, featurePhysicsAmmo];
+createOptions.features = [featureLights, featurePhysicsAmmo, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

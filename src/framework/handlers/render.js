@@ -1,5 +1,8 @@
+import { Debug } from '../../core/debug.js';
 import { Render } from '../../scene/render.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_RENDER } from '../features/constants.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
@@ -36,6 +39,8 @@ class RenderHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'render');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_RENDER), 'The render handler is installed by featureRender. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         this._registry = app.assets;
     }

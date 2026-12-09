@@ -121,7 +121,6 @@ import {
     PAD_START,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     SORTMODE_MANUAL,
     TONEMAP_ACES,
@@ -130,6 +129,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureSound,
     featureTextureAssets,
@@ -420,9 +420,9 @@ createOptions.features = [
     featureLights,
     featureUi,
     featureSound,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

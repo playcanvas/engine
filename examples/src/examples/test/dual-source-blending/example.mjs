@@ -26,11 +26,11 @@ import {
     NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADERLANGUAGE_GLSL,
     SHADERLANGUAGE_WGSL,
     StandardMaterial,
     createGraphicsDevice,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -58,8 +58,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const appOptions = new AppOptions();
 appOptions.graphicsDevice = device;
-appOptions.features = [featureTextureAssets];
-appOptions.componentSystems = [RenderComponentSystem];
+appOptions.features = [featureTextureAssets, featureRender];
 
 const app = new AppBase(canvas);
 app.init(appOptions);

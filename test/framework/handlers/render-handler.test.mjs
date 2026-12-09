@@ -15,7 +15,8 @@ describe('RenderHandler', function () {
     let requests;
 
     beforeEach(function () {
-        const app = {};
+        // a device with the render feature, which creates the handler
+        const app = { graphicsDevice: { featureNames: new Set(['render']) } };
         loader = new ResourceLoader(app);
         registry = app.assets = new AssetRegistry(loader);
         requests = new Map();

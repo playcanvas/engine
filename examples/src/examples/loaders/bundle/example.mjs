@@ -22,7 +22,6 @@ import {
     MeshInstance,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF5_32F,
     SSAOTYPE_COMBINE,
     StandardMaterial,
@@ -32,6 +31,7 @@ import {
     featureBundles,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -70,8 +70,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.componentSystems = [RenderComponentSystem];
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureBundles, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureBundles, featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -15,13 +15,13 @@ import {
     NullGraphicsDevice,
     PRIMITIVE_TRIANGLES,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TONEMAP_ACES,
     TONEMAP_NONE,
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -48,9 +48,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

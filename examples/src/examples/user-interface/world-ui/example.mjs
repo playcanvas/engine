@@ -18,7 +18,6 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     SPRITE_RENDERMODE_SLICED,
     Sprite,
@@ -28,6 +27,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureTextureAtlasAssets,
@@ -63,9 +63,9 @@ createOptions.features = [
     featureLights,
     featureUi,
     featureScripts,
-    featureTextureAtlasAssets
+    featureTextureAtlasAssets,
+    featureRender
 ];
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

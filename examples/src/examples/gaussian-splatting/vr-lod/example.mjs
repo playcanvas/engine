@@ -43,7 +43,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec2,
@@ -55,6 +54,7 @@ import {
     featureGltfAssets,
     featureGsplat,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi,
@@ -101,10 +101,10 @@ createOptions.features = [
     featureLights,
     featureXr,
     featureUi,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
 
-createOptions.componentSystems = [RenderComponentSystem];
 // Enables element click events (desktop fallback); XR ray/finger picking is handled inside XrMenu.
 createOptions.elementInput = new ElementInput(canvas);
 

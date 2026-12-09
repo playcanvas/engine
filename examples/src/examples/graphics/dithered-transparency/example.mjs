@@ -22,7 +22,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_VSM_32F,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -32,6 +31,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -75,9 +75,7 @@ createOptions.keyboard = new Keyboard(document.body);
 // Render at full native resolution
 device.maxPixelRatio = window.devicePixelRatio;
 
-createOptions.features = [featureTextureAssets, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

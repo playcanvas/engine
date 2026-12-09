@@ -29,7 +29,6 @@ import {
     PIXELFORMAT_RGBA8,
     PRIMITIVE_TRIANGLES,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SEMANTIC_NORMAL,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD,
@@ -40,7 +39,8 @@ import {
     VertexFormat,
     VertexIterator,
     createGraphicsDevice,
-    featureLights
+    featureLights,
+    featureRender
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -58,9 +58,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureLights];
+createOptions.features = [featureLights, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

@@ -26,7 +26,6 @@ import {
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SCALEMODE_BLEND,
     SHADOW_PCF3_32F,
     SHADOW_PCF5_16F,
@@ -42,6 +41,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi,
@@ -176,9 +176,9 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureUi,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

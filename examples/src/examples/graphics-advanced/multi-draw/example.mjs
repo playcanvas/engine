@@ -23,7 +23,6 @@ import {
     NullGraphicsDevice,
     PlaneGeometry,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -31,6 +30,7 @@ import {
     Vec3,
     calculateNormals,
     createGraphicsDevice,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -62,8 +62,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureScripts];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

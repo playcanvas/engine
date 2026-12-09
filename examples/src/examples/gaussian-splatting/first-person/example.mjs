@@ -23,7 +23,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec3,
@@ -33,6 +32,7 @@ import {
     featureGsplat,
     featureLights,
     featurePhysicsAmmo,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -93,10 +93,9 @@ createOptions.features = [
     featureGsplat,
     featureLights,
     featurePhysicsAmmo,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

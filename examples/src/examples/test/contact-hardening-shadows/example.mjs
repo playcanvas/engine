@@ -24,7 +24,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCSS_32F,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -40,6 +39,7 @@ import {
     featureGltfAssets,
     featureLightsBasic,
     featureLocalShadows,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -95,10 +95,9 @@ createOptions.features = [
     featureDirectionalShadows,
     featureLocalShadows,
     featureAreaLights,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -12,7 +12,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF5_32F,
     TEXTURETYPE_RGBP,
     TouchDevice,
@@ -21,6 +20,7 @@ import {
     featureAnim,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -60,9 +60,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

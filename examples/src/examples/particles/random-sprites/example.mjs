@@ -13,13 +13,13 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TouchDevice,
     Vec2,
     Vec4,
     createGraphicsDevice,
     featureLights,
     featureParticles,
+    featureRender,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -62,9 +62,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureUi];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureUi, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

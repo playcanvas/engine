@@ -42,7 +42,6 @@ import {
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
@@ -53,6 +52,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi,
@@ -100,10 +100,10 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureUi,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);

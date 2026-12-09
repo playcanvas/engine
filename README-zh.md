@@ -41,11 +41,10 @@ const device = await pc.createGraphicsDevice(canvas, {
   deviceTypes: [pc.DEVICETYPE_WEBGPU]
 });
 
-// 创建应用，只注册它用到的组件系统
+// 创建应用，只列出它用到的功能
 const options = new pc.AppOptions();
 options.graphicsDevice = device;
-options.features = [pc.featureLights];
-options.componentSystems = [pc.RenderComponentSystem];
+options.features = [pc.featureLights, pc.featureRender];
 const app = new pc.AppBase(canvas);
 app.init(options);
 

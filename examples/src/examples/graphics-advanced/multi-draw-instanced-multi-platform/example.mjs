@@ -25,7 +25,6 @@ import {
     PIXELFORMAT_RGBA32F,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SEMANTIC_ATTR11,
     SphereGeometry,
     StandardMaterial,
@@ -38,6 +37,7 @@ import {
     VertexFormat,
     WireRenderer,
     createGraphicsDevice,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -67,8 +67,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

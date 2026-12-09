@@ -37,7 +37,6 @@ import {
     ProbeVolumeBaker,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     SphereGeometry,
     StandardMaterial,
@@ -53,6 +52,7 @@ import {
     featureBatching,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     math
@@ -102,10 +102,10 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureBatching,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [BinaryHandler];
 
 const app = new AppBase(canvas);

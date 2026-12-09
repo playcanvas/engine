@@ -22,7 +22,6 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_RGBA16F,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SKYTYPE_INFINITE,
     StandardMaterial,
     TONEMAP_ACES,
@@ -33,6 +32,7 @@ import {
     WideLineRenderer,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -55,8 +55,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureLights, featureScripts];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
