@@ -168,7 +168,7 @@ class GSplatComponentSystem extends ComponentSystem {
         app.scene.setGsplatParams(gsplatParams);
         app.renderer.gsplatDirector = new GSplatDirector(app.graphicsDevice, app.renderer, app.scene, this, gsplatParams);
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_GSPLAT), 'The gsplat component system is installed by featureGsplat. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_GSPLAT), 'The gsplat component system needs featureGsplat, listed in AppOptions#features.');
 
         this.on('beforeremove', this.onBeforeRemove, this);
 

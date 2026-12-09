@@ -97,14 +97,15 @@ describe('Scripts feature', function () {
         expect(error.calledWithMatch('Add featureScripts to AppOptions#features')).to.equal(true);
     });
 
-    it('asserts when the script system or handler is listed instead', function () {
+    it('asserts when the script system or handler is created without the feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], componentSystems: [ScriptComponentSystem], resourceHandlers: [ScriptHandler] } });
+        app = createApp({ appOptions: { features: [], resourceHandlers: [ScriptHandler] } });
+        app.systems.add(new ScriptComponentSystem(app));
 
         const failed = failedAsserts(assert);
-        expect(failed).to.include('The script component system is installed by featureScripts. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        expect(failed).to.include('The script component system needs featureScripts, listed in AppOptions#features.');
         expect(failed).to.include('The script handler is installed by featureScripts. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
     });
 

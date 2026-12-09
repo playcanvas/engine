@@ -83,8 +83,8 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
  * shader chunks and the device code of both WebGL and WebGPU devices. Add it to
  * {@link AppOptions#features} to start with everything, and list the individual features instead
  * to bundle only what an application uses.
- * Component systems and the resource handlers not yet brought by a feature are still listed in
- * {@link AppOptions#componentSystems} and {@link AppOptions#resourceHandlers}.
+ * The resource handlers not yet brought by a feature are still listed in
+ * {@link AppOptions#resourceHandlers}.
  *
  * @type {Feature}
  * @category Framework

@@ -52,7 +52,7 @@ class LayoutGroupComponentSystem extends ComponentSystem {
 
         this.id = 'layoutgroup';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The layout group component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The layout group component system needs featureUi, listed in AppOptions#features.');
 
         this.ComponentType = LayoutGroupComponent;
 

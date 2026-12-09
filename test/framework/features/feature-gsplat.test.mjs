@@ -165,12 +165,13 @@ describe('Gsplat feature', function () {
         expect(glslChunk()).to.be.undefined;
     });
 
-    it('asserts when the component system is listed without the feature', function () {
+    it('asserts when the component system is created without the feature', function () {
         const assert = sinon.stub(Debug, 'assert');
-        app = createMinimalApp({ componentSystems: [GSplatComponentSystem] });
+        app = createMinimalApp({});
+        app.systems.add(new GSplatComponentSystem(app));
         assert.restore();
 
         const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
-        expect(failed.some(message => message?.includes('installed by featureGsplat'))).to.equal(true);
+        expect(failed.some(message => message?.includes('needs featureGsplat'))).to.equal(true);
     });
 });

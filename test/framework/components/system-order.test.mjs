@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
 import { AnimComponentSystem } from '../../../src/framework/components/anim/system.js';
@@ -108,41 +109,22 @@ describe('Component system order', function () {
         expect(new Set(orders).size).to.equal(orders.length);
     });
 
-    it('creates the listed systems in their order, whatever order they are listed in', function () {
-        // the systems installed by features, which assert when listed
-        const featureSystems = [
-            AnimComponentSystem, LightComponentSystem, ParticleSystemComponentSystem, GSplatComponentSystem,
-            ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem, ScrollViewComponentSystem,
-            ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem,
-            RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem,
-            SoundComponentSystem, AudioListenerComponentSystem, ScriptComponentSystem, ModelComponentSystem,
-            SpriteComponentSystem, RenderComponentSystem, ZoneComponentSystem
-        ];
-        const created = engineOrder.filter(system => !featureSystems.includes(system));
-        // the core camera system is created without being listed
-        const listed = created.filter(system => system !== CameraComponentSystem);
-        app = createMinimalApp({ componentSystems: [...listed].reverse() });
-
-        expect(systemTypes()).to.deep.equal(created);
-    });
-
-    it('creates the core camera system when no systems are listed', function () {
+    it('creates the core camera system without features', function () {
         app = createMinimalApp({});
 
         expect(systemTypes()).to.deep.equal([CameraComponentSystem]);
         expect(app.systems.camera).to.be.an.instanceof(CameraComponentSystem);
     });
 
-    it('creates a core system that is also listed once', function () {
-        app = createMinimalApp({
-            features: [featureScripts],
-            componentSystems: [CameraComponentSystem]
-        });
+    it('the componentSystems option is removed', function () {
+        const removed = sinon.stub(Debug, 'removed');
+        app = createMinimalApp({ componentSystems: [ScriptComponentSystem] });
 
-        expect(systemTypes()).to.deep.equal([CameraComponentSystem, ScriptComponentSystem]);
+        expect(systemTypes()).to.deep.equal([CameraComponentSystem]);
+        expect(removed.calledWithMatch('AppOptions#componentSystems is removed')).to.equal(true);
     });
 
-    it('creates the systems of features in their order among the listed systems', function () {
+    it('creates the systems of features in their order', function () {
         app = createMinimalApp({
             features: [featureParticles, featureAnim, featurePhysics, featureSound, featureScripts]
         });
@@ -164,15 +146,6 @@ describe('Component system order', function () {
         app = createApp();
 
         expect(systemTypes()).to.deep.equal(engineOrder);
-    });
-
-    it('creates a system installed by a feature and also listed once', function () {
-        app = createMinimalApp({
-            features: [featureParticles, featureScripts],
-            componentSystems: [ParticleSystemComponentSystem]
-        });
-
-        expect(systemTypes()).to.deep.equal([CameraComponentSystem, ScriptComponentSystem, ParticleSystemComponentSystem]);
     });
 
     describe('custom systems', function () {
@@ -200,32 +173,35 @@ describe('Component system order', function () {
             }
         }
 
-        it('run after the script system by default, in the order they are listed', function () {
+        // a custom system is added after the application is initialized, as plugins do, so it is
+        // created after the systems of the features, whatever its order
+        it('are added after the systems of the features, in the order they are added', function () {
             app = createMinimalApp({
-                features: [featureParticles, featureScripts],
-                componentSystems: [SecondComponentSystem, FirstComponentSystem]
+                features: [featureParticles, featureScripts]
             });
+            app.systems.add(new SecondComponentSystem(app));
+            app.systems.add(new FirstComponentSystem(app));
 
             expect(systemTypes()).to.deep.equal([
                 CameraComponentSystem,
                 ScriptComponentSystem,
+                ParticleSystemComponentSystem,
                 SecondComponentSystem,
-                FirstComponentSystem,
-                ParticleSystemComponentSystem
+                FirstComponentSystem
             ]);
         });
 
-        it('run in the order they set', function () {
+        it('are added after the systems of the features, whatever their order', function () {
             app = createMinimalApp({
-                features: [featureLights, featureScripts],
-                componentSystems: [EarlyComponentSystem]
+                features: [featureLights, featureScripts]
             });
+            app.systems.add(new EarlyComponentSystem(app));
 
             expect(systemTypes()).to.deep.equal([
                 CameraComponentSystem,
                 LightComponentSystem,
-                EarlyComponentSystem,
-                ScriptComponentSystem
+                ScriptComponentSystem,
+                EarlyComponentSystem
             ]);
         });
     });
@@ -298,9 +274,9 @@ describe('Component system order', function () {
         // the order in which the systems handle the phases of a frame
         let calls;
 
+        // a custom system, added after the application is initialized, so its update runs after
+        // those of the systems of the features
         class CustomComponentSystem extends ComponentSystem {
-            static order = ScriptComponentSystem.order - 50;
-
             constructor(app) {
                 super(app);
                 this.id = 'custom';
@@ -317,23 +293,27 @@ describe('Component system order', function () {
             sinon.stub(RigidBodyComponentSystem.prototype, 'step').callsFake(() => calls.push('physics'));
         });
 
-        const options = physicsWorld => ({
-            features: [featureAnim, featurePhysics, featureScripts],
-            componentSystems: [CustomComponentSystem],
-            physicsWorld
-        });
+        // an application with animation, physics and scripts, and the custom system
+        const createPhaseApp = (physicsWorld) => {
+            const phaseApp = createMinimalApp({
+                features: [featureAnim, featurePhysics, featureScripts],
+                physicsWorld
+            });
+            phaseApp.systems.add(new CustomComponentSystem(phaseApp));
+            return phaseApp;
+        };
 
-        const expected = ['custom update', 'script update', 'physics', 'anim', 'script postUpdate'];
+        const expected = ['script update', 'custom update', 'physics', 'anim', 'script postUpdate'];
 
         it('steps physics after the update of scripts and before animations', function () {
-            app = createMinimalApp(options(new NullPhysicsWorld()));
+            app = createPhaseApp(new NullPhysicsWorld());
             app.update(1 / 60);
 
             expect(calls).to.deep.equal(expected);
         });
 
         it('steps physics in the same place when the backend is installed after the application', function () {
-            app = createMinimalApp(options());
+            app = createPhaseApp();
             app.update(1 / 60);
             expect(calls).to.not.include('physics');
 
@@ -345,13 +325,13 @@ describe('Component system order', function () {
         });
 
         it('steps physics after every update handler, also those subscribed after the backend', function () {
-            app = createMinimalApp(options(new NullPhysicsWorld()));
+            app = createPhaseApp(new NullPhysicsWorld());
 
             // such as a system added at runtime
             app.systems.on('update', () => calls.push('late update'));
             app.update(1 / 60);
 
-            expect(calls).to.deep.equal(['custom update', 'script update', 'late update', 'physics', 'anim', 'script postUpdate']);
+            expect(calls).to.deep.equal(['script update', 'custom update', 'late update', 'physics', 'anim', 'script postUpdate']);
         });
 
         it('runs every system in its phase, relative to the scripts', function () {
@@ -363,13 +343,13 @@ describe('Component system order', function () {
 
             app = createMinimalApp({
                 features: [featureAnim, featureParticles, featurePhysics, featureSound, featureScripts, featureSprites],
-                componentSystems: [CustomComponentSystem],
                 physicsWorld: new NullPhysicsWorld()
             });
+            app.systems.add(new CustomComponentSystem(app));
             app.update(1 / 60);
 
             expect(calls).to.deep.equal([
-                'custom update', 'script update',
+                'script update', 'custom update',
                 'physics', 'joint breaks',
                 'anim', 'sprite',
                 'script postUpdate', 'sound', 'audio listener', 'particles'
@@ -377,7 +357,7 @@ describe('Component system order', function () {
         });
 
         it('does not step physics in the tools', function () {
-            app = createMinimalApp(options(new NullPhysicsWorld()));
+            app = createPhaseApp(new NullPhysicsWorld());
             app._inTools = true;
             app.update(1 / 60);
 

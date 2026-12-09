@@ -115,7 +115,7 @@ const device =
     deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
-// AppBase with minimal component systems for UI, scripts, audio, and physics
+// AppBase with the features for UI, scripts, audio, and physics
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);

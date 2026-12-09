@@ -33,7 +33,7 @@ class ScrollbarComponentSystem extends ComponentSystem {
 
         this.id = 'scrollbar';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The scrollbar component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The scrollbar component system needs featureUi, listed in AppOptions#features.');
 
         this.ComponentType = ScrollbarComponent;
 

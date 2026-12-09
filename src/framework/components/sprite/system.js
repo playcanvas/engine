@@ -58,7 +58,7 @@ class SpriteComponentSystem extends ComponentSystem {
 
         this.id = 'sprite';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SPRITES), 'The sprite component system is installed by featureSprites. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SPRITES), 'The sprite component system needs featureSprites, listed in AppOptions#features.');
 
         this.ComponentType = SpriteComponent;
 

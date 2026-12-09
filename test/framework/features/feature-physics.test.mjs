@@ -135,13 +135,14 @@ describe('Physics features', function () {
         expect(error.calledWithMatch('Add featurePhysicsAmmo or featurePhysics to AppOptions#features')).to.equal(true);
     });
 
-    it('asserts when a physics component system is listed instead of a feature', function () {
+    it('asserts when a physics component system is created without a physics feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], componentSystems: [CollisionComponentSystem] } });
+        app = createApp({ appOptions: { features: [] } });
+        app.systems.add(new CollisionComponentSystem(app));
 
-        expect(failedAsserts(assert)).to.include('The collision component system is installed by featurePhysics or featurePhysicsAmmo. Add one to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        expect(failedAsserts(assert)).to.include('The collision component system needs featurePhysics or featurePhysicsAmmo, listed in AppOptions#features.');
     });
 
     it('asserts when a physics world is given without a physics feature', function () {

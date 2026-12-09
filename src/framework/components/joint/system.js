@@ -63,7 +63,7 @@ class JointComponentSystem extends ComponentSystem {
 
         this.id = 'joint';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The joint component system is installed by featurePhysics or featurePhysicsAmmo. Add one to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The joint component system needs featurePhysics or featurePhysicsAmmo, listed in AppOptions#features.');
 
         this.ComponentType = JointComponent;
 

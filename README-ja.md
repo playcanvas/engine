@@ -75,7 +75,7 @@ app.start();
 
 このコードを自分で試すには[CodePen](https://codepen.io/playcanvas/pen/NPbxMj)をクリックします。
 
-パッケージにはTypeScriptの型宣言が含まれており、インポートマップとCDNビルドを使えばビルドステップなしでも動作します。どちらのセットアップも[Engineをスタンドアロンで使用する](https://developer.playcanvas.com/user-manual/engine/standalone/)で説明しており、アプリが登録できるコンポーネントシステムとリソースハンドラーは[バンドルサイズとツリーシェイキング](https://developer.playcanvas.com/user-manual/engine/bundle-size/)に一覧があります。
+パッケージにはTypeScriptの型宣言が含まれており、インポートマップとCDNビルドを使えばビルドステップなしでも動作します。どちらのセットアップも[Engineをスタンドアロンで使用する](https://developer.playcanvas.com/user-manual/engine/standalone/)で説明しており、アプリが使える機能とリソースハンドラーは[バンドルサイズとツリーシェイキング](https://developer.playcanvas.com/user-manual/engine/bundle-size/)に一覧があります。
 
 ## 機能
 

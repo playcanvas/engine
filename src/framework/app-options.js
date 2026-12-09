@@ -1,5 +1,4 @@
 /**
- * @import { ComponentSystem } from './components/system.js'
  * @import { ElementInput } from './input/element-input.js'
  * @import { Feature } from '../scene/features/feature.js'
  * @import { GamePads } from '../platform/input/game-pads.js'
@@ -110,20 +109,6 @@ class AppOptions {
      * options.features = [featureAnim];
      */
     features = [];
-
-    /**
-     * The component systems the app requires. Component systems installed by a feature, such as
-     * the {@link AnimComponentSystem} by {@link featureAnim}, the
-     * {@link ParticleSystemComponentSystem} by {@link featureParticles} or the
-     * {@link GSplatComponentSystem} by {@link featureGsplat}, are not listed here, and neither is
-     * the {@link CameraComponentSystem}, which every application has. The
-     * order of the list does not matter: the systems are created in the order of
-     * {@link ComponentSystem.order}, which is also the order in which they handle the
-     * per-frame events.
-     *
-     * @type {typeof ComponentSystem[]}
-     */
-    componentSystems = [];
 
     /**
      * The resource handlers the app requires. Resource handlers installed by a feature, such as the

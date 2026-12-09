@@ -124,7 +124,7 @@ class ParticleSystemComponentSystem extends ComponentSystem {
         // in postUpdate. The Editor calls onUpdate itself, so it keeps that name
         this.app.systems.on('postUpdate', this.onUpdate, this);
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PARTICLES), 'The particle system component system is installed by featureParticles. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PARTICLES), 'The particle system component system needs featureParticles, listed in AppOptions#features.');
     }
 
     initializeComponentData(component, _data) {

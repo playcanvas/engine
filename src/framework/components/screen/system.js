@@ -47,7 +47,7 @@ class ScreenComponentSystem extends ComponentSystem {
 
         this.id = 'screen';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The screen component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The screen component system needs featureUi, listed in AppOptions#features.');
 
         this.ComponentType = ScreenComponent;
 
