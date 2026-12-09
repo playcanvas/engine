@@ -143,7 +143,12 @@ class ResourceLoader {
                     model: 'featureModel',
                     textureatlas: 'featureTextureAtlasAssets',
                     sprite: 'featureTextureAtlasAssets',
-                    render: 'featureRender'
+                    render: 'featureRender',
+                    scene: 'featureProjectAssets',
+                    hierarchy: 'featureProjectAssets',
+                    template: 'featureProjectAssets',
+                    material: 'featureProjectAssets',
+                    folder: 'featureProjectAssets'
                 };
                 const feature = typeFeatures[type];
                 Debug.errorOnce(feature ? `${err}. Add ${feature} to AppOptions#features.` : err);

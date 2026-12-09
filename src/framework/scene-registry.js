@@ -222,6 +222,7 @@ class SceneRegistry {
             // Because we need to load scripts before we instance the hierarchy (i.e. before we
             // create script components), split loading into load and open
             const handler = app.loader.getHandler('hierarchy');
+            Debug.assert(handler, 'Loading scenes needs featureProjectAssets, listed in AppOptions#features.');
 
             handler.load(url, (err, data) => {
                 sceneItem.data = data;
@@ -305,10 +306,11 @@ class SceneRegistry {
                 // Split loading into load and open
                 const handler = app.loader.getHandler('hierarchy');
 
-                app.systems.script.preloading = true;
+                const scripts = app.systems.script;
+                if (scripts) scripts.preloading = true;
                 const entity = handler.open(sceneItem.url, sceneItem.data);
 
-                app.systems.script.preloading = false;
+                if (scripts) scripts.preloading = false;
 
                 // clear from cache because this data is modified by entity operations (e.g. destroy)
                 app.loader.clearCache(sceneItem.url, 'hierarchy');
@@ -428,6 +430,7 @@ class SceneRegistry {
         const app = this._app;
 
         const handler = app.loader.getHandler('scene');
+        Debug.assert(handler, 'Loading scenes needs featureProjectAssets, listed in AppOptions#features.');
 
         // include asset prefix if present
         if (app.assets && app.assets.prefix && !ABSOLUTE_URL.test(url)) {
@@ -438,7 +441,8 @@ class SceneRegistry {
             if (!err) {
                 const _loaded = () => {
                     // parse and create scene
-                    app.systems.script.preloading = true;
+                    const scripts = app.systems.script;
+                    if (scripts) scripts.preloading = true;
                     const scene = handler.open(url, data);
 
                     // Cache the data as we are loading via URL only
@@ -447,7 +451,7 @@ class SceneRegistry {
                         sceneItem.data = data;
                     }
 
-                    app.systems.script.preloading = false;
+                    if (scripts) scripts.preloading = false;
 
                     // clear scene from cache because we'll destroy it when we load another one
                     // so data will be invalid

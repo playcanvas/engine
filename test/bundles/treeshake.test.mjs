@@ -765,6 +765,25 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/components/zone/system.js')), 'zone component').to.equal(true);
     });
 
+    // the assets of a project in the formats the Editor stores are brought by their feature, so an
+    // application that creates its content in code does not retain their handlers
+    it('AppBase does not retain the project asset handlers, which featureProjectAssets brings', async function () {
+        const retained = inputs => inputs.filter(path => /\/handlers\/(?:scene|hierarchy|template|material|folder)\.js$/.test(path));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureRender } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureRender };
+        `);
+        expect(retained(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained project asset handlers').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureProjectAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureProjectAssets };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(retained(featureInputs), 'project asset handlers').to.have.lengthOf(5);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

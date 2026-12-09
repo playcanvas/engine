@@ -232,3 +232,11 @@ export const FEATURE_RENDER = 'render';
  * @ignore
  */
 export const FEATURE_ZONE = 'zone';
+
+/**
+ * The name of the project assets feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_PROJECT_ASSETS = 'projectAssets';
