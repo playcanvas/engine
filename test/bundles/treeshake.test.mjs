@@ -673,6 +673,26 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/components/script/system.js')), 'script component').to.equal(true);
     });
 
+    // the legacy model component is brought by its feature, with the handler of model assets
+    it('AppBase does not retain the model component, which featureModel brings', async function () {
+        const retainedModel = inputs => inputs.filter(path => path.includes('/components/model/') ||
+            path.endsWith('/handlers/model.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureLights } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLights };
+        `);
+        expect(retainedModel(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained model modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureModel } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureModel };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/components/model/system.js')), 'model component').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/handlers/model.js')), 'model handler').to.equal(true);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

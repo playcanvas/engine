@@ -15,6 +15,7 @@ import { featureTextureAssets } from './feature-texture-assets.js';
 import { featureUi } from './feature-ui.js';
 import { featureLightmapperWebgl, featureLightmapperWebgpu } from './feature-lightmapper.js';
 import { featureLightsWebgl, featureLightsWebgpu } from './feature-lights.js';
+import { featureModel } from './feature-model.js';
 import { featureXrWebgl, featureXrWebgpu } from './feature-xr.js';
 
 // The features that do not depend on the device, shared by the feature of each device, so that
@@ -30,7 +31,8 @@ const allCore = /* #__PURE__ */ new Feature({
         featureUi,
         featurePhysicsAmmo,
         featureSound,
-        featureScripts
+        featureScripts,
+        featureModel
     ]
 });
 DebugHelper.setName(allCore, 'all-core');
@@ -68,7 +70,7 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
  * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
  * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureLightmapper},
  * {@link featureBatching}, {@link featureXr}, {@link featureUi}, {@link featurePhysicsAmmo},
- * {@link featureSound} and {@link featureScripts}, with the shader chunks and the device code of both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start
+ * {@link featureSound}, {@link featureScripts} and {@link featureModel}, with the shader chunks and the device code of both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start
  * with everything, and list the individual features instead to bundle only what an application
  * uses.
  * Component systems and the resource handlers not yet brought by a feature are still listed in

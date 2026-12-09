@@ -18,7 +18,6 @@ import {
     KEY_UP,
     KEY_W,
     Keyboard,
-    ModelComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     StandardMaterial,
@@ -29,6 +28,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureModel,
     featurePhysicsAmmo,
     featureScripts,
     featureTextureAssets
@@ -73,9 +73,15 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featurePhysicsAmmo, featureScripts];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featurePhysicsAmmo,
+    featureScripts,
+    featureModel
+];
 
-createOptions.componentSystems = [ModelComponentSystem];
 createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);

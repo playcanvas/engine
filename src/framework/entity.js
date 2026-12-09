@@ -482,7 +482,8 @@ class Entity extends GraphNode {
                         joint: 'featurePhysicsAmmo or featurePhysics',
                         sound: 'featureSound',
                         audiolistener: 'featureSound',
-                        script: 'featureScripts'
+                        script: 'featureScripts',
+                        model: 'featureModel'
                     }[type];
                     Debug.error(`addComponent: System '${type}' doesn't exist${feature ? `. Add ${feature} to AppOptions#features.` : ''}`);
                 });

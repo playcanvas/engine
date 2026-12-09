@@ -113,7 +113,7 @@ describe('Component system order', function () {
             ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem, ScrollViewComponentSystem,
             ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem,
             RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem,
-            SoundComponentSystem, AudioListenerComponentSystem, ScriptComponentSystem
+            SoundComponentSystem, AudioListenerComponentSystem, ScriptComponentSystem, ModelComponentSystem
         ];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
