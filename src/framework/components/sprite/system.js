@@ -75,8 +75,22 @@ class SpriteComponentSystem extends ComponentSystem {
          */
         this._playingClips = new Set();
 
-        // the clips to advance in the current update, reused between updates
-        this._clipsToUpdate = [];
+        /**
+         * The clips played, resumed or made current during the current update, by an event of
+         * another clip. They start advancing on the next update.
+         *
+         * @type {Set<SpriteAnimationClip>}
+         * @private
+         */
+        this._clipsAddedInUpdate = new Set();
+
+        /**
+         * True while the update advances the clips.
+         *
+         * @type {boolean}
+         * @private
+         */
+        this._updating = false;
 
         this.app.systems.on('update', this.onUpdate, this);
         this.on('beforeremove', this.onBeforeRemove, this);
@@ -278,6 +292,9 @@ class SpriteComponentSystem extends ComponentSystem {
      */
     _addPlayingClip(clip) {
         this._playingClips.add(clip);
+        if (this._updating) {
+            this._clipsAddedInUpdate.add(clip);
+        }
     }
 
     /**
@@ -294,16 +311,13 @@ class SpriteComponentSystem extends ComponentSystem {
         const playing = this._playingClips;
         if (playing.size === 0) return;
 
-        // advance the clips that were playing when the update started: a clip played from an
-        // event of another clip during the update starts advancing on the next update
-        const clips = this._clipsToUpdate;
-        for (const clip of playing) {
-            clips.push(clip);
-        }
+        // iterating the set while events add and delete clips is safe: a clip added during the
+        // iteration is visited, and skipped below
+        const added = this._clipsAddedInUpdate;
+        this._updating = true;
 
         try {
-            for (let i = 0; i < clips.length; i++) {
-                const clip = clips[i];
+            for (const clip of playing) {
                 const component = clip._component;
 
                 // only the current clip advances, and a clip becomes current only through
@@ -313,13 +327,20 @@ class SpriteComponentSystem extends ComponentSystem {
                     continue;
                 }
 
+                // a clip played, resumed or made current by an event earlier in this update
+                // starts advancing on the next update, whatever its position in the set
+                if (added.size > 0 && added.has(clip)) {
+                    continue;
+                }
+
                 if (component.enabled && component.entity.enabled) {
                     clip._update(dt);
                 }
             }
         } finally {
-            // reset even when an event handler throws, so no clip is advanced twice next update
-            clips.length = 0;
+            // reset even when an event handler throws, so the next update advances these clips
+            this._updating = false;
+            added.clear();
         }
     }
 

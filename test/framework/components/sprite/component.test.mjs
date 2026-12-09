@@ -438,6 +438,42 @@ describe('SpriteComponent', function () {
                 sprite.destroy();
             });
 
+            it('advances a clip made current during the update on the next update, whatever its position in the set', function () {
+                const sprite = createSprite();
+
+                // the clip to make current is already playing, registered before or after the
+                // clip whose end event makes it current
+                const setup = (runFirst) => {
+                    const e = addAnimated(sprite);
+                    e.sprite.clip('walk').loop = false;
+                    e.sprite.on('end', () => e.sprite.play('run'));
+                    if (runFirst) {
+                        e.sprite.clip('run').play();
+                        e.sprite.play('walk');
+                    } else {
+                        e.sprite.play('walk');
+                        e.sprite.clip('run').play();
+                    }
+                    return e;
+                };
+                const before = setup(true);
+                const after = setup(false);
+
+                app.systems.fire('update', 0.5);
+                for (const e of [before, after]) {
+                    expect(e.sprite.currentClip).to.equal(e.sprite.clip('run'));
+                    expect(e.sprite.frame).to.equal(0);
+                }
+
+                app.systems.fire('update', 0.15);
+                for (const e of [before, after]) {
+                    expect(e.sprite.frame).to.equal(1);
+                }
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
             it('advances a clip played directly only once it becomes the current clip', function () {
                 const sprite = createSprite();
                 const e = addAnimated(sprite);
