@@ -224,3 +224,11 @@ export const FEATURE_SPRITES = 'sprites';
  * @ignore
  */
 export const FEATURE_RENDER = 'render';
+
+/**
+ * The name of the zone feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_ZONE = 'zone';

@@ -1,7 +1,6 @@
 import { createGraphicsDevice } from './device.mjs';
 import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
-import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
 import { featureAll } from '../src/framework/features/feature-all.js';
 import { BinaryHandler } from '../src/framework/handlers/binary.js';
 import { CssHandler } from '../src/framework/handlers/css.js';
@@ -20,13 +19,9 @@ import { TextHandler } from '../src/framework/handlers/text.js';
  * @import { GraphicsDevice } from '../src/platform/graphics/graphics-device.js'
  */
 
-// every feature, component system and resource handler the engine implements, so a test can add
-// any component or load any asset type without registering it first
+// every feature and resource handler the engine implements, so a test can add any component or
+// load any asset type without registering it first
 const features = [featureAll];
-
-const componentSystems = [
-    ZoneComponentSystem
-];
 
 const resourceHandlers = [
     MaterialHandler,
@@ -60,7 +55,6 @@ function createApp({ canvas = document.createElement('canvas'), graphicsDevice, 
     const options = new AppOptions();
     options.graphicsDevice = graphicsDevice ?? createGraphicsDevice(canvas);
     options.features = features;
-    options.componentSystems = componentSystems;
     options.resourceHandlers = resourceHandlers;
     Object.assign(options, appOptions);
 
