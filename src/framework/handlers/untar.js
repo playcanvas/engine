@@ -20,7 +20,8 @@ class Untar extends EventHandler {
     reader = null;
 
     /**
-     * Received chunks not yet fully read, oldest first.
+     * Received chunks, oldest first. Chunks before {@link Untar#chunkIndex} have been fully read,
+     * and are removed in batches, as removing them one at a time is linear in the queue length.
      *
      * @type {Uint8Array[]}
      * @private
@@ -28,7 +29,14 @@ class Untar extends EventHandler {
     chunks = [];
 
     /**
-     * Read position within the first chunk in {@link Untar#chunks}.
+     * Index of the first chunk in {@link Untar#chunks} not yet fully read.
+     *
+     * @private
+     */
+    chunkIndex = 0;
+
+    /**
+     * Read position within the chunk at {@link Untar#chunkIndex}.
      *
      * @private
      */
@@ -217,7 +225,7 @@ class Untar extends EventHandler {
      * @private
      */
     take(size) {
-        const first = this.chunks[0];
+        const first = this.chunks[this.chunkIndex];
 
         if (size === 0 || !first) {
             return new Uint8Array(0);
@@ -232,7 +240,7 @@ class Untar extends EventHandler {
         const data = new Uint8Array(size);
         let written = 0;
         while (written < size) {
-            const chunk = this.chunks[0];
+            const chunk = this.chunks[this.chunkIndex];
             const count = Math.min(size - written, chunk.byteLength - this.chunkOffset);
             data.set(chunk.subarray(this.chunkOffset, this.chunkOffset + count), written);
             written += count;
@@ -251,9 +259,17 @@ class Untar extends EventHandler {
         this.bytesAvailable -= size;
         this.chunkOffset += size;
 
-        while (this.chunks.length > 0 && this.chunkOffset >= this.chunks[0].byteLength) {
-            this.chunkOffset -= this.chunks[0].byteLength;
-            this.chunks.shift();
+        const chunks = this.chunks;
+        while (this.chunkIndex < chunks.length && this.chunkOffset >= chunks[this.chunkIndex].byteLength) {
+            this.chunkOffset -= chunks[this.chunkIndex].byteLength;
+            this.chunkIndex++;
+        }
+
+        // remove the fully read chunks once they make up at least half of the queue, so the cost of
+        // removing them is amortized over the chunks read, and they are not kept alive for long
+        if (this.chunkIndex > 0 && this.chunkIndex * 2 >= chunks.length) {
+            chunks.splice(0, this.chunkIndex);
+            this.chunkIndex = 0;
         }
     }
 
@@ -265,6 +281,7 @@ class Untar extends EventHandler {
     end() {
         this.ended = true;
         this.chunks.length = 0;
+        this.chunkIndex = 0;
         this.chunkOffset = 0;
         this.bytesAvailable = 0;
     }
