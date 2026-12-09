@@ -129,8 +129,9 @@ const path = {
     },
 
     /**
-     * Return the extension of the path. Pop the last value of a list after path is split by
-     * question mark and comma.
+     * Return the extension of the path. The query string is ignored and the extension is taken
+     * from the last path segment only, starting at its last dot. Returns an empty string if the
+     * last segment has no dot.
      *
      * @param {string} pathname - The path to process.
      * @returns {string} The extension.
@@ -140,8 +141,9 @@ const path = {
      * path.getExtension("/path/to/file.txt?function=getExtension"); // returns ".txt"
      */
     getExtension(pathname) {
-        // the extension belongs to the last path segment, without the query string or fragment
-        const name = pathname.split(/[?#]/)[0].split('/').pop();
+        // the extension belongs to the last path segment, without the query string. '#' is not
+        // stripped, as this is also called with raw file names, which can contain it
+        const name = pathname.split('?')[0].split('/').pop();
         const index = name.lastIndexOf('.');
         return index === -1 ? '' : name.slice(index);
     },

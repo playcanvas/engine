@@ -69,8 +69,17 @@ describe('path', function () {
             expect(path.getExtension('assets.v2/model.glb')).to.equal('.glb');
         });
 
-        it('ignores the fragment', function () {
-            expect(path.getExtension('path/to/file.png#frag')).to.equal('.png');
+        it('returns the extension of a file name containing a hash', function () {
+            expect(path.getExtension('sky#2.hdr')).to.equal('.hdr');
+            expect(path.getExtension('path/to/My Texture #1.png')).to.equal('.png');
+        });
+
+        it('returns the last extension of a file with multiple dots', function () {
+            expect(path.getExtension('archive.tar.gz')).to.equal('.gz');
+        });
+
+        it('returns the extension of a dotfile', function () {
+            expect(path.getExtension('.bashrc')).to.equal('.bashrc');
         });
 
     });
