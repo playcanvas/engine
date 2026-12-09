@@ -27,7 +27,6 @@ import {
     RENDERTARGET_ORIGIN_BOTTOM,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
@@ -39,6 +38,7 @@ import {
     createGraphicsDevice,
     drawQuadWithShader,
     featureFontAssets,
+    featureRender,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -88,8 +88,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -16,7 +16,6 @@ import {
     MeshInstance,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
@@ -30,6 +29,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -70,9 +70,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureLights, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);

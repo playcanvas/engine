@@ -11,13 +11,13 @@ import {
     Layer,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
     Vec2,
     Vec3,
     createGraphicsDevice,
     featureGltfAssets,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -50,9 +50,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -27,7 +27,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SCALEMODE_BLEND,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -38,6 +37,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi
@@ -101,10 +101,9 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureUi,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

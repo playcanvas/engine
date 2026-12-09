@@ -16,14 +16,14 @@ import {
     PIXELFORMAT_SRGBA8,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     StandardMaterial,
     TONEMAP_ACES,
     Texture,
     TextureRenderer,
     createGraphicsDevice,
-    featureLights
+    featureLights,
+    featureRender
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -42,9 +42,8 @@ const device =
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.features = [featureLights];
+options.features = [featureLights, featureRender];
 
-options.componentSystems = [RenderComponentSystem];
 const app = new AppBase(canvas);
 app.init(options);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

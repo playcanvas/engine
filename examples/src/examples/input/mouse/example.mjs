@@ -11,11 +11,11 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
     createGraphicsDevice,
     featureGltfAssets,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -45,9 +45,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -23,7 +23,6 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_SRGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
@@ -36,6 +35,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureParticles,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -70,9 +70,14 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureParticles,
+    featureLights,
+    featureScripts,
+    featureRender
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

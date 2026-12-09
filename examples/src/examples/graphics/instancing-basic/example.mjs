@@ -16,7 +16,6 @@ import {
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -24,6 +23,7 @@ import {
     VertexBuffer,
     VertexFormat,
     createGraphicsDevice,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -52,9 +52,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

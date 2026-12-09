@@ -16,7 +16,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SPECOCC_AO,
     TEXTURETYPE_RGBP,
     TouchDevice,
@@ -25,6 +24,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi
@@ -62,9 +62,15 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureUi, featureScripts];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featureUi,
+    featureScripts,
+    featureRender
+];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);

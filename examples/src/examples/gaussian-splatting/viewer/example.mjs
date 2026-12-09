@@ -27,7 +27,6 @@ import {
     PIXELFORMAT_RGBA16F,
     PIXELFORMAT_RGBA32F,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec2,
@@ -36,6 +35,7 @@ import {
     featureGltfAssets,
     featureGsplat,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     math,
@@ -152,9 +152,14 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureGsplat,
+    featureLights,
+    featureScripts,
+    featureRender
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

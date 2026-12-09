@@ -21,7 +21,6 @@ import {
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TouchDevice,
     Vec2,
@@ -29,6 +28,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi
@@ -65,9 +65,14 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureLights,
+    featureUi,
+    featureScripts,
+    featureRender
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

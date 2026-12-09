@@ -26,7 +26,6 @@ import {
     PROJECTION_PERSPECTIVE,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -40,6 +39,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureParticles,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -97,9 +97,14 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureParticles,
+    featureLights,
+    featureScripts,
+    featureRender
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

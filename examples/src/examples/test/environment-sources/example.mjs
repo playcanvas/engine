@@ -43,7 +43,6 @@ import {
     REFLECTIONSRC_ENVATLASHQ,
     REFLECTIONSRC_NONE,
     REFLECTIONSRC_SPHEREMAP,
-    RenderComponentSystem,
     RESOLUTION_AUTO,
     SHADER_FORWARD,
     StandardMaterial,
@@ -55,6 +54,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureFontAssets,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi
@@ -78,9 +78,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureScripts];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureScripts, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);

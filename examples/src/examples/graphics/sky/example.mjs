@@ -28,7 +28,6 @@ import {
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SKYTYPE_BOX,
     SKYTYPE_DOME,
     SKYTYPE_INFINITE,
@@ -39,6 +38,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureGltfAssets,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -71,9 +71,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

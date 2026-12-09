@@ -15,7 +15,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     StandardMaterial,
     TouchDevice,
@@ -25,6 +24,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -81,9 +81,8 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);

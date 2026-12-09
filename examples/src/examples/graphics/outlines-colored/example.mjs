@@ -23,7 +23,6 @@ import {
     OutlineRenderer,
     PIXELFORMAT_RGBA16F,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SSAOTYPE_LIGHTING,
     SSAOTYPE_NONE,
     TEXTURETYPE_RGBP,
@@ -35,6 +34,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -77,9 +77,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

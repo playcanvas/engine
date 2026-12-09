@@ -21,11 +21,11 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SCALEMODE_BLEND,
     Texture,
     Vec2,
     createGraphicsDevice,
+    featureRender,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -49,8 +49,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureUi];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureUi, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

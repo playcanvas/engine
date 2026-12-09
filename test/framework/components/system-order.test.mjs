@@ -36,6 +36,7 @@ import { featureAnim } from '../../../src/framework/features/feature-anim.js';
 import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { featurePhysics } from '../../../src/framework/features/feature-physics.js';
+import { featureRender } from '../../../src/framework/features/feature-render.js';
 import { featureScripts } from '../../../src/framework/features/feature-scripts.js';
 import { featureSound } from '../../../src/framework/features/feature-sound.js';
 import { featureSprites } from '../../../src/framework/features/feature-sprites.js';
@@ -115,7 +116,7 @@ describe('Component system order', function () {
             ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem,
             RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem,
             SoundComponentSystem, AudioListenerComponentSystem, ScriptComponentSystem, ModelComponentSystem,
-            SpriteComponentSystem
+            SpriteComponentSystem, RenderComponentSystem
         ];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
@@ -256,8 +257,7 @@ describe('Component system order', function () {
             record(CameraComponent, 'camera');
             record(ScriptComponent, 'script');
             app = createMinimalApp({
-                features: [featureScripts],
-                componentSystems: [RenderComponentSystem]
+                features: [featureScripts, featureRender]
             });
 
             const entity = new Entity('Entity', app);

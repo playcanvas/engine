@@ -21,13 +21,13 @@ import {
     PIXELFORMAT_R32F,
     PIXELFORMAT_RGBA16F,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     SEMANTIC_POSITION,
     ShaderMaterial,
     StandardMaterial,
     Texture,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureRender
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -82,7 +82,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureRender];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

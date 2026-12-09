@@ -23,7 +23,6 @@ import {
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADERLANGUAGE_GLSL,
     SHADERLANGUAGE_WGSL,
     StandardMaterial,
@@ -35,6 +34,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -71,9 +71,7 @@ const shaderChunks = device.isWebGPU ? shaderChunksWgsl : shaderChunksGlsl;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

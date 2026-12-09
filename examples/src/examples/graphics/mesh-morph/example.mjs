@@ -12,13 +12,13 @@ import {
     MorphTarget,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SphereGeometry,
     StandardMaterial,
     Vec3,
     calculateNormals,
     createGraphicsDevice,
     featureLights,
+    featureRender,
     math
 } from 'playcanvas';
 
@@ -38,9 +38,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureLights];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

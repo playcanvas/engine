@@ -14,7 +14,6 @@ import {
     PROJECTION_ORTHOGRAPHIC,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     StandardMaterial,
     Texture,
@@ -23,6 +22,7 @@ import {
     createGraphicsDevice,
     featureLights,
     featureParticles,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -50,9 +50,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -21,7 +21,6 @@ import {
     PRIMITIVE_TRIANGLES,
     RENDERSTYLE_WIREFRAME,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TouchDevice,
     Vec2,
@@ -34,6 +33,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureUi,
     featureXr
@@ -91,10 +91,9 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureXr,
-    featureUi
+    featureUi,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -19,7 +19,6 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SCALEMODE_BLEND,
     SHADOW_PCF3_32F,
     SPRITE_RENDERMODE_SLICED,
@@ -31,6 +30,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureTextureAtlasAssets,
     featureUi,
@@ -59,8 +59,14 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureTextureAtlasAssets];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureLights,
+    featureUi,
+    featureTextureAtlasAssets,
+    featureRender
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

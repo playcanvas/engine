@@ -19,11 +19,11 @@ import {
     GSPLAT_RENDERER_AUTO,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     Vec2,
     Vec3,
     createGraphicsDevice,
     featureGsplat,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -52,9 +52,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGsplat, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGsplat, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

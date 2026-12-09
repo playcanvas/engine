@@ -10,7 +10,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     StandardMaterial,
     TouchDevice,
@@ -19,6 +18,7 @@ import {
     createGraphicsDevice,
     featureLightmapper,
     featureLights,
+    featureRender,
     featureScripts
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -47,9 +47,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureLights, featureLightmapper, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureLights, featureLightmapper, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -11,12 +11,12 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     Vec2,
     Vec4,
     createGraphicsDevice,
     featureLights,
     featureParticles,
+    featureRender,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -48,9 +48,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureUi];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureUi, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -48,7 +48,6 @@ import {
     PRIMITIVE_TRIANGLES,
     Quat,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SCALEMODE_BLEND,
     SHADOW_PCF3_32F,
     SphereGeometry,
@@ -67,6 +66,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi,
@@ -257,10 +257,9 @@ createOptions.features = [
     featureAnim,
     featureLights,
     featureUi,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

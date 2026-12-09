@@ -142,7 +142,8 @@ class ResourceLoader {
                     script: 'featureScripts',
                     model: 'featureModel',
                     textureatlas: 'featureTextureAtlasAssets',
-                    sprite: 'featureTextureAtlasAssets'
+                    sprite: 'featureTextureAtlasAssets',
+                    render: 'featureRender'
                 };
                 const feature = typeFeatures[type];
                 Debug.errorOnce(feature ? `${err}. Add ${feature} to AppOptions#features.` : err);

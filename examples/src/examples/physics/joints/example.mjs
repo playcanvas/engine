@@ -16,14 +16,14 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     Vec2,
     Vec3,
     WasmModule,
     createGraphicsDevice,
     featureLights,
-    featurePhysicsAmmo
+    featurePhysicsAmmo,
+    featureRender
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -56,9 +56,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 
-createOptions.features = [featureLights, featurePhysicsAmmo];
+createOptions.features = [featureLights, featurePhysicsAmmo, featureRender];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);

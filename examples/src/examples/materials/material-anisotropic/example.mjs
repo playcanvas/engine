@@ -10,7 +10,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -18,6 +17,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -50,9 +50,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

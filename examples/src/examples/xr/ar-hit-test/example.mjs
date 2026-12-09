@@ -10,7 +10,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TouchDevice,
     XRSPACE_LOCALFLOOR,
@@ -20,6 +19,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureXr
 } from 'playcanvas';
@@ -58,9 +58,7 @@ createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureXr];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureXr, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

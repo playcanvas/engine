@@ -44,7 +44,6 @@ import {
     PIXELFORMAT_RGBA8,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderPass,
     RenderTarget,
     SEMANTIC_POSITION,
@@ -54,7 +53,8 @@ import {
     ShaderMaterial,
     StandardMaterial,
     Texture,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureRender
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -72,7 +72,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const appOptions = new AppOptions();
 appOptions.graphicsDevice = device;
-appOptions.componentSystems = [RenderComponentSystem];
+appOptions.features = [featureRender];
 
 const app = new AppBase(canvas);
 app.init(appOptions);

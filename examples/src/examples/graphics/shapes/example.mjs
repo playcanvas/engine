@@ -15,7 +15,6 @@ import {
     PIXELFORMAT_SRGBA8,
     RENDERSTYLE_WIREFRAME,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RoundedBoxGeometry,
     SHADOW_PCSS_32F,
     SKYTYPE_DOME,
@@ -28,6 +27,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -56,9 +56,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

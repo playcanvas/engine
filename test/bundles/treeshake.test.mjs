@@ -726,6 +726,27 @@ describe('build / treeshake', function () {
         expect(await spriteModules('featureSprites')).to.deep.equal({ atlasAssets: false, component: true });
     });
 
+    // the render component is brought by its feature, so applications that only draw user
+    // interfaces, sprites or gaussian splats do not retain it
+    it('AppBase does not retain the render component, which featureRender brings', async function () {
+        const retainedRender = inputs => inputs.filter(path => path.includes('/components/render/') ||
+            path.endsWith('/handlers/render.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureUi } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureUi };
+        `);
+        expect(retainedRender(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained render modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureRender } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureRender };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/components/render/system.js')), 'render component').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/handlers/render.js')), 'render handler').to.equal(true);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

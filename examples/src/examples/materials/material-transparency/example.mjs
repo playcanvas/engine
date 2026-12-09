@@ -19,12 +19,12 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TONEMAP_LINEAR,
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureRender,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -57,9 +57,7 @@ device.maxPixelRatio = 1;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

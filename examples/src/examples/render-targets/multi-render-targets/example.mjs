@@ -24,7 +24,6 @@ import {
     PIXELFORMAT_RGBA8,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     RenderTarget,
     SHADERLANGUAGE_GLSL,
     SHADERLANGUAGE_WGSL,
@@ -38,6 +37,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     featureUi
@@ -90,10 +90,9 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureUi,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
-
-createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

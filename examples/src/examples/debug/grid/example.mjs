@@ -21,13 +21,13 @@ import {
     NullGraphicsDevice,
     PROJECTION_PERSPECTIVE,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     Vec2,
     Vec3,
     createGraphicsDevice,
     featureGsplat,
     featureLights,
+    featureRender,
     featureScripts
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -58,9 +58,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureGsplat, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureGsplat, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

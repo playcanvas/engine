@@ -26,7 +26,6 @@ import {
     PIXELFORMAT_RGBA32F,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     TONEMAP_ACES2,
     Texture,
@@ -34,6 +33,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureGsplat,
+    featureRender,
     featureScripts
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -58,9 +58,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureGsplat, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureGsplat, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

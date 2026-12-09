@@ -25,7 +25,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     StandardMaterial,
     TouchDevice,
@@ -38,6 +37,7 @@ import {
     featureGltfAssets,
     featureLightsBasic,
     featureLocalShadows,
+    featureRender,
     featureScripts,
     featureTextureAssets
 } from 'playcanvas';
@@ -103,10 +103,10 @@ createOptions.features = [
     featureDirectionalShadows,
     featureLocalShadows,
     featureAreaLights,
-    featureScripts
+    featureScripts,
+    featureRender
 ];
 
-createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);

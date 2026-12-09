@@ -9,13 +9,13 @@ import {
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     StandardMaterial,
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureRender,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -49,9 +49,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featurePhysicsAmmo];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featurePhysicsAmmo, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

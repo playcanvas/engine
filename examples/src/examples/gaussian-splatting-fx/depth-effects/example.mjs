@@ -24,7 +24,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOWUPDATE_REALTIME,
     SHADOW_PCF3_32F,
     SceneDepthReader,
@@ -35,6 +34,7 @@ import {
     createGraphicsDevice,
     featureGsplat,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     platform
@@ -76,9 +76,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGsplat, featureLights, featureScripts];
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureGsplat, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

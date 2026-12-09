@@ -12,12 +12,12 @@ import {
     NullGraphicsDevice,
     PRIMITIVE_POINTS,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
     ShaderMaterial,
     Vec3,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureRender
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -47,8 +47,7 @@ if (device.isWebGPU) {
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

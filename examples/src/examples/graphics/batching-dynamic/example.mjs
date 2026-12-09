@@ -17,7 +17,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    RenderComponentSystem,
     SHADOW_PCF3_32F,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -28,6 +27,7 @@ import {
     createGraphicsDevice,
     featureBatching,
     featureLights,
+    featureRender,
     featureScripts,
     featureTextureAssets,
     math
@@ -64,8 +64,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureLights, featureBatching, featureScripts];
-createOptions.componentSystems = [RenderComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureBatching, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
