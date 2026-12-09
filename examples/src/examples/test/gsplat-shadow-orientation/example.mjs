@@ -52,8 +52,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.features = [featureGsplat, featureLights, featureScripts, featureRender];
 
-createOptions.resourceHandlers = [];
-
 const app = new AppBase(canvas);
 app.init(createOptions);
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

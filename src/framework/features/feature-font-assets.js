@@ -14,13 +14,10 @@ import { textureImageCore } from './feature-texture-image.js';
 // font handler is registered once however many of them an application installs.
 const fontAssetsCore = /* #__PURE__ */ new Feature({
     requires: [textureImageCore],
-    // registers the handler of font assets, unless the application registered its own, such as a
-    // custom handler listed in AppOptions#resourceHandlers
+    // registers the handler of font assets
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
-        if (!app.loader.getHandler('font')) {
-            app.loader.addHandler('font', new FontHandler(app));
-        }
+        app.loader.addHandler('font', new FontHandler(app));
     }
 });
 DebugHelper.setName(fontAssetsCore, FEATURE_FONT_ASSETS);

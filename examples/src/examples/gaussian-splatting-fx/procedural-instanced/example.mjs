@@ -50,8 +50,6 @@ createOptions.touch = new TouchDevice(document.body);
 
 createOptions.features = [featureGsplat, featureLights, featureRender];
 
-createOptions.resourceHandlers = [];
-
 const app = new AppBase(canvas);
 app.init(createOptions);
 

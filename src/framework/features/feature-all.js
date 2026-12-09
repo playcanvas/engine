@@ -3,6 +3,7 @@ import { Feature } from '../../scene/features/feature.js';
 import { featureAnim } from './feature-anim.js';
 import { featureBatching } from './feature-batching.js';
 import { featureBundles } from './feature-bundles.js';
+import { featureCubemapAssets } from './feature-cubemap-assets.js';
 import { featureFontAssetsWebgl, featureFontAssetsWebgpu } from './feature-font-assets.js';
 import { featureGltfAssets } from './feature-gltf-assets.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from './feature-gsplat.js';
@@ -42,7 +43,8 @@ const allCore = /* #__PURE__ */ new Feature({
         featureSprites,
         featureRender,
         featureZone,
-        featureProjectAssets
+        featureProjectAssets,
+        featureCubemapAssets
     ]
 });
 DebugHelper.setName(allCore, 'all-core');
@@ -81,13 +83,11 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
  * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureLightmapper},
  * {@link featureBatching}, {@link featureXr}, {@link featureUi}, {@link featurePhysicsAmmo},
  * {@link featureSound}, {@link featureScripts}, {@link featureModel},
- * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender} and
- * {@link featureProjectAssets}, with the shader chunks and the device code of both WebGL and WebGPU
+ * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender},
+ * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the device code of both WebGL and WebGPU
  * devices. Add it to
  * {@link AppOptions#features} to start with everything, and list the individual features instead
  * to bundle only what an application uses.
- * The resource handlers not yet brought by a feature are still listed in
- * {@link AppOptions#resourceHandlers}.
  *
  * @type {Feature}
  * @category Framework

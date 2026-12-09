@@ -14,13 +14,10 @@ import { FEATURE_GLTF_ASSETS } from './constants.js';
  * @ignore
  */
 export const gltfAssetsCore = /* #__PURE__ */ new Feature({
-    // registers the handler of container assets, unless the application registered its own, such
-    // as a custom handler listed in AppOptions#resourceHandlers
+    // registers the handler of container assets
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
-        if (!app.loader.getHandler('container')) {
-            app.loader.addHandler('container', new ContainerHandler(app));
-        }
+        app.loader.addHandler('container', new ContainerHandler(app));
     }
 });
 DebugHelper.setName(gltfAssetsCore, FEATURE_GLTF_ASSETS);

@@ -240,3 +240,11 @@ export const FEATURE_ZONE = 'zone';
  * @ignore
  */
 export const FEATURE_PROJECT_ASSETS = 'projectAssets';
+
+/**
+ * The name of the cubemap assets feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_CUBEMAP_ASSETS = 'cubemapAssets';

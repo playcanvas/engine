@@ -67,7 +67,6 @@ document.body.appendChild(statusOverlay);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.resourceHandlers = [];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -14,7 +14,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    CubemapHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -33,6 +32,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureAreaLights,
+    featureCubemapAssets,
     featureDirectionalShadows,
     featureGltfAssets,
     featureLightsBasic,
@@ -104,10 +104,9 @@ createOptions.features = [
     featureLocalShadows,
     featureAreaLights,
     featureScripts,
-    featureRender
+    featureRender,
+    featureCubemapAssets
 ];
-
-createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

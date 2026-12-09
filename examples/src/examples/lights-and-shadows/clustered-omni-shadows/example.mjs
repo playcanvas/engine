@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    CubemapHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -19,6 +18,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureCubemapAssets,
     featureLights,
     featureRender,
     featureScripts,
@@ -70,9 +70,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender];
-
-createOptions.resourceHandlers = [CubemapHandler];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureCubemapAssets];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

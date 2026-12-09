@@ -52,10 +52,11 @@ import { Asset } from '../asset/asset.js';
 
 /**
  * A ResourceHandler loads and opens resources of one asset type on behalf of the
- * {@link ResourceLoader}. The engine ships a handler for every built-in {@link AssetType}, and an
- * application registers the ones listed in {@link AppOptions#resourceHandlers}, so a
- * hand-configured {@link AppBase} may support only some types. Register your own with
- * {@link ResourceLoader#addHandler} to add a new type.
+ * {@link ResourceLoader}. The engine ships a handler for every built-in {@link AssetType}. Every
+ * application has the handlers of plain data assets, and the features listed in
+ * {@link AppOptions#features} bring the others, so an {@link AppBase} may support only some types.
+ * Register your own with {@link ResourceLoader#addHandler} to add a new type, or to replace a
+ * handler.
  *
  * A handler works in two steps. {@link load} fetches the raw data for a URL and {@link open} turns
  * that data into the resource stored on {@link Asset#resource}. A handler may also implement

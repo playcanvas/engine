@@ -115,12 +115,14 @@ describe('Sprite features', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], resourceHandlers: [TextureAtlasHandler, SpriteHandler] } });
+        app = createApp({ appOptions: { features: [] } });
+        expect(new TextureAtlasHandler(app)).to.exist;
+        expect(new SpriteHandler(app)).to.exist;
         app.systems.add(new SpriteComponentSystem(app));
 
         const failed = failedAsserts(assert);
         expect(failed).to.include('The sprite component system needs featureSprites, listed in AppOptions#features.');
-        expect(failed).to.include('The texture atlas handler is installed by featureTextureAtlasAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
-        expect(failed).to.include('The sprite handler is installed by featureTextureAtlasAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        expect(failed).to.include('The texture atlas handler needs featureTextureAtlasAssets, listed in AppOptions#features.');
+        expect(failed).to.include('The sprite handler needs featureTextureAtlasAssets, listed in AppOptions#features.');
     });
 });

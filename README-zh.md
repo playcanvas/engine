@@ -75,7 +75,7 @@ app.start();
 
 想要自己动手试试？点击 [CodePen](https://codepen.io/playcanvas/pen/NPbxMj).
 
-该软件包自带 TypeScript 类型声明，也可以借助 import map 和 CDN 构建版本在无需构建步骤的情况下运行。[独立使用引擎](https://developer.playcanvas.com/user-manual/engine/standalone/)介绍了这两种配置方式，[包体积与 Tree Shaking](https://developer.playcanvas.com/user-manual/engine/bundle-size/) 列出了应用可以使用的功能和资源处理器。
+该软件包自带 TypeScript 类型声明，也可以借助 import map 和 CDN 构建版本在无需构建步骤的情况下运行。[独立使用引擎](https://developer.playcanvas.com/user-manual/engine/standalone/)介绍了这两种配置方式，[包体积与 Tree Shaking](https://developer.playcanvas.com/user-manual/engine/bundle-size/) 列出了应用可以使用的功能。
 
 ## 特点
 

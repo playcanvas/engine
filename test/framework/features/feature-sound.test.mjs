@@ -71,12 +71,13 @@ describe('Sound feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], resourceHandlers: [AudioHandler] } });
+        app = createApp({ appOptions: { features: [] } });
+        expect(new AudioHandler(app)).to.exist;
         app.systems.add(new SoundComponentSystem(app));
 
         const failed = failedAsserts(assert);
         expect(failed).to.include('The sound component system needs featureSound, listed in AppOptions#features.');
-        expect(failed).to.include('The audio handler is installed by featureSound. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        expect(failed).to.include('The audio handler needs featureSound, listed in AppOptions#features.');
     });
 
     it('the soundManager option is removed', function () {

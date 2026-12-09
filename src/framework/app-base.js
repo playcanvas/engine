@@ -126,8 +126,8 @@ const coreSystems = [CameraComponentSystem];
 
 /**
  * The resource handlers every application has, of the plain data assets: `json`, `text`, `binary`,
- * `html`, `css` and `shader`. They are small, so they are not features. A handler of the same
- * asset type the app lists in {@link AppOptions#resourceHandlers} replaces the core one.
+ * `html`, `css` and `shader`. They are small, so they are not features. An application replaces
+ * one with {@link ResourceLoader#addHandler}.
  *
  * @type {typeof ResourceHandler[]}
  * @ignore
@@ -617,7 +617,7 @@ class AppBase extends EventHandler {
     init(appOptions) {
         const {
             assetPrefix, elementInput, features = [], gamepads, graphicsDevice,
-            keyboard, mouse, physicsWorld, resourceHandlers, scriptsOrder, scriptPrefix,
+            keyboard, mouse, physicsWorld, scriptsOrder, scriptPrefix,
             touch
         } = appOptions;
 
@@ -656,21 +656,11 @@ class AppBase extends EventHandler {
 
         this.renderer = new ForwardRenderer(graphicsDevice, this.scene);
 
-        // create and register the listed resource handlers. Created before the features the
-        // application requires are installed, as features add parsers to them, such as the parser
-        // of DDS files that featureTextureDds adds to the texture handler
-        resourceHandlers.forEach((resourceHandler) => {
-            const handler = new resourceHandler(this);
-            this.loader.addHandler(handler.handlerType, handler);
-        });
 
-        // the core handlers of plain data assets, unless the application listed its own handler
-        // of the asset type
+        // the core handlers of plain data assets
         coreHandlers.forEach((resourceHandler) => {
             const handler = new resourceHandler(this);
-            if (!this.loader.getHandler(handler.handlerType)) {
-                this.loader.addHandler(handler.handlerType, handler);
-            }
+            this.loader.addHandler(handler.handlerType, handler);
         });
 
         // the features the application requires, and the component systems they bring
@@ -679,6 +669,9 @@ class AppBase extends EventHandler {
         Debug.call(() => {
             if (/** @type {any} */ (appOptions).lightmapper) {
                 Debug.removed('AppOptions#lightmapper is removed. List featureLightmapper in AppOptions#features instead, which creates AppBase#lightmapper.');
+            }
+            if (/** @type {any} */ (appOptions).resourceHandlers) {
+                Debug.removed('AppOptions#resourceHandlers is removed. List the features the application uses in AppOptions#features instead, which bring their resource handlers, and add custom handlers with ResourceLoader#addHandler.');
             }
             if (/** @type {any} */ (appOptions).componentSystems) {
                 Debug.removed('AppOptions#componentSystems is removed. List the features the application uses in AppOptions#features instead, which bring their component systems.');

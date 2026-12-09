@@ -88,8 +88,9 @@ describe('Project assets feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], resourceHandlers: [MaterialHandler] } });
+        app = createApp({ appOptions: { features: [] } });
+        expect(new MaterialHandler(app)).to.exist;
 
-        expect(failedAsserts(assert)).to.include('The material handler is installed by featureProjectAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        expect(failedAsserts(assert)).to.include('The material handler needs featureProjectAssets, listed in AppOptions#features.');
     });
 });
