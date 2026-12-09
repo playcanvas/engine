@@ -25,7 +25,7 @@ class SceneHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'scene');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The scene handler is installed by featureProjectAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The scene handler needs featureProjectAssets, listed in AppOptions#features.');
     }
 
     load(url, callback) {

@@ -1,5 +1,7 @@
 import { expect } from 'chai';
+import sinon from 'sinon';
 
+import { Debug } from '../../src/core/debug.js';
 import { AppBase } from '../../src/framework/app-base.js';
 import { AppOptions } from '../../src/framework/app-options.js';
 import { BinaryHandler } from '../../src/framework/handlers/binary.js';
@@ -33,6 +35,7 @@ describe('Core resource handlers', function () {
     });
 
     afterEach(function () {
+        sinon.restore();
         app?.destroy();
         app = null;
         jsdomTeardown();
@@ -49,13 +52,22 @@ describe('Core resource handlers', function () {
         expect(app.loader.getHandler('shader')).to.be.an.instanceof(ShaderHandler);
     });
 
-    it('a listed handler of the same asset type replaces the core one', function () {
+    it('the resourceHandlers option is removed', function () {
+        const removed = sinon.stub(Debug, 'removed');
+
+        app = createMinimalApp({ resourceHandlers: [JsonHandler] });
+
+        expect(removed.calledWithMatch('AppOptions#resourceHandlers is removed')).to.equal(true);
+    });
+
+    it('an application replaces a core handler with ResourceLoader#addHandler', function () {
         class MyJsonHandler extends ResourceHandler {
             constructor(appBase) {
                 super(appBase, 'json');
             }
         }
-        app = createMinimalApp({ resourceHandlers: [MyJsonHandler] });
+        app = createMinimalApp();
+        app.loader.addHandler('json', new MyJsonHandler(app));
 
         expect(app.loader.getHandler('json')).to.be.an.instanceof(MyJsonHandler);
         expect(app.loader.getHandler('text')).to.be.an.instanceof(TextHandler);

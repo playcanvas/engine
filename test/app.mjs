@@ -2,19 +2,14 @@ import { createGraphicsDevice } from './device.mjs';
 import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { featureAll } from '../src/framework/features/feature-all.js';
-import { CubemapHandler } from '../src/framework/handlers/cubemap.js';
 
 /**
  * @import { GraphicsDevice } from '../src/platform/graphics/graphics-device.js'
  */
 
-// every feature and resource handler the engine implements, so a test can add any component or
-// load any asset type without registering it first
+// every feature the engine implements, so a test can add any component or load any asset type
+// without registering it first
 const features = [featureAll];
-
-const resourceHandlers = [
-    CubemapHandler
-];
 
 /**
  * Create a new application with every feature, component system and resource handler registered,
@@ -33,7 +28,6 @@ function createApp({ canvas = document.createElement('canvas'), graphicsDevice, 
     const options = new AppOptions();
     options.graphicsDevice = graphicsDevice ?? createGraphicsDevice(canvas);
     options.features = features;
-    options.resourceHandlers = resourceHandlers;
     Object.assign(options, appOptions);
 
     const app = new AppBase(canvas);

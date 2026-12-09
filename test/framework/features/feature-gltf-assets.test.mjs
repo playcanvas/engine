@@ -21,10 +21,10 @@ import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 describe('glTF assets feature', function () {
     let app;
 
-    // an application with only the listed features and resource handlers
-    const createAppWith = (features, resourceHandlers = []) => {
+    // an application with only the listed features
+    const createAppWith = (features) => {
         app.destroy();
-        app = createApp({ appOptions: { features, resourceHandlers } });
+        app = createApp({ appOptions: { features } });
     };
 
     beforeEach(function () {
@@ -80,15 +80,16 @@ describe('glTF assets feature', function () {
         expect(app.loader.getHandler('container')).to.equal(undefined);
     });
 
-    it('keeps a container handler the application registered', function () {
-        // a custom handler of container assets, listed in the resource handlers
+    it('an application replaces the container handler with ResourceLoader#addHandler', function () {
+        // a custom handler of container assets
         class CustomContainerHandler extends ResourceHandler {
             constructor(app) {
                 super(app, 'container');
             }
         }
 
-        createAppWith([featureGltfAssets], [CustomContainerHandler]);
+        createAppWith([featureGltfAssets]);
+        app.loader.addHandler('container', new CustomContainerHandler(app));
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_ASSETS)).to.equal(true);
         expect(app.loader.getHandler('container')).to.be.an.instanceof(CustomContainerHandler);
     });

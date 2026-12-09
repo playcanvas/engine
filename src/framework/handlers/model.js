@@ -30,7 +30,7 @@ class ModelHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'model');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_MODEL), 'The model handler is installed by featureModel. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_MODEL), 'The model handler needs featureModel, listed in AppOptions#features.');
 
         this.device = app.graphicsDevice;
         this.assets = app.assets;

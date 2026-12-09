@@ -75,7 +75,7 @@ app.start();
 
 이 코드를 직접 시도하려면 [CodePen](https://codepen.io/playcanvas/pen/NPbxMj)를 클릭하세요.
 
-패키지에는 TypeScript 타입 선언이 포함되어 있으며, 임포트 맵과 CDN 빌드를 사용하면 빌드 단계 없이도 실행할 수 있습니다. 두 가지 설정 방법은 [엔진 단독으로 사용하기](https://developer.playcanvas.com/user-manual/engine/standalone/)에서 설명하며, 앱이 사용할 수 있는 기능과 리소스 핸들러는 [번들 크기와 트리 셰이킹](https://developer.playcanvas.com/user-manual/engine/bundle-size/)에 정리되어 있습니다.
+패키지에는 TypeScript 타입 선언이 포함되어 있으며, 임포트 맵과 CDN 빌드를 사용하면 빌드 단계 없이도 실행할 수 있습니다. 두 가지 설정 방법은 [엔진 단독으로 사용하기](https://developer.playcanvas.com/user-manual/engine/standalone/)에서 설명하며, 앱이 사용할 수 있는 기능은 [번들 크기와 트리 셰이킹](https://developer.playcanvas.com/user-manual/engine/bundle-size/)에 정리되어 있습니다.
 
 ## 특징
 

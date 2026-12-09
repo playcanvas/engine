@@ -4,7 +4,6 @@ import {
     Asset,
     AssetListLoader,
     Color,
-    CubemapHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -22,6 +21,7 @@ import {
     Vec3,
     WireRenderer,
     createGraphicsDevice,
+    featureCubemapAssets,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -81,9 +81,14 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
-
-createOptions.resourceHandlers = [CubemapHandler];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featureScripts,
+    featureRender,
+    featureCubemapAssets
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

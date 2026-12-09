@@ -13,7 +13,6 @@ import {
     AssetListLoader,
     BAKE_COLOR,
     Color,
-    CubemapHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -26,6 +25,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureCubemapAssets,
     featureGltfAssets,
     featureLightmapper,
     featureLights,
@@ -73,10 +73,9 @@ createOptions.features = [
     featureLights,
     featureLightmapper,
     featureScripts,
-    featureRender
+    featureRender,
+    featureCubemapAssets
 ];
-
-createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

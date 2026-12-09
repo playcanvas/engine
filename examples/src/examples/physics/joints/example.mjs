@@ -58,8 +58,6 @@ createOptions.mouse = new Mouse(document.body);
 
 createOptions.features = [featureLights, featurePhysicsAmmo, featureRender];
 
-createOptions.resourceHandlers = [];
-
 const app = new AppBase(canvas);
 app.init(createOptions);
 

@@ -29,7 +29,6 @@ describe('GSplatComponentSystem', function () {
         const canvas = document.createElement('canvas');
         const options = new AppOptions();
         options.graphicsDevice = createGraphicsDevice(canvas);
-        options.resourceHandlers = [];
         options.features = features;
 
         app = new AppBase(canvas);

@@ -101,12 +101,13 @@ describe('Scripts feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], resourceHandlers: [ScriptHandler] } });
+        app = createApp({ appOptions: { features: [] } });
+        expect(new ScriptHandler(app)).to.exist;
         app.systems.add(new ScriptComponentSystem(app));
 
         const failed = failedAsserts(assert);
         expect(failed).to.include('The script component system needs featureScripts, listed in AppOptions#features.');
-        expect(failed).to.include('The script handler is installed by featureScripts. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        expect(failed).to.include('The script handler needs featureScripts, listed in AppOptions#features.');
     });
 
     it('asserts when code libraries are loaded without the feature', function () {

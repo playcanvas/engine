@@ -11,7 +11,7 @@ import { AppBase } from './app-base.js';
  */
 class Application {
     constructor() {
-        throw new Error('Application is removed. Use AppBase instead: create the graphics device with createGraphicsDevice, list the component systems and resource handlers the app uses in AppOptions, and pass them to AppBase#init.');
+        throw new Error('Application is removed. Use AppBase instead: create the graphics device with createGraphicsDevice, list the features the app uses in AppOptions#features, which bring their component systems and resource handlers, and pass the options to AppBase#init. Add custom resource handlers with ResourceLoader#addHandler.');
     }
 
     /**

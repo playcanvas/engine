@@ -6,7 +6,6 @@ import {
     BLEND_NORMAL,
     CULLFACE_NONE,
     Color,
-    CubemapHandler,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -71,8 +70,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
 createOptions.features = [featureTextureAssets, featureLights, featureRender];
-
-createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

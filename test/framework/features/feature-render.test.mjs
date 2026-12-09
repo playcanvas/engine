@@ -77,11 +77,12 @@ describe('Render feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], resourceHandlers: [RenderHandler] } });
+        app = createApp({ appOptions: { features: [] } });
+        expect(new RenderHandler(app)).to.exist;
         app.systems.add(new RenderComponentSystem(app));
 
         const failed = failedAsserts(assert);
         expect(failed).to.include('The render component system needs featureRender, listed in AppOptions#features.');
-        expect(failed).to.include('The render handler is installed by featureRender. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        expect(failed).to.include('The render handler needs featureRender, listed in AppOptions#features.');
     });
 });

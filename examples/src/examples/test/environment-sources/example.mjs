@@ -24,7 +24,6 @@ import {
     Color,
     CUBEPROJ_BOX,
     CUBEPROJ_NONE,
-    CubemapHandler,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     Entity,
@@ -53,6 +52,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureCubemapAssets,
     featureFontAssets,
     featureRender,
     featureScripts,
@@ -78,9 +78,14 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureScripts, featureRender];
-
-createOptions.resourceHandlers = [CubemapHandler];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureUi,
+    featureScripts,
+    featureRender,
+    featureCubemapAssets
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

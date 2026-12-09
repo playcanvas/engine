@@ -74,11 +74,12 @@ describe('Model feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], resourceHandlers: [ModelHandler] } });
+        app = createApp({ appOptions: { features: [] } });
+        expect(new ModelHandler(app)).to.exist;
         app.systems.add(new ModelComponentSystem(app));
 
         const failed = failedAsserts(assert);
         expect(failed).to.include('The model component system needs featureModel, listed in AppOptions#features.');
-        expect(failed).to.include('The model handler is installed by featureModel. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        expect(failed).to.include('The model handler needs featureModel, listed in AppOptions#features.');
     });
 });

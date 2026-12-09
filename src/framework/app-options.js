@@ -6,7 +6,6 @@
  * @import { Keyboard } from '../platform/input/keyboard.js'
  * @import { Mouse } from '../platform/input/mouse.js'
  * @import { PhysicsWorld } from './physics/physics-world.js'
- * @import { ResourceHandler } from './handlers/handler.js'
  * @import { TouchDevice } from '../platform/input/touch-device.js'
  */
 
@@ -109,17 +108,6 @@ class AppOptions {
      * options.features = [featureAnim];
      */
     features = [];
-
-    /**
-     * The resource handlers the app requires. Resource handlers installed by a feature, such as the
-     * {@link GSplatHandler} by {@link featureGsplat}, are not listed here, and neither are the
-     * handlers of the plain data assets, `json`, `text`, `binary`, `html`, `css` and `shader`,
-     * which every application has. A handler listed here replaces the one of its asset type
-     * every application has.
-     *
-     * @type {typeof ResourceHandler[]}
-     */
-    resourceHandlers = [];
 
     /**
      * Whether the app announces itself to developer tools, such as the PlayCanvas Inspector

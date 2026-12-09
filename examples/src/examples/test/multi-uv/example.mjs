@@ -60,8 +60,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.features = [featureLights, featureRender];
 
-createOptions.resourceHandlers = [];
-
 const app = new AppBase(canvas);
 app.init(createOptions);
 

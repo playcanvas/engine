@@ -40,7 +40,7 @@ class RenderHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'render');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_RENDER), 'The render handler is installed by featureRender. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_RENDER), 'The render handler needs featureRender, listed in AppOptions#features.');
 
         this._registry = app.assets;
     }

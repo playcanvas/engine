@@ -22,7 +22,6 @@ describe('AppOptions.physicsWorld', function () {
         const options = new AppOptions();
         options.graphicsDevice = createGraphicsDevice(canvas);
         options.features = features;
-        options.resourceHandlers = [];
         options.physicsWorld = physicsWorld;
         appBase.init(options);
         return appBase;

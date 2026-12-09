@@ -148,7 +148,8 @@ class ResourceLoader {
                     hierarchy: 'featureProjectAssets',
                     template: 'featureProjectAssets',
                     material: 'featureProjectAssets',
-                    folder: 'featureProjectAssets'
+                    folder: 'featureProjectAssets',
+                    cubemap: 'featureCubemapAssets'
                 };
                 const feature = typeFeatures[type];
                 Debug.errorOnce(feature ? `${err}. Add ${feature} to AppOptions#features.` : err);

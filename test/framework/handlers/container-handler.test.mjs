@@ -2,6 +2,7 @@ import { expect } from 'chai';
 
 import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
+import { featureGltfBasic } from '../../../src/framework/features/feature-gltf-basic.js';
 import { featureGsplat } from '../../../src/framework/features/feature-gsplat.js';
 import { ContainerHandler } from '../../../src/framework/handlers/container.js';
 import { GlbContainerParser } from '../../../src/framework/parsers/glb-container-parser.js';
@@ -67,8 +68,7 @@ describe('ContainerHandler (parser selection)', function () {
         const canvas = document.createElement('canvas');
         const options = new AppOptions();
         options.graphicsDevice = createGraphicsDevice(canvas);
-        options.resourceHandlers = [ContainerHandler];
-        options.features = [featureGsplat];
+        options.features = [featureGltfBasic, featureGsplat];
 
         const appBase = new AppBase(canvas);
         appBase.init(options);

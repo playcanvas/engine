@@ -1,3 +1,4 @@
+import { Debug } from '../../core/debug.js';
 import { path } from '../../core/path.js';
 import {
     ADDRESS_CLAMP_TO_EDGE, PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8,
@@ -6,6 +7,8 @@ import {
 import { Texture } from '../../platform/graphics/texture.js';
 import { Asset } from '../asset/asset.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_CUBEMAP_ASSETS } from '../features/constants.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
@@ -39,6 +42,8 @@ class CubemapHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'cubemap');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_CUBEMAP_ASSETS), 'The cubemap handler needs featureCubemapAssets, listed in AppOptions#features.');
 
         this._device = app.graphicsDevice;
         this._registry = app.assets;

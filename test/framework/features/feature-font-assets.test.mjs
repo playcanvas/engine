@@ -19,10 +19,10 @@ import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 describe('Font assets feature', function () {
     let app;
 
-    // an application with only the listed features and resource handlers
-    const createAppWith = (features, resourceHandlers = []) => {
+    // an application with only the listed features
+    const createAppWith = (features) => {
         app.destroy();
-        app = createApp({ appOptions: { features, resourceHandlers } });
+        app = createApp({ appOptions: { features } });
     };
 
     beforeEach(function () {
@@ -67,15 +67,16 @@ describe('Font assets feature', function () {
         expect(ShaderChunks.get(app.graphicsDevice, SHADERLANGUAGE_GLSL).has('msdfPS')).to.equal(false);
     });
 
-    it('keeps a font handler the application registered', function () {
-        // a custom handler of font assets, listed in the resource handlers
+    it('an application replaces the font handler with ResourceLoader#addHandler', function () {
+        // a custom handler of font assets
         class CustomFontHandler extends ResourceHandler {
             constructor(app) {
                 super(app, 'font');
             }
         }
 
-        createAppWith([featureFontAssets], [CustomFontHandler]);
+        createAppWith([featureFontAssets]);
+        app.loader.addHandler('font', new CustomFontHandler(app));
         expect(hasFeature(app.graphicsDevice, FEATURE_FONT_ASSETS)).to.equal(true);
         expect(app.loader.getHandler('font')).to.be.an.instanceof(CustomFontHandler);
     });

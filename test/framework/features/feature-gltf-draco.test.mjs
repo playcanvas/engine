@@ -29,7 +29,7 @@ describe('glTF Draco feature', function () {
 
     it('brings the container handler, which loads the glTF files', function () {
         app.destroy();
-        app = createApp({ appOptions: { features: [featureGltfDraco], resourceHandlers: [] } });
+        app = createApp({ appOptions: { features: [featureGltfDraco] } });
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_DRACO)).to.equal(true);
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_ASSETS)).to.equal(true);
         expect(app.loader.getHandler('container')).to.be.an.instanceof(ContainerHandler);

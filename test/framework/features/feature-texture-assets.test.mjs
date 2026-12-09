@@ -81,8 +81,8 @@ describe('Texture assets feature', function () {
         expect(parsers.some(parser => parser instanceof ImgParser)).to.equal(true);
     });
 
-    it('keeps a texture handler the application registered, which the texture format features add their parsers to', function () {
-        // a custom handler of texture assets, listed in the resource handlers
+    it('an application replaces the texture handler with ResourceLoader#addHandler', function () {
+        // a custom handler of texture assets
         class CustomTextureHandler extends ResourceHandler {
             constructor(app) {
                 super(app, 'texture');
@@ -90,12 +90,13 @@ describe('Texture assets feature', function () {
         }
 
         app.destroy();
-        app = createApp({ appOptions: { resourceHandlers: [CustomTextureHandler], features: [featureTextureDds] } });
+        app = createApp({ appOptions: { features: [featureTextureDds] } });
+        expect(app.loader.getHandler('texture').parsers.some(parser => parser instanceof DdsParser)).to.equal(true);
 
-        const handler = app.loader.getHandler('texture');
+        app.loader.addHandler('texture', new CustomTextureHandler(app));
+
         expect(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ASSETS)).to.equal(true);
-        expect(handler).to.be.an.instanceof(CustomTextureHandler);
-        expect(handler.parsers.some(parser => parser instanceof DdsParser)).to.equal(true);
+        expect(app.loader.getHandler('texture')).to.be.an.instanceof(CustomTextureHandler);
     });
 
     it('reports a texture asset loaded without the handler', function () {

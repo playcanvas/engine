@@ -784,6 +784,23 @@ describe('build / treeshake', function () {
         expect(retained(featureInputs), 'project asset handlers').to.have.lengthOf(5);
     });
 
+    // cubemap assets are brought by their feature
+    it('AppBase does not retain the cubemap handler, which featureCubemapAssets brings', async function () {
+        const retained = inputs => inputs.filter(path => path.endsWith('/handlers/cubemap.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureTextureAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureTextureAssets };
+        `);
+        expect(retained(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained cubemap handler').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureCubemapAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureCubemapAssets };
+        `);
+        expect(retained(Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs)), 'cubemap handler').to.have.lengthOf(1);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||
