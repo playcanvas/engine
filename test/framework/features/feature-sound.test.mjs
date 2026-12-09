@@ -67,14 +67,15 @@ describe('Sound feature', function () {
         expect(error.calledWithMatch('Add featureSound to AppOptions#features')).to.equal(true);
     });
 
-    it('asserts when a sound component system or the audio handler is listed instead', function () {
+    it('asserts when a sound component system or the audio handler is created without the feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], componentSystems: [SoundComponentSystem], resourceHandlers: [AudioHandler] } });
+        app = createApp({ appOptions: { features: [], resourceHandlers: [AudioHandler] } });
+        app.systems.add(new SoundComponentSystem(app));
 
         const failed = failedAsserts(assert);
-        expect(failed).to.include('The sound component system is installed by featureSound. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        expect(failed).to.include('The sound component system needs featureSound, listed in AppOptions#features.');
         expect(failed).to.include('The audio handler is installed by featureSound. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
     });
 

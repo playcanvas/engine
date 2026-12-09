@@ -129,15 +129,14 @@ const coreSystems = [CameraComponentSystem];
  * - Input devices - see {@link Keyboard}, {@link Mouse}, {@link TouchDevice}, and {@link GamePads}.
  * - The main update/render loop.
  *
- * Using AppBase directly requires you to register {@link ComponentSystem}s and
- * {@link ResourceHandler}s yourself. This facilitates
+ * An application lists the features it uses in {@link AppOptions#features}, which bring the
+ * component systems and resource handlers they need. This facilitates
  * [tree-shaking](https://developer.mozilla.org/en-US/docs/Glossary/Tree_shaking) when bundling
  * your application.
  *
  * `new AppBase(canvas)` only constructs the instance and its root entity. You must then call
- * {@link AppBase#init} with an {@link AppOptions} supplying at minimum `graphicsDevice`,
- * `componentSystems` and `resourceHandlers`, and the `features` the app uses, before adding
- * components or calling {@link AppBase#start}. Create the `graphicsDevice` with
+ * {@link AppBase#init} with an {@link AppOptions} supplying at minimum `graphicsDevice`, and the
+ * `features` the app uses, before adding components or calling {@link AppBase#start}. Create the `graphicsDevice` with
  * {@link createGraphicsDevice}.
  *
  * @category Framework
@@ -600,7 +599,7 @@ class AppBase extends EventHandler {
      */
     init(appOptions) {
         const {
-            assetPrefix, componentSystems, elementInput, features = [], gamepads, graphicsDevice,
+            assetPrefix, elementInput, features = [], gamepads, graphicsDevice,
             keyboard, mouse, physicsWorld, resourceHandlers, scriptsOrder, scriptPrefix,
             touch
         } = appOptions;
@@ -655,6 +654,9 @@ class AppBase extends EventHandler {
             if (/** @type {any} */ (appOptions).lightmapper) {
                 Debug.removed('AppOptions#lightmapper is removed. List featureLightmapper in AppOptions#features instead, which creates AppBase#lightmapper.');
             }
+            if (/** @type {any} */ (appOptions).componentSystems) {
+                Debug.removed('AppOptions#componentSystems is removed. List the features the application uses in AppOptions#features instead, which bring their component systems.');
+            }
             if (/** @type {any} */ (appOptions).soundManager) {
                 Debug.removed('AppOptions#soundManager is removed. List featureSound in AppOptions#features instead, which creates the sound manager.');
             }
@@ -683,11 +685,11 @@ class AppBase extends EventHandler {
         // errors, including the handlers features registered
         this.loader.enableRetry();
 
-        // create the core component systems, those of the features and the listed ones, each
-        // once, in their ComponentSystem.order, as it decides the order in which they handle the
-        // per-frame events. The sort is stable, so systems of the same order keep their order:
-        // the core ones first, then those of features, then the listed ones
-        const systems = [...new Set([...coreSystems, ...featureSystems, ...componentSystems])];
+        // create the core component systems and those of the features, each once, in their
+        // ComponentSystem.order, as it decides the order in which they handle the per-frame
+        // events. The sort is stable, so systems of the same order keep their order: the core ones
+        // first, then those of features
+        const systems = [...new Set([...coreSystems, ...featureSystems])];
         systems.sort((a, b) => a.order - b.order);
         systems.forEach((componentSystem) => {
             this.systems.add(new componentSystem(this));

@@ -69,7 +69,7 @@ class ModelComponentSystem extends ComponentSystem {
 
         this.id = 'model';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_MODEL), 'The model component system is installed by featureModel. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_MODEL), 'The model component system needs featureModel, listed in AppOptions#features.');
 
         this.ComponentType = ModelComponent;
 

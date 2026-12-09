@@ -57,7 +57,7 @@ class SoundComponentSystem extends ComponentSystem {
 
         this.id = 'sound';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SOUND), 'The sound component system is installed by featureSound. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SOUND), 'The sound component system needs featureSound, listed in AppOptions#features.');
 
         this.ComponentType = SoundComponent;
 

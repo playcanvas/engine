@@ -128,12 +128,13 @@ describe('Particles feature', function () {
         expect(wgslChunk()).to.be.undefined;
     });
 
-    it('asserts when the component system is listed without the feature', function () {
+    it('asserts when the component system is created without the feature', function () {
         const failed = failedAsserts(() => {
-            app = createMinimalApp({ componentSystems: [ParticleSystemComponentSystem] });
+            app = createMinimalApp({});
+            app.systems.add(new ParticleSystemComponentSystem(app));
         });
 
-        expect(failed.some(message => message?.includes('installed by featureParticles'))).to.equal(true);
+        expect(failed.some(message => message?.includes('needs featureParticles'))).to.equal(true);
     });
 
     describe('particle emitter', function () {

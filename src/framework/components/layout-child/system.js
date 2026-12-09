@@ -31,7 +31,7 @@ class LayoutChildComponentSystem extends ComponentSystem {
 
         this.id = 'layoutchild';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The layout child component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The layout child component system needs featureUi, listed in AppOptions#features.');
 
         this.ComponentType = LayoutChildComponent;
     }

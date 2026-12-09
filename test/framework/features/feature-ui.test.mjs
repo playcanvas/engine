@@ -93,12 +93,13 @@ describe('UI feature', function () {
         expect(error.calledWithMatch('Add featureUi to AppOptions#features')).to.equal(true);
     });
 
-    it('asserts when a UI component system is listed instead of the feature', function () {
+    it('asserts when a UI component system is created without the feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], componentSystems: [ElementComponentSystem] } });
+        app = createApp({ appOptions: { features: [] } });
+        app.systems.add(new ElementComponentSystem(app));
 
-        expect(failedAsserts(assert)).to.include('The element component system is installed by featureUi. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        expect(failedAsserts(assert)).to.include('The element component system needs featureUi, listed in AppOptions#features.');
     });
 });

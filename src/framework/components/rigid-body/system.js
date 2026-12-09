@@ -248,7 +248,7 @@ class RigidBodyComponentSystem extends ComponentSystem {
 
         this.id = 'rigidbody';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The rigid body component system is installed by featurePhysics or featurePhysicsAmmo. Add one to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The rigid body component system needs featurePhysics or featurePhysicsAmmo, listed in AppOptions#features.');
         this._stats = app.stats.frame;
 
         this.ComponentType = RigidBodyComponent;

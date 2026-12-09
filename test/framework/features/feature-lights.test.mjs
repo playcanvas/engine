@@ -22,7 +22,7 @@ import { shaderChunksWGSL } from '../../../src/scene/shader-lib/wgsl/collections
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
-const SYSTEM_ASSERT = 'The light component system is installed by featureLights. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.';
+const SYSTEM_ASSERT = 'The light component system needs featureLights, listed in AppOptions#features.';
 
 describe('Lights feature', function () {
 
@@ -111,9 +111,10 @@ describe('Lights feature', function () {
         expect(error.calledWithMatch('Add featureLights to AppOptions#features.')).to.equal(true);
     });
 
-    it('listing the light component system instead of the feature asserts', function () {
+    it('creating the light component system without the feature asserts', function () {
         expect(failedAsserts(() => {
-            app = createMinimalApp({ componentSystems: [LightComponentSystem] });
+            app = createMinimalApp({});
+            app.systems.add(new LightComponentSystem(app));
         })).to.include(SYSTEM_ASSERT);
     });
 

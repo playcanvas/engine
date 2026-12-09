@@ -75,7 +75,7 @@ app.start();
 
 Want to play with the code yourself? Edit it on [CodePen](https://codepen.io/playcanvas/pen/NPbxMj).
 
-The package includes TypeScript declarations, and it also runs without a build step using an import map and a CDN build. [Using the Engine Standalone](https://developer.playcanvas.com/user-manual/engine/standalone/) walks through both setups, and [Bundle Size and Tree Shaking](https://developer.playcanvas.com/user-manual/engine/bundle-size/) lists the component systems and resource handlers an app can register.
+The package includes TypeScript declarations, and it also runs without a build step using an import map and a CDN build. [Using the Engine Standalone](https://developer.playcanvas.com/user-manual/engine/standalone/) walks through both setups, and [Bundle Size and Tree Shaking](https://developer.playcanvas.com/user-manual/engine/bundle-size/) lists the features and resource handlers an app can use.
 
 ## Features
 

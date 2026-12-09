@@ -58,13 +58,14 @@ describe('Zone feature', function () {
         expect(error.calledWithMatch('Add featureZone to AppOptions#features')).to.equal(true);
     });
 
-    it('asserts when the zone system is listed instead', function () {
+    it('asserts when the zone system is created without the feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], componentSystems: [ZoneComponentSystem] } });
+        app = createApp({ appOptions: { features: [] } });
+        app.systems.add(new ZoneComponentSystem(app));
 
         const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
-        expect(failed).to.include('The zone component system is installed by featureZone. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        expect(failed).to.include('The zone component system needs featureZone, listed in AppOptions#features.');
     });
 });

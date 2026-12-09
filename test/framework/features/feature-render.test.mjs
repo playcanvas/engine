@@ -73,14 +73,15 @@ describe('Render feature', function () {
         expect(errorOnce.calledWithMatch('Add featureRender to AppOptions#features')).to.equal(true);
     });
 
-    it('asserts when the render system or handler is listed instead', function () {
+    it('asserts when the render system or handler is created without the feature', function () {
         app.destroy();
         const assert = sinon.stub(Debug, 'assert');
 
-        app = createApp({ appOptions: { features: [], componentSystems: [RenderComponentSystem], resourceHandlers: [RenderHandler] } });
+        app = createApp({ appOptions: { features: [], resourceHandlers: [RenderHandler] } });
+        app.systems.add(new RenderComponentSystem(app));
 
         const failed = failedAsserts(assert);
-        expect(failed).to.include('The render component system is installed by featureRender. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        expect(failed).to.include('The render component system needs featureRender, listed in AppOptions#features.');
         expect(failed).to.include('The render handler is installed by featureRender. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
     });
 });

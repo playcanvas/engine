@@ -624,7 +624,7 @@ class CollisionComponentSystem extends ComponentSystem {
 
         this.id = 'collision';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The collision component system is installed by featurePhysics or featurePhysicsAmmo. Add one to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PHYSICS), 'The collision component system needs featurePhysics or featurePhysicsAmmo, listed in AppOptions#features.');
 
         this.ComponentType = CollisionComponent;
 
