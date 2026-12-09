@@ -60,6 +60,7 @@ class ContainerResource {
     /**
      * Instantiates an entity with a model component. Needs {@link featureModel}, listed in
      * {@link AppOptions#features}, which brings the model component and the model of containers.
+     * Without it, this asserts in debug builds and returns null.
      *
      * @param {object} [options] - The initialization data for the model component type
      * {@link ModelComponent}.
