@@ -223,6 +223,90 @@ describe('AnimComponent', function () {
             expect(root.getLocalPosition().x).to.be.closeTo(10, 1e-5);
             expect(clone.getLocalPosition().x).to.be.closeTo(5, 1e-5);
         });
+
+        it('rewinds a finished non-looping animation and plays it forwards again', function () {
+            const root = createAnimated(1, 1, false);
+            const events = [];
+            root.anim.on('early', () => events.push('early'));
+            root.anim.on('late', () => events.push('late'));
+            app.systems.anim.onAnimationUpdate(0);
+            for (let i = 0; i < 3; i++) app.systems.anim.onAnimationUpdate(0.5);
+            expect(root.getLocalPosition().x).to.be.closeTo(10, 1e-5);
+            expect(events).to.deep.equal(['early', 'late']);
+
+            root.anim.speed = -1;
+            app.systems.anim.onAnimationUpdate(0.375);
+            expect(root.getLocalPosition().x).to.be.closeTo(6.25, 1e-5);
+            expect(events).to.deep.equal(['early', 'late', 'late']);
+            app.systems.anim.onAnimationUpdate(1);
+            expect(root.getLocalPosition().x).to.be.closeTo(0, 1e-5);
+            expect(events).to.deep.equal(['early', 'late', 'late', 'early']);
+
+            root.anim.speed = 1;
+            app.systems.anim.onAnimationUpdate(0.375);
+            expect(root.getLocalPosition().x).to.be.closeTo(3.75, 1e-5);
+            expect(events).to.deep.equal(['early', 'late', 'late', 'early', 'early']);
+        });
+
+        [[-1, 1], [1, -1]].forEach(([componentSpeed, stateSpeed]) => {
+            it(`stops the time in a finished non-looping state at component speed ${componentSpeed}, state speed ${stateSpeed}`, function () {
+                const root = createAnimated(componentSpeed, stateSpeed, false);
+                app.systems.anim.onAnimationUpdate(0);
+                for (let i = 0; i < 6; i++) app.systems.anim.onAnimationUpdate(0.5);
+
+                expect(root.getLocalPosition().x).to.be.closeTo(0, 1e-5);
+                expect(root.anim.baseLayer.activeStateCurrentTime).to.equal(-1);
+                expect(root.anim.baseLayer.activeStateProgress).to.equal(1);
+            });
+        });
+
+        it('measures the progress from the current position after changing direction', function () {
+            const root = createAnimated(1, 1, false);
+            app.systems.anim.onAnimationUpdate(0);
+            app.systems.anim.onAnimationUpdate(0.375);
+
+            root.anim.speed = -1;
+            expect(root.anim.baseLayer.activeStateProgress).to.equal(0.625);
+            app.systems.anim.onAnimationUpdate(0.125);
+            expect(root.anim.baseLayer.activeStateProgress).to.equal(0.75);
+        });
+
+        it('keeps the completed loops when changing direction', function () {
+            const root = createAnimated();
+            app.systems.anim.onAnimationUpdate(0);
+            for (let i = 0; i < 3; i++) app.systems.anim.onAnimationUpdate(0.75);
+            expect(root.anim.baseLayer.activeStateProgress).to.equal(2.25);
+
+            root.anim.speed = -1;
+            expect(root.anim.baseLayer.activeStateProgress).to.equal(2.75);
+            app.systems.anim.onAnimationUpdate(0.125);
+            expect(root.getLocalPosition().x).to.be.closeTo(1.25, 1e-5);
+            expect(root.anim.baseLayer.activeStateProgress).to.equal(2.875);
+        });
+
+        it('takes an exit-time transition when the clip reaches its start after changing direction', function () {
+            const root = new Entity('root', app);
+            app.root.addChild(root);
+            root.addComponent('anim', { activate: true });
+            root.anim.loadStateGraph({
+                layers: [{
+                    name: 'Base',
+                    states: [{ name: 'START' }, { name: 'Move' }, { name: 'Other' }],
+                    transitions: [{ from: 'START', to: 'Move' }, { from: 'Move', to: 'Other', exitTime: 1 }]
+                }],
+                parameters: {}
+            });
+            root.anim.assignAnimation('Move', moveTrack(), undefined, 1, false);
+            root.anim.assignAnimation('Other', moveTrack('Other'));
+            app.systems.anim.onAnimationUpdate(0);
+            app.systems.anim.onAnimationUpdate(0.375);
+
+            root.anim.speed = -1;
+            app.systems.anim.onAnimationUpdate(0.25);
+            expect(root.anim.baseLayer.activeState).to.equal('Move');
+            app.systems.anim.onAnimationUpdate(0.125);
+            expect(root.anim.baseLayer.activeState).to.equal('Other');
+        });
     });
 
     describe('#clone', function () {

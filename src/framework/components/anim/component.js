@@ -203,7 +203,14 @@ class AnimComponent extends Component {
 
     /**
      * Sets the speed multiplier for animation play back speed. 1.0 is playback at normal speed, 0.0 pauses
-     * the animation. Negative values play the animations backwards.
+     * the animation. Negative values play the animations backwards and fire their animation events in
+     * reverse order. Changing the sign reverses playback from the current position, including
+     * non-looping animations that have already finished. State transitions and layer weight blends
+     * always advance forwards, at the absolute speed.
+     *
+     * @example
+     * // play a non-looping door animation backwards to close the door again
+     * entity.anim.speed = -1;
      *
      * @type {number}
      */
