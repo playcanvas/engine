@@ -1,5 +1,7 @@
 import { expect } from 'chai';
+import { restore, stub } from 'sinon';
 
+import { Asset } from '../../../../src/framework/asset/asset.js';
 import { Entity } from '../../../../src/framework/entity.js';
 import { GSplatPlacement } from '../../../../src/scene/gsplat-unified/gsplat-placement.js';
 import { createApp } from '../../../app.mjs';
@@ -14,9 +16,48 @@ describe('GSplatComponent', function () {
     });
 
     afterEach(function () {
+        restore();
         app?.destroy();
         app = null;
         jsdomTeardown();
+    });
+
+    describe('asset id zero', function () {
+
+        const addZeroAsset = () => {
+            const asset = new Asset('splat', 'gsplat', null, {});
+            asset.id = 0;
+            app.assets.add(asset);
+            return asset;
+        };
+
+        it('loads a gsplat asset with id zero when the entity is enabled', function () {
+            const asset = addZeroAsset();
+
+            const entity = new Entity();
+            entity.enabled = false;
+            app.root.addChild(entity);
+            entity.addComponent('gsplat');
+            entity.gsplat.asset = 0;
+
+            const load = stub(app.assets, 'load');
+            entity.enabled = true;
+
+            expect(load.calledWith(asset)).to.equal(true);
+        });
+
+        it('disconnects a gsplat asset with id zero when a resource is set directly', function () {
+            addZeroAsset();
+
+            const entity = new Entity();
+            entity.enabled = false;
+            app.root.addChild(entity);
+            entity.addComponent('gsplat');
+            entity.gsplat.asset = 0;
+            entity.gsplat.resource = {};
+
+            expect(entity.gsplat.asset).to.equal(null);
+        });
     });
 
     describe('#addComponent', function () {
