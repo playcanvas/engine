@@ -86,7 +86,6 @@ const VARIANT_DEFAULT_PRIORITY = ['pvr', 'dxt', 'etc2', 'etc1', 'basis'];
  * @property {Model} model - A model.
  * @property {Render} render - The meshes of one glTF mesh, created when a container asset loads.
  * @property {Scene} scene - A scene.
- * @property {object} scenesettings - The settings block of a scene file.
  * @property {Record<string, typeof Script>} script - The script classes declared by a script file,
  * keyed by class name.
  * @property {string} shader - The shader source text.
