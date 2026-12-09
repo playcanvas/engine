@@ -2,18 +2,12 @@ import { createGraphicsDevice } from './device.mjs';
 import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { featureAll } from '../src/framework/features/feature-all.js';
-import { BinaryHandler } from '../src/framework/handlers/binary.js';
-import { CssHandler } from '../src/framework/handlers/css.js';
 import { CubemapHandler } from '../src/framework/handlers/cubemap.js';
 import { FolderHandler } from '../src/framework/handlers/folder.js';
 import { HierarchyHandler } from '../src/framework/handlers/hierarchy.js';
-import { HtmlHandler } from '../src/framework/handlers/html.js';
-import { JsonHandler } from '../src/framework/handlers/json.js';
 import { MaterialHandler } from '../src/framework/handlers/material.js';
 import { SceneHandler } from '../src/framework/handlers/scene.js';
-import { ShaderHandler } from '../src/framework/handlers/shader.js';
 import { TemplateHandler } from '../src/framework/handlers/template.js';
-import { TextHandler } from '../src/framework/handlers/text.js';
 
 /**
  * @import { GraphicsDevice } from '../src/platform/graphics/graphics-device.js'
@@ -25,16 +19,10 @@ const features = [featureAll];
 
 const resourceHandlers = [
     MaterialHandler,
-    TextHandler,
-    JsonHandler,
     SceneHandler,
     CubemapHandler,
-    HtmlHandler,
-    CssHandler,
-    ShaderHandler,
     HierarchyHandler,
     FolderHandler,
-    BinaryHandler,
     TemplateHandler
 ];
 

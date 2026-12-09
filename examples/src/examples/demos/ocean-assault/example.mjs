@@ -20,7 +20,6 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
     GAMMA_NONE,
-    JsonHandler,
     KEY_A,
     KEY_D,
     KEY_DOWN,
@@ -103,7 +102,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
 createOptions.features = [featureTextureAssets, featureSound, featureSprites, featureTextureAtlasAssets];
-createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

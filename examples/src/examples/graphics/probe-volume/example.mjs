@@ -10,7 +10,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BinaryHandler,
     BoundingBox,
     BoxGizmo,
     CameraFrame,
@@ -105,8 +104,6 @@ createOptions.features = [
     featureScripts,
     featureRender
 ];
-
-createOptions.resourceHandlers = [BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

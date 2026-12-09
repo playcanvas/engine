@@ -41,6 +41,12 @@ import { hasFeature } from '../scene/features/constants.js';
 import { installFeatures } from '../scene/features/install-features.js';
 import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../scene/features/feature-core-chunks.js';
 import { CameraComponentSystem } from './components/camera/system.js';
+import { BinaryHandler } from './handlers/binary.js';
+import { CssHandler } from './handlers/css.js';
+import { HtmlHandler } from './handlers/html.js';
+import { JsonHandler } from './handlers/json.js';
+import { ShaderHandler } from './handlers/shader.js';
+import { TextHandler } from './handlers/text.js';
 
 /**
  * @import { AppOptions } from './app-options.js'
@@ -55,6 +61,7 @@ import { CameraComponentSystem } from './components/camera/system.js';
  * @import { Keyboard } from '../platform/input/keyboard.js'
  * @import { Lightmapper } from './lightmapper/lightmapper.js'
  * @import { Mouse } from '../platform/input/mouse.js'
+ * @import { ResourceHandler } from './handlers/handler.js'
  * @import { ScriptRegistry } from './script/script-registry.js'
  * @import { SoundManager } from '../platform/sound/manager.js'
  * @import { TouchDevice } from '../platform/input/touch-device.js'
@@ -116,6 +123,16 @@ const DEVTOOLS_PROTOCOL = 1;
  * @ignore
  */
 const coreSystems = [CameraComponentSystem];
+
+/**
+ * The resource handlers every application has, of the plain data assets: `json`, `text`, `binary`,
+ * `html`, `css` and `shader`. They are small, so they are not features. A handler of the same
+ * asset type the app lists in {@link AppOptions#resourceHandlers} replaces the core one.
+ *
+ * @type {typeof ResourceHandler[]}
+ * @ignore
+ */
+const coreHandlers = [JsonHandler, TextHandler, BinaryHandler, HtmlHandler, CssHandler, ShaderHandler];
 
 /**
  * AppBase represents the base functionality for all PlayCanvas applications. It is responsible for
@@ -645,6 +662,15 @@ class AppBase extends EventHandler {
         resourceHandlers.forEach((resourceHandler) => {
             const handler = new resourceHandler(this);
             this.loader.addHandler(handler.handlerType, handler);
+        });
+
+        // the core handlers of plain data assets, unless the application listed its own handler
+        // of the asset type
+        coreHandlers.forEach((resourceHandler) => {
+            const handler = new resourceHandler(this);
+            if (!this.loader.getHandler(handler.handlerType)) {
+                this.loader.addHandler(handler.handlerType, handler);
+            }
         });
 
         // the features the application requires, and the component systems they bring
