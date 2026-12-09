@@ -1,9 +1,12 @@
 import { extend } from '../../../core/core.js';
+import { Debug } from '../../../core/debug.js';
 import { Vec3 } from '../../../core/math/vec3.js';
 import { BoundingBox } from '../../../core/shape/bounding-box.js';
 import { getDefaultMaterial } from '../../../scene/materials/default-material.js';
 import { Asset } from '../../asset/asset.js';
 import { SYSTEMORDER_MODEL } from '../constants.js';
+import { FEATURE_MODEL } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { ModelComponent } from './component.js';
 
@@ -65,6 +68,8 @@ class ModelComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'model';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_MODEL), 'The model component system is installed by featureModel. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = ModelComponent;
 

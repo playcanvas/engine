@@ -2,6 +2,8 @@ import { Debug } from '../../core/debug.js';
 import { getDefaultMaterial } from '../../scene/materials/default-material.js';
 import { GlbModelParser } from '../parsers/glb-model.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_MODEL } from '../features/constants.js';
 
 /**
  * @import { Asset } from '../asset/asset.js'
@@ -25,6 +27,8 @@ class ModelHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'model');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_MODEL), 'The model handler is installed by featureModel. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         this.device = app.graphicsDevice;
         this.assets = app.assets;

@@ -192,3 +192,11 @@ export const FEATURE_SOUND = 'sound';
  * @ignore
  */
 export const FEATURE_SCRIPTS = 'scripts';
+
+/**
+ * The name of the model feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_MODEL = 'model';

@@ -5,8 +5,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    ModelComponentSystem,
-    ModelHandler,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
@@ -14,6 +12,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureModel,
     featureScripts,
     featureTextureAssets,
     math
@@ -36,10 +35,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureModel];
 
-createOptions.componentSystems = [RenderComponentSystem, ModelComponentSystem];
-createOptions.resourceHandlers = [ModelHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

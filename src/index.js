@@ -358,6 +358,7 @@ export { featurePhysics } from './framework/features/feature-physics.js';
 export { featurePhysicsAmmo } from './framework/features/feature-physics-ammo.js';
 export { featureSound } from './framework/features/feature-sound.js';
 export { featureScripts } from './framework/features/feature-scripts.js';
+export { featureModel } from './framework/features/feature-model.js';
 export { featureLightsBasic } from './framework/features/feature-lights-basic.js';
 export { featureClusteredLights } from './framework/features/feature-clustered-lights.js';
 export { featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';
