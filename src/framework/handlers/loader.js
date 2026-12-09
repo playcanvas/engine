@@ -140,7 +140,9 @@ class ResourceLoader {
                     gsplat: 'featureGsplat',
                     audio: 'featureSound',
                     script: 'featureScripts',
-                    model: 'featureModel'
+                    model: 'featureModel',
+                    textureatlas: 'featureTextureAtlasAssets',
+                    sprite: 'featureTextureAtlasAssets'
                 };
                 const feature = typeFeatures[type];
                 Debug.errorOnce(feature ? `${err}. Add ${feature} to AppOptions#features.` : err);

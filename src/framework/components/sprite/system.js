@@ -1,3 +1,4 @@
+import { Debug } from '../../../core/debug.js';
 import { Color } from '../../../core/math/color.js';
 import {
     CULLFACE_NONE,
@@ -7,6 +8,8 @@ import { Texture } from '../../../platform/graphics/texture.js';
 import { BLEND_PREMULTIPLIED, SPRITE_RENDERMODE_SLICED, SPRITE_RENDERMODE_TILED } from '../../../scene/constants.js';
 import { StandardMaterial } from '../../../scene/materials/standard-material.js';
 import { SYSTEMORDER_SPRITE } from '../constants.js';
+import { FEATURE_SPRITES } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { SpriteComponent } from './component.js';
 
@@ -54,6 +57,8 @@ class SpriteComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'sprite';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SPRITES), 'The sprite component system is installed by featureSprites. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = SpriteComponent;
 

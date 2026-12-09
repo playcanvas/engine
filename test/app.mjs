@@ -2,7 +2,6 @@ import { createGraphicsDevice } from './device.mjs';
 import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { RenderComponentSystem } from '../src/framework/components/render/system.js';
-import { SpriteComponentSystem } from '../src/framework/components/sprite/system.js';
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
 import { featureAll } from '../src/framework/features/feature-all.js';
 import { BinaryHandler } from '../src/framework/handlers/binary.js';
@@ -16,10 +15,8 @@ import { MaterialHandler } from '../src/framework/handlers/material.js';
 import { RenderHandler } from '../src/framework/handlers/render.js';
 import { SceneHandler } from '../src/framework/handlers/scene.js';
 import { ShaderHandler } from '../src/framework/handlers/shader.js';
-import { SpriteHandler } from '../src/framework/handlers/sprite.js';
 import { TemplateHandler } from '../src/framework/handlers/template.js';
 import { TextHandler } from '../src/framework/handlers/text.js';
-import { TextureAtlasHandler } from '../src/framework/handlers/texture-atlas.js';
 
 /**
  * @import { GraphicsDevice } from '../src/platform/graphics/graphics-device.js'
@@ -31,7 +28,6 @@ const features = [featureAll];
 
 const componentSystems = [
     RenderComponentSystem,
-    SpriteComponentSystem,
     ZoneComponentSystem
 ];
 
@@ -48,8 +44,6 @@ const resourceHandlers = [
     HierarchyHandler,
     FolderHandler,
     BinaryHandler,
-    TextureAtlasHandler,
-    SpriteHandler,
     TemplateHandler
 ];
 

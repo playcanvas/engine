@@ -24,12 +24,12 @@ import {
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
     Sprite,
-    TextureAtlasHandler,
     Vec2,
     Vec4,
     createGraphicsDevice,
     featureFontAssets,
     featureTextureAssets,
+    featureTextureAtlasAssets,
     featureUi
 } from 'playcanvas';
 
@@ -58,8 +58,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
-createOptions.resourceHandlers = [TextureAtlasHandler];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureTextureAtlasAssets];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

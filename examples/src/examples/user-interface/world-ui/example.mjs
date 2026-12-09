@@ -23,7 +23,6 @@ import {
     SPRITE_RENDERMODE_SLICED,
     Sprite,
     StandardMaterial,
-    TextureAtlasHandler,
     Vec2,
     Vec3,
     createGraphicsDevice,
@@ -31,6 +30,7 @@ import {
     featureLights,
     featureScripts,
     featureTextureAssets,
+    featureTextureAtlasAssets,
     featureUi
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -57,9 +57,15 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureScripts];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureLights,
+    featureUi,
+    featureScripts,
+    featureTextureAtlasAssets
+];
 createOptions.componentSystems = [RenderComponentSystem];
-createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -200,3 +200,19 @@ export const FEATURE_SCRIPTS = 'scripts';
  * @ignore
  */
 export const FEATURE_MODEL = 'model';
+
+/**
+ * The name of the texture atlas assets feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_TEXTURE_ATLAS_ASSETS = 'textureAtlasAssets';
+
+/**
+ * The name of the sprites feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_SPRITES = 'sprites';

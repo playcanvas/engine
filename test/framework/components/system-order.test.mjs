@@ -38,6 +38,7 @@ import { featureParticles } from '../../../src/framework/features/feature-partic
 import { featurePhysics } from '../../../src/framework/features/feature-physics.js';
 import { featureScripts } from '../../../src/framework/features/feature-scripts.js';
 import { featureSound } from '../../../src/framework/features/feature-sound.js';
+import { featureSprites } from '../../../src/framework/features/feature-sprites.js';
 import { NullPhysicsWorld } from '../../../src/framework/physics/null/null-physics-world.js';
 import { Script } from '../../../src/framework/script/script.js';
 import { createApp } from '../../app.mjs';
@@ -113,7 +114,8 @@ describe('Component system order', function () {
             ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem, ScrollViewComponentSystem,
             ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem,
             RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem,
-            SoundComponentSystem, AudioListenerComponentSystem, ScriptComponentSystem, ModelComponentSystem
+            SoundComponentSystem, AudioListenerComponentSystem, ScriptComponentSystem, ModelComponentSystem,
+            SpriteComponentSystem
         ];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
@@ -360,8 +362,8 @@ describe('Component system order', function () {
             sinon.stub(ParticleSystemComponentSystem.prototype, 'onUpdate').callsFake(() => calls.push('particles'));
 
             app = createMinimalApp({
-                features: [featureAnim, featureParticles, featurePhysics, featureSound, featureScripts],
-                componentSystems: [CustomComponentSystem, SpriteComponentSystem],
+                features: [featureAnim, featureParticles, featurePhysics, featureSound, featureScripts, featureSprites],
+                componentSystems: [CustomComponentSystem],
                 physicsWorld: new NullPhysicsWorld()
             });
             app.update(1 / 60);

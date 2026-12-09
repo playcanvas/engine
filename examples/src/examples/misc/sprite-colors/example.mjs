@@ -20,12 +20,12 @@ import {
     SPRITETYPE_SIMPLE,
     SPRITE_RENDERMODE_SIMPLE,
     Sprite,
-    SpriteComponentSystem,
     Texture,
     TextureAtlas,
     Vec2,
     Vec4,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureSprites
 } from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
@@ -41,7 +41,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const options = new AppOptions();
 options.graphicsDevice = device;
-options.componentSystems = [SpriteComponentSystem];
+options.features = [featureSprites];
 
 const app = new AppBase(canvas);
 app.init(options);

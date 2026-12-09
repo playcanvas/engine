@@ -705,6 +705,27 @@ describe('build / treeshake', function () {
         expect(inputs.filter(path => path.endsWith('/scene/model.js') || path.endsWith('/parsers/glb-model-factory.js')), 'retained model modules').to.deep.equal([]);
     });
 
+    // texture atlas and sprite assets, and the sprite component, are brought by two independent
+    // features, so an application with UI that loads texture atlases does not retain the component
+    it('AppBase does not retain sprites, and the two sprite features do not retain each other', async function () {
+        const spriteModules = async (name) => {
+            const result = await bundle(`
+                import { AppBase, AppOptions, ${name} } from "playcanvas";
+                globalThis.__imports = { AppBase, AppOptions, ${name} };
+            `);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            const has = path => inputs.some(input => input.endsWith(path));
+            return {
+                atlasAssets: has('/handlers/texture-atlas.js') || has('/handlers/sprite.js'),
+                component: has('/components/sprite/system.js')
+            };
+        };
+
+        expect(await spriteModules('featureLights')).to.deep.equal({ atlasAssets: false, component: false });
+        expect(await spriteModules('featureTextureAtlasAssets')).to.deep.equal({ atlasAssets: true, component: false });
+        expect(await spriteModules('featureSprites')).to.deep.equal({ atlasAssets: false, component: true });
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||
