@@ -24,14 +24,13 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    ScriptComponentSystem,
-    ScriptHandler,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec3,
     WasmModule,
     createGraphicsDevice,
     featureGsplat,
+    featureScripts,
     featureTextureAssets,
     platform
 } from 'playcanvas';
@@ -70,12 +69,10 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGsplat, featureScripts];
 
-createOptions.componentSystems = [ScriptComponentSystem];
 // SOG only: the splat files are SOG bundles, whose data loads as textures. SPZ files do not need
 // the texture handler.
-createOptions.resourceHandlers = [ScriptHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

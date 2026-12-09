@@ -1,5 +1,8 @@
+import { Debug } from '../../../core/debug.js';
 import { SortedLoopArray } from '../../../core/sorted-loop-array.js';
 import { SYSTEMORDER_SCRIPT } from '../constants.js';
+import { FEATURE_SCRIPTS } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { ScriptComponent } from './component.js';
 
@@ -55,6 +58,8 @@ class ScriptComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'script';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SCRIPTS), 'The script component system is installed by featureScripts. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = ScriptComponent;
 

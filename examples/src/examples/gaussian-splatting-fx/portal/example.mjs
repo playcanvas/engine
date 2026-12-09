@@ -47,8 +47,6 @@ import {
     RenderComponentSystem,
     STENCILOP_INCREMENT,
     STENCILOP_ZERO,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     StencilParameters,
     TEXTURETYPE_RGBP,
@@ -59,6 +57,7 @@ import {
     featureGltfAssets,
     featureGsplat,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     platform
 } from 'playcanvas';
@@ -91,10 +90,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -35,7 +35,6 @@ import {
     SEMANTIC_TEXCOORD0,
     SHADOW_VSM_16F,
     SKYTYPE_DOME,
-    ScriptComponentSystem,
     ShaderMaterial,
     StandardMaterial,
     TONEMAP_ACES,
@@ -43,6 +42,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -81,9 +81,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

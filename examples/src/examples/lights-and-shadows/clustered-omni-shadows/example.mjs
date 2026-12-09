@@ -13,8 +13,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_PCF3_32F,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     TONEMAP_ACES,
     TextureRenderer,
@@ -23,6 +21,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -71,10 +70,10 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, CubemapHandler];
+createOptions.componentSystems = [RenderComponentSystem];
+createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

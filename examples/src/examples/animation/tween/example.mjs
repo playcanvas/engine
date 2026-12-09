@@ -28,8 +28,6 @@ import {
     RenderComponentSystem,
     RoundedBoxGeometry,
     SHADOW_VSM_16F,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
@@ -38,6 +36,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     featureUi,
     math
@@ -67,9 +66,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [JsonHandler, ScriptHandler];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureScripts];
+createOptions.componentSystems = [RenderComponentSystem];
+createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

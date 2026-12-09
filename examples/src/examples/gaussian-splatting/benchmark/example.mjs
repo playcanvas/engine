@@ -24,14 +24,13 @@ import {
     GSPLAT_RENDERER_RASTER_GPU_SORT,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
-    ScriptHandler,
     Vec3,
     WebglGraphicsDevice,
     WebgpuGraphicsDevice,
     featureGltfAssets,
     featureGsplat,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -755,10 +754,9 @@ async function runBenchmark(config, colIndex, budgetIndices) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights];
+    createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights, featureScripts];
 
-    createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-    createOptions.resourceHandlers = [ScriptHandler];
+    createOptions.componentSystems = [RenderComponentSystem];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

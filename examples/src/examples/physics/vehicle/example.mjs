@@ -21,8 +21,6 @@ import {
     ModelComponentSystem,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -32,6 +30,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -74,10 +73,10 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featurePhysicsAmmo];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featurePhysicsAmmo, featureScripts];
 
-createOptions.componentSystems = [ModelComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, JsonHandler];
+createOptions.componentSystems = [ModelComponentSystem];
+createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

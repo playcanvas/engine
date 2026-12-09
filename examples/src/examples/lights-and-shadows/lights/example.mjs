@@ -17,8 +17,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_PCF3_32F,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     TouchDevice,
     Vec2,
@@ -27,6 +25,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -82,10 +81,10 @@ createOptions.keyboard = new Keyboard(document.body);
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [CubemapHandler, ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
+createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

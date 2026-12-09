@@ -17,13 +17,13 @@ import {
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
     TouchDevice,
     Vec2,
     Vec3,
     WireRenderer,
     createGraphicsDevice,
-    featureLights
+    featureLights,
+    featureScripts
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -44,9 +44,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureLights];
+createOptions.features = [featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

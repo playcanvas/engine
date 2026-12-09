@@ -28,8 +28,6 @@ import {
     RenderTarget,
     SHADERLANGUAGE_GLSL,
     SHADERLANGUAGE_WGSL,
-    ScriptComponentSystem,
-    ScriptHandler,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
     Texture,
@@ -40,6 +38,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -85,10 +84,16 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureUi,
+    featureScripts
+];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

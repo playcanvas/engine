@@ -34,8 +34,6 @@ import {
     RenderPassShaderQuad,
     RenderTarget,
     SEMANTIC_POSITION,
-    ScriptComponentSystem,
-    ScriptHandler,
     ShaderUtils,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -47,6 +45,7 @@ import {
     Vec3,
     Vec4,
     createGraphicsDevice,
+    featureScripts,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -183,10 +182,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

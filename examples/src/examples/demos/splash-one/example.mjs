@@ -124,13 +124,13 @@ import {
     RenderComponentSystem,
     SHADOW_PCF3_32F,
     SORTMODE_MANUAL,
-    ScriptComponentSystem,
     TONEMAP_ACES,
     Vec3,
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureSound,
     featureTextureAssets,
     featureUi,
@@ -419,9 +419,10 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureUi,
-    featureSound
+    featureSound,
+    featureScripts
 ];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -21,7 +21,6 @@ import {
     RenderComponentSystem,
     SHADOW_PCF3_32F,
     SPRITE_RENDERMODE_SLICED,
-    ScriptComponentSystem,
     Sprite,
     StandardMaterial,
     TextureAtlasHandler,
@@ -30,6 +29,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -57,8 +57,8 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureScripts];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);

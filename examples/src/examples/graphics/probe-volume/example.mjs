@@ -39,8 +39,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_PCF3_32F,
-    ScriptComponentSystem,
-    ScriptHandler,
     SphereGeometry,
     StandardMaterial,
     TONEMAP_NEUTRAL,
@@ -55,6 +53,7 @@ import {
     featureBatching,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -97,10 +96,17 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureGltfAssets, featureLights, featureBatching];
+createOptions.features = [
+    featureTextureAssets,
+    featureAnim,
+    featureGltfAssets,
+    featureLights,
+    featureBatching,
+    featureScripts
+];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, BinaryHandler];
+createOptions.componentSystems = [RenderComponentSystem];
+createOptions.resourceHandlers = [BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

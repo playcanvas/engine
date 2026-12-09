@@ -652,6 +652,27 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/components/sound/system.js')), 'sound component').to.equal(true);
     });
 
+    // scripts are brought by their feature: the script registry, the script handler and the script
+    // component, so an application without scripts retains none of them
+    it('AppBase does not retain scripts, which featureScripts brings', async function () {
+        const retainedScripts = inputs => inputs.filter(path => path.includes('/framework/script/') ||
+            path.includes('/components/script/') || path.endsWith('/handlers/script.js'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureLights } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureLights };
+        `);
+        expect(retainedScripts(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained script modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureScripts } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureScripts };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/script/script-registry.js')), 'script registry').to.equal(true);
+        expect(featureInputs.some(path => path.endsWith('/components/script/system.js')), 'script component').to.equal(true);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

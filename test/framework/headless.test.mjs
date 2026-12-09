@@ -6,9 +6,8 @@ import { expect } from 'chai';
 
 import { AppBase } from '../../src/framework/app-base.js';
 import { AppOptions } from '../../src/framework/app-options.js';
-import { ScriptComponentSystem } from '../../src/framework/components/script/system.js';
 import { Entity } from '../../src/framework/entity.js';
-import { ScriptHandler } from '../../src/framework/handlers/script.js';
+import { featureScripts } from '../../src/framework/features/feature-scripts.js';
 import { NullGraphicsDevice } from '../../src/platform/graphics/null/null-graphics-device.js';
 
 // Runs the engine as a Node.js server would: no jsdom, no canvas and no requestAnimationFrame
@@ -20,8 +19,7 @@ describe('Headless Node.js', function () {
         const device = new NullGraphicsDevice();
         const options = new AppOptions();
         options.graphicsDevice = device;
-        options.componentSystems = [ScriptComponentSystem];
-        options.resourceHandlers = [ScriptHandler];
+        options.features = [featureScripts];
         app = new AppBase(device.canvas);
         app.init(options);
         return app;

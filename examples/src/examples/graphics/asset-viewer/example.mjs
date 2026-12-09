@@ -43,8 +43,6 @@ import {
     Quat,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
@@ -55,6 +53,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     featureUi,
     math
@@ -95,10 +94,17 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureUi,
+    featureScripts
+];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, JsonHandler];
+createOptions.componentSystems = [RenderComponentSystem];
+createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

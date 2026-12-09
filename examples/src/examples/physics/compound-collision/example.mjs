@@ -10,8 +10,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     WasmModule,
     createGraphicsDevice,
@@ -19,6 +17,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureScripts,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -59,11 +58,12 @@ createOptions.features = [
     featureGltfAssets,
     featureLights,
     featureUi,
-    featurePhysicsAmmo
+    featurePhysicsAmmo,
+    featureScripts
 ];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, JsonHandler];
+createOptions.componentSystems = [RenderComponentSystem];
+createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

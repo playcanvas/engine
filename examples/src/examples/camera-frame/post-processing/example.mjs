@@ -31,7 +31,6 @@ import {
     SHADOW_PCF3_32F,
     SHADOW_PCF5_16F,
     SSAOTYPE_LIGHTING,
-    ScriptComponentSystem,
     SmaaEffect,
     StandardMaterial,
     TONEMAP_ACES,
@@ -43,6 +42,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     featureUi,
     math
@@ -170,8 +170,15 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureGltfAssets, featureLights, featureUi];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureGltfAssets,
+    featureLights,
+    featureUi,
+    featureScripts
+];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

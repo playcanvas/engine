@@ -28,7 +28,6 @@ import {
     RenderComponentSystem,
     RoundedBoxGeometry,
     SHADOW_PCF5_32F,
-    ScriptComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
@@ -37,6 +36,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -60,8 +60,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureLights];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

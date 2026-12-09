@@ -23,11 +23,10 @@ import {
     NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
-    ScriptComponentSystem,
-    ScriptHandler,
     TextHandler,
     Vec3,
     createGraphicsDevice,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -63,10 +62,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets];
+createOptions.features = [featureTextureAssets, featureScripts];
 
-createOptions.componentSystems = [ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler, JsonHandler, TextHandler];
+createOptions.resourceHandlers = [JsonHandler, TextHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

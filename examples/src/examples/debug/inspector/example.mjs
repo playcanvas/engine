@@ -29,7 +29,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     Script,
-    ScriptComponentSystem,
     StandardMaterial,
     TONEMAP_NEUTRAL,
     Vec3,
@@ -39,6 +38,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -77,9 +77,16 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights, featurePhysicsAmmo];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureAnim,
+    featureLights,
+    featurePhysicsAmmo,
+    featureScripts
+];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

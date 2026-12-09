@@ -25,7 +25,6 @@ import {
     SEMANTIC_ATTR12,
     SEMANTIC_ATTR2,
     SHADERLANGUAGE_GLSL,
-    ScriptComponentSystem,
     StandardMaterial,
     TONEMAP_ACES,
     TRANSFORM_FEEDBACK_SEPARATE,
@@ -35,7 +34,8 @@ import {
     VertexBuffer,
     VertexFormat,
     createGraphicsDevice,
-    featureLights
+    featureLights,
+    featureScripts
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -59,9 +59,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureLights];
+createOptions.features = [featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

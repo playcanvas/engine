@@ -23,8 +23,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     STENCILOP_INCREMENT,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     StencilParameters,
     TEXTURETYPE_RGBP,
@@ -33,6 +31,7 @@ import {
     createScript,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -68,10 +67,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

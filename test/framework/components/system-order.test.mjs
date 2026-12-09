@@ -36,6 +36,7 @@ import { featureAnim } from '../../../src/framework/features/feature-anim.js';
 import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { featurePhysics } from '../../../src/framework/features/feature-physics.js';
+import { featureScripts } from '../../../src/framework/features/feature-scripts.js';
 import { featureSound } from '../../../src/framework/features/feature-sound.js';
 import { NullPhysicsWorld } from '../../../src/framework/physics/null/null-physics-world.js';
 import { Script } from '../../../src/framework/script/script.js';
@@ -112,7 +113,7 @@ describe('Component system order', function () {
             ScreenComponentSystem, ElementComponentSystem, ButtonComponentSystem, ScrollViewComponentSystem,
             ScrollbarComponentSystem, LayoutGroupComponentSystem, LayoutChildComponentSystem,
             RigidBodyComponentSystem, CollisionComponentSystem, JointComponentSystem,
-            SoundComponentSystem, AudioListenerComponentSystem
+            SoundComponentSystem, AudioListenerComponentSystem, ScriptComponentSystem
         ];
         const created = engineOrder.filter(system => !featureSystems.includes(system));
         // the core camera system is created without being listed
@@ -131,7 +132,8 @@ describe('Component system order', function () {
 
     it('creates a core system that is also listed once', function () {
         app = createMinimalApp({
-            componentSystems: [ScriptComponentSystem, CameraComponentSystem]
+            features: [featureScripts],
+            componentSystems: [CameraComponentSystem]
         });
 
         expect(systemTypes()).to.deep.equal([CameraComponentSystem, ScriptComponentSystem]);
@@ -139,8 +141,7 @@ describe('Component system order', function () {
 
     it('creates the systems of features in their order among the listed systems', function () {
         app = createMinimalApp({
-            features: [featureParticles, featureAnim, featurePhysics, featureSound],
-            componentSystems: [ScriptComponentSystem]
+            features: [featureParticles, featureAnim, featurePhysics, featureSound, featureScripts]
         });
 
         expect(systemTypes()).to.deep.equal([
@@ -164,8 +165,8 @@ describe('Component system order', function () {
 
     it('creates a system installed by a feature and also listed once', function () {
         app = createMinimalApp({
-            features: [featureParticles],
-            componentSystems: [ParticleSystemComponentSystem, ScriptComponentSystem]
+            features: [featureParticles, featureScripts],
+            componentSystems: [ParticleSystemComponentSystem]
         });
 
         expect(systemTypes()).to.deep.equal([CameraComponentSystem, ScriptComponentSystem, ParticleSystemComponentSystem]);
@@ -198,8 +199,8 @@ describe('Component system order', function () {
 
         it('run after the script system by default, in the order they are listed', function () {
             app = createMinimalApp({
-                features: [featureParticles],
-                componentSystems: [SecondComponentSystem, FirstComponentSystem, ScriptComponentSystem]
+                features: [featureParticles, featureScripts],
+                componentSystems: [SecondComponentSystem, FirstComponentSystem]
             });
 
             expect(systemTypes()).to.deep.equal([
@@ -213,8 +214,8 @@ describe('Component system order', function () {
 
         it('run in the order they set', function () {
             app = createMinimalApp({
-                features: [featureLights],
-                componentSystems: [ScriptComponentSystem, EarlyComponentSystem]
+                features: [featureLights, featureScripts],
+                componentSystems: [EarlyComponentSystem]
             });
 
             expect(systemTypes()).to.deep.equal([
@@ -253,7 +254,8 @@ describe('Component system order', function () {
             record(CameraComponent, 'camera');
             record(ScriptComponent, 'script');
             app = createMinimalApp({
-                componentSystems: [RenderComponentSystem, ScriptComponentSystem]
+                features: [featureScripts],
+                componentSystems: [RenderComponentSystem]
             });
 
             const entity = new Entity('Entity', app);
@@ -314,8 +316,8 @@ describe('Component system order', function () {
         });
 
         const options = physicsWorld => ({
-            features: [featureAnim, featurePhysics],
-            componentSystems: [ScriptComponentSystem, CustomComponentSystem],
+            features: [featureAnim, featurePhysics, featureScripts],
+            componentSystems: [CustomComponentSystem],
             physicsWorld
         });
 
@@ -358,8 +360,8 @@ describe('Component system order', function () {
             sinon.stub(ParticleSystemComponentSystem.prototype, 'onUpdate').callsFake(() => calls.push('particles'));
 
             app = createMinimalApp({
-                features: [featureAnim, featureParticles, featurePhysics, featureSound],
-                componentSystems: [ScriptComponentSystem, CustomComponentSystem, SpriteComponentSystem],
+                features: [featureAnim, featureParticles, featurePhysics, featureSound, featureScripts],
+                componentSystems: [CustomComponentSystem, SpriteComponentSystem],
                 physicsWorld: new NullPhysicsWorld()
             });
             app.update(1 / 60);
@@ -396,8 +398,7 @@ describe('Component system order', function () {
         record(ParticleSystemComponentSystem, 'particlesystem');
 
         app = createMinimalApp({
-            features: [featureParticles, featureSound],
-            componentSystems: [ScriptComponentSystem]
+            features: [featureParticles, featureSound, featureScripts]
         });
 
         class LateMover extends Script {
@@ -435,8 +436,7 @@ describe('Component system order', function () {
         });
 
         app = createMinimalApp({
-            features: [featureParticles],
-            componentSystems: [ScriptComponentSystem]
+            features: [featureParticles, featureScripts]
         });
 
         class Mover extends Script {

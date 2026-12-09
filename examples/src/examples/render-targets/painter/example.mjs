@@ -16,8 +16,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     RenderTarget,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     Texture,
     TouchDevice,
@@ -25,6 +23,7 @@ import {
     createGraphicsDevice,
     featureLights,
     featureParticles,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -51,10 +50,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureParticles, featureLights];
+createOptions.features = [featureTextureAssets, featureParticles, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

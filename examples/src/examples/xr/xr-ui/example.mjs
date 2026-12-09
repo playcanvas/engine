@@ -14,7 +14,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
     TemplateHandler,
     TouchDevice,
     Vec3,
@@ -25,6 +24,7 @@ import {
     XRTYPE_VR,
     createGraphicsDevice,
     featureFontAssets,
+    featureScripts,
     featureTextureAssets,
     featureUi,
     featureXr
@@ -79,9 +79,9 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureXr, featureUi];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureXr, featureUi, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [TemplateHandler];
 
 const app = new AppBase(canvas);
