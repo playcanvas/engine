@@ -419,7 +419,6 @@ export { ResourceHandler } from './framework/handlers/handler.js';
 export { ResourceLoader } from './framework/handlers/loader.js';
 export { ScriptHandler } from './framework/handlers/script.js';
 export { SceneHandler } from './framework/handlers/scene.js';
-export { SceneSettingsHandler } from './framework/handlers/scene-settings.js';
 export { ShaderHandler } from './framework/handlers/shader.js';
 export { SpriteHandler } from './framework/handlers/sprite.js';
 export { TemplateHandler } from './framework/handlers/template.js';
