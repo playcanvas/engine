@@ -25,7 +25,6 @@ import {
     SPRITE_RENDERMODE_SLICED,
     Sprite,
     StandardMaterial,
-    TextureAtlasHandler,
     TouchDevice,
     Vec2,
     Vec3,
@@ -33,6 +32,7 @@ import {
     featureFontAssets,
     featureLights,
     featureTextureAssets,
+    featureTextureAtlasAssets,
     featureUi
 } from 'playcanvas';
 
@@ -62,9 +62,8 @@ createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureTextureAtlasAssets];
 createOptions.componentSystems = [RenderComponentSystem];
-createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -21,12 +21,12 @@ import {
     SCALEMODE_BLEND,
     SPRITE_RENDERMODE_SLICED,
     Sprite,
-    TextureAtlasHandler,
     Vec2,
     createGraphicsDevice,
     featureFontAssets,
     featureI18n,
     featureTextureAssets,
+    featureTextureAtlasAssets,
     featureUi
 } from 'playcanvas';
 
@@ -55,8 +55,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.elementInput = new ElementInput(canvas);
-createOptions.resourceHandlers = [TextureAtlasHandler];
-createOptions.features = [featureTextureAssets, featureFontAssets, featureI18n, featureUi];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureI18n, featureUi, featureTextureAtlasAssets];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

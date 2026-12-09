@@ -31,10 +31,10 @@ import {
     SPRITE_RENDERMODE_SIMPLE,
     SPRITE_RENDERMODE_TILED,
     Sprite,
-    SpriteComponentSystem,
-    TextureAtlasHandler,
     createGraphicsDevice,
-    featureTextureAssets
+    featureSprites,
+    featureTextureAssets,
+    featureTextureAtlasAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -67,9 +67,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
-createOptions.features = [featureTextureAssets];
-createOptions.componentSystems = [SpriteComponentSystem];
-createOptions.resourceHandlers = [TextureAtlasHandler];
+createOptions.features = [featureTextureAssets, featureSprites, featureTextureAtlasAssets];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

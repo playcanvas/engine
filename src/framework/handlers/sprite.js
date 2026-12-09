@@ -1,7 +1,10 @@
+import { Debug } from '../../core/debug.js';
 import { path } from '../../core/path.js';
 import { http } from '../../platform/net/http.js';
 import { Sprite } from '../../scene/sprite.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_TEXTURE_ATLAS_ASSETS } from '../features/constants.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
@@ -36,6 +39,8 @@ class SpriteHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'sprite');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ATLAS_ASSETS), 'The sprite handler is installed by featureTextureAtlasAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         this._assets = app.assets;
         this._device = app.graphicsDevice;

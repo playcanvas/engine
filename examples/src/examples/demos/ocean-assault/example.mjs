@@ -45,15 +45,15 @@ import {
     SPRITETYPE_ANIMATED,
     SPRITE_RENDERMODE_TILED,
     Sprite,
-    SpriteComponentSystem,
     Texture,
     TextureAtlas,
-    TextureAtlasHandler,
     Vec2,
     Vec4,
     createGraphicsDevice,
     featureSound,
-    featureTextureAssets
+    featureSprites,
+    featureTextureAssets,
+    featureTextureAtlasAssets
 } from 'playcanvas';
 
 import { deviceType } from 'examples/context';
@@ -102,9 +102,8 @@ device.maxPixelRatio = window.devicePixelRatio;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
-createOptions.features = [featureTextureAssets, featureSound];
-createOptions.componentSystems = [SpriteComponentSystem];
-createOptions.resourceHandlers = [TextureAtlasHandler, JsonHandler];
+createOptions.features = [featureTextureAssets, featureSound, featureSprites, featureTextureAtlasAssets];
+createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

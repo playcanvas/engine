@@ -28,7 +28,6 @@ import {
     SPRITE_RENDERMODE_SLICED,
     Sprite,
     Texture,
-    TextureAtlasHandler,
     Vec2,
     createGraphicsDevice,
     featureAnim,
@@ -36,6 +35,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureTextureAssets,
+    featureTextureAtlasAssets,
     featureUi
 } from 'playcanvas';
 
@@ -69,11 +69,11 @@ createOptions.features = [
     featureGltfAssets,
     featureAnim,
     featureLights,
-    featureUi
+    featureUi,
+    featureTextureAtlasAssets
 ];
 
 createOptions.componentSystems = [RenderComponentSystem];
-createOptions.resourceHandlers = [TextureAtlasHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

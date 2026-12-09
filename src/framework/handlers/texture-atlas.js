@@ -1,3 +1,4 @@
+import { Debug } from '../../core/debug.js';
 import { path } from '../../core/path.js';
 import { Vec2 } from '../../core/math/vec2.js';
 import { Vec4 } from '../../core/math/vec4.js';
@@ -12,6 +13,8 @@ import { Asset } from '../asset/asset.js';
 import { ABSOLUTE_URL } from '../asset/constants.js';
 import { isSpriteSheet, parseSpriteSheet } from '../parsers/sprite-sheet.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_TEXTURE_ATLAS_ASSETS } from '../features/constants.js';
 
 /**
  * @import { Texture } from '../../platform/graphics/texture.js'
@@ -98,6 +101,8 @@ class TextureAtlasHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'textureatlas');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ATLAS_ASSETS), 'The texture atlas handler is installed by featureTextureAtlasAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         this._loader = app.loader;
     }

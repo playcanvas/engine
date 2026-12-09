@@ -26,11 +26,11 @@ import {
     SPRITETYPE_SIMPLE,
     SPRITE_RENDERMODE_SIMPLE,
     Sprite,
-    SpriteComponentSystem,
     TextureAtlas,
     Vec2,
     Vec4,
     createGraphicsDevice,
+    featureSprites,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -74,9 +74,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets];
-
-createOptions.componentSystems = [SpriteComponentSystem];
+createOptions.features = [featureTextureAssets, featureSprites];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
