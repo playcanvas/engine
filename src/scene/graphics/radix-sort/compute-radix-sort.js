@@ -172,7 +172,9 @@ class ComputeRadixSort {
     /**
      * Executes a direct-dispatch radix sort of `elementCount` u32 keys.
      *
-     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only).
+     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only). When the OneSweep backend
+     * is used it must be at least 16 bytes and a multiple of 16 bytes (a whole number of vec4s), so
+     * pad it to `ceil(max(count, 1) / 4) * 16` bytes.
      * @param {number} elementCount - Number of elements to sort.
      * @param {number} [numBits] - Number of bits to sort. Must be a multiple
      * of {@link radixBits}. Defaults to 16.
@@ -204,7 +206,9 @@ class ComputeRadixSort {
      * called `writeSortIndirectArgs`). See {@link prepareIndirect} for the
      * slot metadata and the required slot count.
      *
-     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only).
+     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only). When the OneSweep backend
+     * is used it must be at least 16 bytes and a multiple of 16 bytes (a whole number of vec4s), so
+     * pad it to `ceil(max(count, 1) / 4) * 16` bytes.
      * @param {number} maxElementCount - Maximum element count; sizes internal
      * buffers. The GPU-written count in `sortElementCountBuffer[0]` must be
      * `<= maxElementCount`.

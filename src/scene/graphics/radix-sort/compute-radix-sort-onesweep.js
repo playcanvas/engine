@@ -434,7 +434,9 @@ class ComputeRadixSortOneSweep extends ComputeRadixSortBase {
      * values. Matches the {@link ComputeRadixSort#sort} signature for
      * drop-in A/B testing.
      *
-     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only).
+     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only). The OneSweep global
+     * histogram reads it as `array<vec4<u32>>`, so it must be at least 16 bytes and a multiple of 16
+     * bytes; pad it to a whole number of vec4s.
      * @param {number} elementCount - Number of elements to sort.
      * @param {number} [numBits] - Number of bits to sort. Must be a multiple
      * of 8 (the OneSweep radix width is fixed at 8). Defaults to 16.
@@ -450,6 +452,7 @@ class ComputeRadixSortOneSweep extends ComputeRadixSortBase {
      * @returns {StorageBuffer} Sorted values buffer.
      */
     sort(keysBuffer, elementCount, numBits = 16, initialValues, skipLastPassKeyWrite = false, destructiveKeys = false) {
+        Debug.assert(keysBuffer.byteSize >= 16 && keysBuffer.byteSize % 16 === 0, `ComputeRadixSortOneSweep.sort: keysBuffer must be a whole number of vec4<u32> (at least 16 bytes, a multiple of 16), got ${keysBuffer.byteSize} bytes`);
         Debug.assert(numBits <= 32, `ComputeRadixSortOneSweep.sort: numBits must be <= 32, got ${numBits}`);
 
         const numPasses = numBits / 8;
@@ -556,7 +559,9 @@ class ComputeRadixSortOneSweep extends ComputeRadixSortBase {
      * Buffers are sized for `maxElementCount` (the allocation high-water
      * mark); the actual sort size may be any value in `[0, maxElementCount]`.
      *
-     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only).
+     * @param {StorageBuffer} keysBuffer - Input u32 keys buffer (read-only). The OneSweep global
+     * histogram reads it as `array<vec4<u32>>`, so it must be at least 16 bytes and a multiple of 16
+     * bytes; pad it to a whole number of vec4s.
      * @param {number} maxElementCount - Maximum element count; sizes internal
      * buffers. Must be >= the GPU-written element count.
      * @param {number} numBits - Number of bits to sort. Must be a multiple of 8.
@@ -572,6 +577,7 @@ class ComputeRadixSortOneSweep extends ComputeRadixSortBase {
      * @returns {StorageBuffer} Sorted values buffer.
      */
     sortIndirect(keysBuffer, maxElementCount, numBits, sortSlotBase, sortElementCountBuffer, initialValues, skipLastPassKeyWrite = false, destructiveKeys = false) {
+        Debug.assert(keysBuffer.byteSize >= 16 && keysBuffer.byteSize % 16 === 0, `ComputeRadixSortOneSweep.sortIndirect: keysBuffer must be a whole number of vec4<u32> (at least 16 bytes, a multiple of 16), got ${keysBuffer.byteSize} bytes`);
         Debug.assert(numBits <= 32, `ComputeRadixSortOneSweep.sortIndirect: numBits must be <= 32, got ${numBits}`);
 
         const numPasses = numBits / 8;
