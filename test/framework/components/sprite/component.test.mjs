@@ -438,29 +438,60 @@ describe('SpriteComponent', function () {
                 sprite.destroy();
             });
 
-            it('advances a playing clip only while it is the current clip and its entity is enabled', function () {
+            it('advances a clip played directly only once it becomes the current clip', function () {
                 const sprite = createSprite();
                 const e = addAnimated(sprite);
                 const walk = e.sprite.clip('walk');
 
-                // a clip played directly keeps playing, but only the current clip advances
+                // a clip played directly keeps playing, but only the current clip advances, so
+                // the system stops visiting it
                 walk.play();
                 expect(e.sprite.currentClip).to.not.equal(walk);
                 app.systems.fire('update', 0.15);
                 expect(walk.frame).to.equal(0);
+                expect(app.systems.sprite._playingClips.has(walk)).to.equal(false);
 
+                // playing it through the component makes it current, although it already plays
                 e.sprite.play('walk');
                 app.systems.fire('update', 0.15);
                 expect(e.sprite.frame).to.equal(1);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
+            it('does not advance a clip played while its entity is disabled until it is enabled', function () {
+                const sprite = createSprite();
+                const e = addAnimated(sprite);
 
                 e.enabled = false;
-                app.systems.fire('update', 0.15);
-                expect(walk.frame).to.equal(0);
-
-                e.enabled = true;
                 e.sprite.play('walk');
                 app.systems.fire('update', 0.15);
+                expect(e.sprite.frame).to.equal(0);
+                expect(e.sprite.clip('walk').isPlaying).to.equal(true);
+
+                e.enabled = true;
+                app.systems.fire('update', 0.15);
                 expect(e.sprite.frame).to.equal(1);
+
+                sprite.atlas.destroy();
+                sprite.destroy();
+            });
+
+            it('advances each clip once per update after an event handler throws', function () {
+                const sprite = createSprite();
+                const e = addAnimated(sprite);
+                e.sprite.play('walk');
+                e.sprite.once('loop', () => {
+                    throw new Error('handler error');
+                });
+
+                // the clip lasts 0.4 seconds, so this update loops it
+                expect(() => app.systems.fire('update', 1)).to.throw('handler error');
+
+                const update = spy(SpriteAnimationClip.prototype, '_update');
+                app.systems.fire('update', 0.15);
+                expect(update.callCount).to.equal(1);
 
                 sprite.atlas.destroy();
                 sprite.destroy();
@@ -478,6 +509,12 @@ describe('SpriteComponent', function () {
                 app.systems.fire('update', 0.15);
                 expect(update.callCount).to.equal(1);
                 expect(update.firstCall.thisValue).to.equal(e.sprite.clip('walk'));
+                expect(app.systems.sprite._playingClips.has(run)).to.equal(false);
+
+                // playing the removed clip again through a kept reference does not keep it either
+                run.stop();
+                run.play();
+                app.systems.fire('update', 0.15);
                 expect(app.systems.sprite._playingClips.has(run)).to.equal(false);
 
                 sprite.atlas.destroy();

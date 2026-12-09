@@ -67,11 +67,11 @@ class SpriteComponentSystem extends ComponentSystem {
 
         /**
          * The clips that have been played or resumed, and may need advancing. A clip leaves the
-         * set at the first update that finds it stopped or paused, so the update visits only the
-         * animating clips, not every sprite.
+         * set at the first update that finds it stopped, paused or no longer the current clip of
+         * its component, so the update visits only the animating clips, not every sprite.
          *
          * @type {Set<SpriteAnimationClip>}
-         * @ignore
+         * @private
          */
         this._playingClips = new Set();
 
@@ -270,6 +270,26 @@ class SpriteComponentSystem extends ComponentSystem {
         });
     }
 
+    /**
+     * Registers a clip that started or resumed playing, so the update advances it.
+     *
+     * @param {SpriteAnimationClip} clip - The clip.
+     * @ignore
+     */
+    _addPlayingClip(clip) {
+        this._playingClips.add(clip);
+    }
+
+    /**
+     * Unregisters a clip that is being destroyed.
+     *
+     * @param {SpriteAnimationClip} clip - The clip.
+     * @ignore
+     */
+    _removePlayingClip(clip) {
+        this._playingClips.delete(clip);
+    }
+
     onUpdate(dt) {
         const playing = this._playingClips;
         if (playing.size === 0) return;
@@ -281,21 +301,26 @@ class SpriteComponentSystem extends ComponentSystem {
             clips.push(clip);
         }
 
-        for (let i = 0; i < clips.length; i++) {
-            const clip = clips[i];
-            if (!clip._playing || clip._paused) {
-                playing.delete(clip);
-                continue;
-            }
+        try {
+            for (let i = 0; i < clips.length; i++) {
+                const clip = clips[i];
+                const component = clip._component;
 
-            // only the current clip of an enabled component advances
-            const component = clip._component;
-            if (component._currentClip === clip && component.enabled && component.entity.enabled) {
-                clip._update(dt);
+                // only the current clip advances, and a clip becomes current only through
+                // SpriteComponent#play, which registers it again
+                if (!clip._playing || clip._paused || component._currentClip !== clip) {
+                    playing.delete(clip);
+                    continue;
+                }
+
+                if (component.enabled && component.entity.enabled) {
+                    clip._update(dt);
+                }
             }
+        } finally {
+            // reset even when an event handler throws, so no clip is advanced twice next update
+            clips.length = 0;
         }
-
-        clips.length = 0;
     }
 
     onBeforeRemove(entity, component) {

@@ -1174,11 +1174,6 @@ class SpriteComponent extends Component {
      * @param {string} name - The name of the animation clip to remove.
      */
     removeClip(name) {
-        const clip = this._clips[name];
-        // a clip that is not the current one never advances, so the system can forget it
-        if (clip && clip !== this._currentClip) {
-            this.system._playingClips.delete(clip);
-        }
         delete this._clips[name];
     }
 
@@ -1212,6 +1207,10 @@ class SpriteComponent extends Component {
         if (this._currentClip) {
             this._currentClip = clip;
             this._currentClip.play();
+
+            // the system drops a playing clip that is not current, and clip.play() returns early
+            // for a clip that is already playing, so register the new current clip here
+            this.system._addPlayingClip(clip);
         } else {
             Debug.warn(`Trying to play sprite animation ${name} which does not exist.`);
         }
