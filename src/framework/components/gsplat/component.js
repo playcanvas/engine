@@ -739,7 +739,7 @@ class GSplatComponent extends Component {
         }
 
         // Disconnect asset when setting resource directly
-        if (value && this._assetReference.id) {
+        if (value && (this._assetReference.id || this._assetReference.id === 0)) {
             this._assetReference.id = null;
         }
 
@@ -901,7 +901,7 @@ class GSplatComponent extends Component {
 
         if (this._instance || this._placement) {
             this.addToLayers();
-        } else if (this.asset) {
+        } else if (this.asset || this.asset === 0) {
             this._onGSplatAssetAdded();
         } else if (this._resource) {
             this._onGSplatAssetLoad();

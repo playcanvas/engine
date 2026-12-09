@@ -301,7 +301,7 @@ class MaterialHandler extends ResourceHandler {
             const isPlaceHolderTexture = this._placeholders.has(materialTexture);
             const dataValidated = data.validated;
 
-            if (dataAssetId && (!materialTexture || !dataValidated || isPlaceHolderTexture)) {
+            if ((dataAssetId || dataAssetId === 0) && (!materialTexture || !dataValidated || isPlaceHolderTexture)) {
                 if (!assetReference) {
                     assetReference = new AssetReference(name, materialAsset, assets, {
                         load: this._onTextureLoad,
@@ -366,7 +366,7 @@ class MaterialHandler extends ResourceHandler {
 
             // data[name] contains an asset id for a cubemap
             // if we have an asset id and the prefiltered cubemap data is not set
-            if (data[name] && !materialAsset.data.prefilteredCubeMap128) {
+            if ((data[name] || data[name] === 0) && !materialAsset.data.prefilteredCubeMap128) {
                 if (!assetReference) {
                     assetReference = new AssetReference(name, materialAsset, assets, {
                         load: this._onCubemapLoad,
