@@ -9,6 +9,7 @@ import { featureSprites } from '../../../src/framework/features/feature-sprites.
 import { featureTextureAtlasAssets } from '../../../src/framework/features/feature-texture-atlas-assets.js';
 import { SpriteHandler } from '../../../src/framework/handlers/sprite.js';
 import { TextureAtlasHandler } from '../../../src/framework/handlers/texture-atlas.js';
+import { TextureHandler } from '../../../src/framework/handlers/texture.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
 import { Sprite } from '../../../src/scene/sprite.js';
@@ -47,6 +48,29 @@ describe('Sprite features', function () {
         expect(app.loader.getHandler('textureatlas')).to.be.an.instanceof(TextureAtlasHandler);
         expect(app.loader.getHandler('sprite')).to.be.an.instanceof(SpriteHandler);
         expect(app.systems.sprite).to.equal(undefined);
+    });
+
+    it('featureTextureAtlasAssets brings the texture handler and image parser the atlas image loads with', function () {
+        recreateApp({ features: [featureTextureAtlasAssets] });
+
+        const textureHandler = app.loader.getHandler('texture');
+        expect(textureHandler).to.be.an.instanceof(TextureHandler);
+        expect(textureHandler.imgParser).to.exist;
+    });
+
+    it('loads a texture atlas with featureTextureAtlasAssets alone', function (done) {
+        recreateApp({ features: [featureTextureAtlasAssets] });
+
+        app.assets.loadFromUrl('/test/assets/sprites/texturepacker-hash.json', 'textureatlas', (err, asset) => {
+            if (err) {
+                done(err);
+                return;
+            }
+            expect(asset.resource).to.be.an.instanceof(TextureAtlas);
+            expect(asset.resource.texture).to.be.an.instanceof(Texture);
+            expect(Object.keys(asset.resource.frames)).to.have.lengthOf(3);
+            done();
+        });
     });
 
     it('featureSprites brings the sprite component system only', function () {
