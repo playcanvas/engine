@@ -1,8 +1,11 @@
+import { Debug } from '../../core/debug.js';
 import { standardMaterialCubemapParameters, standardMaterialTextureParameters } from '../../scene/materials/standard-material-parameters.js';
 import { StandardMaterial } from '../../scene/materials/standard-material.js';
 import { AssetReference } from '../asset/asset-reference.js';
 import { JsonStandardMaterialParser } from '../parsers/material/json-standard-material.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_PROJECT_ASSETS } from '../features/constants.js';
 import { PlaceholderTextures } from './placeholder-textures.js';
 import { getTextureAssetEncoding } from './texture.js';
 
@@ -35,6 +38,8 @@ class MaterialHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'material');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The material handler is installed by featureProjectAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         this._assets = app.assets;
 

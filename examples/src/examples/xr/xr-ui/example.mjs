@@ -13,7 +13,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    TemplateHandler,
     TouchDevice,
     Vec3,
     WireRenderer,
@@ -23,6 +22,7 @@ import {
     XRTYPE_VR,
     createGraphicsDevice,
     featureFontAssets,
+    featureProjectAssets,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -79,9 +79,15 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureXr, featureUi, featureScripts, featureRender];
-
-createOptions.resourceHandlers = [TemplateHandler];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureXr,
+    featureUi,
+    featureScripts,
+    featureRender,
+    featureProjectAssets
+];
 
 const app = new AppBase(canvas);
 

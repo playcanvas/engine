@@ -363,6 +363,7 @@ export { featureTextureAtlasAssets } from './framework/features/feature-texture-
 export { featureSprites } from './framework/features/feature-sprites.js';
 export { featureRender } from './framework/features/feature-render.js';
 export { featureZone } from './framework/features/feature-zone.js';
+export { featureProjectAssets } from './framework/features/feature-project-assets.js';
 export { featureLightsBasic } from './framework/features/feature-lights-basic.js';
 export { featureClusteredLights } from './framework/features/feature-clustered-lights.js';
 export { featureDirectionalShadows } from './framework/features/feature-directional-shadows.js';

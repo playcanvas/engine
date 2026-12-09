@@ -3,11 +3,6 @@ import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { featureAll } from '../src/framework/features/feature-all.js';
 import { CubemapHandler } from '../src/framework/handlers/cubemap.js';
-import { FolderHandler } from '../src/framework/handlers/folder.js';
-import { HierarchyHandler } from '../src/framework/handlers/hierarchy.js';
-import { MaterialHandler } from '../src/framework/handlers/material.js';
-import { SceneHandler } from '../src/framework/handlers/scene.js';
-import { TemplateHandler } from '../src/framework/handlers/template.js';
 
 /**
  * @import { GraphicsDevice } from '../src/platform/graphics/graphics-device.js'
@@ -18,12 +13,7 @@ import { TemplateHandler } from '../src/framework/handlers/template.js';
 const features = [featureAll];
 
 const resourceHandlers = [
-    MaterialHandler,
-    SceneHandler,
-    CubemapHandler,
-    HierarchyHandler,
-    FolderHandler,
-    TemplateHandler
+    CubemapHandler
 ];
 
 /**

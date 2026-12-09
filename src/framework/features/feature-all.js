@@ -8,6 +8,7 @@ import { featureGltfAssets } from './feature-gltf-assets.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from './feature-gsplat.js';
 import { featureI18n } from './feature-i18n.js';
 import { featureParticlesWebgl, featureParticlesWebgpu } from './feature-particles.js';
+import { featureProjectAssets } from './feature-project-assets.js';
 import { featureRender } from './feature-render.js';
 import { featureScripts } from './feature-scripts.js';
 import { featureSprites } from './feature-sprites.js';
@@ -40,7 +41,8 @@ const allCore = /* #__PURE__ */ new Feature({
         featureTextureAtlasAssets,
         featureSprites,
         featureRender,
-        featureZone
+        featureZone,
+        featureProjectAssets
     ]
 });
 DebugHelper.setName(allCore, 'all-core');
@@ -79,8 +81,9 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
  * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureLightmapper},
  * {@link featureBatching}, {@link featureXr}, {@link featureUi}, {@link featurePhysicsAmmo},
  * {@link featureSound}, {@link featureScripts}, {@link featureModel},
- * {@link featureTextureAtlasAssets}, {@link featureSprites} and {@link featureRender}, with the
- * shader chunks and the device code of both WebGL and WebGPU devices. Add it to
+ * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender} and
+ * {@link featureProjectAssets}, with the shader chunks and the device code of both WebGL and WebGPU
+ * devices. Add it to
  * {@link AppOptions#features} to start with everything, and list the individual features instead
  * to bundle only what an application uses.
  * The resource handlers not yet brought by a feature are still listed in

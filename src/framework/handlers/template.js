@@ -1,6 +1,9 @@
+import { Debug } from '../../core/debug.js';
 import { TemplateParser } from '../parsers/template.js';
 import { Template } from '../template.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_PROJECT_ASSETS } from '../features/constants.js';
 
 /**
  * Resource handler for the `template` asset type. Loads template JSON into a {@link Template} that
@@ -19,6 +22,8 @@ class TemplateHandler extends ResourceHandler {
 
     constructor(app) {
         super(app, 'template');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The template handler is installed by featureProjectAssets. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         this.addParser(new TemplateParser());
     }

@@ -27,6 +27,9 @@ function createFakeTemplateData(name) {
     };
 }
 
+// a fake application, on a device with the project assets feature, which creates the handler
+const fakeApp = { graphicsDevice: { featureNames: new Set(['projectAssets']) } };
+
 describe('TemplateHandler', function () {
     let app;
 
@@ -79,7 +82,7 @@ describe('TemplateHandler (loading)', function () {
     });
 
     it('loads the resource and returns the fetched response', function () {
-        const handler = new TemplateHandler({});
+        const handler = new TemplateHandler(fakeApp);
         const templateData = { entities: {} };
         stub(http, 'get').callsFake((url, options, callback) => {
             callback(null, templateData);
@@ -94,7 +97,7 @@ describe('TemplateHandler (loading)', function () {
     });
 
     it('reports a load error with the exact legacy message (no error detail)', function () {
-        const handler = new TemplateHandler({});
+        const handler = new TemplateHandler(fakeApp);
         stub(http, 'get').callsFake((url, options, callback) => {
             callback('404');
         });
@@ -107,13 +110,13 @@ describe('TemplateHandler (loading)', function () {
     });
 
     it('open wraps the data in a Template', function () {
-        const handler = new TemplateHandler({});
+        const handler = new TemplateHandler(fakeApp);
         const template = handler.open('x.json', { entities: {} });
         expect(template).to.be.an.instanceof(Template);
     });
 
     it('openBinary decodes a DataView into a Template', function () {
-        const handler = new TemplateHandler({});
+        const handler = new TemplateHandler(fakeApp);
         const bytes = new TextEncoder().encode('{"entities":{}}');
         const view = new DataView(bytes.buffer);
         expect(handler.openBinary(view)).to.be.an.instanceof(Template);
