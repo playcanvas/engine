@@ -58,7 +58,8 @@ class ContainerResource {
     gsplats = [];
 
     /**
-     * Instantiates an entity with a model component.
+     * Instantiates an entity with a model component. Needs {@link featureModel}, listed in
+     * {@link AppOptions#features}, which brings the model component and the model of containers.
      *
      * @param {object} [options] - The initialization data for the model component type
      * {@link ModelComponent}.

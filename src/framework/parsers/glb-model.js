@@ -1,6 +1,6 @@
 import { path } from '../../core/path.js';
 import { Http } from '../../platform/net/http.js';
-import { GlbContainerResource } from './glb-container-resource.js';
+import { createGlbModel } from './glb-model-factory.js';
 import { GlbParser } from './glb-parser.js';
 import { getGlbResourceExtensions } from './glb-resource-extension.js';
 
@@ -45,7 +45,7 @@ class GlbModelParser {
             if (err) {
                 callback(err);
             } else {
-                const model = GlbContainerResource.createModel(result, this._defaultMaterial);
+                const model = createGlbModel(result, this._defaultMaterial);
                 result.destroy();
                 callback(null, model);
             }

@@ -1,10 +1,7 @@
 import { Debug } from '../../core/debug.js';
 
-import { GraphNode } from '../../scene/graph-node.js';
 import { MeshInstance } from '../../scene/mesh-instance.js';
-import { Model } from '../../scene/model.js';
 import { MorphInstance } from '../../scene/morph-instance.js';
-import { SkinInstance } from '../../scene/skin-instance.js';
 
 import { Entity } from '../entity.js';
 import { Asset } from '../asset/asset.js';
@@ -68,8 +65,16 @@ class GlbContainerResource {
 
     get model() {
         if (!this._model) {
+            // the model is created by the handler of model assets, which featureModel adds, so that
+            // loading glTF does not bundle the model, which only the legacy model component uses
+            const modelHandler = this._assets._loader.getHandler('model');
+            Debug.assert(modelHandler, 'The model of a container needs featureModel, listed in AppOptions#features.');
+            if (!modelHandler) {
+                return null;
+            }
+
             // create model only when needed
-            const model = GlbContainerResource.createModel(this.data, this._defaultMaterial);
+            const model = modelHandler.createGlbModel(this.data, this._defaultMaterial);
             const modelAsset = GlbContainerResource.createAsset(this._assetName, 'model', model, 0);
             this._assets.add(modelAsset);
             this._model = modelAsset;
@@ -87,8 +92,13 @@ class GlbContainerResource {
     }
 
     instantiateModelEntity(options) {
+        const model = this.model;
+        if (!model) {
+            return null;
+        }
+
         const entity = new Entity(undefined, this._assets._loader._app);
-        entity.addComponent('model', Object.assign({ type: 'asset', asset: this.model }, options));
+        entity.addComponent('model', Object.assign({ type: 'asset', asset: model }, options));
         return entity;
     }
 
@@ -305,66 +315,6 @@ class GlbContainerResource {
         }
 
         return root;
-    }
-
-    // create a Model from the parsed GLB data structures
-    static createModel(glb, defaultMaterial) {
-
-        const createMeshInstance = function (model, mesh, skins, skinInstances, materials, node, gltfNode) {
-            const materialIndex = glb.meshDefaultMaterials[mesh.id];
-            const material = (materialIndex === undefined) ? defaultMaterial : materials[materialIndex];
-            const meshInstance = new MeshInstance(mesh, material, node);
-
-            if (mesh.morph) {
-                const morphInstance = new MorphInstance(mesh.morph);
-                meshInstance.morphInstance = morphInstance;
-                model.morphInstances.push(morphInstance);
-            }
-
-            if (gltfNode.hasOwnProperty('skin')) {
-                const skinIndex = gltfNode.skin;
-                const skin = skins[skinIndex];
-                mesh.skin = skin;
-
-                const skinInstance = skinInstances[skinIndex];
-                meshInstance.skinInstance = skinInstance;
-                model.skinInstances.push(skinInstance);
-            }
-
-            model.meshInstances.push(meshInstance);
-        };
-
-        const model = new Model();
-
-        // create skinInstance for each skin
-        const skinInstances = [];
-        for (const skin of glb.skins) {
-            const skinInstance = new SkinInstance(skin);
-            skinInstance.bones = skin.bones;
-            skinInstances.push(skinInstance);
-        }
-
-        // node hierarchy for the model
-        model.graph = GlbContainerResource.createSceneHierarchy(glb.scenes, GraphNode);
-
-        // create mesh instance for meshes on nodes that are part of hierarchy
-        for (let i = 0; i < glb.nodes.length; i++) {
-            const node = glb.nodes[i];
-            if (node.root === model.graph) {
-                const gltfNode = glb.gltf.nodes[i];
-                if (gltfNode.hasOwnProperty('mesh')) {
-                    const meshGroup = glb.renders[gltfNode.mesh].meshes;
-                    for (let mi = 0; mi < meshGroup.length; mi++) {
-                        const mesh = meshGroup[mi];
-                        if (mesh) {
-                            createMeshInstance(model, mesh, glb.skins, skinInstances, glb.materials, node, gltfNode);
-                        }
-                    }
-                }
-            }
-        }
-
-        return model;
     }
 
     destroy() {

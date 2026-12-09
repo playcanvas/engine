@@ -693,6 +693,18 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/model.js')), 'model handler').to.equal(true);
     });
 
+    // the model of a glTF container is created by the handler of model assets, so loading glTF
+    // without featureModel does not retain the model, which only the legacy model component uses
+    it('glTF loading does not retain the model, which featureModel brings', async function () {
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureGltfAssets } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureGltfAssets };
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(inputs.some(path => path.endsWith('/parsers/glb-container-resource.js')), 'glTF container').to.equal(true);
+        expect(inputs.filter(path => path.endsWith('/scene/model.js') || path.endsWith('/parsers/glb-model-factory.js')), 'retained model modules').to.deep.equal([]);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||
