@@ -137,7 +137,9 @@ class ResourceLoader {
                     animation: 'featureAnim',
                     animclip: 'featureAnim',
                     animstategraph: 'featureAnim',
-                    gsplat: 'featureGsplat'
+                    gsplat: 'featureGsplat',
+                    audio: 'featureSound',
+                    script: 'featureScripts'
                 };
                 const feature = typeFeatures[type];
                 Debug.errorOnce(feature ? `${err}. Add ${feature} to AppOptions#features.` : err);

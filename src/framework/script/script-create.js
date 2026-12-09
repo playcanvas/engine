@@ -1,11 +1,15 @@
 import { Debug } from '../../core/debug.js';
 import { EventHandler } from '../../core/event-handler.js';
-import { AppBase } from '../app-base.js';
+import { getApplication } from '../globals.js';
 import { ScriptAttributes } from './script-attributes.js';
 import { ScriptType } from './script-type.js';
 import { ScriptTypes } from './script-types.js';
 import { reservedScriptNames } from './constants.js';
 import { Script, getScriptName } from './script.js';
+
+/**
+ * @import { AppBase } from '../app-base.js'
+ */
 
 function getReservedScriptNames() {
     return reservedScriptNames;
@@ -143,8 +147,10 @@ function registerScript(script, name, app) {
     script.__name = name;
 
     // add to scripts registry
-    const registry = app ? app.scripts : AppBase.getApplication().scripts;
-    registry.add(script);
+    // the registry is read directly, to assert with the name of the script when it is missing
+    const registry = (app ?? getApplication())?._scripts;
+    Debug.assert(registry, `Script '${name}' cannot be registered, as scripts need featureScripts, listed in AppOptions#features.`);
+    registry?.add(script);
 
     ScriptTypes.push(script);
 }

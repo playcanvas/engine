@@ -24,7 +24,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SKYTYPE_INFINITE,
-    ScriptComponentSystem,
     StandardMaterial,
     TONEMAP_ACES,
     TouchDevice,
@@ -34,6 +33,7 @@ import {
     WideLineRenderer,
     createGraphicsDevice,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -55,8 +55,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureLights];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

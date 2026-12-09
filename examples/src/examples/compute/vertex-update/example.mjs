@@ -37,7 +37,6 @@ import {
     SEMANTIC_POSITION,
     SHADERLANGUAGE_WGSL,
     SHADERSTAGE_COMPUTE,
-    ScriptComponentSystem,
     Shader,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -51,6 +50,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -83,8 +83,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureLights];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

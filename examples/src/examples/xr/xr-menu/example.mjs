@@ -22,7 +22,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
     TouchDevice,
@@ -35,6 +34,7 @@ import {
     featureGltfAssets,
     featureLights,
     featurePhysicsAmmo,
+    featureScripts,
     featureSound,
     featureTextureAssets,
     featureUi,
@@ -131,10 +131,11 @@ createOptions.features = [
     featureXr,
     featureUi,
     featurePhysicsAmmo,
-    featureSound
+    featureSound,
+    featureScripts
 ];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

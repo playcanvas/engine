@@ -24,8 +24,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_VSM_32F,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -34,6 +32,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -76,10 +75,9 @@ createOptions.keyboard = new Keyboard(document.body);
 // Render at full native resolution
 device.maxPixelRatio = window.devicePixelRatio;
 
-createOptions.features = [featureTextureAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -42,7 +42,6 @@ import {
     SHADOW_PCSS_32F,
     SSAOTYPE_LIGHTING,
     SSAOTYPE_NONE,
-    ScriptComponentSystem,
     TONEMAP_NEUTRAL,
     TouchDevice,
     Vec2,
@@ -51,6 +50,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -90,9 +90,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

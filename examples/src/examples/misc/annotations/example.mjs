@@ -22,7 +22,6 @@ import {
     RenderComponentSystem,
     SHADOW_VSM_16F,
     SKYTYPE_DOME,
-    ScriptComponentSystem,
     TONEMAP_ACES2,
     TouchDevice,
     Vec2,
@@ -32,6 +31,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { Annotation, AnnotationManager } from 'playcanvas/scripts/esm/annotations.mjs';
@@ -75,9 +75,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

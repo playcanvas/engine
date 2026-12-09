@@ -29,8 +29,6 @@ import {
     RenderComponentSystem,
     SEMANTIC_POSITION,
     SceneDepthReader,
-    ScriptComponentSystem,
-    ScriptHandler,
     ShaderMaterial,
     TONEMAP_LINEAR,
     Vec2,
@@ -38,6 +36,7 @@ import {
     Vec4,
     createGraphicsDevice,
     featureGsplat,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -61,10 +60,9 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureGsplat];
+createOptions.features = [featureTextureAssets, featureGsplat, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

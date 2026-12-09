@@ -51,7 +51,6 @@ import {
     RenderComponentSystem,
     SCALEMODE_BLEND,
     SHADOW_PCF3_32F,
-    ScriptComponentSystem,
     SphereGeometry,
     StandardMaterial,
     TONEMAP_NEUTRAL,
@@ -68,6 +67,7 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     featureUi,
     math,
@@ -256,10 +256,11 @@ createOptions.features = [
     featureGltfAssets,
     featureAnim,
     featureLights,
-    featureUi
+    featureUi,
+    featureScripts
 ];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

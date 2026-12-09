@@ -33,8 +33,6 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
-    ScriptHandler,
     TEXTURETYPE_RGBP,
     TONEMAP_LINEAR,
     TouchDevice,
@@ -46,6 +44,7 @@ import {
     featureGsplat,
     featureLights,
     featurePhysicsAmmo,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
@@ -106,11 +105,11 @@ createOptions.features = [
     featureGltfAssets,
     featureGsplat,
     featureLights,
-    featurePhysicsAmmo
+    featurePhysicsAmmo,
+    featureScripts
 ];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

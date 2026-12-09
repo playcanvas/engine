@@ -28,7 +28,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     RenderTarget,
-    ScriptComponentSystem,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -41,6 +40,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureParticles,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -97,9 +97,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

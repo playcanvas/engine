@@ -184,3 +184,11 @@ export const FEATURE_PHYSICS_AMMO = 'physicsAmmo';
  * @ignore
  */
 export const FEATURE_SOUND = 'sound';
+
+/**
+ * The name of the scripts feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_SCRIPTS = 'scripts';

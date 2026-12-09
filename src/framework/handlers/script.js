@@ -5,6 +5,8 @@ import { ScriptTypes } from '../script/script-types.js';
 import { registerScript } from '../script/script-create.js';
 import { ResourceLoader } from './loader.js';
 import { ResourceHandler } from './handler.js';
+import { hasFeature } from '../../scene/features/constants.js';
+import { FEATURE_SCRIPTS } from '../features/constants.js';
 import { Script, getDeclaredScriptName, getScriptRegistryName, toLowerCamelCase } from '../script/script.js';
 
 /**
@@ -27,6 +29,8 @@ class ScriptHandler extends ResourceHandler {
      */
     constructor(app) {
         super(app, 'script');
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SCRIPTS), 'The script handler is installed by featureScripts. Add it to AppOptions#features instead of listing the handler in AppOptions#resourceHandlers.');
 
         this._scripts = { };
         this._cache = { };

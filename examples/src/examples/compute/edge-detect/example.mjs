@@ -31,7 +31,6 @@ import {
     RenderComponentSystem,
     RenderTarget,
     SHADERLANGUAGE_WGSL,
-    ScriptComponentSystem,
     Shader,
     TEXTURETYPE_RGBP,
     Texture,
@@ -41,6 +40,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 
@@ -82,9 +82,9 @@ const device =
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

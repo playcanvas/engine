@@ -28,8 +28,6 @@ import {
     SHADOWUPDATE_REALTIME,
     SHADOW_PCF3_32F,
     SceneDepthReader,
-    ScriptComponentSystem,
-    ScriptHandler,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec3,
@@ -37,6 +35,7 @@ import {
     createGraphicsDevice,
     featureGsplat,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     platform
 } from 'playcanvas';
@@ -77,10 +76,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGsplat, featureLights];
+createOptions.features = [featureTextureAssets, featureGsplat, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

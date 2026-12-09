@@ -26,8 +26,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADOW_PCSS_32F,
-    ScriptComponentSystem,
-    ScriptHandler,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -42,6 +40,7 @@ import {
     featureGltfAssets,
     featureLightsBasic,
     featureLocalShadows,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -95,11 +94,11 @@ createOptions.features = [
     featureLightsBasic,
     featureDirectionalShadows,
     featureLocalShadows,
-    featureAreaLights
+    featureAreaLights,
+    featureScripts
 ];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

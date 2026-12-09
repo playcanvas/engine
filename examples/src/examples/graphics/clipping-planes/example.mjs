@@ -30,8 +30,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SSAOTYPE_COMBINE,
-    ScriptComponentSystem,
-    ScriptHandler,
     SmaaEffect,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -44,6 +42,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -90,10 +89,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

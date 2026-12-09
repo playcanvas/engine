@@ -36,7 +36,6 @@ import {
     RenderComponentSystem,
     SHADERLANGUAGE_GLSL,
     SHADERLANGUAGE_WGSL,
-    ScriptComponentSystem,
     TONEMAP_NEUTRAL,
     TouchDevice,
     Vec2,
@@ -45,6 +44,7 @@ import {
     featureAnim,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -81,9 +81,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

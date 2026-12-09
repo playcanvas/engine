@@ -45,7 +45,6 @@ import {
     REFLECTIONSRC_SPHEREMAP,
     RenderComponentSystem,
     RESOLUTION_AUTO,
-    ScriptComponentSystem,
     SHADER_FORWARD,
     StandardMaterial,
     Texture,
@@ -56,6 +55,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureFontAssets,
+    featureScripts,
     featureTextureAssets,
     featureUi
 } from 'playcanvas';
@@ -78,9 +78,9 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureFontAssets, featureUi];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 createOptions.resourceHandlers = [CubemapHandler];
 
 const app = new AppBase(canvas);

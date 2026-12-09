@@ -15,13 +15,13 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    ScriptComponentSystem,
     StandardMaterial,
     TouchDevice,
     Vec2,
     Vec3,
     WireRenderer,
-    createGraphicsDevice
+    createGraphicsDevice,
+    featureScripts
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -42,7 +42,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureScripts];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

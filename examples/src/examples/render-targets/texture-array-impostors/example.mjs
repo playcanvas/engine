@@ -33,8 +33,6 @@ import {
     SEMANTIC_ATTR12,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
-    ScriptComponentSystem,
-    ScriptHandler,
     ShaderMaterial,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -49,6 +47,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets,
     math
 } from 'playcanvas';
@@ -87,10 +86,9 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

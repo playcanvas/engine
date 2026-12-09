@@ -3,7 +3,6 @@ import { AppBase } from '../src/framework/app-base.js';
 import { AppOptions } from '../src/framework/app-options.js';
 import { ModelComponentSystem } from '../src/framework/components/model/system.js';
 import { RenderComponentSystem } from '../src/framework/components/render/system.js';
-import { ScriptComponentSystem } from '../src/framework/components/script/system.js';
 import { SpriteComponentSystem } from '../src/framework/components/sprite/system.js';
 import { ZoneComponentSystem } from '../src/framework/components/zone/system.js';
 import { featureAll } from '../src/framework/features/feature-all.js';
@@ -18,7 +17,6 @@ import { MaterialHandler } from '../src/framework/handlers/material.js';
 import { ModelHandler } from '../src/framework/handlers/model.js';
 import { RenderHandler } from '../src/framework/handlers/render.js';
 import { SceneHandler } from '../src/framework/handlers/scene.js';
-import { ScriptHandler } from '../src/framework/handlers/script.js';
 import { ShaderHandler } from '../src/framework/handlers/shader.js';
 import { SpriteHandler } from '../src/framework/handlers/sprite.js';
 import { TemplateHandler } from '../src/framework/handlers/template.js';
@@ -36,7 +34,6 @@ const features = [featureAll];
 const componentSystems = [
     ModelComponentSystem,
     RenderComponentSystem,
-    ScriptComponentSystem,
     SpriteComponentSystem,
     ZoneComponentSystem
 ];
@@ -47,7 +44,6 @@ const resourceHandlers = [
     MaterialHandler,
     TextHandler,
     JsonHandler,
-    ScriptHandler,
     SceneHandler,
     CubemapHandler,
     HtmlHandler,

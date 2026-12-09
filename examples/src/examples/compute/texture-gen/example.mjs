@@ -35,7 +35,6 @@ import {
     RenderComponentSystem,
     SHADERLANGUAGE_WGSL,
     SHADERSTAGE_COMPUTE,
-    ScriptComponentSystem,
     Shader,
     StandardMaterial,
     TEXTUREDIMENSION_2D,
@@ -52,6 +51,7 @@ import {
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -90,8 +90,8 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights];
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

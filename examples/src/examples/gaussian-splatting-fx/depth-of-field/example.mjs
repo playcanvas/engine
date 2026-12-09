@@ -31,8 +31,6 @@ import {
     RESOLUTION_AUTO,
     RenderComponentSystem,
     SHADER_FORWARD,
-    ScriptComponentSystem,
-    ScriptHandler,
     TONEMAP_ACES,
     TouchDevice,
     Vec3,
@@ -42,6 +40,7 @@ import {
     featureGsplat,
     featureLights,
     featurePhysicsAmmo,
+    featureScripts,
     featureTextureAssets,
     platform
 } from 'playcanvas';
@@ -98,10 +97,16 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 createOptions.gamepads = new GamePads();
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureGsplat, featureLights, featurePhysicsAmmo];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureGsplat,
+    featureLights,
+    featurePhysicsAmmo,
+    featureScripts
+];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

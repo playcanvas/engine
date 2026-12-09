@@ -13,13 +13,13 @@ import {
     RenderComponentSystem,
     SHADOW_PCSS_32F,
     SKYTYPE_DOME,
-    ScriptComponentSystem,
     TONEMAP_ACES,
     Vec3,
     createGraphicsDevice,
     featureAnim,
     featureGltfAssets,
     featureLights,
+    featureScripts,
     featureSound,
     featureTextureAssets,
     math
@@ -46,9 +46,16 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights, featureSound];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureAnim,
+    featureLights,
+    featureSound,
+    featureScripts
+];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

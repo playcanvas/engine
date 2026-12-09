@@ -31,7 +31,6 @@ import { Asset } from './asset/asset.js';
 import { AssetRegistry } from './asset/asset-registry.js';
 import { ComponentSystemRegistry } from './components/registry.js';
 import { ResourceLoader } from './handlers/loader.js';
-import { ScriptRegistry } from './script/script-registry.js';
 import { Entity } from './entity.js';
 import { SceneRegistry } from './scene-registry.js';
 import { script } from './script.js';
@@ -56,6 +55,7 @@ import { CameraComponentSystem } from './components/camera/system.js';
  * @import { Keyboard } from '../platform/input/keyboard.js'
  * @import { Lightmapper } from './lightmapper/lightmapper.js'
  * @import { Mouse } from '../platform/input/mouse.js'
+ * @import { ScriptRegistry } from './script/script-registry.js'
  * @import { SoundManager } from '../platform/sound/manager.js'
  * @import { TouchDevice } from '../platform/input/touch-device.js'
  * @import { XrManager } from './xr/xr-manager.js'
@@ -485,11 +485,12 @@ class AppBase extends EventHandler {
     scenes = new SceneRegistry(this);
 
     /**
-     * The application's script registry.
+     * The script registry of the application, created by {@link featureScripts}.
      *
-     * @type {ScriptRegistry}
+     * @type {ScriptRegistry|null}
+     * @ignore
      */
-    scripts = new ScriptRegistry(this);
+    _scripts = null;
 
     /**
      * The application's component system registry.
@@ -786,6 +787,17 @@ class AppBase extends EventHandler {
     }
 
     /**
+     * The application's script registry, which {@link featureScripts} creates when the application
+     * lists it in {@link AppOptions#features}.
+     *
+     * @type {ScriptRegistry}
+     */
+    get scripts() {
+        Debug.assert(this._scripts, 'AppBase#scripts needs featureScripts, listed in AppOptions#features.');
+        return this._scripts;
+    }
+
+    /**
      * Gets the localization of the application without asserting it exists, for the engine code
      * that also works without the i18n feature.
      *
@@ -1040,6 +1052,8 @@ class AppBase extends EventHandler {
         const regex = /^https?:\/\//;
 
         if (len) {
+            Debug.assert(this.loader.getHandler('script'), 'The code libraries of the application load as scripts, which needs featureScripts, listed in AppOptions#features.');
+
             const onLoad = (err, script) => {
                 count--;
                 if (err) {
@@ -2014,8 +2028,8 @@ class AppBase extends EventHandler {
         this.context = null;
 
         // script registry
-        this.scripts.destroy();
-        this.scripts = null;
+        this._scripts?.destroy();
+        this._scripts = null;
 
         this.scenes.destroy();
         this.scenes = null;

@@ -38,8 +38,6 @@ import {
     RenderComponentSystem,
     RenderPassShaderQuad,
     SEMANTIC_POSITION,
-    ScriptComponentSystem,
-    ScriptHandler,
     ShaderUtils,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -51,6 +49,7 @@ import {
     featureGltfAssets,
     featureLights,
     featureParticles,
+    featureScripts,
     featureTextureAssets
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -89,10 +88,9 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureParticles, featureLights, featureScripts];
 
-createOptions.componentSystems = [RenderComponentSystem, ScriptComponentSystem];
-createOptions.resourceHandlers = [ScriptHandler];
+createOptions.componentSystems = [RenderComponentSystem];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
