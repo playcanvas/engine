@@ -832,6 +832,8 @@ class SpriteComponent extends Component {
 
         this.removeFromLayers();
 
+        this.system._tileHalfTexels.delete(this._tileHalfTexel);
+
         this._node?.remove();
         this._node = null;
 
@@ -974,10 +976,13 @@ class SpriteComponent extends Component {
                     frameData.rect.w / tex.height
                 );
 
+                // the system keeps the inset in step with the texture's filtering
                 this._tileHalfTexel.set(frameData, tex);
+                this.system._tileHalfTexels.add(this._tileHalfTexel);
             } else {
                 this._innerOffset.set(0, 0, 0, 0);
                 this._tileHalfTexel.set(null, null);
+                this.system._tileHalfTexels.delete(this._tileHalfTexel);
             }
 
             // set inner offset and atlas rect on mesh instance
@@ -995,6 +1000,7 @@ class SpriteComponent extends Component {
         } else {
             this._meshInstance._updateAabbFunc = null;
             this._tileHalfTexel.set(null, null);
+            this.system._tileHalfTexels.delete(this._tileHalfTexel);
         }
 
         this._updateTransform();
@@ -1219,6 +1225,10 @@ class SpriteComponent extends Component {
         if (this._currentClip) {
             this._currentClip = clip;
             this._currentClip.play();
+
+            // the system drops a playing clip that is not current, and clip.play() returns early
+            // for a clip that is already playing, so register the new current clip here
+            this.system._addPlayingClip(clip);
         } else {
             Debug.warn(`Trying to play sprite animation ${name} which does not exist.`);
         }

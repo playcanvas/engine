@@ -214,6 +214,175 @@ class WebglGraphicsDevice extends GraphicsDevice {
     _readbackCopies = new Set();
 
     /**
+     * The EXT_color_buffer_float extension, which makes float textures renderable, or null if
+     * unsupported.
+     *
+     * @type {EXT_color_buffer_float|null}
+     * @ignore
+     */
+    extColorBufferFloat = null;
+
+    /**
+     * The EXT_color_buffer_half_float extension, or null if unsupported.
+     *
+     * @type {EXT_color_buffer_half_float|null}
+     * @ignore
+     */
+    extColorBufferHalfFloat = null;
+
+    /**
+     * The WEBGL_debug_renderer_info extension, or null if unsupported.
+     *
+     * @type {WEBGL_debug_renderer_info|null}
+     * @ignore
+     */
+    extDebugRendererInfo = null;
+
+    /**
+     * The OES_texture_float_linear extension, which makes float textures filterable, or null if
+     * unsupported.
+     *
+     * @type {OES_texture_float_linear|null}
+     * @ignore
+     */
+    extTextureFloatLinear = null;
+
+    /**
+     * The EXT_float_blend extension, which allows blending into float render targets, or null if
+     * unsupported.
+     *
+     * @type {EXT_float_blend|null}
+     * @ignore
+     */
+    extFloatBlend = null;
+
+    /**
+     * The WEBGL_blend_func_extended extension, which enables dual source blending, or null if
+     * unsupported. Untyped, as the DOM library has no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    extBlendFuncExtended = null;
+
+    /**
+     * The OES_draw_buffers_indexed extension, which enables blending per render target, or null if
+     * unsupported.
+     *
+     * @type {OES_draw_buffers_indexed|null}
+     * @ignore
+     */
+    extDrawBuffersIndexed = null;
+
+    /**
+     * The EXT_texture_filter_anisotropic extension, or null if unsupported.
+     *
+     * @type {EXT_texture_filter_anisotropic|null}
+     * @ignore
+     */
+    extTextureFilterAnisotropic = null;
+
+    /**
+     * The KHR_parallel_shader_compile extension, or null if unsupported.
+     *
+     * @type {KHR_parallel_shader_compile|null}
+     * @ignore
+     */
+    extParallelShaderCompile = null;
+
+    /**
+     * The WEBGL_provoking_vertex extension, or null if unsupported. Untyped, as the DOM library has
+     * no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    extProvokingVertex = null;
+
+    /**
+     * The WEBGL_multi_draw extension, or null if unsupported.
+     *
+     * @type {WEBGL_multi_draw|null}
+     * @ignore
+     */
+    extMultiDraw = null;
+
+    /**
+     * The WEBGL_compressed_texture_etc1 extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_etc1|null}
+     * @ignore
+     */
+    extCompressedTextureETC1 = null;
+
+    /**
+     * The WEBGL_compressed_texture_etc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_etc|null}
+     * @ignore
+     */
+    extCompressedTextureETC = null;
+
+    /**
+     * The WEBGL_compressed_texture_pvrtc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_pvrtc|null}
+     * @ignore
+     */
+    extCompressedTexturePVRTC = null;
+
+    /**
+     * The WEBGL_compressed_texture_s3tc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_s3tc|null}
+     * @ignore
+     */
+    extCompressedTextureS3TC = null;
+
+    /**
+     * The WEBGL_compressed_texture_s3tc_srgb extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_s3tc_srgb|null}
+     * @ignore
+     */
+    extCompressedTextureS3TC_SRGB = null;
+
+    /**
+     * The WEBGL_compressed_texture_atc extension, or null if unsupported. Untyped, as the DOM
+     * library has no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    extCompressedTextureATC = null;
+
+    /**
+     * The WEBGL_compressed_texture_astc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_astc|null}
+     * @ignore
+     */
+    extCompressedTextureASTC = null;
+
+    /**
+     * The EXT_texture_compression_bptc extension, or null if unsupported.
+     *
+     * @type {EXT_texture_compression_bptc|null}
+     * @ignore
+     */
+    extTextureCompressionBPTC = null;
+
+    /**
+     * The disjoint timer query extension, fetched on first use by
+     * {@link WebglGraphicsDevice#extDisjointTimerQuery}. Untyped, as the DOM library has no
+     * interface for it.
+     *
+     * @type {any}
+     * @private
+     */
+    _extDisjointTimerQuery = null;
+
+    /**
      * Creates a new WebglGraphicsDevice instance.
      *
      * @param {HTMLCanvasElement} canvas - The canvas to which the graphics device will render.
@@ -950,15 +1119,29 @@ class WebglGraphicsDevice extends GraphicsDevice {
         return precision;
     }
 
-    getExtension() {
-        for (let i = 0; i < arguments.length; i++) {
-            if (this.supportedExtensions.indexOf(arguments[i]) !== -1) {
-                return this.gl.getExtension(arguments[i]);
+    /**
+     * Returns the first of the named extensions that the device supports.
+     *
+     * @param {...string} names - The names of the extension, in order of preference.
+     * @returns {object|null} The extension, or null if none of the names is supported.
+     * @ignore
+     */
+    getExtension(...names) {
+        for (let i = 0; i < names.length; i++) {
+            if (this.supportedExtensions.indexOf(names[i]) !== -1) {
+                return this.gl.getExtension(names[i]);
             }
         }
         return null;
     }
 
+    /**
+     * The disjoint timer query extension, or null if unsupported. Untyped, as the DOM library has
+     * no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
     get extDisjointTimerQuery() {
         // lazy evaluation as this is not typically used
         if (!this._extDisjointTimerQuery) {
@@ -995,11 +1178,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
             this.supportedExtensions = this.supportedExtensions.filter(name => bareExtensions.has(name));
         }
 
-        this.textureRG11B10Renderable = true;
-
         // In WebGL2 float texture renderability is dictated by the EXT_color_buffer_float extension
         this.extColorBufferFloat = this.getExtension('EXT_color_buffer_float');
         this.textureFloatRenderable = !!this.extColorBufferFloat;
+
+        // R11F_G11F_B10F is color-renderable in WebGL2 only with EXT_color_buffer_float as well
+        this.textureRG11B10Renderable = this.textureFloatRenderable;
 
         // iOS exposes this for half precision render targets on WebGL2 from iOS v 14.5beta
         this.extColorBufferHalfFloat = this.getExtension('EXT_color_buffer_half_float');

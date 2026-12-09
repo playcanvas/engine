@@ -219,7 +219,7 @@ class AnimComponentBinder extends DefaultAnimBinder {
      * @param {object} obj - The object owning the property.
      * @param {string} key - The name of the property.
      * @param {string} setterFuncName - The name of the setter of the property.
-     * @returns {{ set: function(number[]): void, get: function(): number[] }|null} The setter.
+     * @returns {{ set: (value: number[]) => void, get: () => number[] }|null} The setter.
      * @private
      */
     _directTransformSetter(obj, key, setterFuncName) {

@@ -44,6 +44,27 @@ void main(void) {
     // Initialize global splat for format read functions
     setSplat(originalIndex);
 
+    #ifdef GSPLAT_WORKBUFFER_GEOMETRY
+        // Color-only update: the geometry getters read previously written work buffer data at this
+        // destination pixel, so load it before keepSplat() can call them.
+        initWorkBufferGeometry(ivec2(gl_FragCoord.xy));
+    #endif
+
+    // A modifier that defines GSPLAT_KEEP_SPLAT_TEST provides bool keepSplat(), tested before any
+    // source data is read. A splat it rejects is written fully transparent, so it is culled, and
+    // none of its data is read or evaluated. Its result may only change when the splats are fully
+    // copied (for example when its inputs are set with setParameter): color-only updates of the
+    // compact format can't change opacity, so a splat rejected only there would stay opaque.
+    #ifdef GSPLAT_KEEP_SPLAT_TEST
+        if (!keepSplat()) {
+            writeSplat(vec3(0.0), vec4(0.0, 0.0, 0.0, 1.0), vec3(0.0), vec4(0.0));
+            #ifdef GSPLAT_ID
+                writePcId(uvec4(uId, 0u, 0u, 0u));
+            #endif
+            return;
+        }
+    #endif
+
     // World-space geometry to store. Rotation/scale default to identity and are only computed on
     // the full-render path; under GSPLAT_COLOR_ONLY they are ignored by writeSplat (DCE'd).
     vec3 worldCenter;
@@ -56,9 +77,8 @@ void main(void) {
     #ifdef GSPLAT_WORKBUFFER_GEOMETRY
 
         // Color-only update sourcing geometry from previously written work buffer data at this
-        // destination pixel. The stored center already includes the model transform and
-        // modifySplatCenter / modifySplatRotationScale, so neither is re-applied here.
-        initWorkBufferGeometry(ivec2(gl_FragCoord.xy));
+        // destination pixel (loaded above). The stored center already includes the model transform
+        // and modifySplatCenter / modifySplatRotationScale, so neither is re-applied here.
         worldCenter = workBufferWorldCenter();
 
         #if SH_BANDS > 0

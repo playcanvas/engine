@@ -63,6 +63,14 @@ const CONES = {
     frustum: { segments: 4, twist: 45 }
 };
 
+/**
+ * A kind of cone, one of the keys of CONES. Spelled out rather than `keyof typeof CONES`, which
+ * would publish CONES in the declarations.
+ *
+ * @typedef {'cone'|'disk'|'cylinder'|'triangle'|'frustum'} ConeKind
+ * @ignore
+ */
+
 const PEAK_TOLERANCE = 1e-3;
 const FILL_DEPTH_BIAS = 2;
 
@@ -290,11 +298,11 @@ class OverlayRenderer {
         this._spheres = fill((base, occluded) => new SphereShape(device, args(base, occluded)));
         this._capsules = fill((base, occluded) => new CapsuleShape(device, args(base, occluded)));
 
-        const cone = (/** @type {keyof CONES} */ kind) => fill((base, occluded) => new ConeShape(device, { ...args(base, occluded), ...CONES[kind] }));
+        const cone = (/** @type {ConeKind} */ kind) => fill((base, occluded) => new ConeShape(device, { ...args(base, occluded), ...CONES[kind] }));
         /**
          * The pools of each kind of cone.
          *
-         * @type {{ [K in keyof CONES]: ShapePool }}
+         * @type {{ [K in ConeKind]: ShapePool }}
          */
         this._cones = {
             cone: cone('cone'),
@@ -902,7 +910,7 @@ class OverlayRenderer {
      * triangle are meant to be flattened by the size; a cylinder keeps its radius to the peak; a
      * frustum is a square pyramid.
      *
-     * @param {keyof CONES} kind - The kind of cone.
+     * @param {ConeKind} kind - The kind of cone.
      * @param {Vec3} center - The world center.
      * @param {Quat} rotation - The world rotation.
      * @param {Vec3} size - The size along each axis of the rotation; 1 gives a base radius of 0.5.

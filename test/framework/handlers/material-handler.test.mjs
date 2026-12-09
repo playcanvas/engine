@@ -184,6 +184,7 @@ describe('MaterialHandler', function () {
         // the ids of assets created at runtime, which are negative, and by paths from the material
         const referenceKinds = [
             { label: 'asset ids', ids: [1001, 1002], load: loadById },
+            { label: 'asset ids including zero', ids: [0, 1002], load: loadById },
             { label: 'ids of runtime assets', ids: [undefined, undefined], load: loadById },
             { label: 'paths', ids: [undefined, undefined], load: () => loadMaterial(new Asset('material', 'material', { url: PATH_MAPPED_URL })) }
         ];

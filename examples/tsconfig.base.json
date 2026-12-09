@@ -12,6 +12,7 @@
             "examples/assets/*": ["./assets/*"]
         },
         "skipLibCheck": true,
+        "strict": false,
         "target": "esnext",
         "types": ["node", "vite/client"]
     }

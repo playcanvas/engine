@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { strToU8, zipSync } from 'fflate';
 import { restore, stub } from 'sinon';
 
+import { WasmModule } from '../../../src/core/wasm-module.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { SogBundleParser } from '../../../src/framework/parsers/sog-bundle.js';
 import { SogParser } from '../../../src/framework/parsers/sog.js';
@@ -232,6 +233,55 @@ describe('SogParser', function () {
             });
             expect(String(err)).to.contain('TypeError');
         });
+    });
+
+    it('fails the load instead of hanging when the ZSTD decoder module fails to load', async function () {
+        // zstd compressed integer blind data, whose decoder module fails to load
+        WasmModule.setConfig('ZstdDecoderModule', { glueUrl: 'zstd.js', wasmUrl: 'zstd.wasm', errorHandler() {} });
+        const appendChild = document.body.appendChild.bind(document.body);
+        stub(document.body, 'appendChild').callsFake((node) => {
+            if (node.tagName === 'SCRIPT') {
+                setTimeout(() => node.onerror(), 0);
+                return node;
+            }
+            return appendChild(node);
+        });
+
+        const meta = { ...META, version: 3, blind: [{ files: ['blind_0.bin'], format: 'r32u', compression: 'zstd' }] };
+        const sog = new Asset('sog', 'gsplat', { url: META_URL });
+        app.assets.add(sog);
+        stub(http, 'get').callsFake((url, options, callback) => {
+            callback(null, url.endsWith('blind_0.bin') ? new ArrayBuffer(4) : meta);
+        });
+        const load = app.assets.load;
+        stub(app.assets, 'load').callsFake((asset) => {
+            if (asset.type !== 'texture') {
+                load.call(app.assets, asset);
+            } else {
+                asset.resource = new Texture(app.graphicsDevice, { width: 1, height: 1 });
+                asset.loaded = true;
+                asset.fire('load', asset);
+            }
+        });
+
+        let err;
+        try {
+            err = await Promise.race([
+                new Promise((resolve, reject) => {
+                    sog.once('load', () => reject(new Error('loaded')));
+                    sog.once('error', resolve);
+                    app.assets.load(sog);
+                }),
+                new Promise((resolve, reject) => {
+                    setTimeout(() => reject(new Error('the load did not settle')), 1000);
+                })
+            ]);
+        } finally {
+            // the module state is static, so leave the decoder unregistered for other tests
+            WasmModule.setConfig('ZstdDecoderModule', null);
+        }
+        expect(String(err)).to.contain('ZSTD decoder');
+        expect(sog.resources).to.be.empty;
     });
 
     // Nothing cancels an in-flight request, so a load callback can run after app.destroy(). That

@@ -94,7 +94,7 @@ This hierarchy ensures:
 
 - JSDoc comments are used to generate TypeScript definitions
 - Run `npm run build:types` to generate `.d.ts` files
-- Test types with `npm run test:types`. This compiles the bundled declarations and the consumer-side type tests in `test/type-tests`, which check inference and augmentation against `build/playcanvas.d.ts`
+- Test types with `npm run test:types`. This compiles the bundled declarations on their own (`test/type-tests/tsconfig.declarations.json`: strict, with no `@types` packages loaded unless the bundle references them) and the consumer-side type tests in `test/type-tests`, which check inference and augmentation against `build/playcanvas.d.ts`
 - Use proper JSDoc type annotations:
   - `@type {TypeName}` for variables
   - `@param {TypeName} paramName` for parameters
@@ -179,7 +179,7 @@ This is a **performance-critical** engine. Always consider:
 ### 10. Dependencies
 
 - **Minimal dependencies**: Avoid adding new dependencies unless absolutely necessary
-- **Types only**: `@types/*` and `@webgpu/types` are the main dependencies
+- **Types only**: `@types/webxr` is the only runtime dependency, because the published declarations use the WebXR types. Type packages needed only to check the engine source, such as `@webgpu/types`, are dev dependencies
 
 ### 11. Error Handling
 

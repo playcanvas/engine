@@ -12,7 +12,7 @@ import { SpriteComponent } from './component.js';
 /**
  * @import { AppBase } from '../../app-base.js'
  * @import { Entity } from '../../entity.js'
- * @import { Sprite } from '../../../scene/sprite.js'
+ * @import { Sprite, TileHalfTexel } from '../../../scene/sprite.js'
  * @import { SpriteAnimationClip } from './sprite-animation-clip.js'
  */
 
@@ -64,6 +64,42 @@ class SpriteComponentSystem extends ComponentSystem {
 
         // material used for 9-slicing in tiled mode
         this._default9SlicedMaterialTiledMode = null;
+
+        /**
+         * The clips that have been played or resumed, and may need advancing. A clip leaves the
+         * set at the first update that finds it stopped, paused or no longer the current clip of
+         * its component, so the update visits only the animating clips, not every sprite.
+         *
+         * @type {Set<SpriteAnimationClip>}
+         * @private
+         */
+        this._playingClips = new Set();
+
+        /**
+         * The clips played, resumed or made current during the current update, by an event of
+         * another clip. They start advancing on the next update.
+         *
+         * @type {Set<SpriteAnimationClip>}
+         * @private
+         */
+        this._clipsAddedInUpdate = new Set();
+
+        /**
+         * True while the update advances the clips.
+         *
+         * @type {boolean}
+         * @private
+         */
+        this._updating = false;
+
+        /**
+         * The tiling insets of the 9-sliced sprites, kept in step with the filtering of their
+         * textures.
+         *
+         * @type {Set<TileHalfTexel>}
+         * @ignore
+         */
+        this._tileHalfTexels = new Set();
 
         this.app.systems.on('update', this.onUpdate, this);
         this.on('beforeremove', this.onBeforeRemove, this);
@@ -143,6 +179,7 @@ class SpriteComponentSystem extends ComponentSystem {
         super.destroy();
 
         this.app.systems.off('update', this.onUpdate, this);
+        this._playingClips.clear();
 
         if (this._defaultTexture) {
             this._defaultTexture.destroy();
@@ -256,22 +293,67 @@ class SpriteComponentSystem extends ComponentSystem {
         });
     }
 
-    onUpdate(dt) {
-        const components = this.store;
+    /**
+     * Registers a clip that started or resumed playing, so the update advances it.
+     *
+     * @param {SpriteAnimationClip} clip - The clip.
+     * @ignore
+     */
+    _addPlayingClip(clip) {
+        this._playingClips.add(clip);
+        if (this._updating) {
+            this._clipsAddedInUpdate.add(clip);
+        }
+    }
 
-        for (const id in components) {
-            if (components.hasOwnProperty(id)) {
-                const { entity } = components[id];
-                // if sprite component is enabled advance its current clip, and follow any change
-                // to the filtering of a 9-sliced frame's texture
-                if (entity.sprite.enabled && entity.enabled) {
-                    const sprite = entity.sprite;
-                    if (sprite._currentClip) {
-                        sprite._currentClip._update(dt);
-                    }
-                    sprite._tileHalfTexel.update();
+    /**
+     * Unregisters a clip that is being destroyed.
+     *
+     * @param {SpriteAnimationClip} clip - The clip.
+     * @ignore
+     */
+    _removePlayingClip(clip) {
+        this._playingClips.delete(clip);
+    }
+
+    onUpdate(dt) {
+        for (const tileHalfTexel of this._tileHalfTexels) {
+            tileHalfTexel.update();
+        }
+
+        const playing = this._playingClips;
+        if (playing.size === 0) return;
+
+        // iterating the set while events add and delete clips is safe: a clip added during the
+        // iteration is visited, and skipped below
+        const added = this._clipsAddedInUpdate;
+        this._updating = true;
+
+        try {
+            for (const clip of playing) {
+                const component = clip._component;
+
+                // only the current clip advances, and a clip becomes current only through
+                // SpriteComponent#play, which registers it again
+                if (!clip._playing || clip._paused || component._currentClip !== clip) {
+                    playing.delete(clip);
+                    continue;
+                }
+
+                // a clip played, resumed or made current by an event earlier in this update
+                // starts advancing on the next update, whatever its position in the set
+                if (added.size > 0 && added.has(clip)) {
+                    continue;
+                }
+
+                if (component.enabled && component.entity.enabled) {
+                    clip._update(dt);
                 }
             }
+        } finally {
+            // reset even when an event handler throws, so the next update advances these clips
+            this._updating = false;
+            added.clear();
         }
     }
 
