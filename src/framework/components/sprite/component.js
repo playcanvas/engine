@@ -1207,6 +1207,10 @@ class SpriteComponent extends Component {
         if (this._currentClip) {
             this._currentClip = clip;
             this._currentClip.play();
+
+            // the system drops a playing clip that is not current, and clip.play() returns early
+            // for a clip that is already playing, so register the new current clip here
+            this.system._addPlayingClip(clip);
         } else {
             Debug.warn(`Trying to play sprite animation ${name} which does not exist.`);
         }
