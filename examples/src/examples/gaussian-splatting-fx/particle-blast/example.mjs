@@ -18,13 +18,11 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BinaryHandler,
     CameraFrame,
     Color,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    JsonHandler,
     KEY_A,
     KEY_D,
     KEY_E,
@@ -78,8 +76,6 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
 createOptions.features = [featureTextureAssets, featureGsplat];
-
-createOptions.resourceHandlers = [JsonHandler, BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

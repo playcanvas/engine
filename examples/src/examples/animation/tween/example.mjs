@@ -18,7 +18,6 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Geometry,
-    JsonHandler,
     LAYERID_UI,
     LAYERID_WORLD,
     Mesh,
@@ -74,7 +73,6 @@ createOptions.features = [
     featureScripts,
     featureRender
 ];
-createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -21,7 +21,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BinaryHandler,
     Color,
     DEVICETYPE_NULL,
     Entity,
@@ -98,8 +97,6 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
 createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
-
-createOptions.resourceHandlers = [BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

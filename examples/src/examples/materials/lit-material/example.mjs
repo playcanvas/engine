@@ -10,7 +10,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    JsonHandler,
     Keyboard,
     LitMaterial,
     Mouse,
@@ -70,8 +69,6 @@ createOptions.features = [
     featureScripts,
     featureRender
 ];
-
-createOptions.resourceHandlers = [JsonHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

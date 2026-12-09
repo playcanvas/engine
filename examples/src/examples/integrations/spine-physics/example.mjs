@@ -24,16 +24,13 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BinaryHandler,
     Color,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    JsonHandler,
     NullGraphicsDevice,
     PROJECTION_ORTHOGRAPHIC,
     RESOLUTION_AUTO,
-    TextHandler,
     Vec3,
     createGraphicsDevice,
     featureScripts,
@@ -81,8 +78,6 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
 createOptions.features = [featureTextureAssets, featureScripts];
-
-createOptions.resourceHandlers = [JsonHandler, TextHandler, BinaryHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
