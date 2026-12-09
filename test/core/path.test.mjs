@@ -58,6 +58,30 @@ describe('path', function () {
             expect(path.getExtension('file')).to.equal('');
         });
 
+        it('returns the empty string if the file has no extension but the query string has a dot', function () {
+            expect(path.getExtension('file?v=1.2')).to.equal('');
+            expect(path.getExtension('model?token=abc')).to.equal('');
+        });
+
+        it('ignores dots in directory names', function () {
+            expect(path.getExtension('assets.v2/model')).to.equal('');
+            expect(path.getExtension('https://cdn.example.com/model?token=abc')).to.equal('');
+            expect(path.getExtension('assets.v2/model.glb')).to.equal('.glb');
+        });
+
+        it('returns the extension of a file name containing a hash', function () {
+            expect(path.getExtension('sky#2.hdr')).to.equal('.hdr');
+            expect(path.getExtension('path/to/My Texture #1.png')).to.equal('.png');
+        });
+
+        it('returns the last extension of a file with multiple dots', function () {
+            expect(path.getExtension('archive.tar.gz')).to.equal('.gz');
+        });
+
+        it('returns the extension of a dotfile', function () {
+            expect(path.getExtension('.bashrc')).to.equal('.bashrc');
+        });
+
     });
 
     describe('#isRelativePath', function () {
