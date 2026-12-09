@@ -308,14 +308,15 @@ class GSplatProjector {
 
         this._projectorUniformBufferFormat = new UniformBufferFormat(device, baseFields);
 
-        // Fisheye variant appends 4 fisheye scalars (matches the GSPLAT_FISHEYE
+        // Fisheye variant appends 5 fisheye scalars (matches the GSPLAT_FISHEYE
         // ifdef'd block in compute-gsplat-projector.js).
         this._projectorUniformBufferFormatFisheye = new UniformBufferFormat(device, [
             ...baseFields.map(f => new UniformFormat(f.name, f.type)),
             new UniformFormat('fisheye_k', UNIFORMTYPE_FLOAT),
             new UniformFormat('fisheye_inv_k', UNIFORMTYPE_FLOAT),
             new UniformFormat('fisheye_projMat00', UNIFORMTYPE_FLOAT),
-            new UniformFormat('fisheye_projMat11', UNIFORMTYPE_FLOAT)
+            new UniformFormat('fisheye_projMat11', UNIFORMTYPE_FLOAT),
+            new UniformFormat('fisheye_reverseZ', UNIFORMTYPE_UINT)
         ]);
 
         // Stereo variant appends the eye-1 view-projection matrix (matches the GSPLAT_XR
@@ -767,9 +768,14 @@ class GSplatProjector {
             focalY = viewportHeight * Math.abs(views[0].projMat.data[5]);
         } else {
             // canonical (unflipped) projection - the cache stores canonical clip positions, and
-            // the raster VS applies the per-pass target flip using the projectionFlipY uniform
+            // the raster VS applies the per-pass target flip using the projectionFlipY uniform. The
+            // depth is that of the projection the renderer gives the camera's shaders, reversed when
+            // the camera renders with reverse-z, as the passes drawing the cache test with its depth.
+            // For a camera with calculateProjection, projectionMatrix holds the matrix the callback
+            // wrote when the renderer last evaluated it, which is not evaluated again here.
             const view = cam.viewMatrix;
-            _viewProjMat.mul2(Camera.applyShaderProjectionTransform(cam.projectionMatrix, _shaderProjMat, false, webgpu), view);
+            Camera.applyShaderProjectionTransform(cam.projectionMatrix, _shaderProjMat, false, webgpu);
+            _viewProjMat.mul2(cam._applyReverseZDepth(_shaderProjMat), view);
             _viewProjData.set(_viewProjMat.data);
             _viewData.set(view.data);
             focal = viewportWidth * Math.abs(_shaderProjMat.data[0]);
@@ -847,6 +853,8 @@ class GSplatProjector {
             compute.setParameter('fisheye_inv_k', fisheyeProj.invK);
             compute.setParameter('fisheye_projMat00', fisheyeProj.projMat00);
             compute.setParameter('fisheye_projMat11', fisheyeProj.projMat11);
+            // the linear depth of the fisheye is reversed for a camera rendering with reverse-z
+            compute.setParameter('fisheye_reverseZ', cam.reverseZActive ? 1 : 0);
         }
 
         // a thread for each splat of the work-buffer capacity. The shader early-outs threads beyond

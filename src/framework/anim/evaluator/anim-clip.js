@@ -86,6 +86,10 @@ class AnimClip {
         return this._speed;
     }
 
+    get playing() {
+        return this._playing;
+    }
+
     set loop(loop) {
         this._loop = loop;
     }

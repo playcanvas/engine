@@ -136,6 +136,9 @@ class GSplatWeather extends Script {
     /** @private */
     _particleSizeArray = [0, 0];
 
+    /** @private */
+    _colorArray = [1, 1, 1];
+
     /**
      * Cell size derived from density. Clamped to avoid division by zero.
      *
@@ -428,6 +431,12 @@ class GSplatWeather extends Script {
         this._particleSizeArray[0] = this.particleMinSize;
         this._particleSizeArray[1] = this.particleMaxSize;
 
+        // copy into an owned array, so any array-like color (e.g. from a UI binding) uploads safely
+        const color = this.color;
+        this._colorArray[0] = color[0];
+        this._colorArray[1] = color[1];
+        this._colorArray[2] = color[2];
+
         const gs = this.entity.gsplat;
         gs.setParameter('uTime', this._time);
         gs.setParameter('uCellSize', cs);
@@ -437,7 +446,7 @@ class GSplatWeather extends Script {
         gs.setParameter('uSpeed', this.speed);
         gs.setParameter('uDrift', this.drift);
         gs.setParameter('uOpacity', this.opacity);
-        gs.setParameter('uColor', this.color);
+        gs.setParameter('uColor', this._colorArray);
         gs.setParameter('uParticleSize', this._particleSizeArray);
         gs.setParameter('uElongate', this.elongate);
     }

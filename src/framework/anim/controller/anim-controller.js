@@ -104,6 +104,9 @@ class AnimController {
     /** @private */
     _timeInStateBefore = 0;
 
+    /** @private */
+    _playbackDirection = 1;
+
     /**
      * Create a new AnimController.
      *
@@ -154,6 +157,52 @@ class AnimController {
 
     get animEvaluator() {
         return this._animEvaluator;
+    }
+
+    /**
+     * Sets the component's playback direction. Reverse the clips rather than the elapsed time so state
+     * transitions continue to advance forwards. Playback continues from the current position.
+     *
+     * @param {number} direction - The playback direction, either 1 or -1.
+     */
+    setPlaybackDirection(direction) {
+        if (direction === this._playbackDirection) {
+            return;
+        }
+
+        // the progress through the active state, measured in the direction it played so far
+        const animations = this.activeState?.animations;
+        const activeClip = animations?.length > 0 ? this._animEvaluator.findClip(animations[0].name) : null;
+        const progress = activeClip ? this._getActiveStateProgressForTime(this._timeInState) : 0;
+
+        // every clip speed is created and updated multiplied by the playback direction, so flipping
+        // the sign of all clips keeps them in step with it
+        this._playbackDirection = direction;
+        const clips = this._animEvaluator.clips;
+        for (let i = 0; i < clips.length; i++) {
+            clips[i].speed = -clips[i].speed;
+        }
+
+        if (activeClip) {
+            // the clips stay where they are, so measure the progress from the end they now play away
+            // from. A looping state keeps the number of loops it completed. The time in state advances
+            // at the clip speed, so it is negative while playing backwards
+            const loop = this.activeState.loop;
+            const newProgress = loop ?
+                Math.floor(progress) + Math.ceil(progress) - progress :
+                1 - Math.min(Math.max(progress, 0), 1);
+            const time = newProgress * activeClip.track.duration * Math.sign(activeClip.speed);
+            this._timeInState = time;
+            this._timeInStateBefore = time;
+
+            // a non-looping clip pauses when it reaches its end, resume it so it plays back from there
+            for (let i = 0; i < animations.length; i++) {
+                const clip = this._animEvaluator.findClip(animations[i].name);
+                if (clip && !clip.playing) {
+                    clip.resume();
+                }
+            }
+        }
     }
 
     set activeState(stateName) {
@@ -273,7 +322,7 @@ class AnimController {
     get _activeStateTimeScale() {
         const animations = this.activeStateAnimations;
         const activeClip = animations.length > 0 ? this._animEvaluator.findClip(animations[0].name) : null;
-        return activeClip ? activeClip.speed : this.activeState.speed;
+        return activeClip ? activeClip.speed : this.activeState.speed * this._playbackDirection;
     }
 
     _getActiveStateProgressForTime(time) {
@@ -564,7 +613,7 @@ class AnimController {
             clip = this._animEvaluator.findClip(activeState.animations[i].name);
             if (!clip) {
                 const speed = Number.isFinite(activeState.animations[i].speed) ? activeState.animations[i].speed : activeState.speed;
-                clip = new AnimClip(activeState.animations[i].animTrack, this._timeInState, speed, true, activeState.loop, this._eventHandler);
+                clip = new AnimClip(activeState.animations[i].animTrack, this._timeInState, speed * this._playbackDirection, true, activeState.loop, this._eventHandler);
                 clip.name = activeState.animations[i].name;
                 this._animEvaluator.addClip(clip);
             } else {
@@ -579,7 +628,7 @@ class AnimController {
             if (hasTransitionOffset) {
                 clip.time = activeState.timelineDuration * transition.transitionOffset;
             } else {
-                const startTime = activeState.speed >= 0 ? 0 : this.activeStateDuration;
+                const startTime = clip.speed >= 0 ? 0 : this.activeStateDuration;
                 clip.time = startTime;
             }
         }
@@ -677,16 +726,20 @@ class AnimController {
         let state;
         let animation;
         let clip;
-        // update time when looping or when the active state is not at the end of its duration
-        if (this.activeState.loop || this._timeInState < this.activeStateDuration) {
-            const timeScale = this._activeStateTimeScale;
+        // update time when looping or when the active state is not at the end of its duration. The time
+        // in state advances at the time scale, so it runs towards the duration when playing forwards and
+        // towards minus the duration when playing backwards
+        const timeScale = this._activeStateTimeScale;
+        const reverse = timeScale < 0;
+        const stateEnd = reverse ? -this.activeStateDuration : this.activeStateDuration;
+        if (this.activeState.loop || (reverse ? this._timeInState > stateEnd : this._timeInState < stateEnd)) {
             this._timeInStateBefore = this._timeInState;
             this._timeInState += dt * timeScale;
-            // if the active state is not looping and the time in state is greater than the duration, set the time in state to the state duration
-            // and update the delta time accordingly. The time in state advances at the time scale, so divide by it to get back to real time
-            if (!this.activeState.loop && this._timeInState > this.activeStateDuration) {
-                this._timeInState = this.activeStateDuration;
-                dt = (this.activeStateDuration - this._timeInStateBefore) / timeScale;
+            // if the active state is not looping and the time in state is past its end, set the time in state to the end
+            // and update the delta time accordingly. Divide by the time scale to get back to real time
+            if (!this.activeState.loop && (reverse ? this._timeInState < stateEnd : this._timeInState > stateEnd)) {
+                this._timeInState = stateEnd;
+                dt = (stateEnd - this._timeInStateBefore) / timeScale;
             }
         }
 
@@ -746,7 +799,7 @@ class AnimController {
                     if (clip) {
                         clip.blendWeight = animation.normalizedWeight;
                         if (animation.parent.syncAnimations) {
-                            clip.speed = animation.speed;
+                            clip.speed = animation.speed * this._playbackDirection;
                         }
                     }
                 }

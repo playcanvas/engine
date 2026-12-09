@@ -1198,6 +1198,22 @@ class Camera {
      */
     _centerShaderProjection(flipY, out) {
         Camera.applyShaderProjectionTransform(this._centerProjection(), out, flipY, this.device.isWebGPU);
+        return this._applyReverseZDepth(out);
+    }
+
+    /**
+     * Writes the depth of reverse-z to a projection of this camera built by
+     * {@link Camera.applyShaderProjectionTransform}, when the camera renders with it (see
+     * {@link Camera#reverseZActive}), and leaves the projection as it is otherwise. This is the
+     * depth of the projection the renderer gives the shaders of the camera (see
+     * {@link Camera#_centerShaderProjection}), which the passes computing clip positions for the
+     * camera on their own, such as the projector of gaussian splats, need to match.
+     *
+     * @param {Mat4} out - The projection, modified in place.
+     * @returns {Mat4} The out matrix.
+     * @ignore
+     */
+    _applyReverseZDepth(out) {
 
         // reverse-z: the depth of a built-in projection is computed from the clip planes, which
         // keeps the far plane in place with a small near clip and a large far clip, while a

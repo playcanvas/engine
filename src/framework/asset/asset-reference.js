@@ -139,7 +139,7 @@ class AssetReference {
      * @type {string|null}
      */
     set url(value) {
-        if (this.id) throw Error('Can\'t set id and url');
+        if (this.id !== null && this.id !== undefined) throw Error('Can\'t set id and url');
 
         this._unbind();
 
@@ -159,7 +159,7 @@ class AssetReference {
     }
 
     _bind() {
-        if (this.id) {
+        if (this.id !== null && this.id !== undefined) {
             if (this._onAssetLoad) this._evtLoadById = this._registry.on(`load:${this.id}`, this._onLoad, this);
             if (this._onAssetAdd) this._evtAddById = this._registry.once(`add:${this.id}`, this._onAdd, this);
             if (this._onAssetRemove) this._evtRemoveById = this._registry.on(`remove:${this.id}`, this._onRemove, this);
@@ -174,7 +174,7 @@ class AssetReference {
     }
 
     _unbind() {
-        if (this.id) {
+        if (this.id !== null && this.id !== undefined) {
             this._evtLoadById?.off();
             this._evtLoadById = null;
             this._evtAddById?.off();
