@@ -1,5 +1,7 @@
 import { expect } from 'chai';
+import sinon from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { GlbContainerResource } from '../../../src/framework/parsers/glb-container-resource.js';
 import { BoxGeometry } from '../../../src/scene/geometry/box-geometry.js';
@@ -22,6 +24,7 @@ describe('GlbContainerResource', function () {
     });
 
     afterEach(function () {
+        sinon.restore();
         app?.destroy();
         app = null;
         jsdomTeardown();
@@ -88,6 +91,32 @@ describe('GlbContainerResource', function () {
     };
 
     const meshInstancesOf = entity => entity.findComponents('render').flatMap(render => render.meshInstances);
+
+    describe('#instantiateModelEntity', function () {
+
+        it('instantiates an entity with a model component, with featureModel', function () {
+            const container = createSkinnedContainer(2);
+
+            const entity = container.instantiateModelEntity();
+            app.root.addChild(entity);
+
+            expect(entity.model).to.exist;
+            expect(entity.model.meshInstances).to.have.lengthOf(2);
+            expect(container.model.resource.meshInstances).to.have.lengthOf(2);
+        });
+
+        it('asserts and returns null without featureModel', function () {
+            app.destroy();
+            app = createApp({ appOptions: { features: [] } });
+            const assert = sinon.stub(Debug, 'assert');
+            const container = createSkinnedContainer(1);
+
+            expect(container.instantiateModelEntity()).to.equal(null);
+            expect(container.model).to.equal(null);
+            const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
+            expect(failed).to.include('The model of a container needs featureModel, listed in AppOptions#features.');
+        });
+    });
 
     describe('#instantiateRenderEntity', function () {
 

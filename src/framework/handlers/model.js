@@ -1,5 +1,6 @@
 import { Debug } from '../../core/debug.js';
 import { getDefaultMaterial } from '../../scene/materials/default-material.js';
+import { createGlbModel } from '../parsers/glb-model-factory.js';
 import { GlbModelParser } from '../parsers/glb-model.js';
 import { ResourceHandler } from './handler.js';
 import { hasFeature } from '../../scene/features/constants.js';
@@ -9,6 +10,7 @@ import { FEATURE_MODEL } from '../features/constants.js';
  * @import { Asset } from '../asset/asset.js'
  * @import { AppBase } from '../app-base.js'
  * @import { ResourceHandlerCallback } from './handler.js'
+ * @import { Model } from '../../scene/model.js'
  */
 
 /**
@@ -36,6 +38,19 @@ class ModelHandler extends ResourceHandler {
 
         // parsers self-fetch (via this.handler.fetch) and produce a Model; the base handler selects one
         this.addParser(new GlbModelParser(this));
+    }
+
+    /**
+     * Creates a {@link Model} from parsed glTF data, for the model of a glTF container, so that
+     * loading glTF does not bundle the model.
+     *
+     * @param {object} glb - The parsed glTF data.
+     * @param {object} defaultMaterial - The material of meshes without one.
+     * @returns {Model} The model.
+     * @ignore
+     */
+    createGlbModel(glb, defaultMaterial) {
+        return createGlbModel(glb, defaultMaterial);
     }
 
     /**
