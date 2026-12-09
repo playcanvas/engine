@@ -16,6 +16,7 @@ import { featureSound } from './feature-sound.js';
 import { featureTextureAssets } from './feature-texture-assets.js';
 import { featureTextureAtlasAssets } from './feature-texture-atlas-assets.js';
 import { featureUi } from './feature-ui.js';
+import { featureZone } from './feature-zone.js';
 import { featureLightmapperWebgl, featureLightmapperWebgpu } from './feature-lightmapper.js';
 import { featureLightsWebgl, featureLightsWebgpu } from './feature-lights.js';
 import { featureModel } from './feature-model.js';
@@ -38,7 +39,8 @@ const allCore = /* #__PURE__ */ new Feature({
         featureModel,
         featureTextureAtlasAssets,
         featureSprites,
-        featureRender
+        featureRender,
+        featureZone
     ]
 });
 DebugHelper.setName(allCore, 'all-core');

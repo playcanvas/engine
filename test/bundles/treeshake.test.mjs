@@ -747,6 +747,24 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/render.js')), 'render handler').to.equal(true);
     });
 
+    // the zone component is brought by its feature
+    it('AppBase does not retain the zone component, which featureZone brings', async function () {
+        const retainedZone = inputs => inputs.filter(path => path.includes('/components/zone/'));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions, featureRender } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureRender };
+        `);
+        expect(retainedZone(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained zone modules').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureZone } from "playcanvas";
+            globalThis.__imports = { AppBase, AppOptions, featureZone };
+        `);
+        const featureInputs = Object.keys(Object.values(withFeature.metafile.outputs)[0].inputs);
+        expect(featureInputs.some(path => path.endsWith('/components/zone/system.js')), 'zone component').to.equal(true);
+    });
+
     it('AppBase does not retain particle systems, which the particles feature brings', async function () {
         const retainedParticles = inputs => inputs.filter(path => path.includes('/components/particle-system/') ||
             path.includes('/scene/particle-system/') ||

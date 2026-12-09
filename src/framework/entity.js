@@ -485,7 +485,8 @@ class Entity extends GraphNode {
                         script: 'featureScripts',
                         model: 'featureModel',
                         sprite: 'featureSprites',
-                        render: 'featureRender'
+                        render: 'featureRender',
+                        zone: 'featureZone'
                     }[type];
                     Debug.error(`addComponent: System '${type}' doesn't exist${feature ? `. Add ${feature} to AppOptions#features.` : ''}`);
                 });

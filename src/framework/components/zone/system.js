@@ -1,5 +1,8 @@
+import { Debug } from '../../../core/debug.js';
 import { Vec3 } from '../../../core/math/vec3.js';
 import { SYSTEMORDER_ZONE } from '../constants.js';
+import { FEATURE_ZONE } from '../../features/constants.js';
+import { hasFeature } from '../../../scene/features/constants.js';
 import { ComponentSystem } from '../system.js';
 import { ZoneComponent } from './component.js';
 
@@ -26,6 +29,8 @@ class ZoneComponentSystem extends ComponentSystem {
         super(app);
 
         this.id = 'zone';
+
+        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_ZONE), 'The zone component system is installed by featureZone. Add it to AppOptions#features instead of listing the system in AppOptions#componentSystems.');
 
         this.ComponentType = ZoneComponent;
 
