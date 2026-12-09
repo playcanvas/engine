@@ -323,6 +323,82 @@ describe('MaterialHandler', function () {
             expect(neededShader(instance)).to.equal(shader);
         });
 
+        // whether the texture asset is in the registry by the time the material references it
+        [true, false].forEach((registeredFirst) => {
+
+            const when = registeredFirst ? 'before' : 'after';
+
+            it(`assigns a loaded texture registered ${when} the material loads, each time it is added again`, async function () {
+                const diffuse = pendingTexture('diffuseMap', { srgb: true });
+                completeLoad(diffuse);
+                if (!registeredFirst) {
+                    app.assets.remove(diffuse);
+                }
+
+                const material = await loadMaterial(new Asset('material', 'material', null, {
+                    diffuseMap: diffuse.id
+                }));
+                if (!registeredFirst) {
+                    expect(material.diffuseMap).to.equal(null);
+                    app.assets.add(diffuse);
+                }
+                expect(material.diffuseMap).to.equal(diffuse.resource);
+
+                const placeholders = app.loader.getHandler('material')._placeholders;
+                const instance = meshInstance(material);
+                const shader = drawnShader(instance);
+
+                for (let cycle = 0; cycle < 2; cycle++) {
+                    app.assets.remove(diffuse);
+                    expect(placeholders.has(material.diffuseMap)).to.equal(true);
+                    const copy = material.clone();
+
+                    // the texture is assigned as it is when it loads: to the copies made of the
+                    // material since, and without changing the shader
+                    app.assets.add(diffuse);
+                    expect(material.diffuseMap).to.equal(diffuse.resource);
+                    expect(copy.diffuseMap).to.equal(diffuse.resource);
+                    expect(material._pendingCopies).to.equal(null);
+                    expect(drawnShader(instance)).to.equal(shader);
+                }
+                expect(neededShader(instance)).to.equal(shader);
+            });
+
+            it(`loads a texture registered ${when} the material loads, each time it is added again unloaded`, async function () {
+                const diffuse = pendingTexture('diffuseMap', { srgb: true });
+                if (!registeredFirst) {
+                    app.assets.remove(diffuse);
+                }
+                const material = await loadMaterial(new Asset('material', 'material', null, {
+                    diffuseMap: diffuse.id
+                }));
+
+                // the loads the material asks for, which the test completes
+                const loads = [];
+                app.assets.load = asset => loads.push(asset);
+
+                if (!registeredFirst) {
+                    app.assets.add(diffuse);
+                    expect(loads).to.deep.equal([diffuse]);
+                    loads.length = 0;
+                }
+                completeLoad(diffuse);
+                expect(material.diffuseMap).to.equal(diffuse.resource);
+
+                for (let cycle = 0; cycle < 2; cycle++) {
+                    app.assets.remove(diffuse);
+                    diffuse.unload();
+
+                    app.assets.add(diffuse);
+                    expect(loads.length).to.equal(cycle + 1);
+                    expect(loads[cycle]).to.equal(diffuse);
+
+                    completeLoad(diffuse);
+                    expect(material.diffuseMap).to.equal(diffuse.resource);
+                }
+            });
+        });
+
         it('assigns placeholders of the encoded types, which load without changing the shader', async function () {
             const light = pendingTexture('lightMap', { type: 'rgbm' });
             const emissive = pendingTexture('emissiveMap', { rgbm: true });
@@ -542,8 +618,9 @@ describe('MaterialHandler', function () {
                 app.assets.remove(diffuse);
                 const copy = material.clone();
                 completeLoad(gloss);
+
+                // the asset is still loaded, so it is assigned as it is added, without a load
                 app.assets.add(diffuse);
-                completeLoad(diffuse);
                 expect(material.diffuseMap).to.equal(diffuse.resource);
                 expect(copy.diffuseMap).to.equal(diffuse.resource);
             });
@@ -636,6 +713,157 @@ describe('MaterialHandler', function () {
                 expect(material._pendingCopies.size).to.equal(0);
             });
         });
+    });
+
+    describe('assets out of the registry', function () {
+
+        const PATH_MAPPED_URL = '/test/assets/materials/path-mapped.json';
+        const DIFFUSE_URL = '/test/assets/materials/textures/diffuse.png';
+        const faceUrls = ['posx.png', 'negx.png', 'posy.png', 'negy.png', 'posz.png', 'negz.png'];
+
+        // the image loads, which wait for the test to complete them
+        let pendingImages;
+        const completeLoads = () => pendingImages.splice(0).forEach(complete => complete());
+
+        beforeEach(function () {
+            pendingImages = [];
+
+            // images can't be decoded here, so the image parser skips the decode and creates the
+            // texture it would create for a PNG or JPG image
+            const imgParser = app.loader.getHandler('texture').imgParser;
+            imgParser.load = (url, callback) => pendingImages.push(() => callback(null, {}));
+            imgParser.open = (url, data, device, textureOptions) => new Texture(device, {
+                width: 4, height: 4, format: PIXELFORMAT_RGBA8, ...textureOptions
+            });
+        });
+
+        const loadMaterial = asset => new Promise((resolve, reject) => {
+            asset.ready(() => resolve(asset.resource));
+            asset.on('error', err => reject(new Error(err)));
+            app.assets.add(asset);
+            app.assets.load(asset);
+        });
+
+        // the ways a material references a texture: by the id of its asset, and by a path from
+        // the material
+        const referenceKinds = [{
+            label: 'id',
+            load: texture => loadMaterial(new Asset('material', 'material', null, { diffuseMap: texture.id }))
+        }, {
+            label: 'path',
+            load: () => loadMaterial(new Asset('material', 'material', { url: PATH_MAPPED_URL }))
+        }];
+
+        // a material whose diffuse map waits for its texture asset, which is loading
+        const loadMaterialOfTexture = async (kind) => {
+            const texture = new Asset('diffuseMap', 'texture', { url: DIFFUSE_URL }, { srgb: true });
+            app.assets.add(texture);
+            const material = await kind.load(texture);
+
+            const placeholder = material.diffuseMap;
+            expect(app.loader.getHandler('material')._placeholders.has(placeholder)).to.equal(true);
+            expect(texture.loading).to.equal(true);
+            return { texture, material, placeholder };
+        };
+
+        referenceKinds.forEach((kind) => {
+
+            it(`keeps the placeholder of a map referencing a texture by ${kind.label} when the texture loads after its asset was removed, and assigns the texture once the asset is added again`, async function () {
+                const { texture, material, placeholder } = await loadMaterialOfTexture(kind);
+
+                app.assets.remove(texture);
+                const copy = material.clone();
+                completeLoads();
+                expect(texture.resource).to.be.an.instanceof(Texture);
+                expect(material.diffuseMap).to.equal(placeholder);
+                expect(copy.diffuseMap).to.equal(placeholder);
+                expect(material._assetReferences.diffuseMap.asset).to.equal(null);
+
+                // the asset is added already loaded
+                app.assets.add(texture);
+                expect(material.diffuseMap).to.equal(texture.resource);
+                expect(copy.diffuseMap).to.equal(texture.resource);
+                expect(material._pendingCopies).to.equal(null);
+            });
+
+            it(`leaves a map referencing a texture by ${kind.label} alone when a removed asset loads, once another is registered in its place`, async function () {
+                const { texture, material } = await loadMaterialOfTexture(kind);
+
+                // the asset which takes the place of the first is loaded
+                app.assets.remove(texture);
+                const second = new Asset('diffuseMap', 'texture', { url: DIFFUSE_URL }, { srgb: true });
+                second.id = texture.id;
+                second.resource = new Texture(app.graphicsDevice, { width: 4, height: 4, format: PIXELFORMAT_RGBA8 });
+                second.loaded = true;
+                app.assets.add(second);
+                expect(material.diffuseMap).to.equal(second.resource);
+
+                completeLoads();
+                expect(texture.resource).to.not.equal(second.resource);
+                expect(material.diffuseMap).to.equal(second.resource);
+            });
+
+        });
+
+        // the material no longer follows an asset which is out of the registry, so what is
+        // assigned to the map since is not replaced with a placeholder
+        it('keeps a texture assigned to a map since its texture asset was removed, when the asset unloads', async function () {
+            const { texture, material, placeholder } = await loadMaterialOfTexture(referenceKinds[0]);
+            completeLoads();
+            expect(material.diffuseMap).to.equal(texture.resource);
+
+            app.assets.remove(texture);
+            expect(material.diffuseMap).to.equal(placeholder);
+            const assigned = texture.resource;
+            material.diffuseMap = assigned;
+
+            texture.unload();
+            expect(material.diffuseMap).to.equal(assigned);
+        });
+
+        // a cubemap asset of six faces, which loads once the test completes the loads of its faces
+        const addCubemap = () => {
+            const cubemap = new Asset('sky', 'cubemap', null, { textures: faceUrls });
+            cubemap.loadFaces = true;
+            app.assets.add(cubemap);
+            return cubemap;
+        };
+
+        const loadMaterialOfCubemap = cubemap => loadMaterial(new Asset('material', 'material', null, { cubeMap: cubemap.id }));
+
+        it('reflects no cubemap which loads after its asset was removed, and reflects it once the asset is added again', async function () {
+            const cubemap = addCubemap();
+            const material = await loadMaterialOfCubemap(cubemap);
+            expect(cubemap.loading).to.equal(true);
+            expect(material.cubeMap).to.equal(null);
+
+            app.assets.remove(cubemap);
+            completeLoads();
+            expect(cubemap.loaded).to.equal(true);
+            expect(cubemap.resource).to.be.an.instanceof(Texture);
+            expect(material.cubeMap).to.equal(null);
+            expect(material._assetReferences.cubeMap.asset).to.equal(null);
+
+            // the asset is added already loaded
+            app.assets.add(cubemap);
+            expect(material.cubeMap).to.equal(cubemap.resource);
+        });
+
+        it('keeps a cubemap assigned since its cubemap asset was removed, when the asset unloads', async function () {
+            const cubemap = addCubemap();
+            const material = await loadMaterialOfCubemap(cubemap);
+            completeLoads();
+            expect(material.cubeMap).to.equal(cubemap.resource);
+
+            app.assets.remove(cubemap);
+            expect(material.cubeMap).to.equal(null);
+            const assigned = cubemap.resource;
+            material.cubeMap = assigned;
+
+            cubemap.unload();
+            expect(material.cubeMap).to.equal(assigned);
+        });
+
     });
 
     describe('cubemaps', function () {
@@ -752,6 +980,34 @@ describe('MaterialHandler', function () {
                 app.assets.remove(cubemap);
 
                 expectReleased(material);
+            });
+
+            // whether the cubemap asset is in the registry by the time the material references it
+            [true, false].forEach((registeredFirst) => {
+
+                const when = registeredFirst ? 'before' : 'after';
+
+                it(`assigns a loaded cubemap of ${kind.label} registered ${when} the material loads, each time it is added again`, async function () {
+                    const cubemap = await loadCubemap(kind);
+                    if (!registeredFirst) {
+                        app.assets.remove(cubemap);
+                    }
+
+                    const material = await loadMaterialOf(cubemap);
+                    if (!registeredFirst) {
+                        expectReleased(material);
+                        app.assets.add(cubemap);
+                    }
+                    expectAssigned(material, cubemap, kind);
+
+                    for (let cycle = 0; cycle < 2; cycle++) {
+                        app.assets.remove(cubemap);
+                        expectReleased(material);
+
+                        app.assets.add(cubemap);
+                        expectAssigned(material, cubemap, kind);
+                    }
+                });
             });
         });
 

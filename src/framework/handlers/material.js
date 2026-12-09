@@ -182,6 +182,12 @@ class MaterialHandler extends ResourceHandler {
     }
 
     _onTextureAdd(parameterName, materialAsset, textureAsset) {
+        // an asset which is added to the registry already loaded, such as one which was removed
+        // from it before, fires no load event, so its texture is assigned here
+        if (textureAsset.resource) {
+            this._onTextureLoad(parameterName, materialAsset, textureAsset);
+        }
+
         this._assets.load(textureAsset);
     }
 
@@ -223,6 +229,11 @@ class MaterialHandler extends ResourceHandler {
     }
 
     _onCubemapAdd(parameterName, materialAsset, cubemapAsset) {
+        // an asset which is added to the registry already loaded fires no load event
+        if (cubemapAsset.loaded) {
+            this._onCubemapLoad(parameterName, materialAsset, cubemapAsset);
+        }
+
         this._assets.load(cubemapAsset);
     }
 
