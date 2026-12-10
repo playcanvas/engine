@@ -226,7 +226,9 @@ describe('Lights feature', function () {
 
         expect(asserts).to.deep.equal([]);
         expect(error.getCalls().map(call => String(call.args[0])), 'console errors').to.deep.equal([]);
-        expect(app.renderer.localLights).to.have.lengthOf(2);
+
+        // the omni and spot lights, which WebGPU renders only with clustered lighting
+        expect(app.renderer.localLights).to.have.lengthOf(app.graphicsDevice.isWebGPU ? 0 : 2);
     });
 
     it('area lights of omni and spot lights without featureClusteredLights are not rendered on WebGPU', function () {
