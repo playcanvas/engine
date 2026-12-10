@@ -6,7 +6,7 @@ import {
     FEATURE_TEXTURE_DDS, FEATURE_TEXTURE_HDR, FEATURE_TEXTURE_IMAGE, FEATURE_TEXTURE_KTX
 } from '../../../src/framework/features/constants.js';
 import { featureAll, featureAllWebgl, featureAllWebgpu } from '../../../src/framework/features/feature-all.js';
-import { hasFeature } from '../../../src/scene/features/constants.js';
+import { FEATURE_AREA_LIGHTS, hasFeature } from '../../../src/scene/features/constants.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -14,11 +14,12 @@ import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 const allFeatures = [
     FEATURE_TEXTURE_ASSETS, FEATURE_TEXTURE_IMAGE, FEATURE_TEXTURE_DDS, FEATURE_TEXTURE_KTX,
     FEATURE_TEXTURE_HDR, FEATURE_TEXTURE_BASIS, FEATURE_FONT_ASSETS, FEATURE_GLTF_ASSETS,
-    FEATURE_GLTF_DRACO, FEATURE_ANIM, FEATURE_GSPLAT, FEATURE_PARTICLES, FEATURE_BUNDLES, FEATURE_I18N
+    FEATURE_GLTF_DRACO, FEATURE_ANIM, FEATURE_GSPLAT, FEATURE_PARTICLES, FEATURE_BUNDLES, FEATURE_I18N,
+    FEATURE_AREA_LIGHTS
 ];
 
 // the names of the features with shader chunks of one device
-const deviceFeatures = device => [`fontAssets-${device}`, `particles-${device}`, `gsplat-${device}`];
+const deviceFeatures = device => [`fontAssets-${device}`, `particles-${device}`, `gsplat-${device}`, `areaLights-${device}`];
 
 describe('All feature', function () {
     let app;

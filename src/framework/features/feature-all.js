@@ -1,6 +1,7 @@
 import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { featureAnim } from './feature-anim.js';
+import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from './feature-area-lights.js';
 import { featureBatching } from './feature-batching.js';
 import { featureBundles } from './feature-bundles.js';
 import { featureCubemapAssets } from './feature-cubemap-assets.js';
@@ -58,7 +59,7 @@ DebugHelper.setName(allCore, 'all-core');
 export const featureAllWebgl = /* #__PURE__ */ new Feature({
     requires: [
         allCore, featureFontAssetsWebgl, featureParticlesWebgl, featureGsplatWebgl,
-        featureLightsWebgl, featureLightmapperWebgl, featureXrWebgl
+        featureLightsWebgl, featureAreaLightsWebgl, featureLightmapperWebgl, featureXrWebgl
     ]
 });
 DebugHelper.setName(featureAllWebgl, 'all-webgl');
@@ -72,7 +73,7 @@ DebugHelper.setName(featureAllWebgl, 'all-webgl');
 export const featureAllWebgpu = /* #__PURE__ */ new Feature({
     requires: [
         allCore, featureFontAssetsWebgpu, featureParticlesWebgpu, featureGsplatWebgpu,
-        featureLightsWebgpu, featureLightmapperWebgpu, featureXrWebgpu
+        featureLightsWebgpu, featureAreaLightsWebgpu, featureLightmapperWebgpu, featureXrWebgpu
     ]
 });
 DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
@@ -80,14 +81,13 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
 /**
  * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
  * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
- * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureLightmapper},
- * {@link featureBatching}, {@link featureXr}, {@link featureUi}, {@link featurePhysicsAmmo},
- * {@link featureSound}, {@link featureScripts}, {@link featureModel},
+ * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureAreaLights},
+ * {@link featureLightmapper}, {@link featureBatching}, {@link featureXr}, {@link featureUi},
+ * {@link featurePhysicsAmmo}, {@link featureSound}, {@link featureScripts}, {@link featureModel},
  * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender},
- * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the device code of both WebGL and WebGPU
- * devices. Add it to
- * {@link AppOptions#features} to start with everything, and list the individual features instead
- * to bundle only what an application uses.
+ * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the
+ * device code of both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start with
+ * everything, and list the individual features instead to bundle only what an application uses.
  *
  * @type {Feature}
  * @category Framework

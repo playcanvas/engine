@@ -24,6 +24,7 @@ import {
     Tracing,
     Vec3,
     createGraphicsDevice,
+    featureAreaLights,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -68,7 +69,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureAreaLights, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

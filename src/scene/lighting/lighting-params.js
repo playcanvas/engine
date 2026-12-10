@@ -234,7 +234,8 @@ class LightingParams {
     }
 
     /**
-     * Sets whether clustered lighting supports area lights. Defaults to false.
+     * Sets whether clustered lighting supports area lights, which need {@link featureAreaLights},
+     * listed in {@link AppOptions#features}. Defaults to false.
      *
      * @type {boolean}
      */

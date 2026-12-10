@@ -171,6 +171,25 @@ describe('build / treeshake', function () {
         expect(retained, 'retained area light modules').to.deep.equal([]);
     });
 
+    // area lights, with their large lookup tables, are not part of featureLights, so an application
+    // listing it does not bundle them, while featureAll does
+    it('featureLights does not retain area lights, which featureAreaLights and featureAll bring', async function () {
+        const areaLightModules = async (name) => {
+            const result = await bundle(`
+                import { ${name} } from "playcanvas";
+                globalThis.__feature = ${name};
+            `);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            return inputs.filter(path => path.endsWith('/area-light-luts-data.js') ||
+                path.includes('/area-light-chunks-') ||
+                path.endsWith('/features/feature-area-lights.js'));
+        };
+
+        expect(await areaLightModules('featureLights'), 'area light modules of featureLights').to.deep.equal([]);
+        expect(await areaLightModules('featureAreaLights'), 'area light modules of featureAreaLights').to.not.be.empty;
+        expect(await areaLightModules('featureAll'), 'area light modules of featureAll').to.not.be.empty;
+    });
+
     // the shader chunks of MSDF text are brought by the font assets feature, so the core shader
     // chunks do not retain them
     it('the core shader chunks do not retain the MSDF text chunks, which the font assets feature brings', async function () {

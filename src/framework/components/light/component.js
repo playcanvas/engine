@@ -376,7 +376,8 @@ class LightComponent extends Component {
      * - {@link LIGHTSHAPE_DISK}: Disk shape.
      * - {@link LIGHTSHAPE_SPHERE}: Sphere shape.
      *
-     * Defaults to {@link LIGHTSHAPE_PUNCTUAL}.
+     * Defaults to {@link LIGHTSHAPE_PUNCTUAL}. The shapes other than punctual are area lights,
+     * which need {@link featureAreaLights}, listed in {@link AppOptions#features}.
      *
      * @type {number}
      */
