@@ -456,13 +456,23 @@ class Material {
     }
 
     /**
-     * Sets the offset for the output depth buffer value. Useful for decals to prevent z-fighting.
-     * Typically a small negative value (-0.1) is used to render the mesh slightly closer to the
-     * camera.
+     * Sets a constant offset of the depth of the rendered mesh. Useful for decals and other meshes
+     * drawn on top of a surface, to prevent z-fighting - flickering where the two surfaces overlap.
+     * Negative values move the mesh towards the camera. Defaults to 0.
+     *
+     * The offset is measured in steps of the precision of the depth buffer, so use whole numbers,
+     * typically -1 to -4: a fraction of a step has little effect on WebGL, and WebGPU drops the
+     * fractional part. A constant offset does not prevent z-fighting on surfaces seen at a steep
+     * angle, so use it together with {@link Material#slopeDepthBias}.
      *
      * @type {number}
      */
     set depthBias(value) {
+        Debug.call(() => {
+            if (!Number.isInteger(value)) {
+                Debug.warnOnce(`Material#depthBias of ${value} on material [${this.name}] is not a whole number. The offset is measured in steps of the depth buffer precision, so a fraction has little effect on WebGL and is dropped on WebGPU. Use whole numbers, typically -1 to -4.`);
+            }
+        });
         this._depthState.depthBias = value;
     }
 
@@ -476,8 +486,11 @@ class Material {
     }
 
     /**
-     * Sets the offset for the output depth buffer value based on the slope of the triangle
-     * relative to the camera.
+     * Sets an offset of the depth of the rendered mesh that scales with the slope of its triangles
+     * relative to the camera, so surfaces seen at a steep angle are offset more. Use it together
+     * with {@link Material#depthBias} to prevent z-fighting of decals and other meshes drawn on top
+     * of a surface. Negative values move the mesh towards the camera. Typically -1 to -4. Defaults
+     * to 0.
      *
      * @type {number}
      */
