@@ -51,6 +51,8 @@ import { Component } from '../component.js';
  * console.log(entity.render.type); // Get the render component's type and print it
  * ```
  *
+ * Needs {@link featureRender}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Loading Render Assets](https://playcanvas.github.io/#/graphics/render-asset)

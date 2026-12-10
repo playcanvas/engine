@@ -24,12 +24,16 @@ export const ABSOLUTE_URL = new RegExp(
 /**
  * Asset type name for animation.
  *
+ * Needs {@link featureAnim}, listed in {@link AppOptions#features}.
+ *
  * @category Asset
  */
 export const ASSET_ANIMATION = 'animation';
 
 /**
  * Asset type name for audio.
+ *
+ * Needs {@link featureSound}, listed in {@link AppOptions#features}.
  *
  * @category Asset
  */
@@ -54,12 +58,16 @@ export const ASSET_JSON = 'json';
 /**
  * Asset type name for model.
  *
+ * Needs {@link featureModel}, listed in {@link AppOptions#features}.
+ *
  * @category Asset
  */
 export const ASSET_MODEL = 'model';
 
 /**
  * Asset type name for material.
+ *
+ * Needs {@link featureProjectAssets}, listed in {@link AppOptions#features}.
  *
  * @category Asset
  */
@@ -75,6 +83,8 @@ export const ASSET_TEXT = 'text';
 /**
  * Asset type name for texture.
  *
+ * Needs {@link featureTextureAssets}, listed in {@link AppOptions#features}.
+ *
  * @category Asset
  */
 export const ASSET_TEXTURE = 'texture';
@@ -82,12 +92,16 @@ export const ASSET_TEXTURE = 'texture';
 /**
  * Asset type name for textureatlas.
  *
+ * Needs {@link featureTextureAtlasAssets}, listed in {@link AppOptions#features}.
+ *
  * @category Asset
  */
 export const ASSET_TEXTUREATLAS = 'textureatlas';
 
 /**
  * Asset type name for cubemap.
+ *
+ * Needs {@link featureCubemapAssets}, listed in {@link AppOptions#features}.
  *
  * @category Asset
  */
@@ -117,12 +131,16 @@ export const ASSET_HTML = 'html';
 /**
  * Asset type name for script.
  *
+ * Needs {@link featureScripts}, listed in {@link AppOptions#features}.
+ *
  * @category Asset
  */
 export const ASSET_SCRIPT = 'script';
 
 /**
  * Asset type name for a container.
+ *
+ * Needs {@link featureGltfAssets}, listed in {@link AppOptions#features}.
  *
  * @category Asset
  */

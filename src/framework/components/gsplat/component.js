@@ -43,6 +43,8 @@ import { PickerId } from '../../../scene/picker-id.js';
  * console.log(entity.gsplat.customAabb);
  * ```
  *
+ * Needs {@link featureGsplat}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Simple Splat Loading](https://playcanvas.github.io/#/gaussian-splatting/simple)

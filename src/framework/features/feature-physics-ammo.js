@@ -2,18 +2,19 @@ import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { AmmoPhysicsWorld } from '../physics/ammo/ammo-physics-world.js';
 import { FEATURE_PHYSICS_AMMO } from './constants.js';
-import { physicsCore } from './feature-physics-core.js';
+import { featurePhysics } from './feature-physics.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
  */
 
 /**
- * Physics simulated by Ammo.js: the {@link CollisionComponent}, {@link RigidBodyComponent} and
- * {@link JointComponent}, with their component systems, and the {@link AmmoPhysicsWorld} backend.
- * The backend is created once the application libraries have loaded, when the Ammo.js library
- * is loaded and {@link AppOptions#physicsWorld} sets no other backend. Load Ammo.js as a
- * {@link WasmModule}. For a different backend, use {@link featurePhysics} instead.
+ * Physics simulated by Ammo.js: {@link featurePhysics}, which brings the
+ * {@link CollisionComponent}, {@link RigidBodyComponent} and {@link JointComponent} with their
+ * component systems, and the {@link AmmoPhysicsWorld} backend. The backend is created once the
+ * application libraries have loaded, when the Ammo.js library is loaded and
+ * {@link AppOptions#physicsWorld} sets no other backend. Load Ammo.js as a {@link WasmModule}. For
+ * a different backend, list {@link featurePhysics} on its own instead.
  *
  * @type {Feature}
  * @category Physics
@@ -32,6 +33,6 @@ export const featurePhysicsAmmo = /* #__PURE__ */ new Feature({
             }
         });
     },
-    requires: [physicsCore]
+    requires: [featurePhysics]
 });
 DebugHelper.setName(featurePhysicsAmmo, FEATURE_PHYSICS_AMMO);

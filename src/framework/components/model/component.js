@@ -48,6 +48,8 @@ import { Component } from '../component.js';
  * console.log(entity.model.type); // Get the model component's type and print it
  * ```
  *
+ * Needs {@link featureModel}, listed in {@link AppOptions#features}.
+ *
  * @hideconstructor
  * @category Graphics
  */

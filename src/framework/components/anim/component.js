@@ -48,6 +48,8 @@ const evaluationPhaseCounters = new Map();
  * console.log(entity.anim.speed); // Get the playback speed and print it
  * ```
  *
+ * Needs {@link featureAnim}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [1D Blend Trees](https://playcanvas.github.io/#/animation/blend-trees-1d)

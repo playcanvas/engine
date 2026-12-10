@@ -45,6 +45,8 @@ const _transform = new Mat4();
  * console.log(entity.screen.scaleBlend); // Get the screen's scale blend and print it
  * ```
  *
+ * Needs {@link featureUi}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Screen Space Screen](https://playcanvas.github.io/#/user-interface/screen-scaling)

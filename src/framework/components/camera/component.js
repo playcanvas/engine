@@ -70,6 +70,8 @@ import { Component } from '../component.js';
  * `playcanvas/scripts/esm/camera-controls.mjs`, which provides orbit, fly and pan driven by mouse,
  * touch and gamepad input.
  *
+ * Part of the core, so it needs no feature in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [First Person Camera](https://playcanvas.github.io/#/camera/first-person)
@@ -1598,7 +1600,8 @@ class CameraComponent extends Component {
     }
 
     /**
-     * Attempt to start XR session with this camera.
+     * Attempt to start XR session with this camera. Needs {@link featureXr}, listed in
+     * {@link AppOptions#features}.
      *
      * @param {string} type - The type of session. Can be one of the following:
      *

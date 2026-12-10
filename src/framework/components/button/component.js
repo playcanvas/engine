@@ -71,6 +71,8 @@ STATES_TO_SPRITE_FRAME_NAMES[VisualState.INACTIVE] = 'inactiveSpriteFrame';
  * console.log(entity.button.hoverTint);      // Get the hover tint color and print it
  * ```
  *
+ * Needs {@link featureUi}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Buttons](https://playcanvas.github.io/#/user-interface/buttons)

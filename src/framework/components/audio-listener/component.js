@@ -22,6 +22,8 @@ import { Component } from '../component.js';
  * console.log(entity.audiolistener.enabled); // Get the enabled state and print it
  * ```
  *
+ * Needs {@link featureSound}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Positional Sound](https://playcanvas.github.io/#/sound/positional)

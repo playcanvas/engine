@@ -73,6 +73,10 @@ const tmpCorners = [new Vec3(), new Vec3(), new Vec3(), new Vec3()];
  * console.log(entity.element.color);   // Get the element's color and print it
  * ```
  *
+ * Needs {@link featureUi}, listed in {@link AppOptions#features}. Text elements using font assets
+ * also need {@link featureFontAssets}, and image elements drawing sprites or texture atlases from
+ * assets need {@link featureTextureAtlasAssets}.
+ *
  * Relevant Engine API examples:
  *
  * - [Anchors](https://playcanvas.github.io/#/user-interface/anchors)

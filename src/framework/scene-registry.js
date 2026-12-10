@@ -49,7 +49,8 @@ import { SceneRegistryItem } from './scene-registry-item.js';
 
 /**
  * Container for storing and loading of scenes. An instance of the registry is created on the
- * {@link AppBase} object as {@link AppBase#scenes}.
+ * {@link AppBase} object as {@link AppBase#scenes}. Loading scenes needs
+ * {@link featureProjectAssets}, listed in {@link AppOptions#features}.
  *
  * @category Graphics
  */
