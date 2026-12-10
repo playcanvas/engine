@@ -1562,12 +1562,13 @@ class MeshInstance {
 
         // 31      : sign bit (leave as 0)
         // 30 - 23 : 8 bits for draw bucket - highest priority for sorting
-        // 22      : 1 bit for alpha test / coverage, to render them after opaque for GPU efficiency
+        // 22      : 1 bit set when not using alpha test / coverage - the key is sorted descending, so
+        //           alpha tested materials render after opaque ones, for GPU efficiency
         // 21 - 0  : 22 bits for material ID
         const { material } = this;
         this._sortKeyForward =
             (this._drawBucket << 23) |
-            ((material.alphaToCoverage || material.alphaTest) ? 0x400000 : 0) |
+            ((material.alphaToCoverage || material.alphaTest) ? 0 : 0x400000) |
             (material.id & 0x3fffff);
     }
 
