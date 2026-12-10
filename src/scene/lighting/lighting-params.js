@@ -354,6 +354,11 @@ class LightingParams {
     /**
      * Sets whether clustered lighting supports shadow casting. Defaults to true.
      *
+     * When enabled, shadow sampling code is compiled into every lit shader, whether or not any
+     * omni or spot light casts shadows. Lights that do not cast shadows skip this code at runtime,
+     * so it costs little per frame, but it makes shaders larger and slower to compile. Set this to
+     * false when no omni or spot light casts shadows. Changing it rebuilds lit shaders.
+     *
      * @type {boolean}
      */
     set shadowsEnabled(value) {
