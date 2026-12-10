@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { directionalPcssChunksGLSL } from '../../scene/shader-lib/glsl/collections/directional-pcss-chunks-glsl.js';
 import { directionalPcssChunksWGSL } from '../../scene/shader-lib/wgsl/collections/directional-pcss-chunks-wgsl.js';
 import { FEATURE_DIRECTIONAL_PCSS } from '../../scene/features/constants.js';
@@ -8,8 +7,11 @@ import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 
 // The device independent part of the PCSS shadows of directional lights, shared by the feature
 // of each device, which carries the name the asserts ask for.
-const directionalPcssCode = /* #__PURE__ */ new Feature({});
-DebugHelper.setName(directionalPcssCode, FEATURE_DIRECTIONAL_PCSS);
+const directionalPcssCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_DIRECTIONAL_PCSS
+    // #endif
+});
 
 /**
  * {@link featureDirectionalPcss} on a WebGL device, with the shader chunks of WebGL only.
@@ -18,10 +20,12 @@ DebugHelper.setName(directionalPcssCode, FEATURE_DIRECTIONAL_PCSS);
  * @ignore
  */
 export const featureDirectionalPcssWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalPcss-webgl',
+    // #endif
     chunks: directionalPcssChunksGLSL,
     requires: [lightsCoreWebgl, directionalShadowsCoreWebgl, directionalPcssCode]
 });
-DebugHelper.setName(featureDirectionalPcssWebgl, 'directionalPcss-webgl');
 
 /**
  * {@link featureDirectionalPcss} on a WebGPU device, with the shader chunks of WebGPU only.
@@ -30,10 +34,12 @@ DebugHelper.setName(featureDirectionalPcssWebgl, 'directionalPcss-webgl');
  * @ignore
  */
 export const featureDirectionalPcssWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalPcss-webgpu',
+    // #endif
     chunks: directionalPcssChunksWGSL,
     requires: [lightsCoreWebgpu, directionalShadowsCoreWebgpu, directionalPcssCode]
 });
-DebugHelper.setName(featureDirectionalPcssWebgpu, 'directionalPcss-webgpu');
 
 /**
  * PCSS shadows of directional lights: soft shadows whose penumbra widens with the distance from
@@ -49,6 +55,8 @@ DebugHelper.setName(featureDirectionalPcssWebgpu, 'directionalPcss-webgpu');
  * options.features = [featureDirectionalPcss];
  */
 export const featureDirectionalPcss = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalPcss-all',
+    // #endif
     requires: [featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu]
 });
-DebugHelper.setName(featureDirectionalPcss, 'directionalPcss-all');

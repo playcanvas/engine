@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { meshoptCompression } from '../parsers/glb/extensions/meshopt-compression.js';
 import { registerGlbResourceExtension } from '../parsers/glb-resource-extension.js';
@@ -26,6 +25,9 @@ import { gltfAssetsCore } from './feature-gltf-assets-core.js';
  * options.features = [featureTextureAssets, featureGltfMeshopt];
  */
 export const featureGltfMeshopt = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_GLTF_MESHOPT,
+    // #endif
     requires: [gltfAssetsCore],
     // registers the glTF extension decoding meshopt compressed buffer views
     install: (host) => {
@@ -33,4 +35,3 @@ export const featureGltfMeshopt = /* #__PURE__ */ new Feature({
         registerGlbResourceExtension(app.loader, meshoptCompression);
     }
 });
-DebugHelper.setName(featureGltfMeshopt, FEATURE_GLTF_MESHOPT);

@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { BasisParser } from '../parsers/texture/basis.js';
 import { Ktx2Parser } from '../parsers/texture/ktx2.js';
@@ -30,6 +29,9 @@ import { textureAssetsCore } from './feature-texture-assets-core.js';
  * options.features = [featureTextureBasis];
  */
 export const featureTextureBasis = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_TEXTURE_BASIS,
+    // #endif
     requires: [textureAssetsCore],
     // adds the parsers of Basis and KTX2 files to the texture handler
     install: (host) => {
@@ -38,4 +40,3 @@ export const featureTextureBasis = /* #__PURE__ */ new Feature({
         addTextureParsers(app, [new BasisParser(device), new Ktx2Parser(device)]);
     }
 });
-DebugHelper.setName(featureTextureBasis, FEATURE_TEXTURE_BASIS);

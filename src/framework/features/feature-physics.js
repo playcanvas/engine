@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { physicsCore } from './feature-physics-core.js';
 
@@ -17,6 +16,8 @@ import { physicsCore } from './feature-physics-core.js';
  * options.physicsWorld = new NullPhysicsWorld();
  */
 export const featurePhysics = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'physics-custom',
+    // #endif
     requires: [physicsCore]
 });
-DebugHelper.setName(featurePhysics, 'physics-custom');

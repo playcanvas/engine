@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { msdfChunksGLSL } from '../../scene/shader-lib/glsl/collections/msdf-chunks-glsl.js';
 import { msdfChunksWGSL } from '../../scene/shader-lib/wgsl/collections/msdf-chunks-wgsl.js';
@@ -13,6 +12,9 @@ import { textureImageCore } from './feature-texture-image.js';
 // The device independent part of font assets, shared by the feature for each device, so that the
 // font handler is registered once however many of them an application installs.
 const fontAssetsCore = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_FONT_ASSETS,
+    // #endif
     requires: [textureImageCore],
     // registers the handler of font assets
     install: (host) => {
@@ -20,7 +22,6 @@ const fontAssetsCore = /* #__PURE__ */ new Feature({
         app.loader.addHandler('font', new FontHandler(app));
     }
 });
-DebugHelper.setName(fontAssetsCore, FEATURE_FONT_ASSETS);
 
 /**
  * Font assets on a WebGL device: {@link featureFontAssets} with the shader chunks of WebGL only.
@@ -29,10 +30,12 @@ DebugHelper.setName(fontAssetsCore, FEATURE_FONT_ASSETS);
  * @ignore
  */
 export const featureFontAssetsWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'fontAssets-webgl',
+    // #endif
     chunks: msdfChunksGLSL,
     requires: [fontAssetsCore]
 });
-DebugHelper.setName(featureFontAssetsWebgl, 'fontAssets-webgl');
 
 /**
  * Font assets on a WebGPU device: {@link featureFontAssets} with the shader chunks of WebGPU only.
@@ -41,10 +44,12 @@ DebugHelper.setName(featureFontAssetsWebgl, 'fontAssets-webgl');
  * @ignore
  */
 export const featureFontAssetsWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'fontAssets-webgpu',
+    // #endif
     chunks: msdfChunksWGSL,
     requires: [fontAssetsCore]
 });
-DebugHelper.setName(featureFontAssetsWebgpu, 'fontAssets-webgpu');
 
 /**
  * Font assets: the loading of `font` assets, the bitmap and multi-channel signed distance field
@@ -61,6 +66,8 @@ DebugHelper.setName(featureFontAssetsWebgpu, 'fontAssets-webgpu');
  * options.features = [featureFontAssets];
  */
 export const featureFontAssets = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'fontAssets-all',
+    // #endif
     requires: [featureFontAssetsWebgl, featureFontAssetsWebgpu]
 });
-DebugHelper.setName(featureFontAssets, 'fontAssets-all');

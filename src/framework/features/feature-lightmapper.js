@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { lightmapperChunksGLSL } from '../../scene/shader-lib/glsl/collections/lightmapper-chunks-glsl.js';
 import { lightmapperChunksWGSL } from '../../scene/shader-lib/wgsl/collections/lightmapper-chunks-wgsl.js';
@@ -13,6 +12,9 @@ import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 // The engine code of the lightmapper, installed once when a host installs the features of both
 // devices.
 const lightmapperCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_LIGHTMAPPER,
+    // #endif
     // creates the lightmapper of the application, which bakes the lightmaps on the first frame
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
@@ -20,7 +22,6 @@ const lightmapperCode = /* #__PURE__ */ new Feature({
         app.once('prerender', () => app.lightmapper?.bake(null, app.scene.lightmapMode));
     }
 });
-DebugHelper.setName(lightmapperCode, FEATURE_LIGHTMAPPER);
 
 /**
  * {@link featureLightmapper} on a WebGL device, with the shader chunks of WebGL only.
@@ -29,10 +30,12 @@ DebugHelper.setName(lightmapperCode, FEATURE_LIGHTMAPPER);
  * @ignore
  */
 export const featureLightmapperWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lightmapper-webgl',
+    // #endif
     chunks: lightmapperChunksGLSL,
     requires: [lightsCoreWebgl, lightmapperCode]
 });
-DebugHelper.setName(featureLightmapperWebgl, 'lightmapper-webgl');
 
 /**
  * {@link featureLightmapper} on a WebGPU device, with the shader chunks of WebGPU only.
@@ -41,10 +44,12 @@ DebugHelper.setName(featureLightmapperWebgl, 'lightmapper-webgl');
  * @ignore
  */
 export const featureLightmapperWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lightmapper-webgpu',
+    // #endif
     chunks: lightmapperChunksWGSL,
     requires: [lightsCoreWebgpu, lightmapperCode]
 });
-DebugHelper.setName(featureLightmapperWebgpu, 'lightmapper-webgpu');
 
 /**
  * The runtime lightmapper: {@link AppBase#lightmapper}, which bakes the lights of the scene, and
@@ -61,6 +66,8 @@ DebugHelper.setName(featureLightmapperWebgpu, 'lightmapper-webgpu');
  * options.features = [featureLights, featureLightmapper];
  */
 export const featureLightmapper = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lightmapper-all',
+    // #endif
     requires: [featureLightmapperWebgl, featureLightmapperWebgpu]
 });
-DebugHelper.setName(featureLightmapper, 'lightmapper-all');

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
@@ -1005,32 +1006,34 @@ describe('build / treeshake', function () {
         expect(root.webgpu, 'WebGPU device modules of the root').to.not.be.empty;
     });
 
+    // the modules an application built from an entry point of an ESM tree retains
+    const appModules = async (file, tree = 'playcanvas') => {
+        const entry = fileURLToPath(new URL(`../../build/${tree}/src/${file}`, import.meta.url));
+        const result = await bundle(`
+            import { AppBase, AppOptions, createGraphicsDevice, featureGsplat, featureLights, featureParticles } from ${JSON.stringify(entry)};
+            createGraphicsDevice(document.createElement('canvas')).then((device) => {
+                const options = new AppOptions();
+                options.graphicsDevice = device;
+                options.features = [featureParticles, featureGsplat, featureLights];
+                new AppBase(document.createElement('canvas')).init(options);
+            });
+        `);
+        const output = Object.values(result.metafile.outputs)[0];
+        const inputs = Object.keys(output.inputs);
+        const has = name => inputs.some(path => path.includes(name));
+        return {
+            webglDevice: has('/platform/graphics/webgl/'),
+            webgpuDevice: has('/platform/graphics/webgpu/'),
+            coreGlsl: has('/shader-chunks-glsl.js'),
+            coreWgsl: has('/shader-chunks-wgsl.js'),
+            glsl: has('/shader-lib/glsl/'),
+            wgsl: has('/shader-lib/wgsl/')
+        };
+    };
+
     // an application built from the entry point of one device, whose AppOptions bring the core
     // shader chunks of that device only
     it('an application built from a device entry point does not retain the other device', async function () {
-        const appModules = async (file) => {
-            const entry = fileURLToPath(new URL(`../../build/playcanvas/src/${file}`, import.meta.url));
-            const result = await bundle(`
-                import { AppBase, AppOptions, createGraphicsDevice, featureGsplat, featureParticles } from ${JSON.stringify(entry)};
-                createGraphicsDevice(document.createElement('canvas')).then((device) => {
-                    const options = new AppOptions();
-                    options.graphicsDevice = device;
-                    options.features = [featureParticles, featureGsplat];
-                    new AppBase(document.createElement('canvas')).init(options);
-                });
-            `);
-            const output = Object.values(result.metafile.outputs)[0];
-            const inputs = Object.keys(output.inputs);
-            const has = name => inputs.some(path => path.includes(name));
-            return {
-                webglDevice: has('/platform/graphics/webgl/'),
-                webgpuDevice: has('/platform/graphics/webgpu/'),
-                coreGlsl: has('/shader-chunks-glsl.js'),
-                coreWgsl: has('/shader-chunks-wgsl.js'),
-                glsl: has('/shader-lib/glsl/'),
-                wgsl: has('/shader-lib/wgsl/')
-            };
-        };
 
         expect(await appModules('index-webgl.js')).to.deep.equal({
             webglDevice: true, webgpuDevice: false, coreGlsl: true, coreWgsl: false, glsl: true, wgsl: false
@@ -1041,6 +1044,19 @@ describe('build / treeshake', function () {
         expect(await appModules('index.js')).to.deep.equal({
             webglDevice: true, webgpuDevice: true, coreGlsl: true, coreWgsl: true, glsl: true, wgsl: true
         });
+    });
+
+    // the names of features are part of their definitions, in debug only blocks, rather than set by
+    // a statement after them, which would keep every feature of a module in a debug bundle, with
+    // the shader chunks of the other device
+    it('an application built from a device entry point of the debug build does not retain the other device', async function () {
+        if (!fs.existsSync(fileURLToPath(new URL('../../build/playcanvas.dbg/src/index.js', import.meta.url)))) {
+            this.skip();
+        }
+        const webgl = await appModules('index-webgl.js', 'playcanvas.dbg');
+        expect({ webgpuDevice: webgl.webgpuDevice, wgsl: webgl.wgsl }).to.deep.equal({ webgpuDevice: false, wgsl: false });
+        const webgpu = await appModules('index-webgpu.js', 'playcanvas.dbg');
+        expect({ webglDevice: webgpu.webglDevice, glsl: webgpu.glsl }).to.deep.equal({ webglDevice: false, glsl: false });
     });
 
     // the null device never compiles shaders, so it brings no shader chunks, neither its own nor

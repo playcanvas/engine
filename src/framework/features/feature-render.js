@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { RenderComponentSystem } from '../components/render/system.js';
 import { RenderHandler } from '../handlers/render.js';
@@ -23,6 +22,9 @@ import { FEATURE_RENDER } from './constants.js';
  * options.features = [featureRender];
  */
 export const featureRender = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_RENDER,
+    // #endif
     componentSystems: [RenderComponentSystem],
     // the handler of render assets
     install: (host) => {
@@ -30,4 +32,3 @@ export const featureRender = /* #__PURE__ */ new Feature({
         app.loader.addHandler('render', new RenderHandler(app));
     }
 });
-DebugHelper.setName(featureRender, FEATURE_RENDER);

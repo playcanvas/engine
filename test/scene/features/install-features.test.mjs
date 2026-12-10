@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { Debug, DebugHelper } from '../../../src/core/debug.js';
+import { Debug } from '../../../src/core/debug.js';
 import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/framework/features/feature-area-lights.js';
 import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../../../src/framework/features/feature-directional-pcss.js';
 import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../../../src/framework/features/feature-directional-shadows.js';
@@ -23,12 +23,9 @@ import { shadowChunksWGSL } from '../../../src/scene/shader-lib/wgsl/collections
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
-// creates a feature named for the debug checks, as the engine's features are
-const named = (name, definition = {}) => {
-    const feature = new Feature(definition);
-    DebugHelper.setName(feature, name);
-    return feature;
-};
+// creates a feature named for the debug checks, by the name of its definition, as the engine's
+// features are
+const named = (name, definition = {}) => new Feature({ name, ...definition });
 
 describe('installFeatures', function () {
 

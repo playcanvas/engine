@@ -24,15 +24,27 @@
  * `/* #__PURE__ *\/` for bundlers to drop the features an application does not use, together with
  * the chunks they reference. The constructor must therefore stay free of side effects.
  *
- * A feature is named with `DebugHelper.setName` after its definition. The name is used by debug
- * checks and error messages only, so release builds strip it and identify features by object.
+ * A feature is named by the `name` of its definition, in a debug only block, so that release
+ * builds strip it and identify features by object:
+ *
+ * ```javascript
+ * export const featureExample = /* #__PURE__ *\/ new Feature({
+ *     // #if _DEBUG
+ *     name: 'example',
+ *     // #endif
+ *     requires: [featureOther]
+ * });
+ * ```
+ *
+ * The name is part of the definition, rather than set by a statement after it, which would keep
+ * the feature in a debug bundle, with the shader chunks it references, even when unused.
  *
  * @ignore
  */
 class Feature {
     /**
-     * The name of the feature, assigned with `DebugHelper.setName`, which only debug builds keep, for
-     * the debug checks of installed features and for error messages.
+     * The name of the feature, which only debug builds keep, for the debug checks of installed
+     * features and for error messages.
      *
      * @type {string|undefined}
      * @ignore
@@ -80,6 +92,8 @@ class Feature {
      * Creates a new Feature.
      *
      * @param {object} definition - The definition of the feature.
+     * @param {string} [definition.name] - The name of the feature, given in a debug only block, so
+     * that release builds strip it.
      * @param {ShaderChunkCollection} [definition.chunks] - The shader chunks of the feature.
      * @param {(host: FeatureHost) => void} [definition.install] - Creates the engine objects of
      * the feature.
@@ -88,7 +102,8 @@ class Feature {
      * feature.
      * @ignore
      */
-    constructor({ chunks = null, install = null, requires = [], componentSystems = [] }) {
+    constructor({ name, chunks = null, install = null, requires = [], componentSystems = [] }) {
+        this.name = name;
         this.chunks = chunks;
         this.install = install;
         this.requires = requires;

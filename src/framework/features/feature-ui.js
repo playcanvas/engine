@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { ButtonComponentSystem } from '../components/button/system.js';
 import { ElementComponentSystem } from '../components/element/system.js';
@@ -25,6 +24,9 @@ import { FEATURE_UI } from './constants.js';
  * options.features = [featureUi, featureFontAssets];
  */
 export const featureUi = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_UI,
+    // #endif
     componentSystems: [
         ElementComponentSystem,
         ScreenComponentSystem,
@@ -35,4 +37,3 @@ export const featureUi = /* #__PURE__ */ new Feature({
         ScrollbarComponentSystem
     ]
 });
-DebugHelper.setName(featureUi, FEATURE_UI);

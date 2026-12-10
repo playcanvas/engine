@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { ContainerHandler } from '../handlers/container.js';
 import { FEATURE_GLTF_ASSETS } from './constants.js';
@@ -14,10 +13,12 @@ import { FEATURE_GLTF_ASSETS } from './constants.js';
  * @ignore
  */
 export const gltfAssetsCore = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_GLTF_ASSETS,
+    // #endif
     // registers the handler of container assets
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
         app.loader.addHandler('container', new ContainerHandler(app));
     }
 });
-DebugHelper.setName(gltfAssetsCore, FEATURE_GLTF_ASSETS);

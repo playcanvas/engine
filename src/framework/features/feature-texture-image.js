@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { ImgParser } from '../parsers/texture/img.js';
 import { addTextureParsers } from './add-texture-parsers.js';
@@ -18,6 +17,9 @@ import { textureAssetsCore } from './feature-texture-assets-core.js';
  * @ignore
  */
 export const textureImageCore = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_TEXTURE_IMAGE,
+    // #endif
     requires: [textureAssetsCore],
     // adds the parser of the image formats the browser decodes to the texture handler
     install: (host) => {
@@ -27,7 +29,6 @@ export const textureImageCore = /* #__PURE__ */ new Feature({
         app.loader.getHandler('texture').imgParser = parser;
     }
 });
-DebugHelper.setName(textureImageCore, FEATURE_TEXTURE_IMAGE);
 
 /**
  * Image textures: the loading of texture assets from the image formats the browser decodes, such
@@ -41,6 +42,8 @@ DebugHelper.setName(textureImageCore, FEATURE_TEXTURE_IMAGE);
  * options.features = [featureTextureImage];
  */
 export const featureTextureImage = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'textureImage-public',
+    // #endif
     requires: [textureImageCore]
 });
-DebugHelper.setName(featureTextureImage, 'textureImage-public');

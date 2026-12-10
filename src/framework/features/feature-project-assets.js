@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { FolderHandler } from '../handlers/folder.js';
 import { HierarchyHandler } from '../handlers/hierarchy.js';
@@ -25,6 +24,9 @@ import { FEATURE_PROJECT_ASSETS } from './constants.js';
  * options.features = [featureProjectAssets];
  */
 export const featureProjectAssets = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_PROJECT_ASSETS,
+    // #endif
     // the handlers of the assets of a project
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
@@ -35,4 +37,3 @@ export const featureProjectAssets = /* #__PURE__ */ new Feature({
         app.loader.addHandler('folder', new FolderHandler(app));
     }
 });
-DebugHelper.setName(featureProjectAssets, FEATURE_PROJECT_ASSETS);

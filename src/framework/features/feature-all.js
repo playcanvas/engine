@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { featureAnim } from './feature-anim.js';
 import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from './feature-area-lights.js';
@@ -28,6 +27,9 @@ import { featureXrWebgl, featureXrWebgpu } from './feature-xr.js';
 // The features that do not depend on the device, shared by the feature of each device, so that
 // they are installed once when a host installs both.
 const allCore = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'all-core',
+    // #endif
     requires: [
         featureTextureAssets,
         featureGltfAssets,
@@ -48,7 +50,6 @@ const allCore = /* #__PURE__ */ new Feature({
         featureCubemapAssets
     ]
 });
-DebugHelper.setName(allCore, 'all-core');
 
 /**
  * Every feature on a WebGL device: {@link featureAll} with the shader chunks of WebGL only.
@@ -57,12 +58,14 @@ DebugHelper.setName(allCore, 'all-core');
  * @ignore
  */
 export const featureAllWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'all-webgl',
+    // #endif
     requires: [
         allCore, featureFontAssetsWebgl, featureParticlesWebgl, featureGsplatWebgl,
         featureLightsWebgl, featureAreaLightsWebgl, featureLightmapperWebgl, featureXrWebgl
     ]
 });
-DebugHelper.setName(featureAllWebgl, 'all-webgl');
 
 /**
  * Every feature on a WebGPU device: {@link featureAll} with the shader chunks of WebGPU only.
@@ -71,12 +74,14 @@ DebugHelper.setName(featureAllWebgl, 'all-webgl');
  * @ignore
  */
 export const featureAllWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'all-webgpu',
+    // #endif
     requires: [
         allCore, featureFontAssetsWebgpu, featureParticlesWebgpu, featureGsplatWebgpu,
         featureLightsWebgpu, featureAreaLightsWebgpu, featureLightmapperWebgpu, featureXrWebgpu
     ]
 });
-DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
 
 /**
  * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
@@ -96,6 +101,8 @@ DebugHelper.setName(featureAllWebgpu, 'all-webgpu');
  * options.features = [featureAll];
  */
 export const featureAll = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'all',
+    // #endif
     requires: [featureAllWebgl, featureAllWebgpu]
 });
-DebugHelper.setName(featureAll, 'all');

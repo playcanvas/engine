@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { BundleRegistry } from '../bundle/bundle-registry.js';
 import { BundleHandler } from '../handlers/bundle.js';
@@ -20,6 +19,9 @@ import { FEATURE_BUNDLES } from './constants.js';
  * options.features = [featureBundles];
  */
 export const featureBundles = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_BUNDLES,
+    // #endif
     // creates the bundle registry of the application, and registers the handler of bundle
     // assets
     install: (host) => {
@@ -28,4 +30,3 @@ export const featureBundles = /* #__PURE__ */ new Feature({
         app.loader.addHandler('bundle', new BundleHandler(app));
     }
 });
-DebugHelper.setName(featureBundles, FEATURE_BUNDLES);

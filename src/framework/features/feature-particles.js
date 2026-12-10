@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { particleChunksGLSL } from '../../scene/shader-lib/glsl/collections/particle-chunks-glsl.js';
 import { particleChunksWGSL } from '../../scene/shader-lib/wgsl/collections/particle-chunks-wgsl.js';
@@ -8,9 +7,11 @@ import { FEATURE_PARTICLES } from './constants.js';
 // The device independent part of particle systems, shared by the feature for each device, so that
 // the component system is added once however many of them an application installs.
 const particlesCore = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_PARTICLES,
+    // #endif
     componentSystems: [ParticleSystemComponentSystem]
 });
-DebugHelper.setName(particlesCore, FEATURE_PARTICLES);
 
 /**
  * Particle systems on a WebGL device: {@link featureParticles} with the shader chunks of WebGL
@@ -20,10 +21,12 @@ DebugHelper.setName(particlesCore, FEATURE_PARTICLES);
  * @ignore
  */
 export const featureParticlesWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'particles-webgl',
+    // #endif
     chunks: particleChunksGLSL,
     requires: [particlesCore]
 });
-DebugHelper.setName(featureParticlesWebgl, 'particles-webgl');
 
 /**
  * Particle systems on a WebGPU device: {@link featureParticles} with the shader chunks of WebGPU
@@ -33,10 +36,12 @@ DebugHelper.setName(featureParticlesWebgl, 'particles-webgl');
  * @ignore
  */
 export const featureParticlesWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'particles-webgpu',
+    // #endif
     chunks: particleChunksWGSL,
     requires: [particlesCore]
 });
-DebugHelper.setName(featureParticlesWebgpu, 'particles-webgpu');
 
 /**
  * Particle systems with the {@link ParticleSystemComponent}: the
@@ -50,6 +55,8 @@ DebugHelper.setName(featureParticlesWebgpu, 'particles-webgpu');
  * options.features = [featureParticles];
  */
 export const featureParticles = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'particles-all',
+    // #endif
     requires: [featureParticlesWebgl, featureParticlesWebgpu]
 });
-DebugHelper.setName(featureParticles, 'particles-all');

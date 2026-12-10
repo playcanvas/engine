@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { FEATURE_LIGHTS } from '../../scene/features/constants.js';
 import { Feature } from '../../scene/features/feature.js';
 import { lightChunksGLSL } from '../../scene/shader-lib/glsl/collections/light-chunks-glsl.js';
@@ -8,9 +7,11 @@ import { LightComponentSystem } from '../components/light/system.js';
 // The device independent part of lights, shared by the features of both devices, so that the
 // component system is added once however many of them an application installs.
 const lightsCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_LIGHTS,
+    // #endif
     componentSystems: [LightComponentSystem]
 });
-DebugHelper.setName(lightsCode, FEATURE_LIGHTS);
 
 /**
  * The lights shared by every light feature on a WebGL device: the {@link LightComponentSystem},
@@ -20,10 +21,12 @@ DebugHelper.setName(lightsCode, FEATURE_LIGHTS);
  * @ignore
  */
 export const lightsCoreWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lightsCore-webgl',
+    // #endif
     chunks: lightChunksGLSL,
     requires: [lightsCode]
 });
-DebugHelper.setName(lightsCoreWebgl, 'lightsCore-webgl');
 
 /**
  * The lights shared by every light feature on a WebGPU device: the {@link LightComponentSystem},
@@ -33,7 +36,9 @@ DebugHelper.setName(lightsCoreWebgl, 'lightsCore-webgl');
  * @ignore
  */
 export const lightsCoreWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lightsCore-webgpu',
+    // #endif
     chunks: lightChunksWGSL,
     requires: [lightsCode]
 });
-DebugHelper.setName(lightsCoreWebgpu, 'lightsCore-webgpu');

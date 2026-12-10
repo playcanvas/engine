@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { featureGltfBasic } from './feature-gltf-basic.js';
 import { featureGltfDraco } from './feature-gltf-draco.js';
@@ -21,6 +20,8 @@ import { featureGltfMeshopt } from './feature-gltf-meshopt.js';
  * options.features = [featureTextureAssets, featureGltfAssets];
  */
 export const featureGltfAssets = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'gltfAssets-all',
+    // #endif
     requires: [featureGltfBasic, featureGltfDraco, featureGltfMeshopt]
 });
-DebugHelper.setName(featureGltfAssets, 'gltfAssets-all');

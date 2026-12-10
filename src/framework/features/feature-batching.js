@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { BatchManager } from '../../scene/batching/batch-manager.js';
 import { Feature } from '../../scene/features/feature.js';
 import { FEATURE_BATCHING } from './constants.js';
@@ -21,6 +20,9 @@ import { FEATURE_BATCHING } from './constants.js';
  * options.features = [featureBatching];
  */
 export const featureBatching = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_BATCHING,
+    // #endif
     // creates the batch manager of the application, which generates the batches on the first frame
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
@@ -28,4 +30,3 @@ export const featureBatching = /* #__PURE__ */ new Feature({
         app.once('prerender', () => app._batcher?.generate());
     }
 });
-DebugHelper.setName(featureBatching, FEATURE_BATCHING);

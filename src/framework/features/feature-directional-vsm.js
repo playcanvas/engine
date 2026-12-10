@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { FEATURE_DIRECTIONAL_VSM } from '../../scene/features/constants.js';
 import { Feature } from '../../scene/features/feature.js';
 import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from '../../scene/features/feature-directional-shadows-core.js';
@@ -7,8 +6,11 @@ import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 
 // The device independent part of the VSM shadows of directional lights, shared by the feature of
 // each device, which carries the name the asserts ask for.
-const directionalVsmCode = /* #__PURE__ */ new Feature({});
-DebugHelper.setName(directionalVsmCode, FEATURE_DIRECTIONAL_VSM);
+const directionalVsmCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_DIRECTIONAL_VSM
+    // #endif
+});
 
 /**
  * {@link featureDirectionalVsm} on a WebGL device, with the shader chunks of WebGL only.
@@ -17,9 +19,11 @@ DebugHelper.setName(directionalVsmCode, FEATURE_DIRECTIONAL_VSM);
  * @ignore
  */
 export const featureDirectionalVsmWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalVsm-webgl',
+    // #endif
     requires: [lightsCoreWebgl, directionalShadowsCoreWebgl, vsmCoreWebgl, directionalVsmCode]
 });
-DebugHelper.setName(featureDirectionalVsmWebgl, 'directionalVsm-webgl');
 
 /**
  * {@link featureDirectionalVsm} on a WebGPU device, with the shader chunks of WebGPU only.
@@ -28,9 +32,11 @@ DebugHelper.setName(featureDirectionalVsmWebgl, 'directionalVsm-webgl');
  * @ignore
  */
 export const featureDirectionalVsmWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalVsm-webgpu',
+    // #endif
     requires: [lightsCoreWebgpu, directionalShadowsCoreWebgpu, vsmCoreWebgpu, directionalVsmCode]
 });
-DebugHelper.setName(featureDirectionalVsmWebgpu, 'directionalVsm-webgpu');
 
 /**
  * VSM shadows of directional lights: shadows with soft, blurred edges, the `SHADOW_VSM_16F` and
@@ -45,6 +51,8 @@ DebugHelper.setName(featureDirectionalVsmWebgpu, 'directionalVsm-webgpu');
  * options.features = [featureDirectionalVsm];
  */
 export const featureDirectionalVsm = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalVsm-all',
+    // #endif
     requires: [featureDirectionalVsmWebgl, featureDirectionalVsmWebgpu]
 });
-DebugHelper.setName(featureDirectionalVsm, 'directionalVsm-all');

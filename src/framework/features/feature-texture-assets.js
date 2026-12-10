@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { featureTextureBasis } from './feature-texture-basis.js';
 import { featureTextureDds } from './feature-texture-dds.js';
@@ -23,6 +22,8 @@ import { featureTextureKtx } from './feature-texture-ktx.js';
  * options.features = [featureTextureAssets];
  */
 export const featureTextureAssets = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'textureAssets-all',
+    // #endif
     requires: [featureTextureImage, featureTextureDds, featureTextureKtx, featureTextureHdr, featureTextureBasis]
 });
-DebugHelper.setName(featureTextureAssets, 'textureAssets-all');

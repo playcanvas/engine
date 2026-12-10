@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { khrDracoMeshCompression } from '../parsers/glb/extensions/khr-draco-mesh-compression.js';
 import { registerGlbResourceExtension } from '../parsers/glb-resource-extension.js';
@@ -28,6 +27,9 @@ import { gltfAssetsCore } from './feature-gltf-assets-core.js';
  * options.features = [featureTextureAssets, featureGltfDraco];
  */
 export const featureGltfDraco = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_GLTF_DRACO,
+    // #endif
     requires: [gltfAssetsCore],
     // registers the glTF extension decoding Draco compressed meshes
     install: (host) => {
@@ -35,4 +37,3 @@ export const featureGltfDraco = /* #__PURE__ */ new Feature({
         registerGlbResourceExtension(app.loader, khrDracoMeshCompression);
     }
 });
-DebugHelper.setName(featureGltfDraco, FEATURE_GLTF_DRACO);
