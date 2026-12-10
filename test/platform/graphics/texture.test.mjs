@@ -337,6 +337,26 @@ describe('Texture', function () {
         });
     });
 
+    describe('#lock: packed formats', function () {
+
+        it('returns 32-bit texels for PIXELFORMAT_RG11B10F', function () {
+            const texture = new Texture(device, {
+                width: 4,
+                height: 2,
+                format: PIXELFORMAT_RG11B10F,
+                mipmaps: false
+            });
+
+            // WebGL rejects anything but a Uint32Array for the UNSIGNED_INT_10F_11F_11F_REV upload
+            const data = texture.lock();
+            expect(data).to.be.an.instanceof(Uint32Array);
+            expect(data.length).to.equal(4 * 2);
+            texture.unlock();
+
+            texture.destroy();
+        });
+    });
+
     describe('#copy: multisampled textures', function () {
 
         let errors;
