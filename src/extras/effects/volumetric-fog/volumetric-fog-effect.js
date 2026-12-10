@@ -51,8 +51,9 @@ class VolumetricFogEffect extends CameraFrameEffect {
      * the part of the view rays inside its volume, sampling the shadow and the cookie atlas of the
      * clustered lighting, and so the cost scales with the screen space size of the light volumes.
      * As an omni light fills its whole bounding sphere, its volume is typically much larger on the
-     * screen than the volume of a spot light. Requires clustered lighting, which is enabled by
-     * default. Individual lights can scatter more or less light using
+     * screen than the volume of a spot light. Requires clustered lighting, which needs
+     * {@link featureClusteredLights}, listed in {@link AppOptions#features}, as
+     * {@link featureLights} brings. Individual lights can scatter more or less light using
      * {@link LightComponent#volumetricScattering}. Defaults to false.
      *
      * @type {boolean}

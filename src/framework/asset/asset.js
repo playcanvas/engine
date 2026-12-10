@@ -367,30 +367,36 @@ class Asset extends EventHandler {
      * @param {Type} type - The type of asset (an {@link AssetType}), which selects the resource
      * handler and the type of {@link Asset#resource}. The types a developer commonly creates are:
      *
-     * - "animation" - see {@link AnimTrack}
-     * - "animclip" - see {@link AnimTrack}
-     * - "animstategraph" - see {@link AnimStateGraph}
-     * - "audio" - see {@link Sound}
-     * - "binary" - an `ArrayBuffer`
-     * - "container" - see {@link ContainerResource}
-     * - "css" - a `string`
-     * - "cubemap" - see {@link Texture}; null when only prefiltered levels are provided
-     * - "font" - see {@link Font}
-     * - "gsplat" - a Gaussian splat resource
-     * - "html" - a `string`
-     * - "json" - the parsed JSON
-     * - "material" - see {@link Material}
-     * - "model" - see {@link Model}
-     * - "script" - see {@link Script}
-     * - "shader" - a `string`
-     * - "sprite" - see {@link Sprite}
-     * - "text" - a `string`
-     * - "texture" - see {@link Texture}
-     * - "textureatlas" - see {@link TextureAtlas}
+     * - "animation" - see {@link AnimTrack}, needs {@link featureAnim}
+     * - "animclip" - see {@link AnimTrack}, needs {@link featureAnim}
+     * - "animstategraph" - see {@link AnimStateGraph}, needs {@link featureAnim}
+     * - "audio" - see {@link Sound}, needs {@link featureSound}
+     * - "binary" - an `ArrayBuffer`, part of the core
+     * - "container" - see {@link ContainerResource}, needs {@link featureGltfAssets}
+     * - "css" - a `string`, part of the core
+     * - "cubemap" - see {@link Texture}, needs {@link featureCubemapAssets}; null when only
+     * prefiltered levels are provided
+     * - "font" - see {@link Font}, needs {@link featureFontAssets}
+     * - "gsplat" - a Gaussian splat resource, needs {@link featureGsplat}
+     * - "html" - a `string`, part of the core
+     * - "json" - the parsed JSON, part of the core
+     * - "material" - see {@link Material}, needs {@link featureProjectAssets}
+     * - "model" - see {@link Model}, needs {@link featureModel}
+     * - "script" - see {@link Script}, needs {@link featureScripts}
+     * - "shader" - a `string`, part of the core
+     * - "sprite" - see {@link Sprite}, needs {@link featureTextureAtlasAssets}
+     * - "text" - a `string`, part of the core
+     * - "texture" - see {@link Texture}, needs {@link featureTextureAssets}
+     * - "textureatlas" - see {@link TextureAtlas}, needs {@link featureTextureAtlasAssets}
      *
      * Types that the engine creates itself while loading, such as `render` or `scene`, are omitted
      * here; every built-in type is listed in {@link AssetMap}. Any other string is accepted for an
      * application-defined handler; see {@link AssetMap} for typing its resource.
+     *
+     * List the feature a type needs in {@link AppOptions#features}. The types the engine creates
+     * itself need features too: "render" needs {@link featureRender}, "scene", "hierarchy",
+     * "template" and "folder" need {@link featureProjectAssets}, and "bundle" needs
+     * {@link featureBundles}.
      * @param {object} [file] - Details about the file the asset is made from. At the least must
      * contain the 'url' field. For assets that don't contain file data use null.
      * @param {string} [file.url] - The URL of the resource file that contains the asset data.

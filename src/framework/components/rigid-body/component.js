@@ -65,6 +65,9 @@ const _vecB = new Vec3();
  * controllers with capsule collision, damped ground and air movement, sprinting, jumping and
  * camera control. Attach one instead of driving the body by hand.
  *
+ * Needs {@link featurePhysicsAmmo}, or {@link featurePhysics} with a physics backend of the
+ * application, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Falling shapes](https://playcanvas.github.io/#/physics/falling-shapes)

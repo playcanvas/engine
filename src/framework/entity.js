@@ -416,26 +416,30 @@ class Entity extends GraphNode {
      * @template {ComponentName | (string & {})} K
      * @param {K} type - The name of the component to add (a {@link ComponentName}). Valid strings are:
      *
-     * - "anim" - see {@link AnimComponent}
-     * - "audiolistener" - see {@link AudioListenerComponent}
-     * - "button" - see {@link ButtonComponent}
-     * - "camera" - see {@link CameraComponent}
-     * - "collision" - see {@link CollisionComponent}
-     * - "element" - see {@link ElementComponent}
-     * - "gsplat" - see {@link GSplatComponent}
-     * - "layoutchild" - see {@link LayoutChildComponent}
-     * - "layoutgroup" - see {@link LayoutGroupComponent}
-     * - "light" - see {@link LightComponent}
-     * - "model" - see {@link ModelComponent}
-     * - "particlesystem" - see {@link ParticleSystemComponent}
-     * - "render" - see {@link RenderComponent}
-     * - "rigidbody" - see {@link RigidBodyComponent}
-     * - "screen" - see {@link ScreenComponent}
-     * - "script" - see {@link ScriptComponent}
-     * - "scrollbar" - see {@link ScrollbarComponent}
-     * - "scrollview" - see {@link ScrollViewComponent}
-     * - "sound" - see {@link SoundComponent}
-     * - "sprite" - see {@link SpriteComponent}
+     * - "anim" - see {@link AnimComponent}, needs {@link featureAnim}
+     * - "audiolistener" - see {@link AudioListenerComponent}, needs {@link featureSound}
+     * - "button" - see {@link ButtonComponent}, needs {@link featureUi}
+     * - "camera" - see {@link CameraComponent}, part of the core
+     * - "collision" - see {@link CollisionComponent}, needs {@link featurePhysicsAmmo} or
+     * {@link featurePhysics}
+     * - "element" - see {@link ElementComponent}, needs {@link featureUi}
+     * - "gsplat" - see {@link GSplatComponent}, needs {@link featureGsplat}
+     * - "joint" - see {@link JointComponent}, needs {@link featurePhysicsAmmo} or
+     * {@link featurePhysics}
+     * - "layoutchild" - see {@link LayoutChildComponent}, needs {@link featureUi}
+     * - "layoutgroup" - see {@link LayoutGroupComponent}, needs {@link featureUi}
+     * - "light" - see {@link LightComponent}, needs {@link featureLights}
+     * - "model" - see {@link ModelComponent}, needs {@link featureModel}
+     * - "particlesystem" - see {@link ParticleSystemComponent}, needs {@link featureParticles}
+     * - "render" - see {@link RenderComponent}, needs {@link featureRender}
+     * - "rigidbody" - see {@link RigidBodyComponent}, needs {@link featurePhysicsAmmo} or
+     * {@link featurePhysics}
+     * - "screen" - see {@link ScreenComponent}, needs {@link featureUi}
+     * - "script" - see {@link ScriptComponent}, needs {@link featureScripts}
+     * - "scrollbar" - see {@link ScrollbarComponent}, needs {@link featureUi}
+     * - "scrollview" - see {@link ScrollViewComponent}, needs {@link featureUi}
+     * - "sound" - see {@link SoundComponent}, needs {@link featureSound}
+     * - "sprite" - see {@link SpriteComponent}, needs {@link featureSprites}
      *
      * @param {K extends ComponentName ? ComponentOptions<K> : object} [data] - The
      * initialization data for the specific component type: the settable properties of the component

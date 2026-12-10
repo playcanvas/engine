@@ -97,16 +97,113 @@ class AppOptionsBase {
     graphicsDevice;
 
     /**
-     * The features the app requires, such as {@link featureAnim}, {@link featureParticles} or
-     * {@link featureGsplat}. A feature brings in everything one piece of engine functionality
-     * needs, for example its component system and the resource handlers of its assets, and
-     * features the app does not list can be dropped from its bundle by tree-shaking. Features a
-     * listed feature depends on are installed with it.
+     * The features the app requires. A feature brings in everything one piece of engine
+     * functionality needs, for example its component system and the resource handlers of its
+     * assets, and features the app does not list can be dropped from its bundle by tree-shaking.
+     * Features a listed feature depends on are installed with it. Without a feature, its
+     * components, asset types and settings report the feature to add in debug builds.
+     *
+     * What needs which feature:
+     *
+     * - Components: "anim" needs {@link featureAnim}; "audiolistener" and "sound" need
+     * {@link featureSound}; "element", "screen", "button", "layoutgroup", "layoutchild",
+     * "scrollview" and "scrollbar" need {@link featureUi}; "collision", "rigidbody" and "joint"
+     * need {@link featurePhysicsAmmo}, or {@link featurePhysics} with a physics backend of the
+     * application; "gsplat" needs {@link featureGsplat}; "light" needs {@link featureLights};
+     * "model" needs {@link featureModel}; "particlesystem" needs {@link featureParticles}; "render"
+     * needs {@link featureRender}; "script" needs {@link featureScripts}; and "sprite" needs
+     * {@link featureSprites}. The camera component is part of the core.
+     * - Lights: {@link featureLights} brings {@link featureLightsBasic},
+     * {@link featureDirectionalShadows} (with {@link featureDirectionalPcf},
+     * {@link featureDirectionalPcss} and {@link featureDirectionalVsm}),
+     * {@link featureLocalShadows} and {@link featureClusteredLights}, which can also be listed on
+     * their own. Area lights need {@link featureAreaLights}.
+     * - Asset types: "texture" needs {@link featureTextureAssets}, which brings the feature of each
+     * format, {@link featureTextureImage}, {@link featureTextureBasis}, {@link featureTextureDds},
+     * {@link featureTextureKtx} and {@link featureTextureHdr}; "container" (glTF) needs
+     * {@link featureGltfAssets}, which brings {@link featureGltfBasic}, {@link featureGltfDraco}
+     * and {@link featureGltfMeshopt}; "font" needs {@link featureFontAssets}; "animation",
+     * "animclip" and "animstategraph" need {@link featureAnim}; "audio" needs {@link featureSound};
+     * "script" needs {@link featureScripts}; "gsplat" needs {@link featureGsplat}; "model" needs
+     * {@link featureModel}; "textureatlas" and "sprite" need {@link featureTextureAtlasAssets};
+     * "cubemap" needs {@link featureCubemapAssets}; "scene", "hierarchy", "template", "material"
+     * and "folder" need {@link featureProjectAssets}; and "bundle" needs {@link featureBundles}.
+     * "json", "text", "binary", "html", "css" and "shader" are part of the core.
+     * - Other: {@link AppBase#xr} needs {@link featureXr}, {@link AppBase#lightmapper} needs
+     * {@link featureLightmapper}, {@link AppBase#batcher} needs {@link featureBatching}, and
+     * {@link AppBase#i18n} with localization assets needs {@link featureI18n}.
+     *
+     * The features form a tree, and listing a feature brings the features below it.
+     * {@link featureAll} brings every feature, to start with everything and list the individual
+     * features later:
+     *
+     * ```text
+     * featureAll
+     * ├─ featureRender
+     * ├─ featureLights
+     * │  ├─ featureLightsBasic
+     * │  ├─ featureDirectionalShadows
+     * │  │  ├─ featureDirectionalPcf
+     * │  │  ├─ featureDirectionalPcss
+     * │  │  └─ featureDirectionalVsm
+     * │  ├─ featureLocalShadows
+     * │  └─ featureClusteredLights
+     * ├─ featureAreaLights
+     * ├─ featureParticles
+     * ├─ featureGsplat
+     * ├─ featureSprites
+     * ├─ featureModel
+     * ├─ featureBatching
+     * ├─ featureLightmapper
+     * ├─ featureXr
+     * ├─ featureUi
+     * ├─ featureFontAssets
+     * ├─ featureTextureAssets
+     * │  ├─ featureTextureImage
+     * │  ├─ featureTextureDds
+     * │  ├─ featureTextureKtx
+     * │  ├─ featureTextureHdr
+     * │  └─ featureTextureBasis
+     * ├─ featureGltfAssets
+     * │  ├─ featureGltfBasic
+     * │  ├─ featureGltfDraco
+     * │  └─ featureGltfMeshopt
+     * ├─ featureTextureAtlasAssets
+     * ├─ featureCubemapAssets
+     * ├─ featureProjectAssets
+     * ├─ featureBundles
+     * ├─ featureAnim
+     * ├─ featureSound
+     * ├─ featureScripts
+     * ├─ featurePhysicsAmmo
+     * │  └─ featurePhysics
+     * └─ featureI18n
+     * ```
+     *
+     * To bundle less, list the features below a feature that the application uses instead of the
+     * feature itself. A feature below another works on its own, and brings what it builds on. For
+     * example, list {@link featureDirectionalPcf} instead of {@link featureLights} for directional
+     * lights with PCF shadows only, as it brings light components too, {@link featureTextureImage}
+     * instead of {@link featureTextureAssets} for PNG, JPEG and WebP textures only, or
+     * {@link featureGltfBasic} instead of {@link featureGltfAssets} for glTF files without
+     * compressed meshes. The asserts of debug builds name the feature to add when a part of the
+     * engine is used without its feature.
      *
      * @type {Feature[]}
      * @example
      * const options = new AppOptions();
-     * options.features = [featureAnim];
+     * // an application that renders glTF files with lights and scripts
+     * options.features = [
+     *     featureRender, featureLights, featureScripts, featureGltfAssets, featureTextureAssets
+     * ];
+     * @example
+     * // the same application, bundling only what it uses: directional lights with PCF shadows,
+     * // glTF files without compressed meshes, and image textures
+     * const options = new AppOptions();
+     * options.features = [
+     *     featureRender, featureDirectionalPcf, featureScripts, featureGltfBasic,
+     *     featureTextureImage
+     * ];
      */
     features = [];
 

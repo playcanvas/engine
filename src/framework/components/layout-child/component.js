@@ -29,6 +29,8 @@ import { Component } from '../component.js';
  * console.log(entity.layoutchild.minWidth); // Get the minimum width and print it
  * ```
  *
+ * Needs {@link featureUi}, listed in {@link AppOptions#features}.
+ *
  * @hideconstructor
  * @category User Interface
  */

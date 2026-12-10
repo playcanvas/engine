@@ -103,6 +103,9 @@ function setVec3(target, value) {
  * app.root.addChild(hinge);
  * ```
  *
+ * Needs {@link featurePhysicsAmmo}, or {@link featurePhysics} with a physics backend of the
+ * application, listed in {@link AppOptions#features}.
+ *
  * @hideconstructor
  * @category Physics
  * @alpha

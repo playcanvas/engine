@@ -55,6 +55,9 @@ const tempColor = new Color();
  * console.log(entity.sprite.color);   // Get the sprite tint and print it
  * ```
  *
+ * Needs {@link featureSprites}, listed in {@link AppOptions#features}. Sprite assets also need
+ * {@link featureTextureAtlasAssets}.
+ *
  * Relevant Engine API examples:
  *
  * - [Animated sprite](https://playcanvas.github.io/#/misc/animated-sprite)

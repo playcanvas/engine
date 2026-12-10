@@ -49,6 +49,8 @@ const _tempScrollValue = new Vec2();
  * console.log(entity.scrollview.scroll);        // Get the scroll position and print it
  * ```
  *
+ * Needs {@link featureUi}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Scroll View](https://playcanvas.github.io/#/user-interface/scroll-view)

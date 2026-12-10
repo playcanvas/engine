@@ -353,7 +353,8 @@ class LightingParams {
     }
 
     /**
-     * Sets whether clustered lighting supports shadow casting. Defaults to true.
+     * Sets whether clustered lighting supports shadow casting, which needs
+     * {@link featureLocalShadows}, listed in {@link AppOptions#features}. Defaults to true.
      *
      * @type {boolean}
      */

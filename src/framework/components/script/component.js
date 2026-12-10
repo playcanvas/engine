@@ -41,6 +41,8 @@ import { getScriptName, getScriptRegistryName, toLowerCamelCase } from '../../sc
  * For more details on scripting see the [Scripting Section](https://developer.playcanvas.com/user-manual/scripting/)
  * of the User Manual.
  *
+ * Needs {@link featureScripts}, listed in {@link AppOptions#features}.
+ *
  * @hideconstructor
  * @category Script
  */

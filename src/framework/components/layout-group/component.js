@@ -47,6 +47,8 @@ function isEnabledAndHasEnabledElement(entity) {
  * console.log(entity.layoutgroup.spacing);         // Get the spacing and print it
  * ```
  *
+ * Needs {@link featureUi}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Layout Group](https://playcanvas.github.io/#/user-interface/layout-group)

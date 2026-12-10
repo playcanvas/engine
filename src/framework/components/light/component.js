@@ -123,6 +123,10 @@ const _properties = [
  * console.log(entity.light.intensity); // Get the intensity of the light
  * ```
  *
+ * Needs {@link featureLights}, or only the features of the lights an application uses, such as
+ * {@link featureLightsBasic}, listed in {@link AppOptions#features}. Area lights also need
+ * {@link featureAreaLights}.
+ *
  * Relevant Engine API examples:
  *
  * - [Area Lights](https://playcanvas.github.io/#/graphics/area-lights)
@@ -287,6 +291,10 @@ class LightComponent extends Component {
      *
      * Defaults to `"directional"`. See {@link LightComponent} for how a light is aimed.
      *
+     * On WebGPU, omni and spot lights render with clustered lighting only, which needs
+     * {@link featureClusteredLights}, listed in {@link AppOptions#features}. {@link featureLights}
+     * brings it.
+     *
      * @type {string}
      */
     set type(value) {
@@ -423,6 +431,11 @@ class LightComponent extends Component {
      * For a directional light, shadows are only rendered out to
      * {@link LightComponent#shadowDistance} from the viewpoint, which defaults to 40. Size that to
      * the area the camera actually sees, or shadows simply stop appearing beyond it.
+     *
+     * The shadows of a directional light need {@link featureDirectionalShadows}, or the feature of
+     * its {@link LightComponent#shadowType}, and those of omni and spot lights need
+     * {@link featureLocalShadows}, listed in {@link AppOptions#features}. {@link featureLights}
+     * brings both.
      *
      * @type {boolean}
      */
@@ -801,6 +814,13 @@ class LightComponent extends Component {
      * - {@link SHADOW_PCSS_32F}
      *
      * Defaults to {@link SHADOW_PCF3_32F}.
+     *
+     * Each type needs the feature of the shadows of the light, listed in
+     * {@link AppOptions#features}, all of which {@link featureLights} brings. For a directional
+     * light, the PCF types need {@link featureDirectionalPcf}, the VSM types need
+     * {@link featureDirectionalVsm}, and {@link SHADOW_PCSS_32F} needs
+     * {@link featureDirectionalPcss}; {@link featureDirectionalShadows} brings all three. Omni and
+     * spot lights need {@link featureLocalShadows}.
      *
      * @type {number}
      */

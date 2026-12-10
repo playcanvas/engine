@@ -46,6 +46,8 @@ import { SoundSlot } from './slot.js';
  * });
  * ```
  *
+ * Needs {@link featureSound}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Positional Sound](https://playcanvas.github.io/#/sound/positional)

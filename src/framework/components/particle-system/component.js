@@ -122,6 +122,8 @@ let depthLayer;
  * console.log(entity.particlesystem.loop); // Get the loop flag and print it
  * ```
  *
+ * Needs {@link featureParticles}, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Particle Animated Index](https://playcanvas.github.io/#/particles/anim-index)

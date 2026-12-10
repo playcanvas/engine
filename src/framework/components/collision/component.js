@@ -53,6 +53,9 @@ const _quat = new Quat();
  * console.log(entity.collision.type); // Get the collision volume type and print it
  * ```
  *
+ * Needs {@link featurePhysicsAmmo}, or {@link featurePhysics} with a physics backend of the
+ * application, listed in {@link AppOptions#features}.
+ *
  * Relevant Engine API examples:
  *
  * - [Compound Collision](https://playcanvas.github.io/#/physics/compound-collision)
