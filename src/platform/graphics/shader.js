@@ -200,7 +200,15 @@ class Shader {
         this.name = definition.name || 'Untitled';
         this.init();
 
-        if (definition.cshader) {
+        if (!graphicsDevice.processShaders) {
+
+            // the device never compiles the shader, so its source is kept as supplied, without its
+            // includes resolved, and can reference shader chunks that are not installed
+            if (definition.cshader) {
+                this.computeDefinition = { ...definition };
+            }
+
+        } else if (definition.cshader) {
             Debug.assert(graphicsDevice.supportsCompute, 'Compute shaders are not supported on this device.');
             Debug.assert(!definition.vshader && !definition.fshader, 'Vertex and fragment shaders are not supported when creating a compute shader.');
 

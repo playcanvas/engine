@@ -986,9 +986,8 @@ describe('build / treeshake', function () {
         expect(root.webgpu, 'WebGPU device modules of the root').to.not.be.empty;
     });
 
-    // an application built from the entry point of one device. AppBase still installs the core
-    // shader chunks of both languages, so only the device classes and the chunks of the features
-    // bound by the entry point are checked here.
+    // an application built from the entry point of one device, whose AppOptions bring the core
+    // shader chunks of that device only
     it('an application built from a device entry point does not retain the other device', async function () {
         const appModules = async (file) => {
             const entry = fileURLToPath(new URL(`../../build/playcanvas/src/${file}`, import.meta.url));
@@ -1007,20 +1006,33 @@ describe('build / treeshake', function () {
             return {
                 webglDevice: has('/platform/graphics/webgl/'),
                 webgpuDevice: has('/platform/graphics/webgpu/'),
-                glslFeatureChunks: has('/particle-chunks-glsl.js') || has('/gsplat-chunks-glsl.js'),
-                wgslFeatureChunks: has('/particle-chunks-wgsl.js') || has('/gsplat-chunks-wgsl.js')
+                coreGlsl: has('/shader-chunks-glsl.js'),
+                coreWgsl: has('/shader-chunks-wgsl.js'),
+                glsl: has('/shader-lib/glsl/'),
+                wgsl: has('/shader-lib/wgsl/')
             };
         };
 
         expect(await appModules('index-webgl.js')).to.deep.equal({
-            webglDevice: true, webgpuDevice: false, glslFeatureChunks: true, wgslFeatureChunks: false
+            webglDevice: true, webgpuDevice: false, coreGlsl: true, coreWgsl: false, glsl: true, wgsl: false
         });
         expect(await appModules('index-webgpu.js')).to.deep.equal({
-            webglDevice: false, webgpuDevice: true, glslFeatureChunks: false, wgslFeatureChunks: true
+            webglDevice: false, webgpuDevice: true, coreGlsl: false, coreWgsl: true, glsl: false, wgsl: true
         });
         expect(await appModules('index.js')).to.deep.equal({
-            webglDevice: true, webgpuDevice: true, glslFeatureChunks: true, wgslFeatureChunks: true
+            webglDevice: true, webgpuDevice: true, coreGlsl: true, coreWgsl: true, glsl: true, wgsl: true
         });
+    });
+
+    // the null device never compiles shaders, so it brings no shader chunks, neither its own nor
+    // those of the engine
+    it('the null device does not retain shader chunks', async function () {
+        const result = await bundle(`
+            import { NullGraphicsDevice } from "playcanvas";
+            globalThis.__device = new NullGraphicsDevice();
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(inputs.filter(path => path.includes('/shader-chunks/') || path.includes('/shader-lib/glsl/') || path.includes('/shader-lib/wgsl/')), 'retained shader chunks').to.deep.equal([]);
     });
 
     it('deprecated shims survive tree-shaking and still apply', async function () {

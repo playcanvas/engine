@@ -3,6 +3,7 @@ import { expect } from 'chai';
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { Shader } from '../../../src/platform/graphics/shader.js';
+import { processShaders } from '../../device.mjs';
 
 describe('Shader', function () {
 
@@ -35,7 +36,7 @@ describe('Shader', function () {
     let device;
 
     beforeEach(function () {
-        device = new NullGraphicsDevice({ id: 'mock' });
+        device = processShaders(new NullGraphicsDevice({ id: 'mock' }));
     });
 
     afterEach(function () {

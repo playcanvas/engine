@@ -10,11 +10,12 @@ import { SHADER_FORWARD } from '../../../src/scene/constants.js';
 import { LightList } from '../../../src/scene/lighting/light-list.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { createApp } from '../../app.mjs';
-import { setTestShaderLanguage } from '../../device.mjs';
+import { processShaders, setTestShaderLanguage } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
 // The engine generates its shaders in the language of the device. The null device defaults to GLSL,
-// and tests can switch it to WGSL to check the shaders generated for WebGPU.
+// and tests can switch it to WGSL to check the shaders generated for WebGPU. A null device generates
+// shaders only when it processes them, as tests make it do.
 describe('NullGraphicsDevice shader language', function () {
 
     let app;
@@ -31,7 +32,7 @@ describe('NullGraphicsDevice shader language', function () {
     const createDevice = () => {
         jsdomSetup();
         const canvas = document.createElement('canvas');
-        const graphicsDevice = new NullGraphicsDevice(canvas);
+        const graphicsDevice = processShaders(new NullGraphicsDevice(canvas));
         app = createApp({ canvas, graphicsDevice });
         return graphicsDevice;
     };

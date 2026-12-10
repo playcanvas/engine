@@ -153,14 +153,13 @@ class ShaderDefinitionUtils {
         const fragmentDefinesCode = ShaderDefinitionUtils.getDefinesCode(device, options.fragmentDefines);
         const wgsl = options.shaderLanguage === SHADERLANGUAGE_WGSL;
 
-        // the headers come from the device, so that each device only brings its own into a bundle
+        // the headers come from the device, so that each device only brings its own into a bundle.
+        // A device that does not process shaders, such as the null device, has none and needs none
         const platformChunks = wgsl ? device.platformChunksWGSL : device.platformChunksGLSL;
-        Debug.assert(platformChunks, `Graphics device ${device.deviceType} does not support ${wgsl ? 'WGSL' : 'GLSL'} shaders, shader ${name}`);
-        const { vertexHeader, fragmentHeader, shared } = platformChunks.chunks;
+        Debug.assert(platformChunks || !device.processShaders, `Graphics device ${device.deviceType} does not support ${wgsl ? 'WGSL' : 'GLSL'} shaders, shader ${name}`);
+        const { vertexHeader = '', fragmentHeader = '', shared = '', halfTypes = '' } = platformChunks?.chunks ?? {};
 
         if (wgsl) {
-
-            const halfTypes = platformChunks.chunks.halfTypes;
 
             vertCode = `
                 ${getDefinesWgsl(true, options)}
@@ -182,7 +181,9 @@ class ShaderDefinitionUtils {
 
         } else {
 
-            Debug.assert(options.vertexCode);
+            // the code of a shader the device does not process can be missing, when it comes from a
+            // shader chunk that is not installed
+            Debug.assert(options.vertexCode || !device.processShaders);
 
             // vertex code
             vertCode = `${glslVersion +
@@ -193,7 +194,7 @@ class ShaderDefinitionUtils {
                 ${ShaderDefinitionUtils.getShaderNameCode(name)}
                 ${options.vertexCode}`;
 
-            Debug.assert(options.fragmentCode);
+            Debug.assert(options.fragmentCode || !device.processShaders);
 
             // fragment code
             fragCode = `${(options.fragmentPreamble || '') +

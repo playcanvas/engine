@@ -88,3 +88,19 @@ export const FEATURE_VSM = 'vsm';
  * @ignore
  */
 export const FEATURE_DIRECTIONAL_VSM = 'directionalVsm';
+
+/**
+ * The name of the core shader chunks feature of WebGL, the core chunks in GLSL.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_CORE_CHUNKS_WEBGL = 'coreChunks-webgl';
+
+/**
+ * The name of the core shader chunks feature of WebGPU, the core chunks in WGSL.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_CORE_CHUNKS_WEBGPU = 'coreChunks-webgpu';

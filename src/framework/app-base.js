@@ -6,6 +6,7 @@ import { Debug } from '../core/debug.js';
 import { EventHandler } from '../core/event-handler.js';
 import { math } from '../core/math/math.js';
 
+import { SHADERLANGUAGE_WGSL } from '../platform/graphics/constants.js';
 import { DebugGraphics } from '../platform/graphics/debug-graphics.js';
 import { http } from '../platform/net/http.js';
 
@@ -37,9 +38,8 @@ import { script } from './script.js';
 import { AppStats } from './app-stats.js';
 import { getApplication, setApplication } from './globals.js';
 import { FEATURE_BUNDLES } from './features/constants.js';
-import { hasFeature } from '../scene/features/constants.js';
+import { FEATURE_CORE_CHUNKS_WEBGL, FEATURE_CORE_CHUNKS_WEBGPU, hasFeature } from '../scene/features/constants.js';
 import { installFeatures } from '../scene/features/install-features.js';
-import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../scene/features/feature-core-chunks.js';
 import { CameraComponentSystem } from './components/camera/system.js';
 import { BinaryHandler } from './handlers/binary.js';
 import { CssHandler } from './handlers/css.js';
@@ -617,15 +617,26 @@ class AppBase extends EventHandler {
     init(appOptions) {
         const {
             assetPrefix, elementInput, features = [], gamepads, graphicsDevice,
-            keyboard, mouse, physicsWorld, scriptsOrder, scriptPrefix,
+            keyboard, mouse, physicsWorld, platformFeatures = [], scriptsOrder, scriptPrefix,
             touch
         } = appOptions;
 
         Debug.assert(graphicsDevice, 'The application cannot be created without a valid GraphicsDevice');
         this.graphicsDevice = graphicsDevice;
 
-        // the core shader chunks, for both devices
-        installFeatures(this, [featureCoreChunksWebgl, featureCoreChunksWebgpu]);
+        // the features of the devices the entry point of the options supports, the core shader
+        // chunks of their languages
+        installFeatures(this, platformFeatures);
+
+        // a device that processes shaders needs the core chunks of its language, which options from
+        // the entry point of another device do not bring
+        Debug.call(() => {
+            if (graphicsDevice.processShaders) {
+                const wgsl = graphicsDevice.shaderLanguage === SHADERLANGUAGE_WGSL;
+                Debug.assert(hasFeature(graphicsDevice, wgsl ? FEATURE_CORE_CHUNKS_WEBGPU : FEATURE_CORE_CHUNKS_WEBGL),
+                    `The core shader chunks of ${wgsl ? 'WGSL' : 'GLSL'} are not installed on the ${graphicsDevice.deviceType} graphics device. Create the AppOptions from the entry point of the device, 'playcanvas' or 'playcanvas/${wgsl ? 'webgpu' : 'webgl'}'.`);
+            }
+        });
 
         this._initDefaultMaterial();
         this._initProgramLibrary();

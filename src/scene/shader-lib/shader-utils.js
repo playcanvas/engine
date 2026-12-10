@@ -94,7 +94,14 @@ class ShaderUtils {
 
         const programLibrary = getProgramLibrary(device);
         let shader = programLibrary.getCachedShader(options.uniqueName);
-        if (!shader) {
+        if (!shader && !device.processShaders) {
+
+            // a device that does not process shaders, such as the null device, never compiles them,
+            // so their source is not looked up, as its shader chunks may not be installed
+            shader = new Shader(device, { name: options.uniqueName });
+            programLibrary.setCachedShader(options.uniqueName, shader);
+
+        } else if (!shader) {
 
             const wgsl = device.shaderLanguage === SHADERLANGUAGE_WGSL;
 

@@ -174,6 +174,17 @@ class GraphicsDevice extends EventHandler {
     isNull = false;
 
     /**
+     * Whether the device processes the source of the shaders it creates: resolves their includes
+     * from the shader chunks and adds its platform chunks. The null device, which never compiles
+     * shaders, does not, so it needs no shader chunks. Tests that check the generated source of
+     * shaders turn it on for the null device.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    processShaders = true;
+
+    /**
      * True if the back-buffer is using HDR format, which means that the browser will display the
      * rendered images in high dynamic range mode. This is true if the options.displayFormat is set
      * to {@link DISPLAYFORMAT_HDR} when creating the graphics device using
