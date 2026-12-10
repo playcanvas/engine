@@ -68,7 +68,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 // The rotation is offset by blueNoiseJitter.z, which the renderer changes every frame while the
 // camera jitters (TAA) and keeps at zero otherwise, so without TAA the noise is static.
 
-const glslOverride = /* glsl */`
+const glslOverride = /* glsl */ `
 uniform vec4 jpcfParams;
 uniform vec4 jpcfParams2;
 uniform vec4 blueNoiseJitter;
@@ -124,7 +124,7 @@ float getShadowSpotPCF5x5(SHADOWMAP_ACCEPT(shadowMap), vec3 shadowCoord, vec4 sh
 }
 `;
 
-const wgslOverride = /* wgsl */`
+const wgslOverride = /* wgsl */ `
 uniform jpcfParams: vec4f;
 uniform jpcfParams2: vec4f;
 uniform blueNoiseJitter: vec4f;
@@ -192,7 +192,12 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem, ScriptComponentSystem];
+createOptions.componentSystems = [
+    RenderComponentSystem,
+    CameraComponentSystem,
+    LightComponentSystem,
+    ScriptComponentSystem
+];
 createOptions.resourceHandlers = [TextureHandler, ScriptHandler];
 
 const app = new AppBase(canvas);
@@ -207,8 +212,8 @@ const overrideChunk = (language, glsl, code) => {
     if (!builtIn) return;
     const prefix = glsl ? 'float ' : 'fn ';
     const original = builtIn
-    .replace(`${prefix}getShadowPCF5x5(`, `${prefix}jpcfUnused0(`)
-    .replace(`${prefix}getShadowSpotPCF5x5(`, `${prefix}jpcfUnused1(`);
+        .replace(`${prefix}getShadowPCF5x5(`, `${prefix}jpcfUnused0(`)
+        .replace(`${prefix}getShadowSpotPCF5x5(`, `${prefix}jpcfUnused1(`);
     chunks.set('shadowPCF5PS', original + code);
 };
 overrideChunk(SHADERLANGUAGE_GLSL, true, glslOverride);
@@ -295,7 +300,10 @@ const addFrond = (mb, yaw, pitch, length) => {
     for (let i = 0; i <= rachisSteps; i++) {
         const s = i / rachisSteps;
         const a = pitch - droop * s * s;
-        const t = new Vec3().copy(dirH).mulScalar(Math.cos(a)).add(new Vec3(0, Math.sin(a), 0));
+        const t = new Vec3()
+            .copy(dirH)
+            .mulScalar(Math.cos(a))
+            .add(new Vec3(0, Math.sin(a), 0));
         points.push(p.clone());
         tangents.push(t);
         p.add(t.clone().mulScalar(step));
@@ -327,8 +335,13 @@ const addFrond = (mb, yaw, pitch, length) => {
 
                 // width profile, narrow at the base and pointed at the tip
                 const halfWidth = width * Math.sin(Math.PI * Math.min(0.95, 0.15 + u * 0.85));
-                const dir = D.clone().add(new Vec3(0, -leafDroop * u, 0)).normalize();
-                const W = new Vec3().copy(T).sub(dir.clone().mulScalar(dir.dot(T))).normalize();
+                const dir = D.clone()
+                    .add(new Vec3(0, -leafDroop * u, 0))
+                    .normalize();
+                const W = new Vec3()
+                    .copy(T)
+                    .sub(dir.clone().mulScalar(dir.dot(T)))
+                    .normalize();
                 const n = new Vec3().cross(W, dir).normalize();
                 const v0 = mb.addVertex(c.clone().add(W.clone().mulScalar(halfWidth)), n);
                 mb.addVertex(c.clone().sub(W.clone().mulScalar(halfWidth)), n);
@@ -343,7 +356,10 @@ const addFrond = (mb, yaw, pitch, length) => {
 
     // a thin rachis ribbon, so the stem casts a shadow as well
     for (let i = 0; i <= rachisSteps; i++) {
-        const S = new Vec3().cross(tangents[i], UP).normalize().mulScalar(0.03 * (1 - 0.7 * i / rachisSteps));
+        const S = new Vec3()
+            .cross(tangents[i], UP)
+            .normalize()
+            .mulScalar(0.03 * (1 - (0.7 * i) / rachisSteps));
         const n = new Vec3().cross(S, tangents[i]).normalize();
         const v0 = mb.addVertex(points[i].clone().add(S), n);
         mb.addVertex(points[i].clone().sub(S), n);
@@ -579,4 +595,3 @@ app.on('update', (/** @type {number} */ dt) => {
     jpcfParamsId.setValue(jpcfParams);
     jpcfParams2Id.setValue(jpcfParams2);
 });
-
