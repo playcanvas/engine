@@ -45,14 +45,14 @@ import {
     featureGsplat,
     featureTextureAssets,
     math
-} from 'playcanvas';
+} from 'playcanvas/webgpu';
 
 import { data, deviceType } from 'examples/context';
 
 import { SceneParticlesEffect } from './scene-particles-effect.mjs';
 
 /**
- * @import { VoxelOccupancyMetadata } from 'playcanvas'
+ * @import { VoxelOccupancyMetadata } from 'playcanvas/webgpu'
  */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));

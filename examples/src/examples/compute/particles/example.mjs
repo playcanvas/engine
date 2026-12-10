@@ -32,7 +32,7 @@ import {
     featureRender,
     featureScripts,
     featureTextureAssets
-} from 'playcanvas';
+} from 'playcanvas/webgpu';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { deviceType } from 'examples/context';

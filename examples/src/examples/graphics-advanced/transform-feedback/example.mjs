@@ -30,7 +30,7 @@ import {
     featureLights,
     featureRender,
     featureTextureAssets
-} from 'playcanvas';
+} from 'playcanvas/webgl';
 
 import { deviceType } from 'examples/context';
 

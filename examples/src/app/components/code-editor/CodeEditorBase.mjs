@@ -20,9 +20,13 @@ loader.config({ paths: { vs: './modules/monaco-editor/min/vs' } });
 const EDITOR_DIRTY_EVENT = 'editorDirty';
 
 // the playcanvas defs declare `export as namespace pc`, which only exposes `pc` as a global in
-// script files. examples are modules (`import * as pc from 'playcanvas'`), so the bare specifier
-// must resolve to that namespace for autocomplete to work — this ambient module makes it resolve.
-const PC_MODULE_SHIM = 'declare module \'playcanvas\' {\n    export = pc;\n}\n';
+// script files. examples are modules (`import * as pc from 'playcanvas'`, or from the
+// 'playcanvas/webgl' and 'playcanvas/webgpu' entry points, which export the same names), so the
+// bare specifiers must resolve to that namespace for autocomplete to work — these ambient modules
+// make them resolve.
+const PC_MODULE_SHIM = ['playcanvas', 'playcanvas/webgl', 'playcanvas/webgpu']
+.map(name => `declare module '${name}' {\n    export = pc;\n}\n`)
+.join('');
 
 // the other specifiers examples import: `examples/context` is injected by the runtime (see
 // iframe/context.mjs), `playcanvas/scripts/*` are engine scripts that ship no types (exports fall
