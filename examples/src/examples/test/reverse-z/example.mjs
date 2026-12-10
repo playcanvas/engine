@@ -37,7 +37,7 @@ import {
     TextureRenderer,
     createGraphicsDevice,
     featureRender
-} from 'playcanvas';
+} from 'playcanvas/webgpu';
 
 import { data, deviceType } from 'examples/context';
 

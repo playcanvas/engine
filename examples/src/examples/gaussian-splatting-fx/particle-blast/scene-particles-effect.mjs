@@ -19,7 +19,7 @@ import {
     Texture,
     Vec3,
     math
-} from 'playcanvas';
+} from 'playcanvas/webgpu';
 
 import wgslParticle from './particle.wgsl';
 import wgslParticlePS from './particle-ps.wgsl';
@@ -29,7 +29,7 @@ import wgslSpawn from './spawn.wgsl';
 import wgslVoxels from './voxels.wgsl';
 
 /**
- * @import { CameraFrameEffectContext, CameraFrameEffectPasses, CameraFrameEffectResources, GraphicsDevice, RenderTarget, VoxelOccupancy } from 'playcanvas'
+ * @import { CameraFrameEffectContext, CameraFrameEffectPasses, CameraFrameEffectResources, GraphicsDevice, RenderTarget, VoxelOccupancy } from 'playcanvas/webgpu'
  */
 
 // the size of a particle in the storage buffer, in bytes, see particle.wgsl

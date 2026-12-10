@@ -238,6 +238,13 @@ import { AppBase } from 'playcanvas';
 ...
 ```
 
+An example that runs on one device only imports from the entry point of that device: an example
+with `WEBGL_DISABLED` imports from `'playcanvas/webgpu'`, and one with `WEBGPU_DISABLED` from
+`'playcanvas/webgl'`. They export the same names as `'playcanvas'`, with the features and
+`AppOptions` of that device, so the example uses the entry points as an application built for one
+device would. In development they load the engine source of each entry point, and in production
+builds, which use a single file engine bundle, they map to that bundle.
+
 External ESM packages can be imported directly:
 
 ```js

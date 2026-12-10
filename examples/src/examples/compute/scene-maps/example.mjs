@@ -56,7 +56,7 @@ import {
     featureScripts,
     featureTextureAssets,
     math
-} from 'playcanvas';
+} from 'playcanvas/webgpu';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { data, deviceType } from 'examples/context';

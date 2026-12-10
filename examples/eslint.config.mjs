@@ -408,7 +408,8 @@ const noPlaycanvasNamespace = {
 
         return {
             ImportDeclaration(node) {
-                if (node.source.value !== 'playcanvas') {
+                // the root entry point, and the entry points of each device, which export the same names
+                if (!['playcanvas', 'playcanvas/webgl', 'playcanvas/webgpu'].includes(node.source.value)) {
                     return;
                 }
 
@@ -463,7 +464,7 @@ const importOrder = ['error', {
     groups: ['builtin', 'external', 'internal', ['parent', 'sibling'], 'index', 'unknown'],
     pathGroups: [
         {
-            pattern: 'playcanvas{,/scripts/**/!(*[?]url)}',
+            pattern: 'playcanvas{,/webgl,/webgpu,/scripts/**/!(*[?]url)}',
             group: 'external',
             position: 'after'
         },
