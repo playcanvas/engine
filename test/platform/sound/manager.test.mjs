@@ -106,7 +106,7 @@ describe('SoundManager', function () {
             });
         });
 
-        it('starts on the touchend of a tap whose touchstart carries no user activation', async function () {
+        it('starts on a tap whose touchstart carries no user activation', async function () {
             const context = manager.context;
 
             dispatch('touchstart');
@@ -165,7 +165,7 @@ describe('SoundManager', function () {
             expect(context.resumeCalls).to.equal(calls);
         });
 
-        it('waits for user activation when resumed after being suspended before it started', async function () {
+        it('waits for user activation when resumed after an early suspend', async function () {
             const context = manager.context;
 
             manager.suspend();
@@ -203,7 +203,7 @@ describe('SoundManager', function () {
             expect(unhandled).to.be.empty;
         });
 
-        it('does not follow up a held call that settles as the manager is destroyed', async function () {
+        it('fires no resume event when a held call settles on destroy', async function () {
             const context = manager.context;
             let resumes = 0;
             manager.on('resume', () => resumes++);
