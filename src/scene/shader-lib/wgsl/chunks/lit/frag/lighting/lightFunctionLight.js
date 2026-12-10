@@ -10,9 +10,13 @@ fn evaluateLight{i}(
     // light color
     var lightColor: vec3f = uniform.light{i}_color;
 
-    #if LIGHT{i}TYPE == DIRECTIONAL && !defined(LIT_SHADOW_CATCHER)
-        // early return if the light color is black (used by shadow catcher - this way this light is very cheap)
+    // early return if the light color is black, which makes a light at intensity 0 nearly free.
+    // The color is a uniform, so the whole draw takes the same branch. A shadow catcher still
+    // needs the shadow of a black directional light, but not of an omni or spot light. The
+    // attenuation is zeroed as the lightmapper reads it after the light is evaluated
+    #if LIGHT{i}TYPE != DIRECTIONAL || !defined(LIT_SHADOW_CATCHER)
         if (all(lightColor == vec3f(0.0, 0.0, 0.0))) {
+            dAtten = 0.0;
             return;
         }
     #endif
