@@ -774,8 +774,18 @@ class MeshInstance {
      * (depending on the material) set to {@link SORTMODE_BACK2FRONT}, {@link SORTMODE_FRONT2BACK},
      * or {@link SORTMODE_MATERIALMESH}.
      *
-     * Note: When {@link SORTMODE_BACK2FRONT} is used, a descending sort order is used; otherwise,
-     * an ascending sort order is used.
+     * The direction of the sort depends on the sort mode:
+     *
+     * - {@link SORTMODE_MATERIALMESH} (the default for opaque materials): higher buckets are
+     * rendered first.
+     * - {@link SORTMODE_BACK2FRONT} (the default for transparent materials): higher buckets are
+     * rendered first.
+     * - {@link SORTMODE_FRONT2BACK}: lower buckets are rendered first.
+     *
+     * For example, to render a sky dome after all other opaque meshes, so that it is only shaded
+     * where nothing covers it, give it a low draw bucket such as 0 when the layer uses
+     * {@link SORTMODE_MATERIALMESH}, but a high one such as 255 when it uses
+     * {@link SORTMODE_FRONT2BACK}.
      *
      * @type {number}
      */
