@@ -145,9 +145,10 @@ class DepthState {
     }
 
     /**
-     * Sets the constant depth bias added to each fragment's depth. Useful for decals to prevent
-     * z-fighting. Typically a small negative value (-0.1) is used to render the mesh slightly
-     * closer to the camera. Defaults to 0.
+     * Sets the constant depth bias added to each fragment's depth, in steps of the precision of
+     * the depth buffer. Useful for decals to prevent z-fighting. Use whole numbers, typically -1
+     * to -4 to render the mesh slightly closer to the camera: a fraction of a step has little
+     * effect on WebGL, and WebGPU drops the fractional part. Defaults to 0.
      *
      * @type {number}
      */
@@ -166,7 +167,9 @@ class DepthState {
     }
 
     /**
-     * Sets the depth bias that scales with the fragment's slope. Defaults to 0.
+     * Sets the depth bias that scales with the fragment's slope relative to the camera, so surfaces
+     * seen at a steep angle are offset more. Used together with {@link DepthState#depthBias},
+     * typically -1 to -4 for decals. Defaults to 0.
      *
      * @type {number}
      */
