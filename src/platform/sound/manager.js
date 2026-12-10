@@ -150,6 +150,7 @@ class SoundManager extends EventHandler {
             this._removeUnlockListeners();
             context.close();
             this._context = null;
+            this._resuming = false;
         }
     }
 
@@ -163,10 +164,17 @@ class SoundManager extends EventHandler {
         // context runs, then settles every held promise at once. So only the first waiting call
         // follows up, or each would fire its own resume event.
         const resume = context.resume();
-        if (this._resuming) return;
+        if (this._resuming) {
+            // the waiting call reports any failure, but this promise still needs a handler
+            resume.catch(() => {});
+            return;
+        }
         this._resuming = true;
 
         resume.then(() => {
+            // nothing to do if the manager was destroyed while the call was held
+            if (this._context !== context) return;
+
             this._resuming = false;
             this._removeUnlockListeners();
 
@@ -183,6 +191,9 @@ class SoundManager extends EventHandler {
                 this.fire('resume');
             };
         }, (e) => {
+            // closing the context on destroy can reject a held call, which is expected
+            if (this._context !== context) return;
+
             this._resuming = false;
             Debug.error(`Attempted to resume the AudioContext on SoundManager.resume(), but it was rejected ${e}`);
         }).catch((e) => {

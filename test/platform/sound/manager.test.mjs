@@ -8,7 +8,7 @@ let userActivation = false;
 
 // An AudioContext that, like Safari's, only starts when resume is called during an event that
 // carries user activation. A call made without it is held until the context runs, and the
-// context starts asynchronously.
+// context starts asynchronously. Closing it rejects the calls still held, as some browsers do.
 class FakeAudioContext {
     state = 'suspended';
 
@@ -26,8 +26,8 @@ class FakeAudioContext {
             return Promise.resolve();
         }
 
-        const promise = new Promise((resolve) => {
-            this.held.push(resolve);
+        const promise = new Promise((resolve, reject) => {
+            this.held.push({ resolve, reject });
         });
         if (userActivation) {
             queueMicrotask(() => this.run());
@@ -37,7 +37,7 @@ class FakeAudioContext {
 
     run() {
         this.state = 'running';
-        this.held.splice(0).forEach(resolve => resolve());
+        this.held.splice(0).forEach(({ resolve }) => resolve());
     }
 
     suspend() {
@@ -47,6 +47,7 @@ class FakeAudioContext {
 
     close() {
         this.state = 'closed';
+        this.held.splice(0).forEach(({ reject }) => reject(new Error('The context was closed')));
         return Promise.resolve();
     }
 
@@ -182,6 +183,37 @@ describe('SoundManager', function () {
             await settle();
 
             expect(context.state).to.equal('running');
+        });
+    });
+
+    describe('#destroy', function () {
+        it('handles every held call that closing the context rejects', async function () {
+            const unhandled = [];
+            const onUnhandled = reason => unhandled.push(reason);
+            process.on('unhandledRejection', onUnhandled);
+
+            const context = manager.context;
+            dispatch('touchstart');
+            dispatch('touchend');
+            manager.destroy();
+            await settle();
+            process.off('unhandledRejection', onUnhandled);
+
+            expect(context.state).to.equal('closed');
+            expect(unhandled).to.be.empty;
+        });
+
+        it('does not follow up a held call that settles as the manager is destroyed', async function () {
+            const context = manager.context;
+            let resumes = 0;
+            manager.on('resume', () => resumes++);
+
+            dispatch('touchstart');
+            context.run();
+            manager.destroy();
+            await settle();
+
+            expect(resumes).to.equal(0);
         });
     });
 });
