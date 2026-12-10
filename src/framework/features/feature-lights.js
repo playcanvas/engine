@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { featureClusteredLightsWebgl, featureClusteredLightsWebgpu } from './feature-clustered-lights.js';
 import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from './feature-directional-shadows.js';
@@ -12,11 +11,13 @@ import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from './feature-l
  * @ignore
  */
 export const featureLightsWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lights-webgl',
+    // #endif
     requires: [
         featureLightsBasicWebgl, featureDirectionalShadowsWebgl, featureLocalShadowsWebgl, featureClusteredLightsWebgl
     ]
 });
-DebugHelper.setName(featureLightsWebgl, 'lights-webgl');
 
 /**
  * {@link featureLights} on a WebGPU device, with the shader chunks of WebGPU only.
@@ -25,11 +26,13 @@ DebugHelper.setName(featureLightsWebgl, 'lights-webgl');
  * @ignore
  */
 export const featureLightsWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lights-webgpu',
+    // #endif
     requires: [
         featureLightsBasicWebgpu, featureDirectionalShadowsWebgpu, featureLocalShadowsWebgpu, featureClusteredLightsWebgpu
     ]
 });
-DebugHelper.setName(featureLightsWebgpu, 'lights-webgpu');
 
 /**
  * Every feature of directional, omni and spot lights of the {@link LightComponent}, with their
@@ -48,6 +51,8 @@ DebugHelper.setName(featureLightsWebgpu, 'lights-webgpu');
  * options.features = [featureLights];
  */
 export const featureLights = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'lights-all',
+    // #endif
     requires: [featureLightsWebgl, featureLightsWebgpu]
 });
-DebugHelper.setName(featureLights, 'lights-all');

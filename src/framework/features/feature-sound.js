@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { SoundManager } from '../../platform/sound/manager.js';
 import { Feature } from '../../scene/features/feature.js';
 import { AudioListenerComponentSystem } from '../components/audio-listener/system.js';
@@ -23,6 +22,9 @@ import { FEATURE_SOUND } from './constants.js';
  * options.features = [featureSound];
  */
 export const featureSound = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_SOUND,
+    // #endif
     componentSystems: [SoundComponentSystem, AudioListenerComponentSystem],
     // creates the sound manager of the application, then the handler of audio assets, which uses it
     install: (host) => {
@@ -31,4 +33,3 @@ export const featureSound = /* #__PURE__ */ new Feature({
         app.loader.addHandler('audio', new AudioHandler(app));
     }
 });
-DebugHelper.setName(featureSound, FEATURE_SOUND);

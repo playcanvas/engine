@@ -45,7 +45,7 @@ const installFeatures = (host, features, componentSystems = []) => {
         // debug checks ask for features by name
         Debug.call(() => {
             const name = feature.name;
-            Debug.assert(name, 'A feature is installed without a name, set with DebugHelper.setName', feature);
+            Debug.assert(name, 'A feature is installed without a name, given by the name of its definition', feature);
             if (!name) {
                 return;
             }

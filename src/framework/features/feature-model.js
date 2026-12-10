@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { ModelComponentSystem } from '../components/model/system.js';
 import { ModelHandler } from '../handlers/model.js';
@@ -22,6 +21,9 @@ import { FEATURE_MODEL } from './constants.js';
  * options.features = [featureModel];
  */
 export const featureModel = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_MODEL,
+    // #endif
     componentSystems: [ModelComponentSystem],
     // the handler of model assets, which also creates the models of glTF containers
     install: (host) => {
@@ -29,4 +31,3 @@ export const featureModel = /* #__PURE__ */ new Feature({
         app.loader.addHandler('model', new ModelHandler(app));
     }
 });
-DebugHelper.setName(featureModel, FEATURE_MODEL);

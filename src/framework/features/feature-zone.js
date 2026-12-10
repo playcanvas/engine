@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { ZoneComponentSystem } from '../components/zone/system.js';
 import { FEATURE_ZONE } from './constants.js';
@@ -11,6 +10,8 @@ import { FEATURE_ZONE } from './constants.js';
  * @ignore
  */
 export const featureZone = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_ZONE,
+    // #endif
     componentSystems: [ZoneComponentSystem]
 });
-DebugHelper.setName(featureZone, FEATURE_ZONE);

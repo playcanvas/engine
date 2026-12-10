@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
 import { shaderChunksGLSL } from '../shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { shaderChunksWGSL } from '../shader-lib/wgsl/collections/shader-chunks-wgsl.js';
@@ -13,12 +12,14 @@ import { Feature } from './feature.js';
  * @ignore
  */
 export const featureCoreChunksWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_CORE_CHUNKS_WEBGL,
+    // #endif
     chunks: {
         language: SHADERLANGUAGE_GLSL,
         chunks: shaderChunksGLSL
     }
 });
-DebugHelper.setName(featureCoreChunksWebgl, FEATURE_CORE_CHUNKS_WEBGL);
 
 /**
  * The core shader chunks on a WebGPU device: the chunks of the common, lit and standard shaders,
@@ -28,9 +29,11 @@ DebugHelper.setName(featureCoreChunksWebgl, FEATURE_CORE_CHUNKS_WEBGL);
  * @ignore
  */
 export const featureCoreChunksWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_CORE_CHUNKS_WEBGPU,
+    // #endif
     chunks: {
         language: SHADERLANGUAGE_WGSL,
         chunks: shaderChunksWGSL
     }
 });
-DebugHelper.setName(featureCoreChunksWebgpu, FEATURE_CORE_CHUNKS_WEBGPU);

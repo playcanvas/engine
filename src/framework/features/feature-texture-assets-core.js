@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { TextureHandler } from '../handlers/texture.js';
 import { FEATURE_TEXTURE_ASSETS } from './constants.js';
@@ -15,6 +14,9 @@ import { FEATURE_TEXTURE_ASSETS } from './constants.js';
  * @ignore
  */
 export const textureAssetsCore = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_TEXTURE_ASSETS,
+    // #endif
     // registers the handler of texture assets, which the features of texture formats add their
     // parsers to
     install: (host) => {
@@ -22,4 +24,3 @@ export const textureAssetsCore = /* #__PURE__ */ new Feature({
         app.loader.addHandler('texture', new TextureHandler(app));
     }
 });
-DebugHelper.setName(textureAssetsCore, FEATURE_TEXTURE_ASSETS);

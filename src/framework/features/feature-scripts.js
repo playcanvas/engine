@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { ScriptComponentSystem } from '../components/script/system.js';
 import { ScriptHandler } from '../handlers/script.js';
@@ -23,6 +22,9 @@ import { FEATURE_SCRIPTS } from './constants.js';
  * options.features = [featureScripts];
  */
 export const featureScripts = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_SCRIPTS,
+    // #endif
     componentSystems: [ScriptComponentSystem],
     // creates the script registry of the application, and the handler that loads scripts into it
     install: (host) => {
@@ -31,4 +33,3 @@ export const featureScripts = /* #__PURE__ */ new Feature({
         app.loader.addHandler('script', new ScriptHandler(app));
     }
 });
-DebugHelper.setName(featureScripts, FEATURE_SCRIPTS);

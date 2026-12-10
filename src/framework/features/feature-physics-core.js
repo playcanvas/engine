@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { CollisionComponentSystem } from '../components/collision/system.js';
 import { JointComponentSystem } from '../components/joint/system.js';
@@ -13,6 +12,8 @@ import { FEATURE_PHYSICS } from './constants.js';
  * @ignore
  */
 export const physicsCore = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_PHYSICS,
+    // #endif
     componentSystems: [CollisionComponentSystem, RigidBodyComponentSystem, JointComponentSystem]
 });
-DebugHelper.setName(physicsCore, FEATURE_PHYSICS);

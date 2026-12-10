@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { AnimComponentSystem } from '../components/anim/system.js';
 import { AnimClipHandler } from '../handlers/anim-clip.js';
@@ -25,6 +24,9 @@ import { FEATURE_ANIM } from './constants.js';
  * options.features = [featureAnim];
  */
 export const featureAnim = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_ANIM,
+    // #endif
     componentSystems: [AnimComponentSystem],
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
@@ -34,4 +36,3 @@ export const featureAnim = /* #__PURE__ */ new Feature({
         registerGlbResourceExtension(app.loader, glbAnimations);
     }
 });
-DebugHelper.setName(featureAnim, FEATURE_ANIM);

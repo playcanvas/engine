@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { ShadowRendererLocal } from '../../scene/renderer/shadow-renderer-local.js';
 import { localShadowChunksGLSL } from '../../scene/shader-lib/glsl/collections/local-shadow-chunks-glsl.js';
 import { localShadowChunksWGSL } from '../../scene/shader-lib/wgsl/collections/local-shadow-chunks-wgsl.js';
@@ -11,6 +10,9 @@ import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 // The engine code of the shadows of local (omni and spot) lights, installed once when a host installs the features of
 // both devices.
 const localShadowsCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_LOCAL_SHADOWS,
+    // #endif
     // creates the renderer of the shadows of local (omni and spot) lights on the renderer of
     // the host
     install: (host) => {
@@ -23,7 +25,6 @@ const localShadowsCode = /* #__PURE__ */ new Feature({
         }
     }
 });
-DebugHelper.setName(localShadowsCode, FEATURE_LOCAL_SHADOWS);
 
 /**
  * {@link featureLocalShadows} on a WebGL device, with the shader chunks of WebGL only.
@@ -32,13 +33,15 @@ DebugHelper.setName(localShadowsCode, FEATURE_LOCAL_SHADOWS);
  * @ignore
  */
 export const featureLocalShadowsWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'localShadows-webgl',
+    // #endif
     chunks: localShadowChunksGLSL,
     // the lights and the shared shadow rendering of the same device, installed before the code
     // that builds on them, and the VSM shadows of spot lights, which only non-clustered lighting
     // supports, so WebGL only
     requires: [lightsCoreWebgl, shadowsCoreWebgl, vsmCoreWebgl, localShadowsCode]
 });
-DebugHelper.setName(featureLocalShadowsWebgl, 'localShadows-webgl');
 
 /**
  * {@link featureLocalShadows} on a WebGPU device, with the shader chunks of WebGPU only.
@@ -47,12 +50,14 @@ DebugHelper.setName(featureLocalShadowsWebgl, 'localShadows-webgl');
  * @ignore
  */
 export const featureLocalShadowsWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'localShadows-webgpu',
+    // #endif
     chunks: localShadowChunksWGSL,
     // the lights and the shared shadow rendering of the same device, installed before the code
     // that builds on them
     requires: [lightsCoreWebgpu, shadowsCoreWebgpu, localShadowsCode]
 });
-DebugHelper.setName(featureLocalShadowsWebgpu, 'localShadows-webgpu');
 
 /**
  * Shadows of local lights: the shadow rendering of omni and spot lights, in their shadow atlas
@@ -66,6 +71,8 @@ DebugHelper.setName(featureLocalShadowsWebgpu, 'localShadows-webgpu');
  * options.features = [featureLocalShadows];
  */
 export const featureLocalShadows = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'localShadows-all',
+    // #endif
     requires: [featureLocalShadowsWebgl, featureLocalShadowsWebgpu]
 });
-DebugHelper.setName(featureLocalShadows, 'localShadows-all');

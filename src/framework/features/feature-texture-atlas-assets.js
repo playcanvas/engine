@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { SpriteHandler } from '../handlers/sprite.js';
 import { TextureAtlasHandler } from '../handlers/texture-atlas.js';
@@ -24,6 +23,9 @@ import { textureImageCore } from './feature-texture-image.js';
  * options.features = [featureUi, featureTextureAtlasAssets];
  */
 export const featureTextureAtlasAssets = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_TEXTURE_ATLAS_ASSETS,
+    // #endif
     // the image of an atlas loads through the texture handler, with its image parser
     requires: [textureImageCore],
     // the handlers of texture atlas and sprite assets
@@ -33,4 +35,3 @@ export const featureTextureAtlasAssets = /* #__PURE__ */ new Feature({
         app.loader.addHandler('sprite', new SpriteHandler(app));
     }
 });
-DebugHelper.setName(featureTextureAtlasAssets, FEATURE_TEXTURE_ATLAS_ASSETS);

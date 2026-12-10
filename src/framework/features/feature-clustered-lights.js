@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { FEATURE_CLUSTERED_LIGHTS } from '../../scene/features/constants.js';
 import { Feature } from '../../scene/features/feature.js';
 import { LightTextureAtlas } from '../../scene/lighting/light-texture-atlas.js';
@@ -11,6 +10,9 @@ import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
 // The engine code of clustered lighting, installed once when a host installs the features of both
 // devices.
 const clusteredLightsCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_CLUSTERED_LIGHTS,
+    // #endif
     // creates the clustered lighting on the renderer of the host: the light clusters, the atlas of
     // the shadows and cookies of clustered lights, and the pass updating them each frame, and
     // enables clustered lighting on its scene
@@ -27,7 +29,6 @@ const clusteredLightsCode = /* #__PURE__ */ new Feature({
         renderer.scene._clusteredLightingEnabled = true;
     }
 });
-DebugHelper.setName(clusteredLightsCode, FEATURE_CLUSTERED_LIGHTS);
 
 /**
  * {@link featureClusteredLights} on a WebGL device, with the shader chunks of WebGL only.
@@ -36,10 +37,12 @@ DebugHelper.setName(clusteredLightsCode, FEATURE_CLUSTERED_LIGHTS);
  * @ignore
  */
 export const featureClusteredLightsWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'clusteredLights-webgl',
+    // #endif
     chunks: clusteredLightChunksGLSL,
     requires: [lightsCoreWebgl, clusteredLightsCode]
 });
-DebugHelper.setName(featureClusteredLightsWebgl, 'clusteredLights-webgl');
 
 /**
  * {@link featureClusteredLights} on a WebGPU device, with the shader chunks of WebGPU only.
@@ -48,10 +51,12 @@ DebugHelper.setName(featureClusteredLightsWebgl, 'clusteredLights-webgl');
  * @ignore
  */
 export const featureClusteredLightsWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'clusteredLights-webgpu',
+    // #endif
     chunks: clusteredLightChunksWGSL,
     requires: [lightsCoreWebgpu, clusteredLightsCode]
 });
-DebugHelper.setName(featureClusteredLightsWebgpu, 'clusteredLights-webgpu');
 
 /**
  * Clustered lighting of omni and spot lights, including their cookies, for both WebGL and WebGPU
@@ -67,6 +72,8 @@ DebugHelper.setName(featureClusteredLightsWebgpu, 'clusteredLights-webgpu');
  * options.features = [featureLightsBasic, featureClusteredLights];
  */
 export const featureClusteredLights = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'clusteredLights-all',
+    // #endif
     requires: [featureClusteredLightsWebgl, featureClusteredLightsWebgpu]
 });
-DebugHelper.setName(featureClusteredLights, 'clusteredLights-all');

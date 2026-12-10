@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from '../../scene/features/feature-directional-shadows-core.js';
 import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
@@ -10,9 +9,11 @@ import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
  * @ignore
  */
 export const featureDirectionalPcfWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalPcf-webgl',
+    // #endif
     requires: [lightsCoreWebgl, directionalShadowsCoreWebgl]
 });
-DebugHelper.setName(featureDirectionalPcfWebgl, 'directionalPcf-webgl');
 
 /**
  * {@link featureDirectionalPcf} on a WebGPU device, with the shader chunks of WebGPU only.
@@ -21,9 +22,11 @@ DebugHelper.setName(featureDirectionalPcfWebgl, 'directionalPcf-webgl');
  * @ignore
  */
 export const featureDirectionalPcfWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalPcf-webgpu',
+    // #endif
     requires: [lightsCoreWebgpu, directionalShadowsCoreWebgpu]
 });
-DebugHelper.setName(featureDirectionalPcfWebgpu, 'directionalPcf-webgpu');
 
 /**
  * PCF shadows of directional lights: the shadow rendering of directional lights with cascades, and
@@ -38,6 +41,8 @@ DebugHelper.setName(featureDirectionalPcfWebgpu, 'directionalPcf-webgpu');
  * options.features = [featureDirectionalPcf];
  */
 export const featureDirectionalPcf = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalPcf-all',
+    // #endif
     requires: [featureDirectionalPcfWebgl, featureDirectionalPcfWebgpu]
 });
-DebugHelper.setName(featureDirectionalPcf, 'directionalPcf-all');

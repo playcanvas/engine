@@ -1,4 +1,4 @@
-import { Debug, DebugHelper } from '../../core/debug.js';
+import { Debug } from '../../core/debug.js';
 import { ShadowMapCache } from '../renderer/shadow-map-cache.js';
 import { ShadowRenderer } from '../renderer/shadow-renderer.js';
 import { shadowChunksGLSL } from '../shader-lib/glsl/collections/shadow-chunks-glsl.js';
@@ -9,6 +9,9 @@ import { Feature } from './feature.js';
 // The engine code shared by the shadows of all light types, installed once when a host installs
 // the features of both devices.
 const shadowsCoreCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_SHADOWS,
+    // #endif
     // creates the shadow renderer shared by the shadows of all light types on the renderer of
     // the host
     install: (host) => {
@@ -23,7 +26,6 @@ const shadowsCoreCode = /* #__PURE__ */ new Feature({
         renderer.shadowRenderer = new ShadowRenderer(renderer, shadowMapCache);
     }
 });
-DebugHelper.setName(shadowsCoreCode, FEATURE_SHADOWS);
 
 /**
  * The shadow rendering shared by the shadows of all light types on a WebGL device, required by
@@ -33,10 +35,12 @@ DebugHelper.setName(shadowsCoreCode, FEATURE_SHADOWS);
  * @ignore
  */
 export const shadowsCoreWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'shadowsCore-webgl',
+    // #endif
     chunks: shadowChunksGLSL,
     requires: [shadowsCoreCode]
 });
-DebugHelper.setName(shadowsCoreWebgl, 'shadowsCore-webgl');
 
 /**
  * The shadow rendering shared by the shadows of all light types on a WebGPU device, required by
@@ -46,7 +50,9 @@ DebugHelper.setName(shadowsCoreWebgl, 'shadowsCore-webgl');
  * @ignore
  */
 export const shadowsCoreWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'shadowsCore-webgpu',
+    // #endif
     chunks: shadowChunksWGSL,
     requires: [shadowsCoreCode]
 });
-DebugHelper.setName(shadowsCoreWebgpu, 'shadowsCore-webgpu');

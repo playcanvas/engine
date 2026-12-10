@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { ShadowRendererDirectional } from '../renderer/shadow-renderer-directional.js';
 import { directionalShadowChunksGLSL } from '../shader-lib/glsl/collections/directional-shadow-chunks-glsl.js';
 import { directionalShadowChunksWGSL } from '../shader-lib/wgsl/collections/directional-shadow-chunks-wgsl.js';
@@ -9,6 +8,9 @@ import { shadowsCoreWebgl, shadowsCoreWebgpu } from './feature-shadows-core.js';
 // The engine code of the shadows of directional lights, installed once when a host installs the
 // features of both devices.
 const directionalShadowsCode = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_DIRECTIONAL_SHADOWS,
+    // #endif
     // creates the renderer of the shadows of directional lights on the renderer of the host
     install: (host) => {
         const renderer = host.renderer;
@@ -17,7 +19,6 @@ const directionalShadowsCode = /* #__PURE__ */ new Feature({
         }
     }
 });
-DebugHelper.setName(directionalShadowsCode, FEATURE_DIRECTIONAL_SHADOWS);
 
 /**
  * The shadow rendering of directional lights on a WebGL device, with its cascades and PCF
@@ -27,11 +28,13 @@ DebugHelper.setName(directionalShadowsCode, FEATURE_DIRECTIONAL_SHADOWS);
  * @ignore
  */
 export const directionalShadowsCoreWebgl = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalShadowsCore-webgl',
+    // #endif
     chunks: directionalShadowChunksGLSL,
     // the shared shadow rendering of the same device, installed before the code that builds on it
     requires: [shadowsCoreWebgl, directionalShadowsCode]
 });
-DebugHelper.setName(directionalShadowsCoreWebgl, 'directionalShadowsCore-webgl');
 
 /**
  * The shadow rendering of directional lights on a WebGPU device, with its cascades and PCF
@@ -41,8 +44,10 @@ DebugHelper.setName(directionalShadowsCoreWebgl, 'directionalShadowsCore-webgl')
  * @ignore
  */
 export const directionalShadowsCoreWebgpu = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: 'directionalShadowsCore-webgpu',
+    // #endif
     chunks: directionalShadowChunksWGSL,
     // the shared shadow rendering of the same device, installed before the code that builds on it
     requires: [shadowsCoreWebgpu, directionalShadowsCode]
 });
-DebugHelper.setName(directionalShadowsCoreWebgpu, 'directionalShadowsCore-webgpu');

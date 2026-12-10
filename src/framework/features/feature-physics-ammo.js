@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { AmmoPhysicsWorld } from '../physics/ammo/ammo-physics-world.js';
 import { FEATURE_PHYSICS_AMMO } from './constants.js';
@@ -23,6 +22,9 @@ import { featurePhysics } from './feature-physics.js';
  * options.features = [featurePhysicsAmmo];
  */
 export const featurePhysicsAmmo = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_PHYSICS_AMMO,
+    // #endif
     // creates the Ammo backend once the libraries, which can include Ammo.js, have loaded
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
@@ -35,4 +37,3 @@ export const featurePhysicsAmmo = /* #__PURE__ */ new Feature({
     },
     requires: [featurePhysics]
 });
-DebugHelper.setName(featurePhysicsAmmo, FEATURE_PHYSICS_AMMO);

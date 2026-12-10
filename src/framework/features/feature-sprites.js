@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { SpriteComponentSystem } from '../components/sprite/system.js';
 import { FEATURE_SPRITES } from './constants.js';
@@ -16,6 +15,8 @@ import { FEATURE_SPRITES } from './constants.js';
  * options.features = [featureSprites, featureTextureAtlasAssets];
  */
 export const featureSprites = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_SPRITES,
+    // #endif
     componentSystems: [SpriteComponentSystem]
 });
-DebugHelper.setName(featureSprites, FEATURE_SPRITES);

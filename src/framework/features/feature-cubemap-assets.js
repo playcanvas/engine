@@ -1,4 +1,3 @@
-import { DebugHelper } from '../../core/debug.js';
 import { Feature } from '../../scene/features/feature.js';
 import { CubemapHandler } from '../handlers/cubemap.js';
 import { FEATURE_CUBEMAP_ASSETS } from './constants.js';
@@ -22,6 +21,9 @@ import { textureImageCore } from './feature-texture-image.js';
  * options.features = [featureTextureAssets, featureCubemapAssets];
  */
 export const featureCubemapAssets = /* #__PURE__ */ new Feature({
+    // #if _DEBUG
+    name: FEATURE_CUBEMAP_ASSETS,
+    // #endif
     // the faces of a cubemap load as texture assets, through the texture handler
     requires: [textureImageCore],
     // the handler of cubemap assets
@@ -30,4 +32,3 @@ export const featureCubemapAssets = /* #__PURE__ */ new Feature({
         app.loader.addHandler('cubemap', new CubemapHandler(app));
     }
 });
-DebugHelper.setName(featureCubemapAssets, FEATURE_CUBEMAP_ASSETS);
