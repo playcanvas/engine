@@ -201,8 +201,6 @@ const keyLight = createLight('#ffe0bd', 2.2, [50, -40, 0]);
 keyLight.light.castShadows = true;
 keyLight.light.shadowType = SHADOW_PCF5_32F;
 keyLight.light.shadowResolution = 2048;
-keyLight.light.shadowBias = 0.2;
-keyLight.light.normalOffsetBias = 0.05;
 keyLight.light.shadowBounds = new BoundingBox(Vec3.ZERO, new Vec3(18, 18, 18));
 createLight('#7fa8ff', 1.6, [-50, -30, 0]);
 

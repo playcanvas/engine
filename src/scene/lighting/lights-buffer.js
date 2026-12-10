@@ -1,7 +1,7 @@
 import { Vec3 } from '../../core/math/vec3.js';
 import { PIXELFORMAT_RGBA32F, ADDRESS_CLAMP_TO_EDGE, TEXTURETYPE_DEFAULT, FILTER_NEAREST, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
 import { FloatPacking } from '../../core/math/float-packing.js';
-import { LIGHTSHAPE_PUNCTUAL, LIGHTTYPE_SPOT, LIGHTSHAPE_RECT, LIGHTSHAPE_DISK, LIGHTSHAPE_SPHERE, LIGHT_COLOR_DIVIDER } from '../constants.js';
+import { LIGHTSHAPE_PUNCTUAL, LIGHTTYPE_SPOT, LIGHTSHAPE_RECT, LIGHTSHAPE_DISK, LIGHTSHAPE_SPHERE, LIGHT_COLOR_DIVIDER, SHADOW_PCF3_32F } from '../constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { LightCamera } from '../renderer/light-camera.js';
 import { ShaderChunks } from '../shader-lib/shader-chunks.js';
@@ -85,6 +85,10 @@ class LightsBuffer {
         this.cookiesEnabled = false;
         this.shadowsEnabled = false;
         this.areaLightShapes = 0;
+
+        // the shadow type and the resolution of the shadow atlas
+        this.shadowType = SHADOW_PCF3_32F;
+        this.shadowAtlasResolution = 2048;
 
         this._lightsTextureId = this.device.scope.resolve('lightsTexture');
 
@@ -238,10 +242,13 @@ class LightsBuffer {
         dataUint[dataFloatStart + 4 * TextureIndexFloat.COLOR_ANGLES_BIAS + 1] = clusteredData[1];
         dataUint[dataFloatStart + 4 * TextureIndexFloat.COLOR_ANGLES_BIAS + 2] = clusteredData[2];
 
-        // biases (those are non-constant values, needs simplification)
-        if (light.castShadows) {
+        // biases
+        if (castShadows) {
             const lightRenderData = light.getRenderData(null, 0);
-            const biases = light._getUniformBiasValues(lightRenderData);
+
+            // the resolution of the shadow in the atlas, of a face of the 3x3 grid of an omni light
+            const slotSize = light.atlasViewport.z * (isSpot ? 1 : 1 / 3);
+            const biases = light._getUniformBiasValues(lightRenderData, this.shadowType, slotSize * this.shadowAtlasResolution);
 
             // store them in 32bits as half floats
             const biasHalf = FloatPacking.float2Half(biases.bias);

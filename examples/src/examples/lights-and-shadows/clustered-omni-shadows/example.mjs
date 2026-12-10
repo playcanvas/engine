@@ -215,8 +215,6 @@ for (let i = 0; i < numLights; i++) {
         intensity: 10 / numLights,
         range: 350,
         castShadows: true,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.2,
 
         // cookie texture
         cookieAsset: cubemapAsset,

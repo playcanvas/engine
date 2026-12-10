@@ -199,8 +199,6 @@ spot.addComponent('light', {
     innerConeAngle: 12,
     outerConeAngle: 32,
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowResolution: 1024
 });
 spot.setLocalPosition(2.8, 4, 2.8);
@@ -217,8 +215,6 @@ omni.addComponent('light', {
     intensity: 2,
     range: 18,
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowResolution: 1024
 });
 omni.setLocalPosition(-3.2, -2, -3.4);

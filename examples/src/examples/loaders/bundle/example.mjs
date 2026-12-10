@@ -166,9 +166,7 @@ key.addComponent('light', {
     outerConeAngle: 38,
     castShadows: true,
     shadowType: SHADOW_PCF5_32F,
-    shadowResolution: 2048,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.02
+    shadowResolution: 2048
 });
 key.setLocalPosition(bounds.center.x + height * 0.9, height * 2.6, bounds.center.z + height * 1.1);
 key.lookAt(bounds.center.x, height * 0.4, bounds.center.z);

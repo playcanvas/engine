@@ -232,9 +232,7 @@ light.addComponent('light', {
     intensity: 1.5,
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
-    shadowResolution: 2048,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    shadowResolution: 2048
 });
 light.light.shadowBounds = new BoundingBox(new Vec3(0, 2.8, 0), new Vec3(7, 2.8, 7));
 light.setLocalEulerAngles(50, 30, 0);

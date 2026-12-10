@@ -14,6 +14,22 @@ export default /* wgsl */`
     #include "shadowEVSMExponentPS"
 #endif
 
+// The shadows writing their own depth - PCSS and the distance of omni lights - apply the depth
+// bias here, as the hardware depth bias does not apply to them. VSM shadows use the VSM bias.
+#if SHADOW_TYPE == PCSS_32F
+    #define SHADOW_SHADER_DEPTH_BIAS
+#endif
+#ifndef PERSPECTIVE_DEPTH
+    #if SHADOW_TYPE != VSM_16F && SHADOW_TYPE != VSM_32F
+        #define SHADOW_SHADER_DEPTH_BIAS
+    #endif
+#endif
+
+#ifdef SHADOW_SHADER_DEPTH_BIAS
+    // slope-scaled (x) and constant (y) depth bias
+    uniform shadow_depthBias: vec2f;
+#endif
+
 @fragment
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
 
@@ -40,8 +56,18 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
         #endif
 
     #else
-        var depth: f32 = min(distance(uniform.view_position, input.vPositionW) / uniform.light_radius, 0.99999);
+        var depth: f32 = distance(uniform.view_position, input.vPositionW) / uniform.light_radius;
         #define MODIFIED_DEPTH
+    #endif
+
+    #ifdef SHADOW_SHADER_DEPTH_BIAS
+        // the slope of the depth is its change over a texel of the shadow map
+        let depthSlope: f32 = max(abs(dpdx(depth)), abs(dpdy(depth)));
+        depth = depth + depthSlope * uniform.shadow_depthBias.x + uniform.shadow_depthBias.y;
+    #endif
+
+    #ifdef MODIFIED_DEPTH
+        depth = min(depth, 0.99999);
     #endif
 
     #if SHADOW_TYPE == VSM_16F || SHADOW_TYPE == VSM_32F

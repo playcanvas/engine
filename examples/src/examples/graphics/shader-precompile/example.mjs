@@ -332,9 +332,7 @@ sun.addComponent('light', {
     type: 'directional',
     castShadows: true,
     shadowResolution: 2048,
-    shadowDistance: 30,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    shadowDistance: 30
 });
 sun.setLocalEulerAngles(50, 30, 0);
 app.root.addChild(sun);
@@ -345,9 +343,7 @@ lamp.addComponent('light', {
     color: new Color(1, 0.8, 0.6),
     range: 14,
     intensity: 2,
-    castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    castShadows: true
 });
 lamp.setLocalPosition(0, 4, 0);
 app.root.addChild(lamp);

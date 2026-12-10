@@ -67,13 +67,13 @@ describe('LightComponent', function () {
                 shadowDistance: 50,
                 shadowIntensity: 0.5,
                 shadowResolution: 512,
-                shadowBias: 0.1,
+                shadowDepthBias: 0.1,
+                shadowNormalBias: 0.2,
                 numCascades: 3,
                 cascadeBlend: 0.25,
                 bakeNumSamples: 4,
                 bakeArea: 90,
                 cascadeDistribution: 0.7,
-                normalOffsetBias: 0.2,
                 range: 25,
                 innerConeAngle: 20,
                 outerConeAngle: 30,
@@ -117,13 +117,13 @@ describe('LightComponent', function () {
             expect(l.shadowDistance).to.equal(50);
             expect(l.shadowIntensity).to.equal(0.5);
             expect(l.shadowResolution).to.equal(512);
-            expect(l.shadowBias).to.equal(0.1);
+            expect(l.shadowDepthBias).to.be.closeTo(0.1, 1e-9);
+            expect(l.shadowNormalBias).to.be.closeTo(0.2, 1e-9);
             expect(l.numCascades).to.equal(3);
             expect(l.cascadeBlend).to.equal(0.25);
             expect(l.bakeNumSamples).to.equal(4);
             expect(l.bakeArea).to.equal(90);
             expect(l.cascadeDistribution).to.equal(0.7);
-            expect(l.normalOffsetBias).to.equal(0.2);
             expect(l.range).to.equal(25);
             expect(l.innerConeAngle).to.equal(20);
             expect(l.outerConeAngle).to.equal(30);
@@ -267,14 +267,43 @@ describe('LightComponent', function () {
 
     });
 
-    describe('#shadowBias', function () {
+    describe('#shadowDepthBias / #shadowNormalBias', function () {
 
-        it('returns the user-facing value but applies a negative-scaled value to the underlying Light', function () {
+        it('defaults to 0.5 and 1', function () {
             const e = new Entity();
-            e.addComponent('light', { shadowBias: 0.5 });
+            e.addComponent('light');
 
-            expect(e.light.shadowBias).to.equal(0.5);
-            expect(e.light.light.shadowBias).to.be.closeTo(-0.005, 1e-9);
+            expect(e.light.shadowDepthBias).to.equal(0.5);
+            expect(e.light.shadowNormalBias).to.equal(1);
+        });
+
+        it('applies the same values to the underlying Light', function () {
+            const e = new Entity();
+            e.addComponent('light', { shadowDepthBias: 0.25, shadowNormalBias: 2 });
+
+            expect(e.light.light.shadowDepthBias).to.equal(0.25);
+            expect(e.light.light.shadowNormalBias).to.equal(2);
+        });
+
+        it('clamps the values to their ranges', function () {
+            const e = new Entity();
+            e.addComponent('light', { shadowDepthBias: 2, shadowNormalBias: 10 });
+
+            expect(e.light.shadowDepthBias).to.equal(1);
+            expect(e.light.shadowNormalBias).to.equal(5);
+
+            e.light.shadowDepthBias = -1;
+            e.light.shadowNormalBias = -1;
+            expect(e.light.shadowDepthBias).to.equal(0);
+            expect(e.light.shadowNormalBias).to.equal(0);
+        });
+
+        it('ignores the removed shadowBias and normalOffsetBias in the component data', function () {
+            const e = new Entity();
+            e.addComponent('light', { shadowBias: 0.2, normalOffsetBias: 0.3 });
+
+            expect(e.light.shadowDepthBias).to.equal(0.5);
+            expect(e.light.shadowNormalBias).to.equal(1);
         });
 
     });
@@ -397,13 +426,13 @@ describe('LightComponent', function () {
                 shadowDistance: 50,
                 shadowIntensity: 0.5,
                 shadowResolution: 512,
-                shadowBias: 0.1,
+                shadowDepthBias: 0.1,
+                shadowNormalBias: 0.2,
                 numCascades: 3,
                 cascadeBlend: 0.25,
                 bakeNumSamples: 4,
                 bakeArea: 90,
                 cascadeDistribution: 0.7,
-                normalOffsetBias: 0.2,
                 range: 25,
                 innerConeAngle: 20,
                 outerConeAngle: 30,
@@ -447,13 +476,13 @@ describe('LightComponent', function () {
             expect(c.shadowDistance).to.equal(50);
             expect(c.shadowIntensity).to.equal(0.5);
             expect(c.shadowResolution).to.equal(512);
-            expect(c.shadowBias).to.equal(0.1);
+            expect(c.shadowDepthBias).to.be.closeTo(0.1, 1e-9);
+            expect(c.shadowNormalBias).to.be.closeTo(0.2, 1e-9);
             expect(c.numCascades).to.equal(3);
             expect(c.cascadeBlend).to.equal(0.25);
             expect(c.bakeNumSamples).to.equal(4);
             expect(c.bakeArea).to.equal(90);
             expect(c.cascadeDistribution).to.equal(0.7);
-            expect(c.normalOffsetBias).to.equal(0.2);
             expect(c.range).to.equal(25);
             expect(c.innerConeAngle).to.equal(20);
             expect(c.outerConeAngle).to.equal(30);

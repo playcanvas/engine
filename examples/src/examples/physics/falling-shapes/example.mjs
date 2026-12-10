@@ -144,9 +144,7 @@ light.addComponent('light', {
     type: 'directional',
     color: new Color(1, 1, 1),
     castShadows: true,
-    shadowBias: 0.2,
     shadowDistance: 25,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048
 });
 

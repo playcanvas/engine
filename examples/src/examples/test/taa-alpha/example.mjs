@@ -197,8 +197,6 @@ light.addComponent('light', {
     castShadows: true,
     shadowDistance: 800,
     shadowResolution: 2048,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     // Default light.layers is [World] only; geometry lives on rtLayer, so it would stay black.
     layers: [rtLayer.id]
 });

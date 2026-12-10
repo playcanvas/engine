@@ -168,9 +168,7 @@ sun.addComponent('light', {
     type: 'directional',
     castShadows: true,
     shadowDistance: 60,
-    shadowResolution: 2048,
-    shadowBias: 0.3,
-    normalOffsetBias: 0.1
+    shadowResolution: 2048
 });
 app.root.addChild(sun);
 

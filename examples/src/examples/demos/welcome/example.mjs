@@ -356,9 +356,7 @@ app.scene.lighting.shadowAtlasResolution = 2048;
         // the outer cone angle, which needs to stay well below 90 degrees. They also hide the
         // highlight of the softbox on the floor where the cube blocks it, so it does not show over
         // the reflection of the cube.
-        castShadows: true,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.05
+        castShadows: true
     });
     softboxLight.setLocalEulerAngles(90, 0, 0);
     softboxLight.setLocalScale(0.5, 1, 2);

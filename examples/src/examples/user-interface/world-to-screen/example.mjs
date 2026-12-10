@@ -110,9 +110,7 @@ light.addComponent('light', {
     type: 'directional',
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
-    shadowDistance: 30,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    shadowDistance: 30
 });
 light.setLocalEulerAngles(50, 30, 0);
 app.root.addChild(light);

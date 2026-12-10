@@ -141,9 +141,7 @@ light.addComponent('light', {
     intensity: 1.6,
     castShadows: true,
     shadowDistance: 16,
-    shadowResolution: 2048,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.04
+    shadowResolution: 2048
 });
 // the key light shines down into the cut from the front left
 light.setEulerAngles(45, -50, 0);

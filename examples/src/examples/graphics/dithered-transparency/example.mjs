@@ -269,9 +269,7 @@ const buildDisplay = (position) => {
         castShadows: true,
         shadowResolution: 2048,
         shadowType: SHADOW_VSM_32F,
-        vsmBlurSize: 20,
-        shadowBias: 0.1,
-        normalOffsetBias: 0.1
+        vsmBlurSize: 20
     });
     sun.setLocalEulerAngles(66, 200, 0);
     display.addChild(sun);

@@ -392,9 +392,7 @@ const doorLights = DOORS.map(({ x, color }, i) => {
         range: 20,
         innerConeAngle: 50,
         outerConeAngle: 80,
-        castShadows: true,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.05
+        castShadows: true
     });
     light.setLocalPosition(x, 1.7, -9.2);
     light.setLocalEulerAngles(-90, 0, 0);
@@ -409,9 +407,7 @@ orb.addComponent('light', {
     color: new Color(0.8, 0.88, 1),
     intensity: 1.5,
     range: 10,
-    castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    castShadows: true
 });
 orb.addComponent('render', {
     type: 'sphere',
@@ -430,9 +426,7 @@ sun.addComponent('light', {
     intensity: 2.5,
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
-    shadowResolution: 2048,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.02
+    shadowResolution: 2048
 });
 sun.light.shadowBounds = new BoundingBox(new Vec3(0, 3.4, 0), new Vec3(8.6, 3.4, 9.6));
 

@@ -351,9 +351,7 @@ const scene = [
                     type: 'directional',
                     castShadows: true,
                     shadowDistance: 8,
-                    shadowBias: 0.1,
-                    intensity: 1,
-                    normalOffsetBias: 0.05
+                    intensity: 1
                 }
             }
         ]

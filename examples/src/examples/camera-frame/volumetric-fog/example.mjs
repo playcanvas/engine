@@ -192,8 +192,6 @@ const dirLight = new Entity('MainLight');
 dirLight.addComponent('light', {
     type: 'directional',
     color: new Color(1, 0.95, 0.85),
-    shadowBias: 0.3,
-    normalOffsetBias: 0.2,
     intensity: 1.5,
 
     // Enable shadow casting

@@ -119,9 +119,7 @@ light.addComponent('light', {
     color: new Color(1, 1, 1),
     castShadows: true,
     intensity: 2,
-    shadowBias: 0.2,
     shadowDistance: 100,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048
 });
 light.setLocalEulerAngles(60, 30, 0);

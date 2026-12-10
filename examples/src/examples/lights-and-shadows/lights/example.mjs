@@ -262,8 +262,6 @@ function createLight(type, index) {
                 outerConeAngle: 31,
                 range: 100,
                 castShadows: true,
-                shadowBias: 0.05,
-                normalOffsetBias: 0.03,
                 shadowResolution: 2048,
                 // Heart texture's alpha channel as a cookie texture
                 cookie: assets.heart.resource,
@@ -285,8 +283,6 @@ function createLight(type, index) {
                 type: 'omni',
                 color: color,
                 castShadows: true,
-                shadowBias: 0.05,
-                normalOffsetBias: 0.03,
                 shadowType: SHADOW_PCF3_32F,
                 shadowResolution: 256,
                 range: 111,
@@ -310,8 +306,6 @@ function createLight(type, index) {
                 numCascades: 2,
                 shadowResolution: 2048,
                 castShadows: true,
-                shadowBias: 0.1,
-                normalOffsetBias: 0.2,
                 ...lightSettings(type)
             });
             // a directional light shines from everywhere, so its position only places the arrow

@@ -267,8 +267,6 @@ const dirLight = new Entity('Cascaded Light');
 dirLight.addComponent('light', {
     type: 'directional',
     color: Color.WHITE,
-    shadowBias: 0.3,
-    normalOffsetBias: 0.2,
     intensity: 1.0,
 
     // Enable shadow casting

@@ -174,8 +174,6 @@ sun.addComponent('light', {
     intensity: 1,
     castShadows: true,
     shadowResolution: 2048,
-    shadowBias: 0.4,
-    normalOffsetBias: 0.06,
     shadowDistance: 600
 });
 sun.setLocalEulerAngles(35, 30, 0);

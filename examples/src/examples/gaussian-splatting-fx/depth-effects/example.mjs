@@ -199,8 +199,6 @@ sun.addComponent('light', {
     // gaussian splats do not cast into cascaded shadow maps, and the fog needs their shadows to have
     // any shafts in it, so a single cascade is used
     numCascades: 1,
-    shadowBias: 0.3,
-    normalOffsetBias: 0.2,
 
     // the sun moves with the time of day, so the shadow map cannot be rendered just once
     shadowUpdateMode: SHADOWUPDATE_REALTIME

@@ -237,8 +237,6 @@ function createLight(index) {
         outerConeAngle: 35,
         range: 150,
         castShadows: true,
-        shadowBias: 0.4,
-        normalOffsetBias: 0.1,
         shadowResolution: 512, // only used when clustering is off
 
         // When lights are static, only render shadows one time (or as needed when they use different atlas slot)

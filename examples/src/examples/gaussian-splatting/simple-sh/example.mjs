@@ -161,8 +161,6 @@ directionalLight.addComponent('light', {
     color: Color.WHITE,
     castShadows: true,
     intensity: 1,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowDistance: 10,
     shadowIntensity: 0.5,
     shadowResolution: 2048,

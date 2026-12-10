@@ -357,8 +357,6 @@ light.addComponent('light', {
     shadowType: SHADOW_PCSS_32F,
     shadowResolution: 4096,
     shadowDistance: 150,
-    shadowBias: 0.3,
-    normalOffsetBias: 0.2,
     penumbraSize: 0.015,
     penumbraFalloff: 4,
     shadowSamples: 16,
@@ -437,8 +435,6 @@ OMNI_LIGHTS.forEach((def, index) => {
         castShadows: !!data.get('omniShadows'),
         shadowType: SHADOW_PCF3_32F,
         shadowResolution: 1024,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.05,
 
         // The lights are static unless moved by their gizmo, so render their shadows once
         shadowUpdateMode: SHADOWUPDATE_THISFRAME

@@ -135,9 +135,7 @@ key.addComponent('light', {
     shadowResolution: 2048,
     shadowType: SHADOW_VSM_16F,
     vsmBlurSize: 15,
-    shadowDistance: height * 4,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.1
+    shadowDistance: height * 4
 });
 key.setLocalEulerAngles(50, 35, 0);
 app.root.addChild(key);

@@ -133,8 +133,6 @@ light.addComponent('light', {
     intensity: 1,
     castShadows: true,
     shadowResolution: 4096,
-    shadowBias: 0.4,
-    normalOffsetBias: 0.06,
     shadowDistance: 600
 });
 app.root.addChild(light);

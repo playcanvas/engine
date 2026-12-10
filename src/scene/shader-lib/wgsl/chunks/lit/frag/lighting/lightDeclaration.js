@@ -53,7 +53,11 @@ export default /* wgsl */`
             uniform light{i}_shadowMatrix: mat4x4f;
         #endif
         uniform light{i}_shadowIntensity: f32;
-        uniform light{i}_shadowParams: vec4f; // width, height, bias, radius
+        uniform light{i}_shadowParams: vec4f; // resolution, normal bias, depth offset, 1 / range
+
+        #if LIGHT{i}SHADOWTYPE == VSM_16F || LIGHT{i}SHADOWTYPE == VSM_32F
+            uniform light{i}_shadowVsmBias: f32;
+        #endif
 
         #if LIGHT{i}SHADOWTYPE == PCSS_32F
             uniform light{i}_shadowSearchArea: f32;

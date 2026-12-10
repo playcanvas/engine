@@ -8,14 +8,20 @@ vec3 _getShadowCoordPerspZbuffer(mat4 shadowMatrix, vec4 shadowParams, vec3 wPos
     // depth bias is already applied on render
 }
 
+// the normal bias is the world size of the bias at a unit distance from the light, and a texel
+// grows with the distance along the axis of the light, the w of the projection
 vec3 getShadowCoordPerspZbufferNormalOffset(mat4 shadowMatrix, vec4 shadowParams, vec3 normal) {
-    vec3 wPos = litArgs_worldPosition + normal * shadowParams.y;
+    vec4 shadowRowW = vec4(shadowMatrix[0][3], shadowMatrix[1][3], shadowMatrix[2][3], shadowMatrix[3][3]);
+    vec3 wPos = litArgs_worldPosition + normal * (shadowParams.y * dot(shadowRowW, vec4(litArgs_worldPosition, 1.0)));
     return _getShadowCoordPerspZbuffer(shadowMatrix, shadowParams, wPos);
 }
 
+// the normal bias is the world size of the bias at a unit distance from the light, and a texel
+// grows with the distance along the axis of the cube face
 vec3 normalOffsetPointShadow(vec4 shadowParams, vec3 lightPos, vec3 lightDir, vec3 lightDirNorm, vec3 normal) {
-    float distScale = length(lightDir);
-    vec3 wPos = litArgs_worldPosition + normal * shadowParams.y * clamp(1.0 - dot(normal, -lightDirNorm), 0.0, 1.0) * distScale; //0.02
+    vec3 absDir = abs(lightDir);
+    float faceDistance = max(max(absDir.x, absDir.y), absDir.z);
+    vec3 wPos = litArgs_worldPosition + normal * shadowParams.y * faceDistance;
     vec3 dir = wPos - lightPos;
     return dir;
 }

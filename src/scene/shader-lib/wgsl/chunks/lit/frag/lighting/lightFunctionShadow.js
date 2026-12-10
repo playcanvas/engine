@@ -7,11 +7,12 @@ export default /* wgsl */`
     // Omni shadow coordinate function - uses light direction for cubemap sampling
     #ifdef LIGHT{i}_SHADOW_SAMPLE_POINT
         fn getShadowSampleCoordOmni{i}(shadowParams: vec4f, worldPosition: vec3f, lightPos: vec3f, lightDir: ptr<function, vec3f>, lightDirNorm: vec3f, normal: vec3f) -> vec3f {
-            #ifdef LIGHT{i}_SHADOW_SAMPLE_NORMAL_OFFSET
-                let distScale: f32 = length(*lightDir);
-                var surfacePosition = worldPosition + normal * shadowParams.y * clamp(1.0 - dot(normal, -lightDirNorm), 0.0, 1.0) * distScale;
-                *lightDir = surfacePosition - lightPos;
-            #endif
+            // the normal bias is the world size of the bias at a unit distance, and a texel
+            // grows with the distance along the axis of the cube face
+            let absDir: vec3f = abs(*lightDir);
+            let faceDistance: f32 = max(max(absDir.x, absDir.y), absDir.z);
+            let surfacePosition: vec3f = worldPosition + normal * shadowParams.y * faceDistance;
+            *lightDir = surfacePosition - lightPos;
             return *lightDir;
         }
     #endif
@@ -22,29 +23,28 @@ export default /* wgsl */`
 
             var surfacePosition = worldPosition;
 
-            #ifdef LIGHT{i}_SHADOW_SAMPLE_SOURCE_ZBUFFER
-                #ifdef LIGHT{i}_SHADOW_SAMPLE_NORMAL_OFFSET
-                    surfacePosition = surfacePosition + normal * shadowParams.y;
-                #endif
+            #ifdef LIGHT{i}_SHADOW_SAMPLE_ORTHO
+                // the normal bias is in texels, scaled by the world size of a texel of the
+                // cascade, derived from the scale of its shadow matrix
+                let texelsPerUnit: vec3f = vec3f(shadowTransform[0][0], shadowTransform[1][0], shadowTransform[2][0]) * shadowParams.x;
+                surfacePosition = surfacePosition + normal * (shadowParams.y / length(texelsPerUnit));
             #else
-                #ifdef LIGHT{i}_SHADOW_SAMPLE_NORMAL_OFFSET
-                    #ifdef LIGHT{i}_SHADOW_SAMPLE_ORTHO
-                        var distScale: f32 = 1.0;
-                    #else
-                        var distScale: f32 = abs(dot(worldPosition - lightPos, lightDirNorm));
-                    #endif
-                    surfacePosition = surfacePosition + normal * shadowParams.y * clamp(1.0 - dot(normal, -lightDirNorm), 0.0, 1.0) * distScale;
-                #endif
+                // the normal bias is the world size of the bias at a unit distance, and a texel
+                // grows with the distance along the axis of the light, the w of the projection
+                let shadowRowW: vec4f = vec4f(shadowTransform[0][3], shadowTransform[1][3], shadowTransform[2][3], shadowTransform[3][3]);
+                surfacePosition = surfacePosition + normal * (shadowParams.y * dot(shadowRowW, vec4f(worldPosition, 1.0)));
+                *lightDir = surfacePosition - lightPos;
             #endif
 
             var positionInShadowSpace: vec4f = shadowTransform * vec4f(surfacePosition, 1.0);
             #ifdef LIGHT{i}_SHADOW_SAMPLE_ORTHO
-                #if LIGHT{i}SHADOWTYPE == PCSS_32F
-                    // PCSS needs the depth of the receivers beyond the far plane, for their distance to
-                    // the blockers, and clamps the depth itself where it samples the shadow map
-                    positionInShadowSpace.z = positionInShadowSpace.z - 0.0001;
-                #else
+                #if LIGHT{i}SHADOWTYPE == VSM_16F || LIGHT{i}SHADOWTYPE == VSM_32F
                     positionInShadowSpace.z = saturate(positionInShadowSpace.z) - 0.0001;
+                #elif LIGHT{i}SHADOWTYPE != PCSS_32F
+                    // receivers beyond the far plane are not shadowed: keep their depth below the
+                    // depth the shadow map is cleared to. PCSS needs the depth of the receivers
+                    // beyond the far plane, and clamps the depth itself where it samples
+                    positionInShadowSpace.z = min(positionInShadowSpace.z, 0.99999);
                 #endif
             #else
                 #ifdef LIGHT{i}_SHADOW_SAMPLE_SOURCE_ZBUFFER
@@ -110,11 +110,11 @@ export default /* wgsl */`
         #if LIGHT{i}TYPE == DIRECTIONAL // ----- directional light -----
 
             #if LIGHT{i}SHADOWTYPE == VSM_16F
-                return getShadowVSM16(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, VSM_EXPONENT_16F);
+                return getShadowVSM16(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_shadowVsmBias, VSM_EXPONENT_16F);
             #endif
 
             #if LIGHT{i}SHADOWTYPE == VSM_32F
-                return getShadowVSM32(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, VSM_EXPONENT_32F);
+                return getShadowVSM32(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_shadowVsmBias, VSM_EXPONENT_32F);
             #endif
 
             #if LIGHT{i}SHADOWTYPE == PCSS_32F
@@ -128,7 +128,7 @@ export default /* wgsl */`
                     var cascadeParams: mat4x4f = uniform.light{i}_shadowCascadeParams;
                     pcssCameraParams = cascadeParams[cascadeIndex];
                 #endif
-                return getShadowPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, pcssCameraParams, uniform.light{i}_softShadowParams, lightDirW_in);
+                return getShadowPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, pcssCameraParams, uniform.light{i}_softShadowParams, lightDirArg);
 
             #endif
 
@@ -150,11 +150,11 @@ export default /* wgsl */`
         #if LIGHT{i}TYPE == SPOT // ----- spot light -----
 
             #if LIGHT{i}SHADOWTYPE == VSM_16F
-                return getShadowSpotVSM16(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, VSM_EXPONENT_16F, lightDirW_in);
+                return getShadowSpotVSM16(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_shadowVsmBias, VSM_EXPONENT_16F, lightDirArg);
             #endif
 
             #if LIGHT{i}SHADOWTYPE == VSM_32F
-                return getShadowSpotVSM32(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, VSM_EXPONENT_32F, lightDirW_in);
+                return getShadowSpotVSM32(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_shadowVsmBias, VSM_EXPONENT_32F, lightDirArg);
             #endif
 
             #if LIGHT{i}SHADOWTYPE == PCSS_32F
@@ -164,7 +164,7 @@ export default /* wgsl */`
                 #else
                     var shadowSearchArea: vec2f = vec2f(uniform.light{i}_shadowSearchArea);
                 #endif
-                return getShadowSpotPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_cameraParams, shadowSearchArea, lightDirW_in);
+                return getShadowSpotPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_cameraParams, shadowSearchArea, lightDirArg);
 
             #endif
 
@@ -194,16 +194,16 @@ export default /* wgsl */`
                     var shadowSearchArea: vec2f = vec2f(uniform.light{i}_shadowSearchArea);
                 #endif
 
-                return getShadowOmniPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_cameraParams, shadowSearchArea, lightDirW_in);
+                return getShadowOmniPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_cameraParams, shadowSearchArea, lightDirArg);
 
             #endif
 
             #if LIGHT{i}SHADOWTYPE == PCF1_16F || LIGHT{i}SHADOWTYPE == PCF1_32F
-                return getShadowOmniPCF1x1(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, lightDirW_in);
+                return getShadowOmniPCF1x1(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, lightDirArg);
             #endif
 
             #if LIGHT{i}SHADOWTYPE == PCF3_16F || LIGHT{i}SHADOWTYPE == PCF3_32F
-                return getShadowOmniPCF3x3(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, lightDirW_in);
+                return getShadowOmniPCF3x3(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, lightDirArg);
             #endif
 
         #endif

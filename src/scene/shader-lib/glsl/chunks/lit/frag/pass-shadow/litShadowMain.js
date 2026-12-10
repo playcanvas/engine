@@ -14,6 +14,22 @@ export default /* glsl */`
     #include "shadowEVSMExponentPS"
 #endif
 
+// The shadows writing their own depth - PCSS and the distance of omni lights - apply the depth
+// bias here, as the hardware depth bias does not apply to them. VSM shadows use the VSM bias.
+#if SHADOW_TYPE == PCSS_32F
+    #define SHADOW_SHADER_DEPTH_BIAS
+#endif
+#ifndef PERSPECTIVE_DEPTH
+    #if SHADOW_TYPE != VSM_16F && SHADOW_TYPE != VSM_32F
+        #define SHADOW_SHADER_DEPTH_BIAS
+    #endif
+#endif
+
+#ifdef SHADOW_SHADER_DEPTH_BIAS
+    // slope-scaled (x) and constant (y) depth bias
+    uniform vec2 shadow_depthBias;
+#endif
+
 void main(void) {
 
     #ifdef CLIP_PLANES
@@ -37,8 +53,18 @@ void main(void) {
         #endif
 
     #else
-        float depth = min(distance(view_position, vPositionW) / light_radius, 0.99999);
+        float depth = distance(view_position, vPositionW) / light_radius;
         #define MODIFIED_DEPTH
+    #endif
+
+    #ifdef SHADOW_SHADER_DEPTH_BIAS
+        // the slope of the depth is its change over a texel of the shadow map
+        float depthSlope = max(abs(dFdx(depth)), abs(dFdy(depth)));
+        depth += depthSlope * shadow_depthBias.x + shadow_depthBias.y;
+    #endif
+
+    #ifdef MODIFIED_DEPTH
+        depth = min(depth, 0.99999);
     #endif
 
     #if SHADOW_TYPE == VSM_16F || SHADOW_TYPE == VSM_32F

@@ -163,8 +163,6 @@ light1.addComponent('light', {
     type: 'directional',
     color: Color.YELLOW,
     castShadows: true,
-    shadowBias: 0.1,
-    normalOffsetBias: 0.3,
     shadowDistance: 50,
     shadowResolution: 1024,
     shadowIntensity: 0.4,
@@ -182,8 +180,6 @@ light2.addComponent('light', {
     type: 'directional',
     color: Color.RED,
     castShadows: true,
-    shadowBias: 0.1,
-    normalOffsetBias: 0.3,
     shadowDistance: 50,
     shadowResolution: 1024,
     shadowIntensity: 0.5

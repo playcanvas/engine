@@ -521,8 +521,6 @@ light.addComponent('light', {
     color: new Color(1, 1, 1),
     intensity: 3,
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048
 });
 light.setEulerAngles(45, 30, 0);

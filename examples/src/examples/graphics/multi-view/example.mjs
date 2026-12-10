@@ -174,9 +174,7 @@ dirLight.addComponent('light', {
     intensity: 5,
     range: 500,
     shadowDistance: 500,
-    castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    castShadows: true
 });
 app.root.addChild(dirLight);
 dirLight.setLocalEulerAngles(45, 0, 30);
@@ -192,9 +190,7 @@ spotLight.addComponent('light', {
     outerConeAngle: 80,
     range: 200,
     shadowDistance: 200,
-    castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    castShadows: true
 });
 app.root.addChild(spotLight);
 

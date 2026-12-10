@@ -208,8 +208,6 @@ sunLight.addComponent('light', {
     // Texels close to the camera (less acne)
     numCascades: 4,
     cascadeDistribution: 0.35,
-    shadowBias: 0.18,
-    normalOffsetBias: 0.82,
     shadowDistance: 2400,
     // The sun moves every frame, so the shadow map must be re-rendered in realtime
     // (SHADOWUPDATE_THISFRAME would render it once and then stop)

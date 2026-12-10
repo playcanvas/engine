@@ -53,6 +53,9 @@ varying gaussianColor: half4;
 #endif
 
 #ifdef SHADOW_PASS
+    // a splat faces the shadow camera, so its depth has no slope, and its alpha clip returns early,
+    // which makes the control flow non-uniform for the derivatives the slope would need
+    #define SHADOW_CASTER_NO_SLOPE_BIAS
     #include "shadowCasterPS"
 #endif
 

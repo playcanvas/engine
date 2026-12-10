@@ -346,7 +346,7 @@ class RenderPassVolumetricFogLocal extends RenderPassShaderQuad {
             this._lightAtlas[0] = viewport.x;
             this._lightAtlas[1] = viewport.y;
             this._lightAtlas[2] = viewport.z / 3;
-            this._lightAtlas[3] = lightRenderData ? light._getUniformBiasValues(lightRenderData).bias : 0;
+            this._lightAtlas[3] = lightRenderData ? light._getUniformBiasValues(lightRenderData, light._shadowType, light._shadowResolution).bias : 0;
         }
 
         if (cookies) {
