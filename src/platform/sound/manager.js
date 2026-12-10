@@ -6,10 +6,13 @@ import { Listener } from './listener.js';
 const CONTEXT_STATE_RUNNING = 'running';
 
 /**
- * List of Window events to listen when AudioContext needs to be unlocked.
+ * Window events that can carry the user activation needed to start the AudioContext. Which of
+ * them do depends on the browser and the gesture: on iOS, a tap's touchstart never does but its
+ * pointerup and touchend do, and a drag carries none at all. So the manager listens to all of
+ * them until the context runs.
  */
 const USER_INPUT_EVENTS = [
-    'click', 'touchstart', 'mousedown'
+    'click', 'keydown', 'mousedown', 'pointerup', 'touchend', 'touchstart'
 ];
 
 /**
@@ -38,6 +41,14 @@ class SoundManager extends EventHandler {
 
     /** @private */
     _userSuspended = false;
+
+    /**
+     * Whether a resume of the context is waiting to complete.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _resuming = false;
 
     /**
      * The listener associated with this manager.
@@ -147,7 +158,18 @@ class SoundManager extends EventHandler {
         const context = this._context;
         if (!context) return;
 
-        context.resume().then(() => {
+        // Every attempt has to call resume, as only a call made during a user gesture can start
+        // the context. A call made without one is not rejected: Safari holds its promise until the
+        // context runs, then settles every held promise at once. So only the first waiting call
+        // follows up, or each would fire its own resume event.
+        const resume = context.resume();
+        if (this._resuming) return;
+        this._resuming = true;
+
+        resume.then(() => {
+            this._resuming = false;
+            this._removeUnlockListeners();
+
             // Some platforms (mostly iOS) require an additional sound to be played.
             // This also performs a sanity check and verifies sounds can be played.
             const source = context.createBufferSource();
@@ -161,6 +183,7 @@ class SoundManager extends EventHandler {
                 this.fire('resume');
             };
         }, (e) => {
+            this._resuming = false;
             Debug.error(`Attempted to resume the AudioContext on SoundManager.resume(), but it was rejected ${e}`);
         }).catch((e) => {
             Debug.error(`Attempted to resume the AudioContext on SoundManager.resume(), but threw an exception ${e}`);
@@ -182,9 +205,13 @@ class SoundManager extends EventHandler {
     }
 
     _unlockHandler() {
-        this._removeUnlockListeners();
+        const context = this._context;
 
-        if (!this._userSuspended && this._context && this._context.state !== CONTEXT_STATE_RUNNING) {
+        // Keep listening until the context runs, as an event without user activation (such as a
+        // touchstart on iOS) cannot start it
+        if (!context || context.state === CONTEXT_STATE_RUNNING) {
+            this._removeUnlockListeners();
+        } else if (!this._userSuspended) {
             this._resume();
         }
     }
