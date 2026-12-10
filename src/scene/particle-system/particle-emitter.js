@@ -243,8 +243,9 @@ class ParticleEmitter {
     constructor(graphicsDevice, options) {
         Debug.call(() => {
             // the chunks of the shader language of the device, which a feature for another device
-            // does not bring
-            Debug.assert(ShaderChunks.get(graphicsDevice, graphicsDevice.shaderLanguage).get('particle_shaderVS'), 'A particle emitter needs the particle shader chunks of its device, installed by featureParticles.');
+            // does not bring. A device that does not process shaders, such as the null device,
+            // needs none
+            Debug.assert(!graphicsDevice.processShaders || ShaderChunks.get(graphicsDevice, graphicsDevice.shaderLanguage).get('particle_shaderVS'), 'A particle emitter needs the particle shader chunks of its device, installed by featureParticles.');
         });
         this.graphicsDevice = graphicsDevice;
         const gd = graphicsDevice;

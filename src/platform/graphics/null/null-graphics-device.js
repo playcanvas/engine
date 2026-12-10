@@ -3,8 +3,6 @@ import {
 } from '../constants.js';
 import { GraphicsDevice } from '../graphics-device.js';
 import { RenderTarget } from '../render-target.js';
-import { webglChunksGLSL } from '../shader-chunks/webgl-chunks-glsl.js';
-import { webgpuChunksWGSL } from '../shader-chunks/webgpu-chunks-wgsl.js';
 
 import { NullIndexBuffer } from './null-index-buffer.js';
 import { NullRenderTarget } from './null-render-target.js';
@@ -20,7 +18,8 @@ import { NullDynamicBuffers } from './null-dynamic-buffers.js';
 /**
  * NullGraphicsDevice extends the base {@link GraphicsDevice} with a device that renders nothing.
  * Resources such as textures, buffers and shaders are created, but nothing is uploaded to a GPU
- * and draw calls have no effect. Use it to run an application without rendering: in headless
+ * and draw calls have no effect. Shaders are created without generating their source, so the
+ * device needs no shader chunks. Use it to run an application without rendering: in headless
  * environments such as Node.js (servers, tests, asset processing), or to test how an application
  * behaves without a GPU. Its {@link GraphicsDevice#deviceType} is {@link DEVICETYPE_NULL}.
  *
@@ -56,11 +55,10 @@ class NullGraphicsDevice extends GraphicsDevice {
         this._deviceType = DEVICETYPE_NULL;
         this.samples = 1;
 
-        // shaders are created but never compiled, so they can be generated in either language: the
-        // engine generates GLSL, the inherited shaderLanguage, and code that asks for a language
-        // explicitly can use WGSL
-        this.platformChunksGLSL = webglChunksGLSL;
-        this.platformChunksWGSL = webgpuChunksWGSL;
+        // shaders are created but never compiled, so their source is not processed, and the device
+        // needs no shader chunks, neither its own nor those of the engine. The engine generates
+        // them in GLSL, the inherited shaderLanguage
+        this.processShaders = false;
 
         this.backBuffer = new RenderTarget({
             name: 'Framebuffer',

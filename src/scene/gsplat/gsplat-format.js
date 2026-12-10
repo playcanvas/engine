@@ -197,8 +197,9 @@ class GSplatFormat {
         const wgsl = device.shaderLanguage === SHADERLANGUAGE_WGSL;
         this._read = wgsl ? options.readWGSL : options.readGLSL;
 
-        // Validate read code is provided for the current device
-        Debug.assert(this._read, `GSplatFormat: ${wgsl ? 'readWGSL' : 'readGLSL'} is required`);
+        // Validate read code is provided for the current device, which a device that does not
+        // process shaders, such as the null device, does not need
+        Debug.assert(this._read || !device.processShaders, `GSplatFormat: ${wgsl ? 'readWGSL' : 'readGLSL'} is required`);
     }
 
     /**

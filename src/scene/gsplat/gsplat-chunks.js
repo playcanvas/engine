@@ -18,7 +18,7 @@ import { ShaderChunks } from '../shader-lib/shader-chunks.js';
  */
 const getGsplatChunk = (device, name, language = device.shaderLanguage) => {
     const code = ShaderChunks.get(device, language).get(name);
-    Debug.assert(code !== undefined, `The gsplat shader chunk ${name} is not installed for the ${language} shader language. Gaussian splats need featureGsplat, installed for the device.`);
+    Debug.assert(code !== undefined || !device.processShaders, `The gsplat shader chunk ${name} is not installed for the ${language} shader language. Gaussian splats need featureGsplat, installed for the device.`);
     return code;
 };
 

@@ -1,5 +1,7 @@
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../src/platform/graphics/null/null-graphics-device.js';
+import { webglChunksGLSL } from '../src/platform/graphics/shader-chunks/webgl-chunks-glsl.js';
+import { webgpuChunksWGSL } from '../src/platform/graphics/shader-chunks/webgpu-chunks-wgsl.js';
 import { WebgpuGraphicsDevice } from '../src/platform/graphics/webgpu/webgpu-graphics-device.js';
 import { setProgramLibrary } from '../src/scene/shader-lib/get-program-library.js';
 import { areaLightChunksGLSL } from '../src/scene/shader-lib/glsl/collections/area-light-chunks-glsl.js';
@@ -54,9 +56,25 @@ export const setWebgpuTestDevice = (shared) => {
 export const getTestDeviceType = () => (webgpu ? 'webgpu' : 'null');
 
 /**
+ * Makes a null device process the source of the shaders it creates, as the WebGL and WebGPU devices
+ * do, so that tests can check the generated source of shaders, in either language. A null device
+ * does not process shaders on its own, as it never compiles them.
+ *
+ * @param {NullGraphicsDevice} device - The null graphics device.
+ * @returns {NullGraphicsDevice} The device.
+ */
+export const processShaders = (device) => {
+    device.processShaders = true;
+    device.platformChunksGLSL = webglChunksGLSL;
+    device.platformChunksWGSL = webgpuChunksWGSL;
+    return device;
+};
+
+/**
  * Creates the graphics device the unit tests run on: the null device by default, or an engine
- * WebGPU device on the shared Dawn device under `npm run test:webgpu`. Tests that check the
- * behavior of a specific device construct that device directly instead.
+ * WebGPU device on the shared Dawn device under `npm run test:webgpu`. The null device processes
+ * the source of its shaders, see {@link processShaders}. Tests that check the behavior of a
+ * specific device construct that device directly instead.
  *
  * @param {object} canvas - The canvas, a jsdom canvas or a mock object.
  * @param {object} [options] - The graphics device options.
@@ -64,7 +82,7 @@ export const getTestDeviceType = () => (webgpu ? 'webgpu' : 'null');
  */
 export const createGraphicsDevice = (canvas, options = {}) => {
     if (!webgpu) {
-        return new NullGraphicsDevice(canvas, options);
+        return processShaders(new NullGraphicsDevice(canvas, options));
     }
 
     // jsdom canvases return null from getContext('webgpu') and mock canvases have no getContext at

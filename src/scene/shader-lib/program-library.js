@@ -114,7 +114,14 @@ class ProgramLibrary {
 
         // do we have final processed shader
         let processedShader = this.getCachedShader(totalKey);
-        if (!processedShader) {
+        if (!processedShader && !this._device.processShaders) {
+
+            // a device that does not process shaders, such as the null device, never compiles them,
+            // so their source is not generated, which needs no shader chunks
+            processedShader = new Shader(this._device, { name: `${name}-proc` });
+            this.setCachedShader(totalKey, processedShader);
+
+        } else if (!processedShader) {
 
             // get generated shader
             const generatedShaderDef = this.generateShaderDefinition(generator, name, generationKey, options);
