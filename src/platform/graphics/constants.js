@@ -1355,6 +1355,7 @@ export const getPixelFormatArrayType = (format) => {
         case PIXELFORMAT_RG32U:
         case PIXELFORMAT_RGBA32U:
         case PIXELFORMAT_RGB9E5:
+        case PIXELFORMAT_RG11B10F:
         case PIXELFORMAT_RGB10A2:
         case PIXELFORMAT_RGB10A2U:
             return Uint32Array;
