@@ -4,10 +4,20 @@
 //
 // Supported are all shadow types for directional lights, and PCF shadows for spot lights. Omni
 // lights and VSM shadows for spot lights are not supported, as those require distance based depth.
+//
+// PCSS shadows apply the depth bias of the light here, as the hardware depth bias does not apply
+// to the depth they store. Its slope-scaled part uses screen-space derivatives, so call
+// getShadowOutput from uniform control flow - for example not after an early return - or define
+// SHADOW_CASTER_NO_SLOPE_BIAS before including this chunk when the depth has no slope.
 export default /* wgsl */`
 
 #if SHADOW_TYPE == VSM_16F || SHADOW_TYPE == VSM_32F
     #include "shadowEVSMExponentPS"
+#endif
+
+#if SHADOW_TYPE == PCSS_32F
+    // slope-scaled (x) and constant (y) depth bias
+    uniform shadow_depthBias: vec2f;
 #endif
 
 fn getShadowOutput() -> vec4f {
@@ -38,6 +48,13 @@ fn getShadowOutput() -> vec4f {
         return vec4f(depth, depth * depth, 1.0, 1.0);
 
     #elif SHADOW_TYPE == PCSS_32F
+
+        // depth bias - the slope of the depth is its change over a texel of the shadow map
+        #ifndef SHADOW_CASTER_NO_SLOPE_BIAS
+            let depthSlope: f32 = max(abs(dpdx(depth)), abs(dpdy(depth)));
+            depth = depth + depthSlope * uniform.shadow_depthBias.x;
+        #endif
+        depth = depth + uniform.shadow_depthBias.y;
 
         // depth is stored in R32F texture
         return vec4f(depth, 0.0, 0.0, 1.0);
