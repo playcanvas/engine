@@ -139,8 +139,6 @@ torches.forEach((torch) => {
         intensity: 3,
         range: 100,
         castShadows: true,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.2,
         shadowUpdateMode: SHADOWUPDATE_THISFRAME
     });
     light.setLocalPosition(/** @type {Entity} */ (torch.children[0]).render.meshInstances[0].aabb.center);
@@ -168,8 +166,6 @@ light.addComponent('light', {
     intensity: 1,
     castShadows: true,
     shadowResolution: 4096,
-    shadowBias: 0.4,
-    normalOffsetBias: 0.06,
     shadowDistance: 600,
     shadowUpdateMode: SHADOWUPDATE_THISFRAME
 });

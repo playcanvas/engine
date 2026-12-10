@@ -211,9 +211,7 @@ lightAll.addComponent('light', {
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
     shadowResolution: 2048,
-    shadowDistance: 40,
-    normalOffsetBias: 0.05,
-    shadowBias: 0.2
+    shadowDistance: 40
 });
 lightAll.setEulerAngles(42, 22, 0);
 app.root.addChild(lightAll);
@@ -231,9 +229,7 @@ lightBakeOnly.addComponent('light', {
     bake: true,
     castShadows: true,
     shadowResolution: 512,
-    shadowType: SHADOW_PCF3_32F,
-    normalOffsetBias: 0.05,
-    shadowBias: 0.2
+    shadowType: SHADOW_PCF3_32F
 });
 lightBakeOnly.setLocalPosition(-3.5, 2.0, -2.8);
 app.root.addChild(lightBakeOnly);

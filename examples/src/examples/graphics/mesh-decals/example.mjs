@@ -98,9 +98,7 @@ light.addComponent('light', {
     color: new Color(0.2, 0.2, 0.2),
     intensity: 2.5,
     range: 30,
-    castShadows: true,
-    shadowBias: 0.1,
-    normalOffsetBias: 0.2
+    castShadows: true
 });
 light.translate(0, 8, 0);
 app.root.addChild(light);

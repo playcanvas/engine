@@ -193,8 +193,6 @@ const dirLight = new Entity('MainLight');
 dirLight.addComponent('light', {
     type: 'directional',
     color: new Color(0.6, 0.75, 1),
-    shadowBias: 0.3,
-    normalOffsetBias: 0.2,
     intensity: 0.46,
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
@@ -220,8 +218,6 @@ spotColors.forEach((color, index) => {
         innerConeAngle: 6,
         outerConeAngle: 18,
         castShadows: true,
-        shadowBias: 0.3,
-        normalOffsetBias: 0.2,
 
         // the narrow beams of the sweeping lights cross only a short part of each view ray,
         // and so they need to scatter considerably more than the wide volumes of the omni lights

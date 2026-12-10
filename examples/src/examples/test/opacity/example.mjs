@@ -219,8 +219,6 @@ directionalLight.addComponent('light', {
     castShadows: true,
     shadowDistance: 20,
     intensity: 1,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048
 });
 directionalLight.setEulerAngles(45, 180, 0);

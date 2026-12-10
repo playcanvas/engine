@@ -636,8 +636,6 @@ sun.addComponent('light', {
     type: 'directional',
     castShadows: EFFECTS_ON,
     shadowType: SHADOW_PCF3_32F,
-    shadowBias: 0.3,
-    normalOffsetBias: 0.2,
     shadowDistance: 320,
 
     // One cascade rather than three. Cascades buy texel density close to the camera, but each one is

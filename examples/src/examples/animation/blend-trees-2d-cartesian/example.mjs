@@ -98,11 +98,9 @@ const lightEntity = new Entity();
 lightEntity.addComponent('light', {
     castShadows: true,
     intensity: 1.5,
-    normalOffsetBias: 0.02,
     shadowType: SHADOW_PCF5_32F,
     shadowDistance: 6,
-    shadowResolution: 2048,
-    shadowBias: 0.02
+    shadowResolution: 2048
 });
 app.root.addChild(lightEntity);
 lightEntity.setLocalEulerAngles(45, 30, 0);

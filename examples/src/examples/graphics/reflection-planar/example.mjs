@@ -253,9 +253,7 @@ light.addComponent('light', {
     color: new Color(1, 0.95, 0.9),
     intensity: 2,
     range: 20,
-    castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    castShadows: true
 });
 light.setLocalPosition(1, 5.5, 4);
 app.root.addChild(light);

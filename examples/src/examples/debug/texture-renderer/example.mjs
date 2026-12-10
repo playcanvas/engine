@@ -95,8 +95,7 @@ light.addComponent('light', {
     intensity: 2.4,
     castShadows: true,
     shadowResolution: 2048,
-    shadowDistance: 25,
-    normalOffsetBias: 0.05
+    shadowDistance: 25
 });
 light.setLocalEulerAngles(45, 30, 0);
 app.root.addChild(light);

@@ -242,9 +242,7 @@ light.addComponent('light', {
     range: 40,
     castShadows: true,
     layers: [worldLayer.id],
-    shadowBias: 0.2,
     shadowResolution: 1024,
-    normalOffsetBias: 0.05,
     shadowDistance: 40
 });
 app.root.addChild(light);

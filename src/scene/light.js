@@ -36,8 +36,24 @@ import { FloatPacking } from '../core/math/float-packing.js';
 const tmpVec = new Vec3();
 const tmpBiases = {
     bias: 0,
-    normalBias: 0
+    normalBias: 0,
+    vsmBias: 0
 };
+
+// The slope-scaled depth bias at a shadowDepthBias of 1, in multiples of the depth change over a
+// shadow map texel, per texel of the radius of the filter kernel.
+const DEPTH_BIAS_SLOPE_SCALE = 4;
+
+// The constant part of the depth bias, in the units of the depth buffer, for shadows using the
+// hardware depth bias. A whole number, as WebGPU only supports integer values.
+const DEPTH_BIAS_CONSTANT = 1;
+
+// The constant part of the depth bias, in normalized depth, for shadows writing their own depth,
+// which the hardware depth bias does not apply to. One step of a 16-bit depth buffer.
+const DEPTH_BIAS_CONSTANT_SHADER = 1 / 65535;
+
+// The fixed depth offset of the receivers of spot VSM shadows, in normalized depth.
+const VSM_SPOT_DEPTH_OFFSET = -0.0002;
 const tmpColor = new Color();
 
 const chanId = { r: 0, g: 1, b: 2, a: 3 };
@@ -159,7 +175,8 @@ class Light {
     clusteredLighting;
 
     /**
-     * The depth state used when rendering the shadow map.
+     * The depth state used when rendering the shadow map. Its depth bias is set up from
+     * {@link Light#shadowDepthBias} each time the shadow map renders.
      *
      * @type {DepthState}
      */
@@ -300,9 +317,9 @@ class Light {
         // Shadow mapping properties
         this.shadowDistance = 40;
         this._shadowResolution = 1024;
-        this._shadowBias = -0.0005;
+        this._shadowDepthBias = 0.5;
         this._shadowIntensity = 1.0;
-        this._normalOffsetBias = 0.0;
+        this._shadowNormalBias = 1.0;
         this.shadowUpdateMode = SHADOWUPDATE_REALTIME;
         this.shadowUpdateOverrides = null;
         this._isVsm = false;
@@ -337,8 +354,6 @@ class Light {
         // maximum size of the light bounding sphere on the screen by any camera within a frame
         // (used to estimate shadow resolution), range [0..1]
         this.maxScreenSize = 0;
-
-        this._updateShadowBias();
     }
 
     destroy() {
@@ -389,15 +404,44 @@ class Light {
         return this._softShadowParams[1];
     }
 
-    set shadowBias(value) {
-        if (this._shadowBias !== value) {
-            this._shadowBias = value;
-            this._updateShadowBias();
-        }
+    /**
+     * Sets the slope-scaled depth bias of the shadow map, in the range 0 to 1. The depth bias
+     * grows with the slope of the surface relative to the light, and with the size of the filter
+     * of the shadow type.
+     *
+     * @type {number}
+     */
+    set shadowDepthBias(value) {
+        this._shadowDepthBias = value;
     }
 
-    get shadowBias() {
-        return this._shadowBias;
+    /**
+     * Gets the slope-scaled depth bias of the shadow map.
+     *
+     * @type {number}
+     */
+    get shadowDepthBias() {
+        return this._shadowDepthBias;
+    }
+
+    /**
+     * Sets the normal bias of the shadow map, in shadow map texels. The shadow map is sampled at
+     * a position moved off the surface along its normal by this many texels, scaled by the size
+     * of the filter of the shadow type.
+     *
+     * @type {number}
+     */
+    set shadowNormalBias(value) {
+        this._shadowNormalBias = value;
+    }
+
+    /**
+     * Gets the normal bias of the shadow map, in shadow map texels.
+     *
+     * @type {number}
+     */
+    get shadowNormalBias() {
+        return this._shadowNormalBias;
     }
 
     set numCascades(value) {
@@ -541,7 +585,6 @@ class Light {
 
         this._type = value;
         this._destroyShadowMap();
-        this._updateShadowBias();
         this.updateKey();
         this.updateClusteredFlags();
 
@@ -633,9 +676,6 @@ class Light {
 
         this._shadowType = value;
 
-        // hardware depth bias is skipped for PCSS, so refresh it now that _isPcss is known
-        this._updateShadowBias();
-
         this._destroyShadowMap();
         this.updateKey();
     }
@@ -713,21 +753,6 @@ class Light {
 
     get vsmBlurSize() {
         return this._vsmBlurSize;
-    }
-
-    set normalOffsetBias(value) {
-        if (this._normalOffsetBias !== value) {
-            const dirty = (!this._normalOffsetBias && value) || (this._normalOffsetBias && !value);
-            this._normalOffsetBias = value;
-
-            if (dirty) {
-                this.updateKey();
-            }
-        }
-    }
-
-    get normalOffsetBias() {
-        return this._normalOffsetBias;
     }
 
     set falloffMode(value) {
@@ -1039,8 +1064,8 @@ class Light {
 
         // Shadow properties
         clone.shadowDepthState.copy(this.shadowDepthState);
-        clone.shadowBias = this.shadowBias;
-        clone.normalOffsetBias = this._normalOffsetBias;
+        clone.shadowDepthBias = this._shadowDepthBias;
+        clone.shadowNormalBias = this._shadowNormalBias;
         clone.shadowResolution = this._shadowResolution;
         clone.shadowDistance = this.shadowDistance;
         clone.shadowIntensity = this.shadowIntensity;
@@ -1090,35 +1115,115 @@ class Light {
         }
     }
 
-    // returns the bias (.x) and normalBias (.y) value for lights as passed to shaders by uniforms
-    // Note: this needs to be revisited and simplified
-    // Note: vsmBias is not used at all for omni light, even though it is editable in the Editor
-    _getUniformBiasValues(lightRenderData) {
+    /**
+     * Returns the radius of the filter kernel of a shadow type, in shadow map texels. The biases
+     * scale with it, as a wider filter samples the shadow map farther from the receiver.
+     *
+     * @param {number} shadowType - The shadow type.
+     * @returns {number} The radius of the filter kernel.
+     * @ignore
+     */
+    static getShadowKernelRadius(shadowType) {
+        switch (shadowTypeInfo.get(shadowType)?.kind) {
+            case 'PCF3': return 1.5;
+            case 'PCF5': return 2.5;
+            case 'PCSS': return 2.5;
+            default: return 1;  // PCF1 (a single bilinear comparison) and VSM
+        }
+    }
 
-        const farClip = lightRenderData.shadowCamera._farClip;
+    /**
+     * Returns the slope-scaled depth bias of the shadow map of this light, in multiples of the
+     * depth change over a shadow map texel.
+     *
+     * @param {number} shadowType - The shadow type the shadow map is rendered with.
+     * @returns {number} The slope-scaled depth bias.
+     * @ignore
+     */
+    getShadowDepthBiasSlope(shadowType) {
+        return this._shadowDepthBias * DEPTH_BIAS_SLOPE_SCALE * Light.getShadowKernelRadius(shadowType);
+    }
+
+    /**
+     * Sets up the depth bias of the given depth state for rendering the shadow map of this light.
+     * The hardware depth bias is used only by the shadows sampled by depth comparison of the depth
+     * the rasterizer generates. The other shadows write their own depth, which the hardware bias
+     * does not apply to, and apply the bias in the shader, see {@link Light#getShadowDepthBiasSlope}.
+     *
+     * @param {DepthState} depthState - The depth state to set up.
+     * @param {number} shadowType - The shadow type the shadow map is rendered with.
+     * @ignore
+     */
+    setupShadowDepthBias(depthState, shadowType) {
+        const pcf = shadowTypeInfo.get(shadowType)?.pcf ?? false;
+
+        // omni lights write the distance to the light as their depth
+        if (pcf && this._type !== LIGHTTYPE_OMNI) {
+            depthState.depthBias = DEPTH_BIAS_CONSTANT;
+            depthState.depthBiasSlope = this.getShadowDepthBiasSlope(shadowType);
+        } else {
+            depthState.depthBias = 0;
+            depthState.depthBiasSlope = 0;
+        }
+    }
+
+    /**
+     * Returns the slope-scaled (x) and constant (y) depth bias the shadow pass shader applies to
+     * the depth it writes itself, see {@link Light#setupShadowDepthBias}.
+     *
+     * @param {number} shadowType - The shadow type the shadow map is rendered with.
+     * @param {Float32Array|number[]} out - The array to receive the two values.
+     * @ignore
+     */
+    getShadowShaderDepthBias(shadowType, out) {
+        const info = shadowTypeInfo.get(shadowType);
+        const shaderDepth = info && !info.vsm && (info.pcss || this._type === LIGHTTYPE_OMNI);
+        out[0] = shaderDepth ? this.getShadowDepthBiasSlope(shadowType) : 0;
+        out[1] = shaderDepth ? DEPTH_BIAS_CONSTANT_SHADER : 0;
+    }
+
+    /**
+     * Returns the bias values of the shadow of this light, as the shaders sampling the shadow map
+     * take them by uniforms:
+     *
+     * - normalBias: the normal bias. For a directional light in shadow map texels, as the shader
+     * derives the world size of a texel of each cascade from its shadow matrix. For spot and omni
+     * lights the world size of the bias at a unit of distance from the light, which the shader
+     * scales by the distance.
+     * - bias: the depth offset of the receiver, in normalized depth.
+     * - vsmBias: the VSM bias, in normalized depth.
+     *
+     * @param {LightRenderData} lightRenderData - The render data of the light.
+     * @param {number} shadowType - The shadow type the shadow map is rendered with.
+     * @param {number} resolution - The resolution of the shadow map (of a face of an omni light),
+     * in texels.
+     * @returns {{ normalBias: number, bias: number, vsmBias: number }} The bias values, valid until
+     * the next call.
+     * @ignore
+     */
+    _getUniformBiasValues(lightRenderData, shadowType, resolution) {
+
+        const isVsm = shadowTypeInfo.get(shadowType)?.vsm ?? false;
+        const normalBiasTexels = this._shadowNormalBias * Light.getShadowKernelRadius(shadowType);
 
         switch (this._type) {
             case LIGHTTYPE_OMNI:
-                tmpBiases.bias = this.shadowBias;
-                tmpBiases.normalBias = this._normalOffsetBias;
+                // a cube face covers a 90 degree field of view, two units wide at a unit distance
+                tmpBiases.normalBias = normalBiasTexels * 2 / resolution;
+                tmpBiases.bias = 0;
+                tmpBiases.vsmBias = 0;
                 break;
-            case LIGHTTYPE_SPOT:
-                if (this._isVsm) {
-                    tmpBiases.bias = -0.00001 * 20;
-                } else {
-                    tmpBiases.bias = this.shadowBias * 20; // approx remap from old bias values
-                }
-                tmpBiases.normalBias = this._isVsm ? this.vsmBias / (this.attenuationEnd / 7.0) : this._normalOffsetBias;
+            case LIGHTTYPE_SPOT: {
+                const fov = lightRenderData.shadowCamera._fov * math.DEG_TO_RAD;
+                tmpBiases.normalBias = normalBiasTexels * 2 * Math.tan(fov * 0.5) / resolution;
+                tmpBiases.bias = isVsm ? VSM_SPOT_DEPTH_OFFSET : 0;
+                tmpBiases.vsmBias = this.vsmBias / (this.attenuationEnd / 7.0);
                 break;
+            }
             case LIGHTTYPE_DIRECTIONAL:
-                // make bias dependent on far plane because it's not constant for direct light
-                // clip distance used is based on the nearest shadow cascade
-                if (this._isVsm) {
-                    tmpBiases.bias = -0.00001 * 20;
-                } else {
-                    tmpBiases.bias = (this.shadowBias / farClip) * 100;
-                }
-                tmpBiases.normalBias = this._isVsm ? this.vsmBias / (farClip / 7.0) : this._normalOffsetBias;
+                tmpBiases.normalBias = normalBiasTexels;
+                tmpBiases.bias = 0;
+                tmpBiases.vsmBias = this.vsmBias / (lightRenderData.shadowCamera._farClip / 7.0);
                 break;
         }
 
@@ -1174,23 +1279,6 @@ class Light {
         }
     }
 
-    _updateShadowBias() {
-        // No hardware depth bias (polygon offset) is applied for:
-        // - non-clustered omni lights (they store distance, not depth), or
-        // - PCSS shadows of any light type. PCSS stores depth in a color buffer and applies its
-        //   bias in the shader, so the hardware polygon offset is a no-op on WebGL but is applied
-        //   inconsistently on WebGPU (different shadow depth-buffer format), which incorrectly
-        //   removed valid self-shadows. Hardware bias is only meaningful for hardware-compare PCF.
-        if ((this._type === LIGHTTYPE_OMNI && !this.clusteredLighting) || this._isPcss) {
-            this.shadowDepthState.depthBias = 0;
-            this.shadowDepthState.depthBiasSlope = 0;
-        } else {
-            const bias = this.shadowBias * -1000.0;
-            this.shadowDepthState.depthBias = bias;
-            this.shadowDepthState.depthBiasSlope = bias;
-        }
-    }
-
     _updateLinearColor() {
 
         let intensity = this._intensity;
@@ -1241,7 +1329,7 @@ class Light {
         // 29 - 30 : type
         // 25 - 28 : shadow type
         // 23 - 24 : falloff mode
-        // 22      : normal offset bias
+        // 22      : unused
         // 21      : cookie
         // 20      : cookie falloff
         // 18 - 19 : cookie channel R
@@ -1258,7 +1346,6 @@ class Light {
                (this._type                                << 29) |
                (this._shadowType                          << 25) |
                (this._falloffMode                         << 23) |
-               ((this._normalOffsetBias !== 0.0 ? 1 : 0)  << 22) |
                ((this._cookie ? 1 : 0)                    << 21) |
                ((this._cookieFalloff ? 1 : 0)             << 20) |
                (chanId[this._cookieChannel.charAt(0)]     << 18) |

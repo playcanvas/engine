@@ -188,8 +188,6 @@ lightBaked.addComponent('light', {
     bakeArea: 25,
     bakeNumSamples: 24,
     castShadows: true,
-    normalOffsetBias: 0.05,
-    shadowBias: 0.2,
     shadowDistance: 50,
     shadowResolution: 1024,
     shadowType: SHADOW_PCF3_32F,

@@ -537,8 +537,6 @@ sun.addComponent('light', {
     type: 'directional',
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
-    shadowBias: 0.4,
-    normalOffsetBias: 0.6,
     shadowDistance: 2400,
     numCascades: 3,
     cascadeDistribution: 0.75,

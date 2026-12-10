@@ -140,8 +140,6 @@ sun.addComponent('light', {
     color: new Color(1, 0.88, 0.72),
     intensity: 1.8,
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowDistance: 40,
     numCascades: 2,
     shadowResolution: 2048

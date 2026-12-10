@@ -106,8 +106,6 @@ sun.addComponent('light', {
     shadowType: SHADOW_PCF3_32F,
     shadowResolution: 2048,
     shadowDistance: 100,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     numCascades: 2
 });
 sun.setLocalEulerAngles(48, 30, 0);

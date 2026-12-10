@@ -116,8 +116,7 @@ moon.addComponent('light', {
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
     shadowDistance: 40,
-    shadowResolution: 2048,
-    normalOffsetBias: 0.05
+    shadowResolution: 2048
 });
 moon.setLocalEulerAngles(55, 150, 0);
 

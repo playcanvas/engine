@@ -192,8 +192,7 @@ areaLight.addComponent('light', {
     intensity: data.get('script.area.intensity'),
     falloffMode: LIGHTFALLOFF_INVERSESQUARED,
     innerConeAngle: 45,
-    outerConeAngle: 50,
-    normalOffsetBias: 0.1
+    outerConeAngle: 50
 });
 areaLight.setLocalScale(3, 1, 3);
 areaLight.setEulerAngles(45, 90, 0);
@@ -226,9 +225,7 @@ directionalLight.addComponent('light', {
     penumbraSize: data.get('script.directional.size'),
     shadowType: data.get('script.directional.shadowType'),
     intensity: data.get('script.directional.intensity'),
-    shadowBias: 0.5,
     shadowDistance: 50,
-    normalOffsetBias: 0.1,
     shadowResolution: 8192
 });
 directionalLight.setEulerAngles(65, 35, 0);
@@ -243,8 +240,6 @@ lightOmni.addComponent('light', {
     shadowType: data.get('script.point.shadowType'),
     intensity: data.get('script.point.intensity'),
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.2,
     shadowResolution: 2048
 });
 lightOmni.setLocalPosition(-4, 7, 0);

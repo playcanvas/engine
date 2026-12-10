@@ -99,8 +99,6 @@ const light = new Entity();
 light.addComponent('light', {
     type: 'directional',
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.06,
     shadowDistance: 35
 });
 app.root.addChild(light);

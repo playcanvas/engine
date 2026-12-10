@@ -366,9 +366,7 @@ light.addComponent('light', {
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
     shadowResolution: 2048,
-    shadowDistance: 12,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    shadowDistance: 12
 });
 light.setLocalEulerAngles(50, 30, 0);
 app.root.addChild(light);

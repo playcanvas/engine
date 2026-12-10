@@ -169,8 +169,6 @@ sun.addComponent('light', {
     shadowType: SHADOW_PCF3_32F,
     numCascades: 1,
     shadowDistance: 40,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.02,
 
     // the penumbra of PCSS grows by this fraction of the distance from the caster, so the shadow
     // blurs as the sphere bounces up. The falloff of 1 keeps it growing all the way up, larger

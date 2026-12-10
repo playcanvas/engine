@@ -211,8 +211,6 @@ sun.addComponent('light', {
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
     shadowResolution: 2048,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     layers: [worldLayer.id, dynamicLayer.id]
 });
 app.root.addChild(sun);

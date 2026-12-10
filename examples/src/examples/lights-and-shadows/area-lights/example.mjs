@@ -300,9 +300,7 @@ const doors = DOOR_POSITIONS.map((x, i) => {
         type: 'spot',
         range: 25,
         innerConeAngle: 60,
-        outerConeAngle: 80,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.05
+        outerConeAngle: 80
     });
     rig.entity.setLocalPosition(x, 1.7, -9.45);
     rig.entity.setLocalEulerAngles(-90, 0, 0);
@@ -312,9 +310,7 @@ const doors = DOOR_POSITIONS.map((x, i) => {
 // A glowing orb: an omni light drifting around the room
 const orb = createLightRig('Orb', {
     type: 'omni',
-    range: 15,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    range: 15
 });
 
 // The sun: a directional light shining through the skylight. Its shadow map covers just the room.
@@ -325,9 +321,7 @@ const sun = createLightRig(
     {
         type: 'directional',
         shadowType: SHADOW_PCF3_32F,
-        shadowResolution: 2048,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.02
+        shadowResolution: 2048
     },
     true
 );

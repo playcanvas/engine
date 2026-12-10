@@ -226,8 +226,6 @@ const lights = lightBaseAzimuths.map((azimuth, i) => {
         color: Color.WHITE,
         castShadows: true,
         intensity: 1,
-        shadowBias: 0.1,
-        normalOffsetBias: 0.05,
         shadowDistance: 20,
         shadowIntensity: 0.5,
         shadowResolution: 2048,

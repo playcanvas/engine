@@ -178,6 +178,8 @@ class WorldClusters {
             this.lightsBuffer.shadowsEnabled = lightingParams.shadowsEnabled;
 
             this.lightsBuffer.areaLightShapes = lightingParams.areaLightShapes;
+            this.lightsBuffer.shadowType = lightingParams.shadowType;
+            this.lightsBuffer.shadowAtlasResolution = lightingParams.shadowAtlasResolution;
         }
     }
 

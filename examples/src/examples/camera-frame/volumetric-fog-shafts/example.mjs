@@ -199,8 +199,6 @@ const spotLights = spotColors.map((color, index) => {
         innerConeAngle: 14,
         outerConeAngle: 23,
         castShadows: true,
-        shadowBias: 0.06,
-        normalOffsetBias: 0.03,
         shadowType: SHADOW_PCF3_32F,
         cookie: videoCookie,
         cookieChannel: 'rgb',
@@ -220,8 +218,6 @@ omniLight.addComponent('light', {
     range: 320,
     falloffMode: LIGHTFALLOFF_LINEAR,
     castShadows: true,
-    shadowBias: 0.06,
-    normalOffsetBias: 0.03,
     shadowType: SHADOW_PCF3_32F,
 
     // An omni light spreads its energy over every direction rather than into a narrow cone, so it

@@ -269,8 +269,6 @@ light.addComponent('light', {
     shadowResolution: 2048,
     cascadeDistribution: 0.6,
     cascadeBlend: 0.1,
-    shadowBias: 0.4,
-    normalOffsetBias: 0.1,
     vsmBlurSize: 11,
 
     // The pcss penumbra is a fraction of the depth range the cascade covers, which over a terrain

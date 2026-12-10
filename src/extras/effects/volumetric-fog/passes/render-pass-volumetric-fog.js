@@ -186,7 +186,7 @@ class RenderPassVolumetricFog extends RenderPassShaderQuad {
 
         if (this.shadowsEnabled && light && this.lightRenderData) {
             const lightRenderData = this.lightRenderData;
-            const biases = light._getUniformBiasValues(lightRenderData);
+            const biases = light._getUniformBiasValues(lightRenderData, light._shadowType, light._shadowResolution);
 
             // a shadow with shadow bounds covers the bounds at any distance from the camera
             const bounds = light.shadowBounds;
@@ -197,7 +197,7 @@ class RenderPassVolumetricFog extends RenderPassShaderQuad {
 
             this._shadowParams[0] = light.shadowCascadeCount;
             this._shadowParams[1] = biases.bias;
-            this._shadowParams[2] = light._isVsm ? biases.normalBias : 0;
+            this._shadowParams[2] = light._isVsm ? biases.vsmBias : 0;
             this._shadowParams[3] = bounds ? 1e30 : light.shadowDistance;
             this.shadowParamsId.setValue(this._shadowParams);
         }

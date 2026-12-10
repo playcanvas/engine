@@ -196,8 +196,6 @@ dirLight.addComponent('light', {
         type: 'directional',
         color: Color.WHITE,
         intensity: 1.0,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.05,
         castShadows: true,
         shadowType: softShadows ? SHADOW_PCSS_32F : SHADOW_PCF3_32F,
         shadowDistance: 10,

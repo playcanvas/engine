@@ -29,8 +29,6 @@ class BakeLightAmbient extends BakeLight {
             bake: true,
             bakeNumSamples: scene.ambientBakeNumSamples,
             castShadows,
-            normalOffsetBias: 0.05,
-            shadowBias: 0.2,
             shadowDistance: 1,  // this is updated during shadow map rendering
             shadowResolution: 2048,
             shadowType: SHADOW_PCF3_32F,

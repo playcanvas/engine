@@ -283,8 +283,6 @@ light.addComponent('light', {
     intensity: 2,
     range: 20,
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     layers: [worldLayer.id, excludedLayer.id]
 });
 light.setLocalPosition(1, 5.5, 4);

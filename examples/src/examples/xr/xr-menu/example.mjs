@@ -202,8 +202,6 @@ const light = new Entity('Light');
 light.addComponent('light', {
     type: 'directional',
     castShadows: true,
-    shadowBias: 0.05,
-    normalOffsetBias: 0.05,
     shadowDistance: 10
 });
 light.setEulerAngles(45, 135, 0);

@@ -68,6 +68,7 @@ class LightSlotUniforms {
         this.shadowMatrix = scope.resolve(`${prefix}shadowMatrix`);
         this.shadowParams = scope.resolve(`${prefix}shadowParams`);
         this.shadowIntensity = scope.resolve(`${prefix}shadowIntensity`);
+        this.shadowVsmBias = scope.resolve(`${prefix}shadowVsmBias`);
         this.shadowSearchArea = scope.resolve(`${prefix}shadowSearchArea`);
         this.cameraParams = scope.resolve(`${prefix}cameraParams`);
         this.softShadowParams = scope.resolve(`${prefix}softShadowParams`);
@@ -133,6 +134,10 @@ class LightSlotUniforms {
             }
             add(this.shadowIntensity, UNIFORMTYPE_FLOAT);
             add(this.shadowParams, UNIFORMTYPE_VEC4);
+
+            if (light._isVsm) {
+                add(this.shadowVsmBias, UNIFORMTYPE_FLOAT);
+            }
 
             if (light._isPcss) {
                 add(this.shadowSearchArea, UNIFORMTYPE_FLOAT);
@@ -224,7 +229,7 @@ class LightSlotUniforms {
             const bounds = directional._shadowBounds;
             const renderDataCamera = bounds ? null : camera;
             const lightRenderData = directional.getRenderData(renderDataCamera, 0);
-            const biases = directional._getUniformBiasValues(lightRenderData);
+            const biases = directional._getUniformBiasValues(lightRenderData, directional._shadowType, directional._shadowResolution);
 
             this.shadowMap.setValue(lightRenderData.shadowBuffer);
             this.shadowMatrix.setValue(lightRenderData.shadowMatrix.data);
@@ -279,6 +284,9 @@ class LightSlotUniforms {
             params[2] = biases.bias;
             params[3] = 0;
             this.shadowParams.setValue(params);
+            if (directional._isVsm) {
+                this.shadowVsmBias.setValue(biases.vsmBias);
+            }
         }
     }
 
@@ -305,7 +313,7 @@ class LightSlotUniforms {
             const lightRenderData = omni.getRenderData(null, 0);
             this.shadowMap.setValue(lightRenderData.shadowBuffer);
 
-            const biases = omni._getUniformBiasValues(lightRenderData);
+            const biases = omni._getUniformBiasValues(lightRenderData, omni._shadowType, omni._shadowResolution);
             const params = omni._shadowRenderParams;
             params.length = 4;
             params[0] = omni._shadowResolution;
@@ -365,7 +373,7 @@ class LightSlotUniforms {
 
             this.shadowMatrix.setValue(lightRenderData.shadowMatrix.data);
 
-            const biases = spot._getUniformBiasValues(lightRenderData);
+            const biases = spot._getUniformBiasValues(lightRenderData, spot._shadowType, spot._shadowResolution);
             const params = spot._shadowRenderParams;
             params.length = 4;
             params[0] = spot._shadowResolution;
@@ -374,6 +382,9 @@ class LightSlotUniforms {
             params[3] = 1.0 / spot.attenuationEnd;
             this.shadowParams.setValue(params);
             this.shadowIntensity.setValue(spot.shadowIntensity);
+            if (spot._isVsm) {
+                this.shadowVsmBias.setValue(biases.vsmBias);
+            }
 
             const pixelsPerMeter = spot.penumbraSize / lightRenderData.shadowCamera.renderTarget.width;
             const fov = lightRenderData.shadowCamera._fov * math.DEG_TO_RAD;

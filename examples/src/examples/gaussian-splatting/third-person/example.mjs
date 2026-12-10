@@ -194,9 +194,7 @@ light.addComponent('light', {
     color: new Color(1, 1, 1),
     castShadows: true,
     intensity: 2,
-    shadowBias: 0.2,
     shadowDistance: 50,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048,
     shadowIntensity: 0.65
 });

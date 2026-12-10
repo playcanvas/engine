@@ -210,9 +210,7 @@ dirLight.addComponent('light', {
     intensity: 0.015,
     range: 300,
     shadowDistance: 600,
-    castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05
+    castShadows: true
 });
 
 // Positioned clear of the cylinder and the orbiting lights, so the arrow visualizing its

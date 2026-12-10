@@ -192,8 +192,6 @@ directionalLight.addComponent('light', {
     color: new Color(1, 0.94, 0.85),
     castShadows: true,
     luminance: data.get('script.sun.luminance'),
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048
 });
 directionalLight.setEulerAngles(45, 35, 0);
@@ -207,8 +205,6 @@ omniLight.addComponent('light', {
     color: new Color(1, 0.4, 0.75),
     castShadows: false,
     luminance: data.get('script.point.luminance'),
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048
 });
 omniLight.setLocalPosition(-0.5, 1.2, -5);
@@ -222,8 +218,6 @@ spotLight.addComponent('light', {
     color: new Color(0.55, 0.75, 1),
     castShadows: false,
     luminance: data.get('script.spot.luminance'),
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowResolution: 2048,
     outerConeAngle: data.get('script.spot.aperture'),
     innerConeAngle: 0
@@ -243,8 +237,7 @@ areaLight.addComponent('light', {
     luminance: data.get('script.rect.luminance'),
     falloffMode: LIGHTFALLOFF_INVERSESQUARED,
     innerConeAngle: 80,
-    outerConeAngle: 85,
-    normalOffsetBias: 0.1
+    outerConeAngle: 85
 });
 areaLight.setLocalScale(4, 1, 5);
 areaLight.setEulerAngles(70, 180, 0);

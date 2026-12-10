@@ -53,7 +53,11 @@ export default /* glsl */`
             uniform mat4 light{i}_shadowMatrix;
         #endif
         uniform float light{i}_shadowIntensity;
-        uniform vec4 light{i}_shadowParams; // width, height, bias, radius
+        uniform vec4 light{i}_shadowParams; // resolution, normal bias, depth offset, 1 / range
+
+        #if LIGHT{i}SHADOWTYPE == VSM_16F || LIGHT{i}SHADOWTYPE == VSM_32F
+            uniform float light{i}_shadowVsmBias;
+        #endif
 
         #if LIGHT{i}SHADOWTYPE == PCSS_32F
             uniform float light{i}_shadowSearchArea;

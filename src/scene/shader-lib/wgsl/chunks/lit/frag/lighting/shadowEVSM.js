@@ -45,13 +45,13 @@ fn VSM16(tex: texture_2d<f32>, texSampler: sampler, texCoords: vec2f, resolution
     return calculateEVSM(moments, Z, vsmBias, exponent);
 }
 
-fn getShadowVSM16(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, exponent: f32) -> f32 {
-    return VSM16(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, shadowCoord.z, shadowParams.y, exponent);
+fn getShadowVSM16(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, vsmBias: f32, exponent: f32) -> f32 {
+    return VSM16(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, shadowCoord.z, vsmBias, exponent);
 }
 
-fn getShadowSpotVSM16(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, exponent: f32, lightDir: vec3f) -> f32 {
+fn getShadowSpotVSM16(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, vsmBias: f32, exponent: f32, lightDir: vec3f) -> f32 {
     let Z: f32 = length(lightDir) * shadowParams.w + shadowParams.z;
-    return VSM16(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, Z, shadowParams.y, exponent);
+    return VSM16(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, Z, vsmBias, exponent);
 }
 
 // ------ VSM 32 ------
@@ -77,12 +77,12 @@ fn VSM32(tex: texture_2d<f32>, texSampler: sampler, texCoords_in: vec2f, resolut
     return calculateEVSM(moments, Z, vsmBias, exponent);
 }
 
-fn getShadowVSM32(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, exponent: f32) -> f32 {
-    return VSM32(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, shadowCoord.z, shadowParams.y, exponent);
+fn getShadowVSM32(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, vsmBias: f32, exponent: f32) -> f32 {
+    return VSM32(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, shadowCoord.z, vsmBias, exponent);
 }
 
-fn getShadowSpotVSM32(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, exponent: f32, lightDir: vec3f) -> f32 {
+fn getShadowSpotVSM32(shadowMap: texture_2d<f32>, shadowMapSampler: sampler, shadowCoord: vec3f, shadowParams: vec4f, vsmBias: f32, exponent: f32, lightDir: vec3f) -> f32 {
     let Z: f32 = length(lightDir) * shadowParams.w + shadowParams.z;
-    return VSM32(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, Z, shadowParams.y, exponent);
+    return VSM32(shadowMap, shadowMapSampler, shadowCoord.xy, shadowParams.x, Z, vsmBias, exponent);
 }
 `;

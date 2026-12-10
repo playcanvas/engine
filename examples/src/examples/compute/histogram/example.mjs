@@ -154,9 +154,7 @@ const lights = ['#ff3da8', '#3dd8ff', '#ffb43d'].map((color) => {
         innerConeAngle: 14,
         outerConeAngle: 26,
         castShadows: true,
-        shadowResolution: 1024,
-        shadowBias: 0.2,
-        normalOffsetBias: 0.05
+        shadowResolution: 1024
     });
     app.root.addChild(light);
     return light;

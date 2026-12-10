@@ -151,8 +151,6 @@ light.addComponent('light', {
     intensity: 2,
     castShadows: true,
     shadowType: SHADOW_PCF3_32F,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowDistance: 40,
     numCascades: 2,
     shadowResolution: 2048

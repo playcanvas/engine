@@ -159,8 +159,6 @@ const sun = new Entity('Sun');
 sun.addComponent('light', {
     type: 'directional',
     castShadows: true,
-    shadowBias: 0.2,
-    normalOffsetBias: 0.05,
     shadowDistance: 120,
     numCascades: 4,
     shadowResolution: 2048

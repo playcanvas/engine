@@ -5,7 +5,7 @@ import { Mat3 } from '../../core/math/mat3.js';
 import { Mat4 } from '../../core/math/mat4.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import {
-    UNIFORMTYPE_FLOAT, UNIFORMTYPE_MAT4, UNIFORMTYPE_VEC3, UNIFORMTYPE_VEC4
+    UNIFORMTYPE_FLOAT, UNIFORMTYPE_MAT4, UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3, UNIFORMTYPE_VEC4
 } from '../../platform/graphics/constants.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import {
@@ -47,6 +47,7 @@ const _faceCameras = [];
 const shadowCamView = new Mat4();
 const shadowCamViewProj = new Mat4();
 const viewportMatrix = new Mat4();
+const shaderDepthBias = new Float32Array(2);
 
 class ShadowRenderer {
     /**
@@ -91,6 +92,7 @@ class ShadowRenderer {
 
         // uniforms
         this.shadowMapLightRadiusId = scope.resolve('light_radius');
+        this.shadowDepthBiasId = scope.resolve('shadow_depthBias');
 
         // part of the view uniform buffer of every shadow face, and set only for local lights
         this.shadowMapLightRadiusId.setValue(0);
@@ -411,8 +413,26 @@ class ShadowRenderer {
             light._isPcf && light._type !== LIGHTTYPE_OMNI;    // for non-clustered, point light is using depth encoded in color buffer (should change to shadow sampler)
 
         device.setBlendState(useShadowSampler ? this.blendStateNoWrite : this.blendStateWrite);
+
+        light.setupShadowDepthBias(light.shadowDepthState, this.getRenderedShadowType(light));
         device.setDepthState(light.shadowDepthState);
         device.setStencilState(null, null);
+    }
+
+    /**
+     * Returns the shadow type the shadow map of a light is rendered with. With clustered lighting,
+     * the shadows of omni and spot lights are rendered to the shadow atlas, using the shadow type
+     * of the scene lighting instead of their own.
+     *
+     * @param {Light} light - The light.
+     * @returns {number} The shadow type.
+     */
+    getRenderedShadowType(light) {
+        const scene = this.renderer.scene;
+        if (scene.clusteredLightingEnabled && light._type !== LIGHTTYPE_DIRECTIONAL) {
+            return scene.lighting.shadowType;
+        }
+        return light._shadowType;
     }
 
     dispatchUniforms(light, shadowCam, lightRenderData, face) {
@@ -424,6 +444,10 @@ class ShadowRenderer {
             this.renderer.dispatchViewPos(shadowCamNode.getPosition());
             this.shadowMapLightRadiusId.setValue(light.attenuationEnd);
         }
+
+        // depth bias of the shadows writing their own depth
+        light.getShadowShaderDepthBias(this.getRenderedShadowType(light), shaderDepthBias);
+        this.shadowDepthBiasId.setValue(shaderDepthBias);
 
         // view-projection shadow matrix
         shadowCamView.setTRS(shadowCamNode.getPosition(), shadowCamNode.getRotation(), Vec3.ONE).invert();
@@ -731,14 +755,15 @@ class ShadowRenderer {
 
             // format of the view uniform buffer - the uniforms constant for a shadow face, so that
             // none of them is uploaded per caster: the camera params and the blue noise jitter of the
-            // shadow camera, the position and the range of a local light, which dispatchUniforms sets
-            // per face, and the texture bias
+            // shadow camera, the position and the range of a local light and the depth bias the
+            // shader applies, which dispatchUniforms sets per face, and the texture bias
             this.viewUniformFormat = new UniformBufferFormat(this.device, [
                 new UniformFormat('matrix_viewProjection', UNIFORMTYPE_MAT4),
                 new UniformFormat('camera_params', UNIFORMTYPE_VEC4),
                 new UniformFormat('blueNoiseJitter', UNIFORMTYPE_VEC4),
                 new UniformFormat('view_position', UNIFORMTYPE_VEC3),
                 new UniformFormat('light_radius', UNIFORMTYPE_FLOAT),
+                new UniformFormat('shadow_depthBias', UNIFORMTYPE_VEC2),
                 new UniformFormat('textureBias', UNIFORMTYPE_FLOAT)
             ], { pack: true });
         }
