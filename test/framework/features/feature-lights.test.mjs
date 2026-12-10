@@ -6,10 +6,14 @@ import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
 import { LightComponentSystem } from '../../../src/framework/components/light/system.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { featureAreaLights } from '../../../src/framework/features/feature-area-lights.js';
 import { featureClusteredLights } from '../../../src/framework/features/feature-clustered-lights.js';
 import { featureLightsBasic } from '../../../src/framework/features/feature-lights-basic.js';
 import { featureLights, featureLightsWebgl } from '../../../src/framework/features/feature-lights.js';
+import { featureRender } from '../../../src/framework/features/feature-render.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
+import { LIGHTSHAPE_DISK, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE } from '../../../src/scene/constants.js';
+import { FEATURE_AREA_LIGHTS, hasFeature } from '../../../src/scene/features/constants.js';
 import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
 import { clusteredLightChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/clustered-light-chunks-glsl.js';
 import { lightChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/light-chunks-glsl.js';
@@ -172,16 +176,73 @@ describe('Lights feature', function () {
         expect(removed.calledOnce).to.equal(true);
     });
 
-    it('featureLights brings every light feature, and the light component system once', function () {
+    it('featureLights brings every light feature but area lights, and the light component system once', function () {
         app = createMinimalApp({ features: [featureLights, featureLightsBasic] });
 
         expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
         expect([...app.graphicsDevice.featureNames]).to.include.members([
-            'lights', 'lights-all', 'lightsBasic-all', 'directionalShadows-webgpu', 'localShadows-webgl', 'areaLights-webgpu',
+            'lights', 'lights-all', 'lightsBasic-all', 'directionalShadows-webgpu', 'localShadows-webgl',
             'clusteredLights-webgl', 'clusteredLights-webgpu'
         ]);
         expect(app.scene.clusteredLightingEnabled).to.equal(true);
         expect(clusteredOptions().clusteredLightingShadowsEnabled).to.equal(true);
+
+        // area lights, with their large lookup tables, are a feature of their own
+        expect(hasFeature(app.graphicsDevice, FEATURE_AREA_LIGHTS)).to.equal(false);
+        expect(chunks(SHADERLANGUAGE_GLSL).has('ltcPS')).to.equal(false);
+    });
+
+    // featureAreaLights on its own brings the lights it builds on, as featureLightsBasic does:
+    // lights of every type and shape, without shadows or clustered lighting
+    it('featureAreaLights on its own renders punctual and area lights, without shadows or clustering', function () {
+        app = createMinimalApp({ features: [featureAreaLights, featureRender] });
+        const error = sinon.stub(console, 'error');
+
+        expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
+        expect(app.scene.clusteredLightingEnabled).to.equal(false);
+
+        const camera = new Entity('camera', app);
+        camera.addComponent('camera');
+        app.root.addChild(camera);
+
+        const box = new Entity('box', app);
+        box.addComponent('render', { type: 'box' });
+        app.root.addChild(box);
+
+        const lights = [
+            { type: 'directional' },
+            { type: 'directional', shape: LIGHTSHAPE_DISK },
+            { type: 'omni', shape: LIGHTSHAPE_SPHERE },
+            { type: 'spot', shape: LIGHTSHAPE_RECT }
+        ];
+        const asserts = failedAsserts(() => {
+            for (const data of lights) {
+                const light = new Entity('light', app);
+                light.addComponent('light', data);
+                app.root.addChild(light);
+            }
+            app.render();
+        });
+
+        expect(asserts).to.deep.equal([]);
+        expect(error.getCalls().map(call => String(call.args[0])), 'console errors').to.deep.equal([]);
+
+        // the omni and spot lights, which WebGPU renders only with clustered lighting
+        expect(app.renderer.localLights).to.have.lengthOf(app.graphicsDevice.isWebGPU ? 0 : 2);
+    });
+
+    it('area lights of omni and spot lights without featureClusteredLights are not rendered on WebGPU', function () {
+        app = createMinimalApp({ features: [featureAreaLights] });
+        app.graphicsDevice.isWebGPU = true;
+        const warn = sinon.stub(Debug, 'warnOnce');
+
+        const omni = new Entity('omni', app);
+        omni.addComponent('light', { type: 'omni', shape: LIGHTSHAPE_SPHERE });
+        app.root.addChild(omni);
+        app.renderer.collectLights(app.scene.layers);
+
+        expect(app.renderer.localLights).to.deep.equal([]);
+        expect(warn.calledWithMatch('need featureClusteredLights')).to.equal(true);
     });
 
     it('the feature of a device brings the light chunks of its language only', function () {
