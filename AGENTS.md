@@ -114,7 +114,7 @@ This hierarchy ensures:
 
 ### 5. Testing
 
-- **Write tests** for all new features and bug fixes if instructed
+- **Write tests** for new features and bug fixes
 - **Test location**: `test/` directory, organized by module
 - **Test naming**: Use descriptive names that explain what is being tested
 - **Run tests**: `npm test` (or `npm run test:coverage` for coverage)
@@ -132,12 +132,12 @@ This hierarchy ensures:
 
 ### 6. Performance Considerations
 
-This is a **performance-critical** engine. Always consider:
+This is a **performance-critical** engine. The rules below apply to hot paths: code that runs every frame, or per draw call, mesh instance, particle or vertex. Elsewhere (setup, loading, editor-facing APIs), prefer clear code.
 
-- **Avoid allocations in hot paths**: Reuse objects, use object pools
-- **Minimize function calls**: Inline critical code when necessary
-- **Cache property access**: Store frequently accessed properties in local variables
-- **Use typed arrays**: For numeric data (Float32Array, Uint8Array, etc.)
+- **Avoid allocations**: Reuse objects and use object pools. Per-frame garbage triggers garbage collection pauses, which show up as frame hitches
+- **Inline only where it is measured**: In the innermost loops, inline small calls when profiling shows the call overhead matters; don't inline speculatively
+- **Cache property access**: Store repeated lookups in local variables inside loops, since a property may be a getter that does work on every access
+- **Use typed arrays**: For numeric data (Float32Array, Uint8Array, etc.). They are compact, avoid boxing and can be uploaded to the GPU directly
 
 ### 7. Graphics API Considerations
 
@@ -193,13 +193,11 @@ This is a **performance-critical** engine. Always consider:
 
 ### 12. Code Comments
 
-- **Explain "why" not "what"**: Code should be self-documenting, but comments help with quick understanding
-- **Complex algorithms**: Explain the approach and any non-obvious optimizations
+- **Match the surrounding code**: Follow its comment density and style
 - **TODOs**: Include issue reference or context
   ```javascript
   // TODO: Optimize this when texture streaming is implemented (#1234)
   ```
-- **Avoid very obvious comments**: Don't state what the code clearly does
 
 ### 13. Commit and PR Guidelines
 
@@ -266,17 +264,9 @@ class Resource {
 }
 ```
 
-### 17. Root Cause Analysis
-
-Always address the root cause of issues rather than implementing workarounds that hide or suppress problems:
-
-- **Identify the root cause**: When you encounter an error or unexpected behavior, investigate why it's happening
-- **Don't mask symptoms**: Avoid solutions that simply hide errors or suppress warnings without fixing the underlying issue
-- **Fix at the source**: When you identify the root cause, fix it where the problem originates, not where it manifests
-
 ## Things to Avoid
 
-### 18. Anti-Patterns
+### 17. Anti-Patterns
 
 - **Don't use `var`**: Use `const` or `let` (except in legacy `scripts/` directory)
 - **Avoid `any` types**: Be specific in JSDoc type annotations
@@ -286,32 +276,32 @@ Always address the root cause of issues rather than implementing workarounds tha
 - **Don't bypass abstractions**: Use the platform API, not direct WebGL/WebGPU calls
 - **Don't suppress linter warnings**: Fix the underlying issue
 
-### 19. Performance Anti-Patterns
+### 18. Performance Anti-Patterns
 
-- **No allocations in render loop**: Pre-allocate and reuse if feasible
-- **Don't use `try/catch` in hot paths**: It prevents optimizations
-- **No string concatenation in loops**: Build arrays and join
-- **Don't create functions in loops**: Define functions outside
+These apply to hot paths (see section 6), where per-frame garbage causes collection pauses and frame hitches:
+
+- **No allocations in the render loop**: Pre-allocate and reuse if feasible
+- **Don't use `try/catch`**: It prevents optimizations
+- **No string building**: Each concatenation allocates a new string. Build strings such as cache keys or shader source once and cache them
+- **Don't create functions in loops**: Each iteration allocates a new closure. Define functions once, outside the loop
 
 ## AI Agent-Specific Guidelines
 
-### 20. When Making Changes
+### 19. When Making Changes
 
-- **Read existing code first**: Understand the context and patterns
-- **Follow existing style**: Match the style of surrounding code
 - **Lint your changes**: Run `npm run lint`
 - **Update documentation**: Modify JSDoc comments when changing APIs
-- **Consider performance**: This is a real-time engine, every microsecond counts
+- **Consider performance**: This is a real-time engine; see section 6 for hot paths
 - **Check both WebGL and WebGPU**: Changes may affect both backends
 
-### 21. When Creating Examples
+### 20. When Creating Examples
 
 - Each example is a folder, `examples/src/examples/<category>/<example>/`, holding `example.mjs`, optional `controls.jsx`, any other files it imports, and its `thumbnail-large.webp` / `thumbnail-small.webp`
 - Follow existing example structure (see other `example.mjs` files)
 - Include descriptive comments
 - Keep examples simple and focused on one feature
 
-### 22. When Authoring Scripts
+### 21. When Authoring Scripts
 
 - Reusable scripts live in `scripts/esm/` and expose their configuration as script attributes
 - **Attribute enums must use readable string values**: declare them as `@enum {string}` with
@@ -322,21 +312,6 @@ Always address the root cause of issues rather than implementing workarounds tha
     them (see `scripts/esm/camera-frame.mjs` for the pattern)
   - Keep accepting raw numeric values (pass them through unchanged) so existing attribute data
     continues to work
-
-### 23. When Writing PR Descriptions
-
-- **Format as a single code block**: Always deliver PR descriptions wrapped in triple backticks for easy copy/paste
-- **Structure**:
-  - Brief title and overview
-  - Bullet points for functionality changes
-  - Technical details section (if relevant)
-  - **Clearly list all public API changes** with before/after code examples
-  - List updated examples (if applicable)
-  - Performance considerations (if relevant)
-- **Focus on user-facing changes**: What developers using the engine will see/use
-- **Be concise but complete**: Include all breaking changes and new APIs
-- **Avoid excessive detail**: Group related changes together, don't list every tiny implementation detail or internal refactoring
-- **Only document public APIs**: Do not list functionality tagged with `@ignore`, `@protected`, or `@private` as these are internal implementation details
 
 ## Resources
 
