@@ -1,11 +1,16 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { Preprocessor } from '../../../src/core/preprocessor.js';
 import { Entity } from '../../../src/framework/entity.js';
 import {
     DITHER_BAYER8, SHADOW_PCF3_16F, SHADOW_PCF3_32F, SHADOW_PCF5_32F, SHADOW_PCF_VOGEL_16F, SHADOW_PCF_VOGEL_32F
 } from '../../../src/scene/constants.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
+import shadowPCFVogelGLSL from '../../../src/scene/shader-lib/glsl/chunks/lit/frag/lighting/shadowPCFVogel.js';
+import opacityDitherGLSL from '../../../src/scene/shader-lib/glsl/chunks/standard/frag/opacity-dither.js';
+import shadowPCFVogelWGSL from '../../../src/scene/shader-lib/wgsl/chunks/lit/frag/lighting/shadowPCFVogel.js';
+import opacityDitherWGSL from '../../../src/scene/shader-lib/wgsl/chunks/standard/frag/opacity-dither.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -123,6 +128,23 @@ describe('PCF Vogel shadows', function () {
         });
     });
 
+    describe('Jitter uniform', function () {
+
+        // the chunks both declare the jitter, which a shader including both declares once
+        const languages = [
+            ['GLSL', shadowPCFVogelGLSL, opacityDitherGLSL, /uniform\s+vec4\s+blueNoiseJitter\s*;/g],
+            ['WGSL', shadowPCFVogelWGSL, opacityDitherWGSL, /uniform\s+blueNoiseJitter\s*:/g]
+        ];
+
+        for (const [language, shadowChunk, ditherChunk, declaration] of languages) {
+            it(`is declared once by the shadow and the opacity dither chunks, in ${language}`, function () {
+                const includes = new Map([['bayerPS', '']]);
+                const source = Preprocessor.run(`#define STD_OPACITY_DITHER BAYER8\n${shadowChunk}\n${ditherChunk}`, includes);
+                expect(source.match(declaration)).to.have.lengthOf(1);
+            });
+        }
+    });
+
     describe('Lit shader', function () {
 
         it('samples the shadow of a directional light with the filter parameters', function () {
@@ -131,14 +153,12 @@ describe('PCF Vogel shadows', function () {
             expect(source).to.match(/getShadowPCFVogel\([^;]*shadowFilterParams/);
         });
 
-        it('declares the jitter once when the material dithers its opacity too', function () {
+        it('compiles a material that dithers its opacity too', function () {
             createLight('directional');
             const material = new StandardMaterial();
             material.opacity = 0.5;
             material.opacityDither = DITHER_BAYER8;
-            const source = forwardShader(material);
-            expect(source).to.contain('opacityDither');
-            expect(source.match(/uniform[^;\n]*blueNoiseJitter/g)).to.have.lengthOf(1);
+            expect(forwardShader(material)).to.contain('opacityDither');
         });
     });
 });
