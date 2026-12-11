@@ -38,6 +38,15 @@ const _boundsAxis = new Vec3();
 // bounds sample them, as the shadow map is sampled clamped to its edge.
 const BOUNDS_BORDER = 2;
 
+// The scale of the fit of a cascade of the given light that keeps the receivers at least the
+// radius of the shadow filter, and the texel of its bilinear comparison, away from the edges of the
+// viewport of the cascade in the shadow map.
+function getCascadeFitScale(light, cascade) {
+    const cascadeTexels = light._shadowResolution * light.cascades[cascade].z;
+    const marginTexels = Math.ceil(light.getShadowKernelRadius(light._shadowType)) + 1;
+    return cascadeTexels / Math.max(1, cascadeTexels - 2 * marginTexels);
+}
+
 // the half extent of the projection of a box with the given half extents on a normalized axis
 function projectExtent(axis, halfExtents) {
     return Math.abs(axis.x) * halfExtents.x + Math.abs(axis.y) * halfExtents.y + Math.abs(axis.z) * halfExtents.z;
@@ -155,9 +164,15 @@ class ShadowRendererDirectional {
         const z = boundsCenter.dot(lightDir);
 
         // the bounds map to the shadow map inside a border of empty texels. The blur of a VSM
-        // spreads the casters over its radius, which the border needs to be wider than
+        // spreads the casters over its radius, and the PCF Vogel filter samples a disk of its
+        // radius, which the border needs to be wider than
         const resolution = light._shadowResolution;
-        const borderTexels = light._isVsm ? Math.max(BOUNDS_BORDER, (light._vsmBlurSize >> 1) + 1) : BOUNDS_BORDER;
+        let borderTexels = BOUNDS_BORDER;
+        if (light._isVsm) {
+            borderTexels = Math.max(BOUNDS_BORDER, (light._vsmBlurSize >> 1) + 1);
+        } else if (light._isPcfVogel) {
+            borderTexels = Math.max(BOUNDS_BORDER, Math.ceil(light.getShadowKernelRadius(light._shadowType)) + 1);
+        }
         const border = borderTexels / resolution;
         const size = 1 - 2 * border;
         lightRenderData.shadowViewport.set(border, border, size, size);
@@ -272,6 +287,13 @@ class ShadowRendererDirectional {
                 if (dist > radius) {
                     radius = dist;
                 }
+            }
+
+            // the PCF Vogel filter samples a disk around each receiver, which near the edge of a
+            // cascade would reach into the neighbouring one. Grow the fit so the receivers stay
+            // farther from the edges of the cascade than the radius of the filter
+            if (light._isPcfVogel && light.numCascades > 1) {
+                radius *= getCascadeFitScale(light, cascade);
             }
 
             // axis of light coordinate system

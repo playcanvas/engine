@@ -142,6 +142,10 @@ export default /* glsl */`
                 return getShadowPCF5x5(SHADOWMAP_PASS(light{i}_shadowMap), shadowCoord, light{i}_shadowParams);
             #endif
 
+            #if LIGHT{i}SHADOWTYPE == PCF_VOGEL_16F || LIGHT{i}SHADOWTYPE == PCF_VOGEL_32F
+                return getShadowPCFVogel(SHADOWMAP_PASS(light{i}_shadowMap), shadowCoord, light{i}_shadowParams, light{i}_shadowFilterParams);
+            #endif
+
         #endif
 
 

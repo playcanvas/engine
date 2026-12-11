@@ -75,6 +75,11 @@ export default /* glsl */`
             uniform vec4 light{i}_shadowCascadeDistances;
             uniform int light{i}_shadowCascadeCount;
             uniform float light{i}_shadowCascadeBlend;
+
+            // sample count and radius in texels of the PCF Vogel filter
+            #if LIGHT{i}SHADOWTYPE == PCF_VOGEL_32F || LIGHT{i}SHADOWTYPE == PCF_VOGEL_16F
+                uniform vec2 light{i}_shadowFilterParams;
+            #endif
         #endif
 
         #if LIGHT{i}TYPE == OMNI

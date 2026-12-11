@@ -34,6 +34,11 @@ export default /* glsl */`
     #include "shadowPCF5PS"
 #endif
 
+// PCF Vogel of directional lights
+#if defined(SHADOW_KIND_PCF_VOGEL)
+    #include "shadowPCFVogelPS"
+#endif
+
 // PCSS of local lights
 #if defined(SHADOW_KIND_PCSS_LOCAL)
     #include "linearizeDepthPS"

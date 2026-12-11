@@ -13,7 +13,7 @@ import {
     SHADOWUPDATE_NONE, SHADOWUPDATE_REALTIME, SHADOWUPDATE_THISFRAME,
     LIGHTSHAPE_PUNCTUAL, LIGHTFALLOFF_LINEAR,
     shadowTypeInfo,
-    SHADOW_PCF1_16F, SHADOW_PCF3_16F,
+    SHADOW_PCF1_16F, SHADOW_PCF3_16F, SHADOW_PCF_VOGEL_32F, SHADOW_PCF_VOGEL_16F,
     MASK_AFFECT_LIGHTMAPPED,
     LIGHT_COLOR_DIVIDER
 } from './constants.js';
@@ -54,6 +54,9 @@ const DEPTH_BIAS_CONSTANT_SHADER = 1 / 65535;
 
 // The fixed depth offset of the receivers of spot VSM shadows, in normalized depth.
 const VSM_SPOT_DEPTH_OFFSET = -0.0002;
+
+// The highest number of samples of the PCF Vogel filter, the bound of the loop in its shader.
+const PCF_VOGEL_MAX_SAMPLES = 64;
 const tmpColor = new Color();
 
 const chanId = { r: 0, g: 1, b: 2, a: 3 };
@@ -325,9 +328,14 @@ class Light {
         this._isVsm = false;
         this._isPcf = true;
         this._isPcss = false;
+        this._isPcfVogel = false;
 
         this._softShadowParams = new Float32Array(4);
         this.shadowSamples = 16;
+
+        // the sample count and the radius in texels of the PCF Vogel filter, as the shader takes them
+        this._shadowFilterParams = new Float32Array(2);
+        this._shadowFilterRadius = 3;
         this.shadowBlockerSamples = 16;
         this.penumbraSize = 1.0;
         this.penumbraFalloff = 1.0;
@@ -402,6 +410,53 @@ class Light {
 
     get shadowBlockerSamples() {
         return this._softShadowParams[1];
+    }
+
+    /**
+     * Sets the radius of the disk the {@link SHADOW_PCF_VOGEL_32F} and {@link SHADOW_PCF_VOGEL_16F}
+     * filters sample, in shadow map texels. Defaults to 3.
+     *
+     * @type {number}
+     */
+    set shadowFilterRadius(value) {
+        value = Math.max(0, value);
+        if (this._shadowFilterRadius === value) {
+            return;
+        }
+        this._shadowFilterRadius = value;
+
+        // the radius sets the fit of the cascades, the border of the shadow bounds and the depth
+        // bias of the shadow map, so a cached shadow renders once for the new radius, including a
+        // cascade cached by shadowUpdateOverrides
+        if (this._type === LIGHTTYPE_DIRECTIONAL && this._isPcfVogel) {
+            this._shadowCascadesInvalidated = true;
+            if (this.shadowUpdateMode === SHADOWUPDATE_NONE) {
+                this.shadowUpdateMode = SHADOWUPDATE_THISFRAME;
+            }
+        }
+    }
+
+    /**
+     * Gets the radius of the disk the PCF Vogel filters sample, in shadow map texels.
+     *
+     * @type {number}
+     */
+    get shadowFilterRadius() {
+        return this._shadowFilterRadius;
+    }
+
+    /**
+     * Returns the sample count (x) and the radius in shadow map texels (y) of the PCF Vogel filter,
+     * as the shader takes them.
+     *
+     * @returns {Float32Array} The filter parameters, owned by the light.
+     * @ignore
+     */
+    getShadowFilterParams() {
+        const params = this._shadowFilterParams;
+        params[0] = math.clamp(Math.round(this.shadowSamples), 1, PCF_VOGEL_MAX_SAMPLES);
+        params[1] = this._shadowFilterRadius;
+        return params;
     }
 
     /**
@@ -648,6 +703,15 @@ class Light {
             value = SHADOW_PCF3_32F;
         }
 
+        // PCF Vogel is supported by directional lights only
+        if (this._type !== LIGHTTYPE_DIRECTIONAL) {
+            if (value === SHADOW_PCF_VOGEL_32F) {
+                value = SHADOW_PCF3_32F;
+            } else if (value === SHADOW_PCF_VOGEL_16F) {
+                value = SHADOW_PCF3_16F;
+            }
+        }
+
         // omni light supports PCF1, PCF3 and PCSS only
         if (this._type === LIGHTTYPE_OMNI && value !== SHADOW_PCF1_32F && value !== SHADOW_PCF3_32F &&
             value !== SHADOW_PCF1_16F && value !== SHADOW_PCF3_16F && value !== SHADOW_PCSS_32F) {
@@ -668,6 +732,7 @@ class Light {
         this._isVsm = shadowInfo?.vsm ?? false;
         this._isPcf = shadowInfo?.pcf ?? false;
         this._isPcss = shadowInfo?.pcss ?? false;
+        this._isPcfVogel = shadowInfo?.kind === 'PCF_VOGEL';
 
         Debug.assert(!this._isPcss || this._type !== LIGHTTYPE_DIRECTIONAL || hasFeature(device, FEATURE_DIRECTIONAL_PCSS), 'PCSS shadows of a directional light need featureDirectionalPcss, listed in AppOptions#features.');
         Debug.assert(!this._isVsm || this._type !== LIGHTTYPE_DIRECTIONAL || hasFeature(device, FEATURE_DIRECTIONAL_VSM), 'VSM shadows of a directional light need featureDirectionalVsm, listed in AppOptions#features.');
@@ -1072,6 +1137,7 @@ class Light {
 
         clone.shadowSamples = this.shadowSamples;
         clone.shadowBlockerSamples = this.shadowBlockerSamples;
+        clone.shadowFilterRadius = this._shadowFilterRadius;
         clone.penumbraSize = this.penumbraSize;
         clone.penumbraFalloff = this.penumbraFalloff;
 
@@ -1116,18 +1182,22 @@ class Light {
     }
 
     /**
-     * Returns the radius of the filter kernel of a shadow type, in shadow map texels. The biases
-     * scale with it, as a wider filter samples the shadow map farther from the receiver.
+     * Returns the radius of the filter kernel of the shadow of this light with a shadow type, in
+     * shadow map texels. The biases scale with it, as a wider filter samples the shadow map farther
+     * from the receiver.
      *
      * @param {number} shadowType - The shadow type.
      * @returns {number} The radius of the filter kernel.
      * @ignore
      */
-    static getShadowKernelRadius(shadowType) {
+    getShadowKernelRadius(shadowType) {
         switch (shadowTypeInfo.get(shadowType)?.kind) {
             case 'PCF3': return 1.5;
             case 'PCF5': return 2.5;
             case 'PCSS': return 2.5;
+
+            // the disk, plus the half texel of the bilinear comparison of each of its samples
+            case 'PCF_VOGEL': return Math.max(1, this._shadowFilterRadius + 0.5);
             default: return 1;  // PCF1 (a single bilinear comparison) and VSM
         }
     }
@@ -1141,7 +1211,7 @@ class Light {
      * @ignore
      */
     getShadowDepthBiasSlope(shadowType) {
-        return this._shadowDepthBias * DEPTH_BIAS_SLOPE_SCALE * Light.getShadowKernelRadius(shadowType);
+        return this._shadowDepthBias * DEPTH_BIAS_SLOPE_SCALE * this.getShadowKernelRadius(shadowType);
     }
 
     /**
@@ -1204,7 +1274,7 @@ class Light {
     _getUniformBiasValues(lightRenderData, shadowType, resolution) {
 
         const isVsm = shadowTypeInfo.get(shadowType)?.vsm ?? false;
-        const normalBiasTexels = this._shadowNormalBias * Light.getShadowKernelRadius(shadowType);
+        const normalBiasTexels = this._shadowNormalBias * this.getShadowKernelRadius(shadowType);
 
         switch (this._type) {
             case LIGHTTYPE_OMNI:
