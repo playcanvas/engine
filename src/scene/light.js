@@ -419,7 +419,21 @@ class Light {
      * @type {number}
      */
     set shadowFilterRadius(value) {
-        this._shadowFilterRadius = Math.max(0, value);
+        value = Math.max(0, value);
+        if (this._shadowFilterRadius === value) {
+            return;
+        }
+        this._shadowFilterRadius = value;
+
+        // the radius sets the fit of the cascades, the border of the shadow bounds and the depth
+        // bias of the shadow map, so a cached shadow renders once for the new radius, including a
+        // cascade cached by shadowUpdateOverrides
+        if (this._type === LIGHTTYPE_DIRECTIONAL && this._isPcfVogel) {
+            this._shadowCascadesInvalidated = true;
+            if (this.shadowUpdateMode === SHADOWUPDATE_NONE) {
+                this.shadowUpdateMode = SHADOWUPDATE_THISFRAME;
+            }
+        }
     }
 
     /**

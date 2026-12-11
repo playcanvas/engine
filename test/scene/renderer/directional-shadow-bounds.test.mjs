@@ -261,6 +261,60 @@ describe('Directional shadow bounds', function () {
         expect(project(current.center).x).to.be.within(0, 1);
     });
 
+    it('renders a cached PCF Vogel shadow again when the filter radius changes', function () {
+        lightEntity.light.shadowType = SHADOW_PCF_VOGEL_32F;
+        lightEntity.light.shadowUpdateMode = SHADOWUPDATE_NONE;
+        lightEntity.light.shadowBounds = bounds;
+        app.render();
+        app.render();
+        expect(renderFace.callCount).to.equal(1);
+
+        // the same radius does not render it again
+        const radius = lightEntity.light.shadowFilterRadius;
+        lightEntity.light.shadowFilterRadius = radius;
+        expect(lightEntity.light.shadowUpdateMode).to.equal(SHADOWUPDATE_NONE);
+        app.render();
+        expect(renderFace.callCount).to.equal(1);
+
+        // a wider radius renders it once, with the wider border
+        lightEntity.light.shadowFilterRadius = 6;
+        expect(lightEntity.light.shadowUpdateMode).to.equal(SHADOWUPDATE_THISFRAME);
+        app.render();
+        app.render();
+        expect(renderFace.callCount).to.equal(2);
+        expect(lightEntity.light.shadowUpdateMode).to.equal(SHADOWUPDATE_NONE);
+        expect(Math.round(light.getRenderData(null, 0).shadowViewport.x * light.shadowResolution)).to.equal(8);
+    });
+
+    it('renders a PCF Vogel cascade cached by shadowUpdateOverrides again when the filter radius changes', function () {
+        lightEntity.light.shadowType = SHADOW_PCF_VOGEL_32F;
+        lightEntity.light.shadowBounds = bounds;
+        app.render();
+        expect(renderFace.callCount).to.equal(1);
+
+        // the rendered shadow is cached
+        light.shadowUpdateOverrides = [SHADOWUPDATE_NONE];
+        app.render();
+        expect(renderFace.callCount).to.equal(1);
+
+        lightEntity.light.shadowFilterRadius = 6;
+        app.render();
+        app.render();
+        expect(renderFace.callCount).to.equal(2);
+    });
+
+    it('does not render a cached shadow again when the filter radius of another shadow type changes', function () {
+        lightEntity.light.shadowUpdateMode = SHADOWUPDATE_NONE;
+        lightEntity.light.shadowBounds = bounds;
+        app.render();
+        expect(renderFace.callCount).to.equal(1);
+
+        lightEntity.light.shadowFilterRadius = 6;
+        expect(lightEntity.light.shadowUpdateMode).to.equal(SHADOWUPDATE_NONE);
+        app.render();
+        expect(renderFace.callCount).to.equal(1);
+    });
+
     it('copies the bounds, and clones them with the entity', function () {
         const source = bounds.clone();
         lightEntity.light.shadowBounds = source;
