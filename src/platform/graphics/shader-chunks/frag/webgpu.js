@@ -49,6 +49,7 @@ layout(location = 7) out highp outType_7 pcFragColor7;
 #define texture2DLod(res, uv, lod) textureLod(sampler2D(res, res ## _sampler), uv, lod)
 #define textureCube(res, uv) texture(samplerCube(res, res ## _sampler), uv)
 #define textureCubeLod(res, uv, lod) textureLod(samplerCube(res, res ## _sampler), uv, lod)
+#define textureCubeGrad(res, uv, dpdx, dpdy) textureGrad(samplerCube(res, res ## _sampler), uv, dpdx, dpdy)
 #define textureShadow(res, uv) textureLod(sampler2DShadow(res, res ## _sampler), uv, 0.0)
 #define itexture2D(res, uv) texture(isampler2D(res, res ## _sampler), uv)
 #define utexture2D(res, uv) texture(usampler2D(res, res ## _sampler), uv)
@@ -66,7 +67,6 @@ layout(location = 7) out highp outType_7 pcFragColor7;
 // #define texture2DProjLod textureProjLod
 // #define texture2DGrad textureGrad
 // #define texture2DProjGrad textureProjGrad
-// #define textureCubeGrad textureGrad
 
 // pass / accept shadow map as a function parameter, passes both the texture as well as sampler
 // as the combined sampler can be only created at a point of use
