@@ -135,6 +135,19 @@ void evaluateLight{i}(
         dAtten *= getLightDiffuse(litArgs_worldNormal, vec3(0.0), dLightDirNormW);
     #endif
 
+    // early return for a punctual light that does not reach the surface, such as a surface facing
+    // away from it, which skips the shadow lookup and the specular below: the zero attenuation
+    // would multiply them all. The test is exact, unlike the threshold above, so the output does
+    // not change. The diffuse transmission still lights the back of the surface, and a shadow
+    // catcher still needs the shadow of a directional light
+    #if LIGHT{i}SHAPE == PUNCTUAL && !defined(LIT_DIFFUSE_TRANSMISSION)
+        #if LIGHT{i}TYPE != DIRECTIONAL || !defined(LIT_SHADOW_CATCHER)
+            if (dAtten == 0.0) {
+                return;
+            }
+        #endif
+    #endif
+
     // apply the shadow attenuation
     #ifdef LIGHT{i}CASTSHADOW
 
