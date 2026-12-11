@@ -102,7 +102,7 @@ const createDracoMesh = (device, primitive, accessors, bufferViews, promises) =>
         });
 
         if (!initialized) {
-            const message = 'glTF file contains Draco compressed meshes, but the Draco decoder is not configured. Call dracoInitialize() or WasmModule.setConfig(\'DracoDecoderModule\', ...) before loading the asset.';
+            const message = 'glTF file contains Draco compressed meshes, but the Draco decoder is not configured. Configure it with WasmModule.setConfig(WASMMODULE_DRACO, ...) before loading the asset.';
             Debug.warnOnce(message);
             reject(new Error(message));
         }

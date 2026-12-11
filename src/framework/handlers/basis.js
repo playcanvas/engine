@@ -1,8 +1,8 @@
-import { WasmModule } from '../../core/wasm-module.js';
 import { Debug } from '../../core/debug.js';
 import { PIXELFORMAT_RGB565, PIXELFORMAT_RGBA4 } from '../../platform/graphics/constants.js';
+import { WASMMODULE_BASIS } from '../constants.js';
+import { WasmModule } from '../wasm-module.js';
 import { BasisWorker } from './basis-worker.js';
-import { http } from '../../platform/net/http.js';
 
 /**
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
@@ -20,107 +20,15 @@ const getCompressionFormats = (device) => {
     };
 };
 
-// download basis code and compile the wasm module for use in workers
-const prepareWorkerModules = (config, callback) => {
-    const getWorkerBlob = (basisCode) => {
-        const code = [
-            '/* basis */',
-            basisCode,
-            '',
-            `(${BasisWorker.toString()})()\n\n`
-        ].join('\n');
-        return new Blob([code], { type: 'application/javascript' });
-    };
-
-    const wasmSupported = () => {
-        try {
-            if (typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function') {
-                const module = new WebAssembly.Module(Uint8Array.of(0x0, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00));
-                if (module instanceof WebAssembly.Module) {
-                    return new WebAssembly.Instance(module) instanceof WebAssembly.Instance;
-                }
-            }
-        } catch (e) { }
-        return false;
-    };
-
-    const sendResponse = (basisCode, module) => {
-        callback(null, {
-            workerUrl: URL.createObjectURL(getWorkerBlob(basisCode)),
-            module: module,
-            rgbPriority: config.rgbPriority,
-            rgbaPriority: config.rgbaPriority
-        });
-    };
-
-    const options = {
-        cache: true,
-        responseType: 'text',
-        retry: config.maxRetries > 0,
-        maxRetries: config.maxRetries
-    };
-
-    if (config.glueUrl && config.wasmUrl && wasmSupported()) {
-        let basisCode = null;
-        let module = null;
-
-        // download glue script
-        http.get(config.glueUrl, options, (err, response) => {
-            if (err) {
-                callback(err);
-            } else {
-                if (module) {
-                    sendResponse(response, module);
-                } else {
-                    basisCode = response;
-                }
-            }
-        });
-
-        const fetchPromise = fetch(config.wasmUrl);
-
-        const compileManual = () => {
-            fetchPromise
-            .then(result => result.arrayBuffer())
-            .then(buffer => WebAssembly.compile(buffer))
-            .then((module_) => {
-                if (basisCode) {
-                    sendResponse(basisCode, module_);
-                } else {
-                    module = module_;
-                }
-            })
-            .catch((err) => {
-                callback(err, null);
-            });
-        };
-
-        // download and compile wasm module
-        if (WebAssembly.compileStreaming) {
-            WebAssembly.compileStreaming(fetchPromise)
-            .then((module_) => {
-                if (basisCode) {
-                    sendResponse(basisCode, module_);
-                } else {
-                    module = module_;
-                }
-            })
-            .catch((err) => {
-                Debug.warn(`compileStreaming() failed for ${config.wasmUrl} (${err}), falling back to arraybuffer download.`);
-                compileManual();
-            });
-        } else {
-            compileManual();
-        }
-    } else {
-        http.get(config.fallbackUrl, options, (err, response) => {
-            if (err) {
-                callback(err, null);
-            } else {
-                sendResponse(response, null);
-            }
-        });
-    }
+// the url of a worker running the transcoder script, followed by the worker code
+const createWorkerUrl = (source) => {
+    const code = [
+        '/* basis */',
+        source,
+        '',
+        `(${BasisWorker.toString()})()\n\n`
+    ].join('\n');
+    return URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
 };
 
 // queue of transcode jobs and clients ready to run them
@@ -163,6 +71,15 @@ class BasisQueue {
             client.run(this.queue.shift());
         } else {
             this.clients.push(client);
+        }
+    }
+
+    // fail the jobs waiting for a client
+    fail(err) {
+        const jobs = this.queue;
+        this.queue = [];
+        for (const job of jobs) {
+            this.handleResponse(job.key, err, null);
         }
     }
 
@@ -235,92 +152,39 @@ class BasisClient {
 const defaultNumWorkers = 1;
 const defaultRgbPriority = ['etc2', 'etc1', 'astc', 'dxt', 'pvr', 'atc'];
 const defaultRgbaPriority = ['astc', 'dxt', 'etc2', 'pvr', 'atc'];
-const defaultMaxRetries = 5;
 
 // global state
 const queue = new BasisQueue();
-let lazyConfig = null;
-let initializing = false;
 
-/**
- * Initialize the Basis transcode worker.
- *
- * @param {object} [config] - The Basis configuration.
- * @param {string} [config.glueUrl] - URL of glue script.
- * @param {string} [config.wasmUrl] - URL of the wasm module.
- * @param {string} [config.fallbackUrl] - URL of the fallback script to use when wasm modules
- * aren't supported.
- * @param {boolean} [config.lazyInit] - Wait for first transcode request before initializing Basis
- * (default is false). Otherwise initialize Basis immediately.
- * @param {number} [config.numWorkers] - Number of workers to use for transcoding (default is 1).
- * While it is possible to improve transcode performance using multiple workers, this will likely
- * depend on the runtime platform. For example, desktop will likely benefit from more workers
- * compared to mobile. Also keep in mind that it takes time to initialize workers and increasing
- * this value could impact application startup time. Make sure to test your application performance
- * on all target platforms when changing this parameter.
- * @param {boolean} [config.eagerWorkers] - Use eager workers (default is true). When enabled, jobs
- * are assigned to workers immediately, independent of their work load. This can result in
- * unbalanced workloads, however there is no delay between jobs. If disabled, new jobs are assigned
- * to workers only when their previous job has completed. This will result in balanced workloads
- * across workers, however workers can be idle for a short time between jobs.
- * @param {string[]} [config.rgbPriority] - Array of texture compression formats in priority order
- * for textures without alpha. The supported compressed formats are: 'astc', 'atc', 'dxt', 'etc1',
- * 'etc2', 'pvr'.
- * @param {string[]} [config.rgbaPriority] - Array of texture compression formats in priority order
- * for textures with alpha. The supported compressed formats are: 'astc', 'atc', 'dxt', 'etc1',
- * 'etc2', 'pvr'.
- * @param {number} [config.maxRetries] - Number of http load retry attempts. Defaults to 5.
- */
-function basisInitialize(config) {
-    if (initializing) {
-        // already initializing
-        return;
-    }
+// whether the transcoder is loading, or its workers are running
+let started = false;
 
-    if (!config) {
-        config = lazyConfig || {};
-    } else if (config.lazyInit) {
-        lazyConfig = config;
-        return;
-    }
-
-    // if any URLs are not specified in the config, take them from WasmModule config
-    if (!config.glueUrl || !config.wasmUrl || !config.fallbackUrl) {
-        const moduleConfig = WasmModule.getConfig('BASIS');
-        if (moduleConfig) {
-            config = {
-                glueUrl: moduleConfig.glueUrl,
-                wasmUrl: moduleConfig.wasmUrl,
-                fallbackUrl: moduleConfig.fallbackUrl,
-                numWorkers: moduleConfig.numWorkers
-            };
-        }
-    }
-
-    if (config.glueUrl || config.wasmUrl || config.fallbackUrl) {
-        initializing = true;
-
+// load the transcoder configured with WasmModule, and start its workers, which take the queued
+// jobs. After a failed load the waiting jobs fail, and the next transcode loads it again
+const startWorkers = () => {
+    started = true;
+    WasmModule.getInstance(WASMMODULE_BASIS, ({ source, module }) => {
+        const config = WasmModule.getConfig(WASMMODULE_BASIS) ?? {};
         const numWorkers = Math.max(1, Math.min(16, config.numWorkers || defaultNumWorkers));
-        const eagerWorkers = (config.numWorkers === 1) || (config.hasOwnProperty('eagerWorkers') ? config.eagerWorkers : true);
-
-        config.rgbPriority = config.rgbPriority || defaultRgbPriority;
-        config.rgbaPriority = config.rgbaPriority || defaultRgbaPriority;
-        config.maxRetries = config.hasOwnProperty('maxRetries') ? config.maxRetries : defaultMaxRetries;
-
-        prepareWorkerModules(config, (err, clientConfig) => {
-            if (err) {
-                console.error(`failed to initialize basis worker: ${err}`);
-            } else {
-                for (let i = 0; i < numWorkers; ++i) {
-                    queue.enqueueClient(new BasisClient(queue, clientConfig, eagerWorkers));
-                }
-            }
-        });
-    }
-}
+        const eagerWorkers = numWorkers === 1 || (config.eagerWorkers ?? true);
+        const clientConfig = {
+            workerUrl: createWorkerUrl(source),
+            module: module,
+            rgbPriority: config.rgbPriority ?? defaultRgbPriority,
+            rgbaPriority: config.rgbaPriority ?? defaultRgbaPriority
+        };
+        for (let i = 0; i < numWorkers; ++i) {
+            queue.enqueueClient(new BasisClient(queue, clientConfig, eagerWorkers));
+        }
+    }, (err) => {
+        started = false;
+        queue.fail(`Failed to load the Basis transcoder: ${err}`);
+    });
+};
 
 /**
- * Enqueue a blob of basis data for transcoding.
+ * Enqueue a blob of basis data for transcoding. The first call loads the transcoder configured
+ * with {@link WasmModule}, unless it has already been loaded.
  *
  * @param {GraphicsDevice} device - The graphics device.
  * @param {string} url - URL of the basis file.
@@ -333,11 +197,14 @@ function basisInitialize(config) {
  * basis format is assumed.
  * @param {boolean} [options.isCubemap] - Indicates the image contains six cubemap faces. Only
  * supported for KTX2 files.
- * @returns {boolean} True if the basis worker was initialized and false otherwise.
+ * @returns {boolean} True if the transcoder is configured. Otherwise the data is not transcoded,
+ * and the callback is not called.
  * @ignore
  */
 function basisTranscode(device, url, data, callback, options) {
-    basisInitialize();
+    if (!started && !WasmModule.getConfig(WASMMODULE_BASIS)) {
+        return false;
+    }
 
     // the capabilities of the device the texture is transcoded for, collected for each job, as
     // textures can be loaded for multiple devices, for example WebGPU and WebGL
@@ -357,7 +224,40 @@ function basisTranscode(device, url, data, callback, options) {
         isCubemap: !!options?.isCubemap
     });
 
-    return initializing;
+    // started once the job is queued, so that a load failing straight away fails the job
+    if (!started) {
+        startWorkers();
+    }
+
+    return true;
+}
+
+/**
+ * Configures the Basis transcoder with {@link WasmModule}, merging the config into the one it has,
+ * such as the urls of an Editor project, and loads it, unless the config sets lazyInit.
+ *
+ * @param {object} [config] - The Basis transcoder configuration, as {@link WasmModule.setConfig}
+ * takes it, and lazyInit.
+ * @deprecated Use WasmModule.setConfig(WASMMODULE_BASIS, config) instead, and
+ * WasmModule.getInstance(WASMMODULE_BASIS, callback) to load the transcoder before it is first
+ * needed.
+ * @ignore
+ */
+function basisInitialize(config) {
+    Debug.deprecated('basisInitialize is deprecated. Configure the Basis transcoder with WasmModule.setConfig(WASMMODULE_BASIS, config), which takes all of its options, and call WasmModule.getInstance(WASMMODULE_BASIS, callback) to load it before it is first needed.');
+    if (config) {
+        const { lazyInit, ...options } = config;
+        WasmModule.setConfig(WASMMODULE_BASIS, { ...WasmModule.getConfig(WASMMODULE_BASIS), ...options });
+        if (lazyInit) {
+            return;
+        }
+    }
+
+    // load it now, once the config has a url, which an Editor project can set later
+    const loaded = WasmModule.getConfig(WASMMODULE_BASIS);
+    if (loaded?.glueUrl || loaded?.fallbackUrl) {
+        WasmModule.getInstance(WASMMODULE_BASIS, () => {}, () => {});
+    }
 }
 
 export {

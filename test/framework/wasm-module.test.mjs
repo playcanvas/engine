@@ -1,7 +1,9 @@
 import { expect } from 'chai';
 import { restore, stub } from 'sinon';
 
-import { WasmModule } from '../../src/core/wasm-module.js';
+import { WASMMODULE_BASIS, WASMMODULE_DRACO, WASMMODULE_MESHOPT } from '../../src/framework/constants.js';
+import { resetWasmModule, WasmModule } from '../../src/framework/wasm-module.js';
+import { http } from '../../src/platform/net/http.js';
 import { jsdomSetup, jsdomTeardown } from '../jsdom.mjs';
 
 // The module state is static, so each test loads a module of its own name.
@@ -183,7 +185,7 @@ describe('WasmModule', function () {
             const name = uniqueName();
             WasmModule.setConfig(name, { glueUrl: 'glue.js', errorHandler() {} });
             const { error } = await request(name);
-            expect(error).to.be.a('string');
+            expect(error).to.contain(name).and.to.contain('glueUrl');
             expect(scripts).to.have.lengthOf(0);
         });
 
@@ -277,6 +279,180 @@ describe('WasmModule', function () {
             });
             expect(await retry).to.deep.equal({ instance: 'instance' });
             expect(await waiting).to.equal('instance');
+        });
+    });
+
+    describe('#setConfig', function () {
+
+        // the warnings and errors setConfig logs for the config
+        const warningsOf = (name, config) => {
+            const warn = stub(console, 'warn');
+            const error = stub(console, 'error');
+            WasmModule.setConfig(name, config);
+            const warnings = [...warn.args, ...error.args].map(args => args.join(' '));
+            warn.restore();
+            error.restore();
+            return warnings;
+        };
+
+        afterEach(function () {
+            resetWasmModule('basis');
+            resetWasmModule('Draco');
+            resetWasmModule(WASMMODULE_DRACO);
+        });
+
+        it('warns about a name that is an engine module name in other letter case, or without its suffix', function () {
+            expect(warningsOf('basis', {}).join()).to.contain('\'BASIS\'');
+            expect(warningsOf('Draco', {}).join()).to.contain('\'DracoDecoderModule\'');
+        });
+
+        it('does not warn about the engine module names or other names', function () {
+            expect(warningsOf(WASMMODULE_DRACO, {})).to.deep.equal([]);
+            expect(warningsOf(uniqueName(), {})).to.deep.equal([]);
+        });
+
+        it('reports the jsUrl and lazyInit options as removed', function () {
+            const name = uniqueName();
+            const warnings = warningsOf(name, { jsUrl: 'glue.js', wasmUrl: 'module.wasm', lazyInit: true });
+            expect(warnings).to.have.lengthOf(2);
+            expect(warnings[0]).to.contain('REMOVED').and.to.contain('jsUrl').and.to.contain('glueUrl');
+            expect(warnings[1]).to.contain('REMOVED').and.to.contain('lazyInit').and.to.contain('getInstance');
+        });
+    });
+
+    describe('modules running on workers', function () {
+
+        // the smallest wasm module: the magic number and the version
+        const wasmBytes = Uint8Array.of(0x0, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00);
+
+        // answers the downloads of the scripts with their text, and fails the others
+        const stubDownloads = (files) => {
+            return stub(http, 'get').callsFake((url, options, callback) => {
+                if (files.hasOwnProperty(url)) {
+                    callback(null, files[url]);
+                } else {
+                    callback(404);
+                }
+            });
+        };
+
+        // answers the downloads of the wasm modules with their bytes, and fails the others
+        const stubFetch = (files) => {
+            return stub(globalThis, 'fetch').callsFake((url) => {
+                return Promise.resolve(files.hasOwnProperty(url) ?
+                    new Response(files[url], { headers: { 'Content-Type': 'application/wasm' } }) :
+                    new Response('', { status: 404 }));
+            });
+        };
+
+        afterEach(function () {
+            resetWasmModule(WASMMODULE_BASIS);
+            resetWasmModule(WASMMODULE_DRACO);
+        });
+
+        it('downloads the glue script and compiles the wasm, without instantiating it', async function () {
+            const get = stubDownloads({ 'glue.js': 'glue source' });
+            stubFetch({ 'module.wasm': wasmBytes });
+            WasmModule.setConfig(WASMMODULE_DRACO, { glueUrl: 'glue.js', wasmUrl: 'module.wasm' });
+
+            const { instance } = await request(WASMMODULE_DRACO);
+            expect(instance.source).to.equal('glue source');
+            expect(instance.module).to.be.an.instanceof(WebAssembly.Module);
+            expect(get.firstCall.args[1]).to.include({ responseType: 'text', retry: true, maxRetries: 5 });
+
+            // no script element runs the module on the main thread
+            expect(scripts).to.have.lengthOf(0);
+        });
+
+        it('downloads only the fallback script without a wasm url', async function () {
+            const get = stubDownloads({ 'fallback.js': 'fallback source' });
+            const fetch = stubFetch({});
+            WasmModule.setConfig(WASMMODULE_BASIS, { fallbackUrl: 'fallback.js' });
+
+            expect(await request(WASMMODULE_BASIS)).to.deep.equal({ instance: { source: 'fallback source', module: null } });
+            expect(get.firstCall.args[0]).to.equal('fallback.js');
+            expect(fetch.called).to.equal(false);
+        });
+
+        it('retries a failed script download as many times as configured', async function () {
+            const get = stubDownloads({ 'glue.js': 'glue source' });
+            stubFetch({ 'module.wasm': wasmBytes });
+            WasmModule.setConfig(WASMMODULE_BASIS, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', maxRetries: 0 });
+
+            await request(WASMMODULE_BASIS);
+            expect(get.firstCall.args[1]).to.include({ retry: false, maxRetries: 0 });
+        });
+
+        it('fails the request when the glue script fails to download', async function () {
+            stubDownloads({});
+            stubFetch({ 'module.wasm': wasmBytes });
+            WasmModule.setConfig(WASMMODULE_DRACO, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', errorHandler() {} });
+
+            expect((await request(WASMMODULE_DRACO)).error).to.contain('glue.js');
+        });
+
+        it('fails the request when the wasm fails to download', async function () {
+            stub(console, 'warn');
+            stubDownloads({ 'glue.js': 'glue source' });
+            stubFetch({});
+            WasmModule.setConfig(WASMMODULE_DRACO, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', errorHandler() {} });
+
+            const { error } = await request(WASMMODULE_DRACO);
+            expect(error).to.contain('module.wasm').and.to.contain('404');
+        });
+
+        it('fails the request when the wasm does not compile', async function () {
+            stub(console, 'warn');
+            stubDownloads({ 'glue.js': 'glue source' });
+            stubFetch({ 'module.wasm': Uint8Array.of(1, 2, 3) });
+            WasmModule.setConfig(WASMMODULE_BASIS, { glueUrl: 'glue.js', wasmUrl: 'module.wasm', errorHandler() {} });
+
+            expect((await request(WASMMODULE_BASIS)).error).to.contain('module.wasm');
+        });
+
+        it('loads the module again for a request after a failure', async function () {
+            const failing = stubDownloads({});
+            WasmModule.setConfig(WASMMODULE_BASIS, { fallbackUrl: 'fallback.js', errorHandler() {} });
+            expect((await request(WASMMODULE_BASIS)).error).to.contain('fallback.js');
+
+            failing.restore();
+            stubDownloads({ 'fallback.js': 'fallback source' });
+            expect((await request(WASMMODULE_BASIS)).instance.source).to.equal('fallback source');
+        });
+    });
+
+    describe('imported modules', function () {
+
+        afterEach(function () {
+            resetWasmModule(WASMMODULE_MESHOPT);
+        });
+
+        it('gives the configured decoder once it is ready', async function () {
+            let ready = false;
+            const decoder = {
+                ready: new Promise((resolve) => {
+                    setTimeout(resolve, 10);
+                }).then(() => {
+                    ready = true;
+                })
+            };
+            WasmModule.setConfig(WASMMODULE_MESHOPT, { decoder });
+
+            expect(await request(WASMMODULE_MESHOPT)).to.deep.equal({ instance: decoder });
+            expect(ready).to.equal(true);
+        });
+
+        it('imports the module, and gives its export named after the module', async function () {
+            const code = 'export const MeshoptDecoder = { name: "decoder" }; export default "default";';
+            WasmModule.setConfig(WASMMODULE_MESHOPT, { url: `data:text/javascript,${encodeURIComponent(code)}` });
+
+            expect((await request(WASMMODULE_MESHOPT)).instance).to.deep.equal({ name: 'decoder' });
+        });
+
+        it('fails the request without a url or a decoder', async function () {
+            WasmModule.setConfig(WASMMODULE_MESHOPT, { errorHandler() {} });
+
+            expect((await request(WASMMODULE_MESHOPT)).error).to.be.a('string');
         });
     });
 });

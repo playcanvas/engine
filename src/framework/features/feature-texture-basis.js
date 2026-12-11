@@ -13,13 +13,14 @@ import { textureAssetsCore } from './feature-texture-assets-core.js';
  * Basis textures: the loading of texture assets from Basis Universal files, in both the `.basis`
  * and the KTX2 container, including the Basis variants of texture assets and the KTX2 textures of
  * glTF files using `KHR_texture_basisu`. The textures are transcoded by the Basis transcoder,
- * which {@link basisInitialize} configures. Add it to {@link AppOptions#features} to load Basis
- * and KTX2 files. {@link featureTextureAssets} brings it, with the other texture formats.
+ * which {@link WasmModule} configures with {@link WASMMODULE_BASIS}, and loads for the first
+ * texture. Add it to {@link AppOptions#features} to load Basis and KTX2 files.
+ * {@link featureTextureAssets} brings it, with the other texture formats.
  *
  * @type {Feature}
  * @category Asset
  * @example
- * basisInitialize({
+ * WasmModule.setConfig(WASMMODULE_BASIS, {
  *     glueUrl: 'basis.wasm.js',
  *     wasmUrl: 'basis.wasm.wasm',
  *     fallbackUrl: 'basis.js'

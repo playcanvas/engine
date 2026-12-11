@@ -36,8 +36,8 @@ import {
     TouchDevice,
     Vec2,
     Vec3,
+    WASMMODULE_BASIS,
     WasmModule,
-    basisInitialize,
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
@@ -59,7 +59,7 @@ WasmModule.setConfig('DracoDecoderModule', {
     wasmUrl: './assets/wasm/draco/draco.wasm.wasm',
     fallbackUrl: './assets/wasm/draco/draco.js'
 });
-basisInitialize({
+WasmModule.setConfig(WASMMODULE_BASIS, {
     glueUrl: './assets/wasm/basis/basis.wasm.js',
     wasmUrl: './assets/wasm/basis/basis.wasm.wasm',
     fallbackUrl: './assets/wasm/basis/basis.js'

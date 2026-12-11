@@ -10,16 +10,16 @@ import { gltfAssetsCore } from './feature-gltf-assets-core.js';
 
 /**
  * Draco compressed glTF meshes: the loading of glTF files using `KHR_draco_mesh_compression`. The
- * meshes are decoded by the Draco decoder, which {@link dracoInitialize} configures. Add it to
- * {@link AppOptions#features} to load Draco compressed glTF files, or add {@link featureGltfAssets},
- * which brings it, with the other glTF features. Without it, they load their uncompressed data, or
- * fail to load without it.
+ * meshes are decoded by the Draco decoder, which {@link WasmModule} configures with
+ * {@link WASMMODULE_DRACO}, and loads for the first mesh. Add it to {@link AppOptions#features}
+ * to load Draco compressed glTF files, or add {@link featureGltfAssets}, which brings it, with the
+ * other glTF features. Without it, they load their uncompressed data, or fail to load without it.
  *
  * @type {Feature}
  * @category Asset
  * @example
- * dracoInitialize({
- *     jsUrl: 'draco.wasm.js',
+ * WasmModule.setConfig(WASMMODULE_DRACO, {
+ *     glueUrl: 'draco.wasm.js',
  *     wasmUrl: 'draco.wasm.wasm'
  * });
  *

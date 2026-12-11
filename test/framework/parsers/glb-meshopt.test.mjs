@@ -9,10 +9,11 @@ import { restore, spy, stub } from 'sinon';
 import { MeshoptDecoder } from '../../../examples/assets/wasm/meshopt/meshopt_decoder.mjs';
 import { MeshoptEncoder } from '../../../examples/assets/wasm/meshopt/meshopt_encoder.js';
 import { platform } from '../../../src/core/platform.js';
+import { WASMMODULE_MESHOPT } from '../../../src/framework/constants.js';
 import { glbAnimations } from '../../../src/framework/parsers/glb/animations.js';
 import { meshoptCompression } from '../../../src/framework/parsers/glb/extensions/meshopt-compression.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
-import { meshoptInitialize } from '../../../src/framework/parsers/meshopt-decoder.js';
+import { resetWasmModule, WasmModule } from '../../../src/framework/wasm-module.js';
 import { http } from '../../../src/platform/net/http.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
@@ -258,7 +259,7 @@ describe('GlbParser meshopt compression', function () {
     });
 
     afterEach(function () {
-        meshoptInitialize(null);
+        resetWasmModule(WASMMODULE_MESHOPT);
         restore();
         app?.destroy();
         app = null;
@@ -324,7 +325,7 @@ describe('GlbParser meshopt compression', function () {
     };
 
     it('decodes EXT_meshopt_compression vertex, index and animation data', async function () {
-        meshoptInitialize({ decoder: MeshoptDecoder });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { decoder: MeshoptDecoder });
         const result = await parse(createFile());
 
         expectGeometry(getMesh(result));
@@ -338,7 +339,7 @@ describe('GlbParser meshopt compression', function () {
     });
 
     it('decodes KHR_meshopt_compression v1 data with filters', async function () {
-        meshoptInitialize({ decoder: MeshoptDecoder });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { decoder: MeshoptDecoder });
         const extension = 'KHR_meshopt_compression';
         const result = await parse(createFile({ extension, version: 1, filters: true }));
 
@@ -356,14 +357,14 @@ describe('GlbParser meshopt compression', function () {
     });
 
     it('imports the decoder module from a url on first use', async function () {
-        meshoptInitialize({ url: DECODER_URL });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { url: DECODER_URL });
         const result = await parse(createFile());
 
         expectGeometry(getMesh(result));
     });
 
     it('fails clearly when the decoder module cannot be loaded', async function () {
-        meshoptInitialize({ url: pathToFileURL('missing/meshopt_decoder.mjs').href });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { url: pathToFileURL('missing/meshopt_decoder.mjs').href, errorHandler() {} });
         const err = await parseError(createFile());
 
         expect(err.message).to.contain('Failed to load the meshopt decoder');
@@ -375,7 +376,7 @@ describe('GlbParser meshopt compression', function () {
         const path = join(folder, 'meshopt_decoder.mjs');
 
         try {
-            meshoptInitialize({ url: pathToFileURL(path).href });
+            WasmModule.setConfig(WASMMODULE_MESHOPT, { url: pathToFileURL(path).href, errorHandler() {} });
             const err = await parseError(createFile());
             expect(err.message).to.contain('Failed to load the meshopt decoder');
 
@@ -392,7 +393,7 @@ describe('GlbParser meshopt compression', function () {
         base.href = DECODER_FOLDER_URL;
         document.head.appendChild(base);
 
-        meshoptInitialize({ url: 'meshopt_decoder.mjs' });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { url: 'meshopt_decoder.mjs' });
         expectGeometry(getMesh(await parse(createFile())));
     });
 
@@ -402,7 +403,7 @@ describe('GlbParser meshopt compression', function () {
         globalThis.location = { href: `${DECODER_FOLDER_URL}worker.js` };
 
         try {
-            meshoptInitialize({ url: 'meshopt_decoder.mjs' });
+            WasmModule.setConfig(WASMMODULE_MESHOPT, { url: 'meshopt_decoder.mjs' });
             expectGeometry(getMesh(await parse(createFile())));
         } finally {
             delete globalThis.location;
@@ -412,18 +413,18 @@ describe('GlbParser meshopt compression', function () {
     it('fails clearly without a decoder or a fallback', async function () {
         const err = await parseError(createFile());
 
-        expect(err.message).to.contain('featureGltfMeshopt').and.to.contain('meshoptInitialize');
+        expect(err.message).to.contain('featureGltfMeshopt').and.to.contain('WASMMODULE_MESHOPT');
     });
 
     it('fails clearly without the meshopt feature, even with a decoder', async function () {
-        meshoptInitialize({ decoder: MeshoptDecoder });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { decoder: MeshoptDecoder });
         const err = await parseError(createFile(), [glbAnimations]);
 
         expect(err.message).to.contain('featureGltfMeshopt');
     });
 
     it('loads the uncompressed fallback without the meshopt feature', async function () {
-        meshoptInitialize({ decoder: MeshoptDecoder });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { decoder: MeshoptDecoder });
         const result = await parse(createFile({ required: false, fallbackUri: 'embed' }), [glbAnimations]);
 
         expectGeometry(getMesh(result));
@@ -437,7 +438,7 @@ describe('GlbParser meshopt compression', function () {
 
     it('does not download the fallback when there is a decoder', async function () {
         const get = spy(http, 'get');
-        meshoptInitialize({ decoder: MeshoptDecoder });
+        WasmModule.setConfig(WASMMODULE_MESHOPT, { decoder: MeshoptDecoder });
         const result = await parse(createFile({ required: false, fallbackUri: 'fallback.bin' }));
 
         expectGeometry(getMesh(result));

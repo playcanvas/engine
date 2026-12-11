@@ -16,7 +16,8 @@ import {
     TEXTURETYPE_SWIZZLEGGGR,
     TONEMAP_ACES,
     TorusGeometry,
-    basisInitialize,
+    WASMMODULE_BASIS,
+    WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
@@ -29,8 +30,8 @@ import { deviceType } from 'examples/context';
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
-// Initialize basis
-basisInitialize({
+// Configure the Basis transcoder, which loads for the first Basis texture
+WasmModule.setConfig(WASMMODULE_BASIS, {
     glueUrl: './assets/wasm/basis/basis.wasm.js',
     wasmUrl: './assets/wasm/basis/basis.wasm.wasm',
     fallbackUrl: './assets/wasm/basis/basis.js'

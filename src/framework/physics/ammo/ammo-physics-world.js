@@ -142,13 +142,13 @@ function getTickDispatcher(ammo) {
  * constructed - load the library first, then supply the backend to the application:
  *
  * ```javascript
- * WasmModule.setConfig('Ammo', {
+ * WasmModule.setConfig(WASMMODULE_AMMO, {
  *     glueUrl: 'ammo.wasm.js',
  *     wasmUrl: 'ammo.wasm.wasm',
  *     fallbackUrl: 'ammo.js'
  * });
  * await new Promise((resolve) => {
- *     WasmModule.getInstance('Ammo', () => resolve());
+ *     WasmModule.getInstance(WASMMODULE_AMMO, () => resolve());
  * });
  *
  * const options = new AppOptions();

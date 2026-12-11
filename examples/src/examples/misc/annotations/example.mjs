@@ -25,8 +25,8 @@ import {
     TouchDevice,
     Vec2,
     Vec3,
+    WASMMODULE_BASIS,
     WasmModule,
-    basisInitialize,
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
@@ -50,8 +50,8 @@ WasmModule.setConfig('DracoDecoderModule', {
     fallbackUrl: './assets/wasm/draco/draco.js'
 });
 
-// Initialize basis to allow loading of compressed textures
-basisInitialize({
+// Configure the Basis transcoder, to load compressed textures
+WasmModule.setConfig(WASMMODULE_BASIS, {
     glueUrl: './assets/wasm/basis/basis.wasm.js',
     wasmUrl: './assets/wasm/basis/basis.wasm.wasm',
     fallbackUrl: './assets/wasm/basis/basis.js'
