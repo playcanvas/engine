@@ -161,6 +161,11 @@ This is a **performance-critical** engine. The rules below apply to hot paths: c
   2. Add console warning in development builds
   3. Keep deprecated code for at least one major version
   4. Consider removing jsdocs completely
+- **Deprecated or removed**: an API that still works is deprecated, one that no longer does anything is removed
+  - Deprecated: keep it working, and call `Debug.deprecated()` with a message naming the replacement
+  - Removed: keep a stub of the same name, such as a getter returning `undefined` or a function doing nothing, which calls `Debug.removed()` with a message naming the replacement. Without the stub, code using a removed setter, option or function keeps running and its author never learns that it does nothing
+  - Tag both `@deprecated` and `@ignore`; accessors take `@type`, not `@returns`
+- **Where they live**: in the module that owns the functionality, next to the code that replaces them, so they ship only with it. A class member is a getter, setter or method of the class, and a function stays in the module it was exported from. `src/deprecated/deprecated.js` only holds constant aliases and functions whose module no longer exists (see section 9)
 - **Never remove public APIs** without proper deprecation cycle
 
 ### 9. Build System
@@ -172,8 +177,8 @@ This is a **performance-critical** engine. The rules below apply to hot paths: c
 - **Debug stripping**: the `Debug`, `DebugHelper`, `DebugGraphics` and `WebgpuDebug` calls listed in `STRIP_FUNCTIONS` (`utils/esbuild-build-target.mjs`) are removed from every build except `dbg`. `// #if _DEBUG` blocks survive only in `dbg`. There is no profiler build, so profiling code ships in release: keep it cheap (no per-draw-call work)
 - **Tree shaking**: `package.json` declares `"sideEffects": false`, so consumers' bundlers drop every module they don't import from. Therefore:
   - Never add module-scope side effects (top-level calls, prototype patches, registry writes, `window` access). Do registration inside constructors or functions
-  - Deprecated constant aliases and helper functions go in `src/deprecated/deprecated.js`, which must stay free of module-scope side effects
-  - Deprecated prototype shims (e.g. `Object.defineProperty(Foo.prototype, ...)`) go at the bottom of the module that defines the class, so they ship only when that class does
+  - Deprecated and removed members are getters, setters or methods of their class, not prototype patches (`Object.defineProperty(Foo.prototype, ...)`), which are module-scope side effects. A patch the class syntax cannot express, such as accessors generated in a loop, goes at the bottom of the module that defines the class, so it ships only when that class does
+  - `src/deprecated/deprecated.js` holds the constant aliases and functions whose module no longer exists, and must stay free of module-scope side effects
   - `test/bundles/treeshake.test.mjs` guards both rules
 
 ### 10. Dependencies
