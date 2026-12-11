@@ -18,7 +18,6 @@ import {
     tonemapNames
 } from '../constants.js';
 import { ShaderPass } from '../shader-pass.js';
-import { EnvLighting } from '../graphics/env-lighting.js';
 import { getProgramLibrary } from '../shader-lib/get-program-library.js';
 import { _matTex2D, standard } from '../shader-lib/programs/standard.js';
 import { Material } from './material.js';
@@ -2476,47 +2475,6 @@ function _defineMaterialProps() {
     _defineObject('sphereMap', dirtyShaderOnEnvTexture);
     _defineObject('envAtlas', dirtyShaderOnEnvTexture);
     _defineObject('planarReflectionMap', dirtyShaderOnEnvTexture);
-
-    // prefiltered cubemap getter
-    const getterFunc = function () {
-        return this._prefilteredCubemaps;
-    };
-
-    // prefiltered cubemap setter
-    const setterFunc = function (value) {
-        const cubemaps = this._prefilteredCubemaps;
-
-        value = value || [];
-
-        let changed = false;
-        let complete = true;
-        for (let i = 0; i < 6; ++i) {
-            const v = value[i] || null;
-            if (cubemaps[i] !== v) {
-                cubemaps[i] = v;
-                changed = true;
-            }
-            complete = complete && (!!cubemaps[i]);
-        }
-
-        if (changed) {
-            if (complete) {
-                this.envAtlas = EnvLighting.generatePrefilteredAtlas(cubemaps, {
-                    target: this.envAtlas
-                });
-            } else {
-                if (this.envAtlas) {
-                    this.envAtlas.destroy();
-                    this.envAtlas = null;
-                }
-            }
-            this._dirtyShader = true;
-        }
-    };
-
-    const empty = [null, null, null, null, null, null];
-
-    definePropInternal('prefilteredCubemaps', () => empty.slice(), setterFunc, getterFunc);
 }
 
 _defineMaterialProps();

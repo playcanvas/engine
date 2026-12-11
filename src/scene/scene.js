@@ -11,7 +11,6 @@ import { BAKE_COLORDIR, LAYERID_IMMEDIATE } from './constants.js';
 import { LightingParams } from './lighting/lighting-params.js';
 import { Sky } from './skybox/sky.js';
 import { Immediate } from './immediate/immediate.js';
-import { EnvLighting } from './graphics/env-lighting.js';
 import { FogParams } from './fog-params.js';
 import { getDefaultMaterial } from './materials/default-material.js';
 
@@ -315,17 +314,6 @@ class Scene extends EventHandler {
          */
         this._layers = null;
 
-        /**
-         * Array of 6 prefiltered lighting data cubemaps.
-         *
-         * @type {Texture[]}
-         * @private
-         */
-        this._prefilteredCubemaps = [];
-
-        // internally generated envAtlas owned by the scene
-        this._internalEnvAtlas = null;
-
         this._skyboxIntensity = 1;
         this._skyboxLuminance = 0;
         this._skyboxMip = 0;
@@ -489,12 +477,6 @@ class Scene extends EventHandler {
                 value.mipmaps = false;
             }
 
-            this._prefilteredCubemaps = [];
-            if (this._internalEnvAtlas) {
-                this._internalEnvAtlas.destroy();
-                this._internalEnvAtlas = null;
-            }
-
             this._resetSkyMesh();
         }
     }
@@ -626,48 +608,6 @@ class Scene extends EventHandler {
     }
 
     /**
-     * Sets the 6 prefiltered cubemaps acting as the source of image-based lighting.
-     *
-     * @type {Texture[]}
-     */
-    set prefilteredCubemaps(value) {
-        value = value || [];
-        const cubemaps = this._prefilteredCubemaps;
-        const changed = cubemaps.length !== value.length || cubemaps.some((c, i) => c !== value[i]);
-
-        if (changed) {
-            const complete = value.length === 6 && value.every(c => !!c);
-
-            if (complete) {
-                // update env atlas
-                this._internalEnvAtlas = EnvLighting.generatePrefilteredAtlas(value, {
-                    target: this._internalEnvAtlas
-                });
-
-                this._envAtlas = this._internalEnvAtlas;
-            } else {
-                if (this._internalEnvAtlas) {
-                    this._internalEnvAtlas.destroy();
-                    this._internalEnvAtlas = null;
-                }
-                this._envAtlas = null;
-            }
-
-            this._prefilteredCubemaps = value.slice();
-            this._resetSkyMesh();
-        }
-    }
-
-    /**
-     * Gets the 6 prefiltered cubemaps acting as the source of image-based lighting.
-     *
-     * @type {Texture[]}
-     */
-    get prefilteredCubemaps() {
-        return this._prefilteredCubemaps;
-    }
-
-    /**
      * Sets the base cubemap texture used as the scene's skybox when skyboxMip is 0. Defaults to null.
      *
      * For a sky that needs no cubemap asset, `playcanvas/scripts/esm/sky/procedural-sky.mjs`
@@ -736,8 +676,8 @@ class Scene extends EventHandler {
     }
 
     /**
-     * Sets the mip level of the skybox to be displayed. Only valid for prefiltered cubemap skyboxes.
-     * Defaults to 0 (base level).
+     * Sets the mip level of the skybox to be displayed. A level above 0 displays a blurry skybox
+     * from {@link Scene#envAtlas}. Defaults to 0 (base level).
      *
      * @type {number}
      */
@@ -890,20 +830,12 @@ class Scene extends EventHandler {
 
     // get the actual texture to use for skybox rendering
     _getSkyboxTex() {
-        const cubemaps = this._prefilteredCubemaps;
-
         if (this._skyboxMip) {
-            // skybox selection for some reason has always skipped the 32x32 prefiltered mipmap, presumably a bug.
-            // we can't simply fix this and map 3 to the correct level, since doing so has the potential
-            // to change the look of existing scenes dramatically.
-            // NOTE: the table skips the 32x32 mipmap
-            const skyboxMapping = [0, 1, /* 2 */ 3, 4, 5, 6];
-
-            // select blurry texture for use on the skybox
-            return cubemaps[skyboxMapping[this._skyboxMip]] || this._envAtlas || cubemaps[0] || this._skyboxCubeMap;
+            // blurry skybox from the env atlas
+            return this._envAtlas || this._skyboxCubeMap;
         }
 
-        return this._skyboxCubeMap || cubemaps[0] || this._envAtlas;
+        return this._skyboxCubeMap || this._envAtlas;
     }
 
     _updateSkyMesh() {
@@ -921,26 +853,12 @@ class Scene extends EventHandler {
     /**
      * Sets the cubemap for the scene skybox.
      *
-     * @param {Texture[]} [cubemaps] - An array of cubemaps corresponding to the skybox at
-     * different mip levels. If undefined, scene will remove skybox. Cubemap array should be of
-     * size 7, with the first element (index 0) corresponding to the base cubemap (mip level 0)
-     * with original resolution. Each remaining element (index 1-6) corresponds to a fixed
-     * prefiltered resolution (128x128, 64x64, 32x32, 16x16, 8x8, 4x4).
+     * @param {Texture[]} [textures] - The resources of a cubemap asset: the skybox cubemap,
+     * followed by the env atlas. If undefined, scene will remove skybox.
      */
-    setSkybox(cubemaps) {
-        if (!cubemaps) {
-            this.skybox = null;
-            this.envAtlas = null;
-        } else {
-            this.skybox = cubemaps[0] || null;
-            if (cubemaps[1] && !cubemaps[1].cubemap) {
-                // prefiltered data is an env atlas
-                this.envAtlas = cubemaps[1];
-            } else {
-                // prefiltered data is a set of cubemaps
-                this.prefilteredCubemaps = cubemaps.slice(1);
-            }
-        }
+    setSkybox(textures) {
+        this.skybox = textures?.[0] || null;
+        this.envAtlas = textures?.[1] || null;
     }
 
     /**
@@ -1033,120 +951,6 @@ class Scene extends EventHandler {
     get fogDensity() {
         Debug.deprecated('Scene#fogDensity is deprecated. Use Scene#fog.density instead.');
         return this.fog.density;
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    set skyboxPrefiltered128(value) {
-        Debug.deprecated('Scene#skyboxPrefiltered128 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        this._prefilteredCubemaps[0] = value;
-        this.updateShaders = true;
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    get skyboxPrefiltered128() {
-        Debug.deprecated('Scene#skyboxPrefiltered128 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        return this._prefilteredCubemaps[0];
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    set skyboxPrefiltered64(value) {
-        Debug.deprecated('Scene#skyboxPrefiltered64 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        this._prefilteredCubemaps[1] = value;
-        this.updateShaders = true;
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    get skyboxPrefiltered64() {
-        Debug.deprecated('Scene#skyboxPrefiltered64 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        return this._prefilteredCubemaps[1];
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    set skyboxPrefiltered32(value) {
-        Debug.deprecated('Scene#skyboxPrefiltered32 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        this._prefilteredCubemaps[2] = value;
-        this.updateShaders = true;
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    get skyboxPrefiltered32() {
-        Debug.deprecated('Scene#skyboxPrefiltered32 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        return this._prefilteredCubemaps[2];
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    set skyboxPrefiltered16(value) {
-        Debug.deprecated('Scene#skyboxPrefiltered16 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        this._prefilteredCubemaps[3] = value;
-        this.updateShaders = true;
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    get skyboxPrefiltered16() {
-        Debug.deprecated('Scene#skyboxPrefiltered16 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        return this._prefilteredCubemaps[3];
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    set skyboxPrefiltered8(value) {
-        Debug.deprecated('Scene#skyboxPrefiltered8 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        this._prefilteredCubemaps[4] = value;
-        this.updateShaders = true;
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    get skyboxPrefiltered8() {
-        Debug.deprecated('Scene#skyboxPrefiltered8 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        return this._prefilteredCubemaps[4];
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    set skyboxPrefiltered4(value) {
-        Debug.deprecated('Scene#skyboxPrefiltered4 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        this._prefilteredCubemaps[5] = value;
-        this.updateShaders = true;
-    }
-
-    /**
-     * @deprecated Use Scene#prefilteredCubemaps instead.
-     * @ignore
-     */
-    get skyboxPrefiltered4() {
-        Debug.deprecated('Scene#skyboxPrefiltered4 is deprecated. Use Scene#prefilteredCubemaps instead.');
-        return this._prefilteredCubemaps[5];
     }
 
     get models() {

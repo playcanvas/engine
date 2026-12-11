@@ -9,10 +9,11 @@ import { textureImageCore } from './feature-texture-image.js';
 
 /**
  * The loading of `cubemap` assets, each a cube map texture made of six face textures, and its
- * prefiltered levels, such as a skybox or the environment lighting of a scene. Add it to
- * {@link AppOptions#features} to load cubemap assets. It brings the loading of the images the
- * browser decodes, such as PNG and JPEG, for the faces. Prefiltered cubemaps stored as DDS files
- * also need {@link featureTextureDds}, which {@link featureTextureAssets} brings.
+ * prefiltered environment atlas, such as a skybox or the environment lighting of a scene. Add it
+ * to {@link AppOptions#features} to load cubemap assets. It brings the loading of the images the
+ * browser decodes, such as PNG and JPEG, for the faces and the atlas. Legacy prefiltered cubemap
+ * data stored in DDS files also needs {@link featureTextureDds}, which
+ * {@link featureTextureAssets} brings.
  *
  * @type {Feature}
  * @category Asset
