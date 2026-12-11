@@ -744,6 +744,34 @@ describe('MaterialHandler', function () {
                 expectAssigned(material, cubemap, kind);
             });
 
+            it(`releases a cubemap of ${kind.label} once the material data no longer references it`, async function () {
+                const cubemap = await loadCubemap(kind);
+                const materialAsset = new Asset('material', 'material', null, { cubeMap: cubemap.id });
+                const material = await loadMaterial(materialAsset);
+                expectAssigned(material, cubemap, kind);
+
+                materialAsset.data = { cubeMap: null };
+
+                expectReleased(material);
+
+                // the textures stay with the cubemap asset
+                for (const texture of cubemap.resources.filter(t => t)) {
+                    expect(texture.device).to.not.equal(null);
+                }
+            });
+
+            it(`releases a cubemap of ${kind.label} once the material data references a cubemap of faces instead`, async function () {
+                const cubemap = await loadCubemap(kind);
+                const faces = await loadCubemap(cubemapKinds[0]);
+                const materialAsset = new Asset('material', 'material', null, { cubeMap: cubemap.id });
+                const material = await loadMaterial(materialAsset);
+
+                materialAsset.data = { cubeMap: faces.id };
+
+                expect(material.cubeMap).to.equal(faces.resource);
+                expect(material.envAtlas).to.equal(null);
+            });
+
             it(`releases a cubemap of ${kind.label} when it is removed from the registry`, async function () {
                 const cubemap = await loadCubemap(kind);
                 const material = await loadMaterialOf(cubemap);
@@ -860,6 +888,19 @@ describe('MaterialHandler', function () {
             // the env atlas converted from the legacy prefiltered data is destroyed with the asset
             expect(converted).to.not.equal(envAtlas);
             expect(converted.device).to.equal(null);
+        });
+
+        it('keeps an env atlas assigned since the cubemap asset loaded, once the material data no longer references the cubemap', async function () {
+            const cubemap = await loadCubemap(cubemapKinds[2]);
+            const materialAsset = new Asset('material', 'material', null, { cubeMap: cubemap.id });
+            const material = await loadMaterial(materialAsset);
+
+            const envAtlas = new Texture(app.graphicsDevice, { width: 8, height: 8, format: PIXELFORMAT_RGBA8 });
+            material.envAtlas = envAtlas;
+            materialAsset.data = { cubeMap: null };
+
+            expect(material.cubeMap).to.equal(null);
+            expect(material.envAtlas).to.equal(envAtlas);
         });
 
         it('keeps an env atlas assigned since the cubemap asset loaded', async function () {

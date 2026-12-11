@@ -334,6 +334,9 @@ class MaterialHandler extends ResourceHandler {
 
             assetReference = material._assetReferences[name];
 
+            // the cubemap asset the material referenced so far
+            const previousAsset = assetReference?.asset ?? null;
+
             // data[name] contains an asset id for a cubemap
             if (data[name] || data[name] === 0) {
                 if (!assetReference) {
@@ -353,6 +356,12 @@ class MaterialHandler extends ResourceHandler {
                     assetReference.id = data[name];
                 }
 
+                // another cubemap asset is referenced now: release the textures the previous one
+                // assigned, as the material no longer hears of it unloading and destroying them
+                if (previousAsset && previousAsset !== assetReference.asset) {
+                    this._onCubemapRemoveOrUnload(name, materialAsset, previousAsset);
+                }
+
                 if (assetReference.asset) {
                     if (assetReference.asset.loaded) {
                         // asset loaded
@@ -361,9 +370,19 @@ class MaterialHandler extends ResourceHandler {
 
                     assets.load(assetReference.asset);
                 }
+            } else if (assetReference) {
+                // the cubemap has been removed: release the textures its asset assigned, such as
+                // its env atlas, which the material would otherwise keep reflecting
+                if (previousAsset) {
+                    this._onCubemapRemoveOrUnload(name, materialAsset, previousAsset);
+                }
+
+                if (pathMapping) {
+                    assetReference.url = null;
+                } else {
+                    assetReference.id = null;
+                }
             }
-
-
         }
 
         // call to re-initialize material after all textures assigned
