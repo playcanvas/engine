@@ -5,7 +5,9 @@ import { Vec3 } from '../../../src/core/math/vec3.js';
 import { Vec4 } from '../../../src/core/math/vec4.js';
 import { BoundingBox } from '../../../src/core/shape/bounding-box.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { SHADOWUPDATE_NONE, SHADOWUPDATE_THISFRAME, SHADOW_VSM_16F } from '../../../src/scene/constants.js';
+import {
+    SHADOWUPDATE_NONE, SHADOWUPDATE_THISFRAME, SHADOW_PCF3_32F, SHADOW_PCF_VOGEL_32F, SHADOW_VSM_16F
+} from '../../../src/scene/constants.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -16,6 +18,7 @@ describe('Directional shadow bounds', function () {
     let cull;
     let cullBounds;
     let renderFace;
+    let cameras;
 
     const bounds = new BoundingBox(new Vec3(0, 1, 0), new Vec3(2, 1, 1));
 
@@ -48,8 +51,7 @@ describe('Directional shadow bounds', function () {
         app = createApp();
 
         // two cameras, which share the shadow of the bounds, and render cascades of their own without
-        createCamera(-2);
-        createCamera(2);
+        cameras = [createCamera(-2), createCamera(2)];
 
         lightEntity = new Entity('Light');
         lightEntity.addComponent('light', { type: 'directional', castShadows: true, numCascades: 2, cascadeBlend: 0.2 });
@@ -146,6 +148,41 @@ describe('Directional shadow bounds', function () {
         const viewport = light.getRenderData(null, 0).shadowViewport;
         expect(Math.round(viewport.x * light.shadowResolution)).to.equal(13);
         expect(Math.round(viewport.y * light.shadowResolution)).to.equal(13);
+    });
+
+    it('leaves a border wider than the radius of the PCF Vogel filter', function () {
+        lightEntity.light.shadowType = SHADOW_PCF_VOGEL_32F;
+        lightEntity.light.shadowFilterRadius = 6;
+        lightEntity.light.shadowBounds = bounds;
+        app.render();
+
+        // the radius, the half texel of the bilinear comparison, rounded up, and a texel more
+        const viewport = light.getRenderData(null, 0).shadowViewport;
+        expect(Math.round(viewport.x * light.shadowResolution)).to.equal(8);
+        expect(Math.round(viewport.y * light.shadowResolution)).to.equal(8);
+    });
+
+    it('grows the fit of the cascades by the radius of the PCF Vogel filter', function () {
+        const camera = cameras[0].camera;
+        const orthoHeight = () => light.getRenderData(camera, 0).shadowCamera.orthoHeight;
+
+        lightEntity.light.shadowType = SHADOW_PCF3_32F;
+        app.render();
+        const pcf3 = orthoHeight();
+
+        // two cascades of 512 texels, keeping the receivers 4 texels from the edges of the cascade
+        lightEntity.light.shadowType = SHADOW_PCF_VOGEL_32F;
+        lightEntity.light.shadowFilterRadius = 2;
+        app.render();
+        expect(orthoHeight()).to.be.closeTo(pcf3 * 512 / 504, 1e-4);
+
+        // a single cascade has no neighbour to keep away from
+        lightEntity.light.numCascades = 1;
+        app.render();
+        const vogel = orthoHeight();
+        lightEntity.light.shadowType = SHADOW_PCF3_32F;
+        app.render();
+        expect(vogel).to.be.closeTo(orthoHeight(), 1e-6);
     });
 
     it('includes the casters toward the light, and skips the ones beside or behind the bounds', function () {

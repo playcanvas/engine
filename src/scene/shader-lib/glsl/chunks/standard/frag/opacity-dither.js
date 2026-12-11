@@ -4,7 +4,10 @@ export default /* glsl */`
     #include "bayerPS"
 #endif
 
-uniform vec4 blueNoiseJitter;
+#ifndef BLUE_NOISE_JITTER
+    #define BLUE_NOISE_JITTER
+    uniform vec4 blueNoiseJitter;
+#endif
 
 #if STD_OPACITY_DITHER == BLUENOISE
     uniform sampler2D blueNoiseTex32;
