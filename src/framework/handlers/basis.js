@@ -121,7 +121,14 @@ class BasisClient {
                 this.queue.enqueueClient(this);
             }
         });
-        this.worker.postMessage({ type: 'init', config: config });
+
+        // a worker whose init message fails is terminated, as the caller never gets the client
+        try {
+            this.worker.postMessage({ type: 'init', config: config });
+        } catch (err) {
+            this.worker.terminate();
+            throw err;
+        }
 
         // an eager client will enqueue itself while a job is running. a
         // non-eager client will only enqueue itself once the current job
@@ -160,22 +167,41 @@ const queue = new BasisQueue();
 let started = false;
 
 // load the transcoder configured with WasmModule, and start its workers, which take the queued
-// jobs. After a failed load the waiting jobs fail, and the next transcode loads it again
+// jobs. When the transcoder fails to load or its workers fail to start, the waiting jobs fail, and
+// the next transcode tries again
 const startWorkers = () => {
     started = true;
     WasmModule.getInstance(WASMMODULE_BASIS, ({ source, module }) => {
         const config = WasmModule.getConfig(WASMMODULE_BASIS) ?? {};
         const numWorkers = Math.max(1, Math.min(16, config.numWorkers || defaultNumWorkers));
         const eagerWorkers = numWorkers === 1 || (config.eagerWorkers ?? true);
-        const clientConfig = {
-            workerUrl: createWorkerUrl(source),
-            module: module,
-            rgbPriority: config.rgbPriority ?? defaultRgbPriority,
-            rgbaPriority: config.rgbaPriority ?? defaultRgbaPriority
-        };
-        for (let i = 0; i < numWorkers; ++i) {
-            queue.enqueueClient(new BasisClient(queue, clientConfig, eagerWorkers));
+
+        // a worker can fail to start, for example when a content security policy blocks blob urls,
+        // which fails the jobs rather than leaving them waiting. The clients take jobs only once
+        // all of them have started
+        const clients = [];
+        let workerUrl = null;
+        try {
+            workerUrl = createWorkerUrl(source);
+            const clientConfig = {
+                workerUrl: workerUrl,
+                module: module,
+                rgbPriority: config.rgbPriority ?? defaultRgbPriority,
+                rgbaPriority: config.rgbaPriority ?? defaultRgbaPriority
+            };
+            for (let i = 0; i < numWorkers; ++i) {
+                clients.push(new BasisClient(queue, clientConfig, eagerWorkers));
+            }
+        } catch (err) {
+            clients.forEach(client => client.worker.terminate());
+            if (workerUrl) {
+                URL.revokeObjectURL(workerUrl);
+            }
+            started = false;
+            queue.fail(`Failed to start the Basis transcoder workers: ${err?.message ?? err}`);
+            return;
         }
+        clients.forEach(client => queue.enqueueClient(client));
     }, (err) => {
         started = false;
         queue.fail(`Failed to load the Basis transcoder: ${err}`);

@@ -44,6 +44,46 @@ describe('dracoDecode', function () {
         expect(get.callCount).to.equal(2);
     });
 
+    it('fails the waiting decodes when the workers cannot start, and starts them again for the next', async function () {
+        const get = stub(http, 'get').callsFake((url, options, callback) => callback(null, 'draco source'));
+
+        // the first worker starts, and the second is blocked, as by a content security policy
+        const workers = [];
+        let attempts = 0;
+        stub(globalThis, 'Worker').value(class {
+            constructor() {
+                if (attempts++ % 2 === 1) {
+                    throw new Error('worker blocked');
+                }
+                this.terminated = false;
+                workers.push(this);
+            }
+
+            postMessage() {}
+
+            on() {}
+
+            addEventListener() {}
+
+            terminate() {
+                this.terminated = true;
+            }
+        });
+        WasmModule.setConfig(WASMMODULE_DRACO, { fallbackUrl: 'draco.js', numWorkers: 2 });
+
+        const errors = await Promise.all([decode(), decode()]);
+        for (const err of errors) {
+            expect(err.message).to.contain('Failed to start the Draco decoder workers').and.to.contain('worker blocked');
+        }
+        expect(workers).to.have.lengthOf(1);
+        expect(workers[0].terminated).to.equal(true);
+
+        // the next decode starts the workers again, from the decoder already loaded
+        expect((await decode()).message).to.contain('Failed to start the Draco decoder workers');
+        expect(attempts).to.equal(4);
+        expect(get.callCount).to.equal(1);
+    });
+
     describe('dracoInitialize (deprecated)', function () {
 
         // waits for the downloads started by a preload

@@ -128,9 +128,16 @@ const defaultNumWorkers = 1;
 // the queue of the decode jobs and the workers, created by the first decode
 let jobQueue = null;
 
-// load the decoder configured with WasmModule, and start the workers of the queue. After a failed
-// load the waiting jobs fail, and the next decode loads it again
+// load the decoder configured with WasmModule, and start the workers of the queue. When the decoder
+// fails to load or its workers fail to start, the waiting jobs fail, and the next decode tries again
 const startWorkers = (queue) => {
+    const fail = (message) => {
+        if (jobQueue === queue) {
+            jobQueue = null;
+        }
+        queue.fail(new Error(message));
+    };
+
     WasmModule.getInstance(WASMMODULE_DRACO, ({ source, module }) => {
         const config = WasmModule.getConfig(WASMMODULE_DRACO) ?? {};
 
@@ -147,24 +154,32 @@ const startWorkers = (queue) => {
             `(\n${DracoWorker.toString()}\n)(${workerPort})\n\n`
         ].join('\n');
         const numWorkers = Math.max(1, Math.min(16, config.numWorkers || defaultNumWorkers));
-        const workerUrl = isNode ? null : URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
 
-        // create worker instances
+        // create worker instances. A worker can fail to start, for example when a content security
+        // policy blocks blob urls, which fails the jobs rather than leaving them waiting
         const workers = [];
-        for (let i = 0; i < numWorkers; ++i) {
-            const worker = isNode ? new Worker(code, { eval: true }) : new Worker(workerUrl);
-            worker.postMessage({
-                type: 'init',
-                module: module
-            });
-            workers.push(worker);
+        let workerUrl = null;
+        try {
+            workerUrl = isNode ? null : URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+            for (let i = 0; i < numWorkers; ++i) {
+                const worker = isNode ? new Worker(code, { eval: true }) : new Worker(workerUrl);
+                workers.push(worker);
+                worker.postMessage({
+                    type: 'init',
+                    module: module
+                });
+            }
+        } catch (err) {
+            workers.forEach(worker => worker.terminate());
+            if (workerUrl) {
+                URL.revokeObjectURL(workerUrl);
+            }
+            fail(`Failed to start the Draco decoder workers: ${err?.message ?? err}`);
+            return;
         }
         queue.init(workers);
     }, (err) => {
-        if (jobQueue === queue) {
-            jobQueue = null;
-        }
-        queue.fail(new Error(`Failed to load the Draco decoder: ${err}`));
+        fail(`Failed to load the Draco decoder: ${err}`);
     });
 };
 

@@ -68,6 +68,70 @@ describe('basisTranscode', function () {
         expect(get.callCount).to.equal(2);
     });
 
+    it('fails the waiting transcodes when the workers cannot start, and starts them again for the next', async function () {
+        const get = stubDownload('basis source');
+
+        // the first worker starts, and the second is blocked, as by a content security policy
+        const workers = [];
+        let attempts = 0;
+        stub(globalThis, 'Worker').value(class {
+            constructor() {
+                if (attempts++ % 2 === 1) {
+                    throw new Error('worker blocked');
+                }
+                this.terminated = false;
+                workers.push(this);
+            }
+
+            postMessage() {}
+
+            addEventListener() {}
+
+            terminate() {
+                this.terminated = true;
+            }
+        });
+        WasmModule.setConfig(WASMMODULE_BASIS, { fallbackUrl: 'basis.js', numWorkers: 2 });
+
+        const errors = await Promise.all([transcode('a.basis'), transcode('b.basis')]);
+        for (const err of errors) {
+            expect(err).to.contain('Failed to start the Basis transcoder workers').and.to.contain('worker blocked');
+        }
+        expect(workers).to.have.lengthOf(1);
+        expect(workers[0].terminated).to.equal(true);
+
+        // the next transcode starts the workers again, from the transcoder already loaded
+        expect(await transcode('c.basis')).to.contain('Failed to start the Basis transcoder workers');
+        expect(attempts).to.equal(4);
+        expect(get.callCount).to.equal(1);
+    });
+
+    it('terminates a worker whose init message fails', async function () {
+        stubDownload('basis source');
+        const workers = [];
+        stub(globalThis, 'Worker').value(class {
+            constructor() {
+                this.terminated = false;
+                workers.push(this);
+            }
+
+            postMessage() {
+                throw new Error('cannot clone');
+            }
+
+            addEventListener() {}
+
+            terminate() {
+                this.terminated = true;
+            }
+        });
+        WasmModule.setConfig(WASMMODULE_BASIS, { fallbackUrl: 'basis.js' });
+
+        expect(await transcode('a.basis')).to.contain('cannot clone');
+        expect(workers).to.have.lengthOf(1);
+        expect(workers[0].terminated).to.equal(true);
+    });
+
     // runs after the other transcodes, as the workers it starts stay for the module's later ones
     it('starts the configured workers with the configured format priorities', async function () {
         stubDownload('basis source');
