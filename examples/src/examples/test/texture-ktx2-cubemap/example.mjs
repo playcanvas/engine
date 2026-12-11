@@ -28,7 +28,8 @@ import {
     TouchDevice,
     Vec2,
     Vec3,
-    basisInitialize,
+    WASMMODULE_BASIS,
+    WasmModule,
     createGraphicsDevice,
     featureRender,
     featureScripts,
@@ -41,7 +42,7 @@ import { deviceType } from 'examples/context';
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
-basisInitialize({
+WasmModule.setConfig(WASMMODULE_BASIS, {
     glueUrl: './assets/wasm/basis/basis.wasm.js',
     wasmUrl: './assets/wasm/basis/basis.wasm.wasm',
     fallbackUrl: './assets/wasm/basis/basis.js'

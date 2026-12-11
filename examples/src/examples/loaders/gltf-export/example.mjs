@@ -31,8 +31,8 @@ import {
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
+    WASMMODULE_BASIS,
     WasmModule,
-    basisInitialize,
     createGraphicsDevice,
     featureGltfAssets,
     featureLights,
@@ -66,8 +66,8 @@ await new Promise((resolve) => {
     WasmModule.getInstance('DracoDecoderModule', () => resolve(true));
 });
 
-// Initialize basis to allow to load compressed textures
-basisInitialize({
+// Configure the Basis transcoder, to load compressed textures
+WasmModule.setConfig(WASMMODULE_BASIS, {
     glueUrl: './assets/wasm/basis/basis.wasm.js',
     wasmUrl: './assets/wasm/basis/basis.wasm.wasm',
     fallbackUrl: './assets/wasm/basis/basis.js'

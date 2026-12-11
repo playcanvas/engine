@@ -1659,7 +1659,7 @@ const createBufferViews = (gltf, buffers, options, resourceExtensions) => {
             return buffers[gltfBufferView.buffer].then((buffer) => {
                 if (!buffer) {
                     const reason = getMeshoptCompression(gltfBufferView) ?
-                        'is meshopt compressed, which needs featureGltfMeshopt, listed in AppOptions#features, and a decoder, set with meshoptInitialize' :
+                        'is meshopt compressed, which needs featureGltfMeshopt, listed in AppOptions#features, and a decoder, configured with WasmModule.setConfig(WASMMODULE_MESHOPT, ...)' :
                         `references buffer ${gltfBufferView.buffer}, which has no data`;
                     throw new Error(`glTF buffer view ${i} ${reason}`);
                 }

@@ -54,7 +54,6 @@ export { string } from './core/string.js';
 export { EventHandler } from './core/event-handler.js';
 export { EventHandle } from './core/event-handle.js';
 export { IndexedList } from './core/indexed-list.js';
-export { WasmModule } from './core/wasm-module.js';
 export { ReadStream } from './core/read-stream.js';
 export { SortedLoopArray } from './core/sorted-loop-array.js';
 export { Tags } from './core/tags.js';
@@ -292,6 +291,7 @@ export { RigidBodyComponentSystem } from './framework/components/rigid-body/syst
 export { SingleContactResult } from './framework/components/rigid-body/single-contact-result.js';
 export { SceneRegistry } from './framework/scene-registry.js';
 export { SceneRegistryItem } from './framework/scene-registry-item.js';
+export { WasmModule } from './framework/wasm-module.js';
 export * from './framework/components/screen/constants.js';
 export { ScreenComponent } from './framework/components/screen/component.js';
 export { ScreenComponentSystem } from './framework/components/screen/system.js';

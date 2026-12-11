@@ -28,6 +28,7 @@ import {
     TONEMAP_ACES,
     Vec2,
     Vec3,
+    WASMMODULE_MESHOPT,
     WasmModule,
     createGraphicsDevice,
     featureFontAssets,
@@ -36,8 +37,7 @@ import {
     featureRender,
     featureScripts,
     featureTextureAssets,
-    featureUi,
-    meshoptInitialize
+    featureUi
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -57,7 +57,7 @@ await new Promise((resolve) => {
 });
 
 // The meshopt decoder, imported the first time a meshopt compressed file loads
-meshoptInitialize({ url: './assets/wasm/meshopt/meshopt_decoder.mjs' });
+WasmModule.setConfig(WASMMODULE_MESHOPT, { url: './assets/wasm/meshopt/meshopt_decoder.mjs' });
 
 const gfxOptions = {
     deviceTypes: [deviceType]
