@@ -107,11 +107,6 @@ class JsonStandardMaterialParser {
                     material[key] = null;
                 }
 
-                // clearing the cubemap must also clear the prefiltered data
-                if (key === 'cubeMap' && !value) {
-                    material.prefilteredCubemaps = null;
-                }
-
                 // OTHERWISE: the data references a cubemap asset, and the material already has
                 // its texture assigned. Leave it.
             } else if (type === 'boundingbox') {
