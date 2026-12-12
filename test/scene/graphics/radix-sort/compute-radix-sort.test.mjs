@@ -1,9 +1,12 @@
 import { expect } from 'chai';
+import { restore, spy } from 'sinon';
 
+import { Debug } from '../../../../src/core/debug.js';
 import { NullGraphicsDevice } from '../../../../src/platform/graphics/null/null-graphics-device.js';
 import { StorageBuffer } from '../../../../src/platform/graphics/storage-buffer.js';
 import { RADIX_SORT_ONESWEEP, RADIX_SORT_PORTABLE } from '../../../../src/scene/constants.js';
 import { ComputeRadixSort } from '../../../../src/scene/graphics/radix-sort/compute-radix-sort.js';
+import { GSplatProjector } from '../../../../src/scene/gsplat-unified/gsplat-projector.js';
 
 // The Null device has no compute or storage buffer backend; stub just enough for the sorters to
 // build their pipelines and allocate buffers. Dispatches are no-ops, so only allocation behavior
@@ -114,7 +117,7 @@ describe('ComputeRadixSort', function () {
             let sorter;
 
             const sort = (count) => {
-                const keys = new StorageBuffer(device, count * 4);
+                const keys = new StorageBuffer(device, Math.ceil(count / 4) * 16);
                 sorter.sort(keys, count, 16);
                 keys.destroy();
             };
@@ -212,6 +215,102 @@ describe('ComputeRadixSort', function () {
                 expect(device.buffers.has(ownedKeys)).to.equal(false);
                 expect(sorter.sortedKeys).to.equal(keys);
             });
+        });
+    });
+
+    describe('#sort (OneSweep) keys buffer size', function () {
+
+        /** @type {NullGraphicsDevice} */
+        let device;
+
+        /** @type {ComputeRadixSort} */
+        let sorter;
+
+        const failedAsserts = () => Debug.assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
+
+        const sortBytes = (byteSize, count) => {
+            const keys = new StorageBuffer(device, byteSize);
+            sorter.sort(keys, count, 16);
+            keys.destroy();
+        };
+
+        beforeEach(function () {
+            device = createDevice();
+            sorter = new ComputeRadixSort(device, { kind: RADIX_SORT_ONESWEEP });
+            spy(Debug, 'assert');
+        });
+
+        afterEach(function () {
+            restore();
+            sorter.destroy();
+            device.destroy();
+        });
+
+        it('accepts buffers of whole vec4s, including a single vec4 for fewer than 4 keys', function () {
+            sortBytes(16, 1);
+            sortBytes(16, 3);
+            sortBytes(32, 5);
+            sortBytes(16000, 3999);
+            expect(failedAsserts()).to.deep.equal([]);
+        });
+
+        it('rejects a buffer below 16 bytes, which fails WebGPU binding validation', function () {
+            sortBytes(4, 1);
+            expect(failedAsserts()).to.have.lengthOf(1);
+        });
+
+        it('rejects a buffer that is not a multiple of 16 bytes, whose tail vec4 is out of bounds', function () {
+            sortBytes(20, 5);
+            expect(failedAsserts()).to.have.lengthOf(1);
+        });
+    });
+
+    // OneSweep reads the sort keys as array<vec4<u32>>, so GSplatProjector must size sortKeys to
+    // whole vec4s. The Null device has no storage buffer backend: stub it and run `_ensureCapacity`
+    // on a minimal projector.
+    describe('GSplatProjector sortKeys', function () {
+
+        /** @type {NullGraphicsDevice} */
+        let device;
+
+        /** @type {any} */
+        let projector;
+
+        const sortKeysBytes = (capacity) => {
+            projector._allocatedCacheCount = 0;
+            projector._ensureCapacity(capacity);
+            return projector.sortKeys.byteSize;
+        };
+
+        beforeEach(function () {
+            device = createDevice();
+            projector = Object.create(GSplatProjector.prototype);
+            Object.assign(projector, { device, _userCacheWords: 0, _allocatedCacheCount: 0, _allocatedCacheStride: 0 });
+        });
+
+        afterEach(function () {
+            projector.projCache?.destroy();
+            projector.sortKeys?.destroy();
+            device.destroy();
+        });
+
+        it('is at least one vec4 when the capacity is below 4', function () {
+            expect(sortKeysBytes(1)).to.equal(16);
+            expect(sortKeysBytes(3)).to.equal(16);
+        });
+
+        it('rounds a capacity that is not a multiple of 4 up to whole vec4s', function () {
+            for (const [capacity, bytes] of [[4, 16], [5, 32], [7, 32], [8, 32], [1001, 4016]]) {
+                expect(sortKeysBytes(capacity), `capacity ${capacity}`).to.equal(bytes);
+            }
+        });
+
+        it('holds one key per splat for every small capacity', function () {
+            for (let capacity = 1; capacity <= 64; capacity++) {
+                const bytes = sortKeysBytes(capacity);
+                expect(bytes % 16).to.equal(0);
+                expect(bytes).to.be.at.least(capacity * 4);
+            }
         });
     });
 });
