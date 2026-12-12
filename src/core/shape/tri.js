@@ -108,7 +108,10 @@ class Tri {
         e2.sub2(this.v2, this.v0);
         h.cross(ray.direction, e2);
         const a = e1.dot(h);
-        if (a > -EPSILON && a < EPSILON) {
+        // a is the sine of the angle between the ray and the triangle's plane, scaled by the
+        // lengths of both edges, so the parallel test is relative to them. A fixed threshold
+        // would reject every ray against a triangle with edges shorter than about 1e-3.
+        if (a * a <= EPSILON * EPSILON * e1.lengthSq() * e2.lengthSq()) {
             return false;
         }
 
