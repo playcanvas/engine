@@ -403,6 +403,27 @@ class HandleGizmo extends DragGizmo {
     }
 
     /**
+     * Sets how far the lines and handles move from their theme colors toward black over light
+     * parts of the scene and white over dark ones, from 0 (off) to 1, so they show over any
+     * background. Needs the scene color map, see {@link CameraComponent#requestSceneColorMap}.
+     * Defaults to 0.
+     *
+     * @type {number}
+     */
+    set contrast(value) {
+        this._renderer.contrast = value;
+    }
+
+    /**
+     * Gets the contrast strength of the lines and handles.
+     *
+     * @type {number}
+     */
+    get contrast() {
+        return this._renderer.contrast;
+    }
+
+    /**
      * Sets the icon size in CSS pixels. Defaults to 24.
      *
      * @type {number}

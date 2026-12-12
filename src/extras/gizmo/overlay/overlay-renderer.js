@@ -132,6 +132,21 @@ class OverlayRenderer {
     _fillDepthBias = FILL_DEPTH_BIAS;
 
     /**
+     * The contrast strength of the outlines.
+     *
+     * @private
+     */
+    _contrast = 0;
+
+    /**
+     * The pools of outline shapes, which contrast with the scene.
+     *
+     * @type {ShapePool[]}
+     * @private
+     */
+    _outlines = [];
+
+    /**
      * The pools of filled shapes.
      *
      * @type {ShapePool[]}
@@ -242,6 +257,17 @@ class OverlayRenderer {
             return p;
         };
 
+        // shapes are created lazily, so they take the current contrast
+        const outline = (/** @type {(base: Color, occluded: Color) => Shape} */ create) => {
+            const p = pool((base, occluded) => {
+                const shape = create(base, occluded);
+                shape.contrast = this._contrast;
+                return shape;
+            });
+            this._outlines.push(p);
+            return p;
+        };
+
         // shapes are created lazily, so they take the current layer
         const args = (/** @type {Color} */ base, /** @type {Color} */ occluded) => ({
             layers: [this._layer.id],
@@ -251,17 +277,17 @@ class OverlayRenderer {
         });
 
         this._lines = new MeshLineBatch(app, this._layer, parent, SHAPE_DRAW_ORDER);
-        this._rings = pool((base, occluded) => {
+        this._rings = outline((base, occluded) => {
             const ring = new ArcShape(device, { ...args(base, occluded), ringRadius: 1 });
             ring.show('ring');
             return ring;
         });
-        this._arcs = pool((base, occluded) => {
+        this._arcs = outline((base, occluded) => {
             const arc = new ArcShape(device, { ...args(base, occluded), ringRadius: 1, sectorAngle: 90 });
             arc.show('sector');
             return arc;
         });
-        this._arrows = pool((base, occluded) => new ArrowShape(device, args(base, occluded)));
+        this._arrows = outline((base, occluded) => new ArrowShape(device, args(base, occluded)));
 
         // filled shapes sit just behind their surface, so lines and matching meshes don't z-fight
         const filled = (/** @type {Shape} */ shape) => {
@@ -276,12 +302,12 @@ class OverlayRenderer {
         this._boxes = fill((base, occluded) => new BoxShape(device, args(base, occluded)));
 
         // bracket arms draw over the shapes behind them
-        this._arms = pool((base, occluded) => {
+        this._arms = outline((base, occluded) => {
             const arm = new BoxShape(device, args(base, occluded));
             arm.depthWrite = false;
             return arm;
         });
-        this._handles = pool((base, occluded) => {
+        this._handles = outline((base, occluded) => {
             const box = new BoxShape(device, args(base, occluded));
             gizmo.intersectShapes.push(box);
             return box;
@@ -350,6 +376,32 @@ class OverlayRenderer {
      */
     get fillDepthBias() {
         return this._fillDepthBias;
+    }
+
+    /**
+     * Sets how far the lines, rings and handles move from their theme colors toward black over
+     * light parts of the scene and white over dark ones, from 0 to 1. Needs the scene color map.
+     *
+     * @type {number}
+     */
+    set contrast(value) {
+        this._contrast = value;
+        this._lines.contrast = value;
+        for (let i = 0; i < this._outlines.length; i++) {
+            const { items } = this._outlines[i];
+            for (let j = 0; j < items.length; j++) {
+                items[j].shape.contrast = value;
+            }
+        }
+    }
+
+    /**
+     * Gets the contrast strength of the lines, rings and handles.
+     *
+     * @type {number}
+     */
+    get contrast() {
+        return this._contrast;
     }
 
     /**
