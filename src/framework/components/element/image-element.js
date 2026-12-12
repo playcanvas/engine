@@ -19,6 +19,7 @@ import {
 } from '../../../scene/constants.js';
 import { Mesh } from '../../../scene/mesh.js';
 import { MeshInstance } from '../../../scene/mesh-instance.js';
+import { TileHalfTexel } from '../../../scene/sprite.js';
 import { FITMODE_STRETCH, FITMODE_CONTAIN, FITMODE_COVER } from './constants.js';
 import { Asset } from '../../asset/asset.js';
 import { ElementRenderable } from './element-renderable.js';
@@ -165,6 +166,7 @@ class ImageElement {
         this._innerOffsetUniform = new Float32Array(4);
         this._atlasRect = new Vec4();
         this._atlasRectUniform = new Float32Array(4);
+        this._tileHalfTexel = new TileHalfTexel();
 
         this._defaultMesh = this._createMesh();
         this._renderable = new ImageRenderable(element, this._defaultMesh, this._material);
@@ -202,6 +204,8 @@ class ImageElement {
         this.textureAsset = null;
         this.spriteAsset = null;
         this.materialAsset = null;
+
+        this._system._tileHalfTexels.delete(this._tileHalfTexel);
 
         this._renderable.setMesh(this._defaultMesh);
         this._renderable.destroy();
@@ -382,6 +386,10 @@ class ImageElement {
                 frameData.rect.z / tex.width,
                 frameData.rect.w / tex.height);
 
+            // the system keeps the inset in step with the texture's filtering
+            this._tileHalfTexel.set(frameData, tex);
+            this._system._tileHalfTexels.add(this._tileHalfTexel);
+
             // scale: apply PPU
             const ppu = this._pixelsPerUnit !== null ? this._pixelsPerUnit : this.sprite.pixelsPerUnit;
             const scaleMulX = frameData.rect.z / ppu;
@@ -412,6 +420,7 @@ class ImageElement {
                 this._atlasRectUniform[2] = this._atlasRect.z;
                 this._atlasRectUniform[3] = this._atlasRect.w;
                 this._renderable.setParameter('atlasRect', this._atlasRectUniform);
+                this._renderable.setParameter('tileHalfTexel', this._tileHalfTexel.data);
                 this._outerScaleUniform[0] = this._outerScale.x;
                 this._outerScaleUniform[1] = this._outerScale.y;
                 this._renderable.setParameter('outerScale', this._outerScaleUniform);
@@ -421,6 +430,9 @@ class ImageElement {
                 this._renderable.node.setLocalPosition((0.5 - element.pivot.x) * w, (0.5 - element.pivot.y) * h, 0);
             }
         } else {
+            this._tileHalfTexel.set(null, null);
+            this._system._tileHalfTexels.delete(this._tileHalfTexel);
+
             const vb = mesh.vertexBuffer;
             const vertexDataF32 = new Float32Array(vb.lock());
 
