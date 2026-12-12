@@ -581,6 +581,9 @@ class MeshInstance {
     /** @private */
     _aabb = new BoundingBox();
 
+    /** @type {GraphNode|null} @private */
+    _aabbNode = null;
+
     /** @private */
     _aabbVer = -1;
 
@@ -613,6 +616,15 @@ class MeshInstance {
      * @ignore
      */
     storageSlotVersion = -1;
+
+    /**
+     * The node whose matrices are stored in the slot. Skin roots can change without changing
+     * the mesh node, and transform versions are local to each node.
+     *
+     * @type {GraphNode|null}
+     * @ignore
+     */
+    _storageSlotNode = null;
 
     /**
      * @type {BoundingBox|null}
@@ -908,14 +920,18 @@ class MeshInstance {
 
         const { node, _mesh: mesh, _skinInstance: skinInstance, _customAabb: customAabb } = this;
 
-        // The world space bounds only change when the node moves, the mesh bounds change, or - for a
+        // Bone matrices are relative to the skin root. Custom bounds use the mesh node.
+        const boundsNode = customAabb ? node : (skinInstance?.rootBone ?? node);
+
+        // The world space bounds only change when their frame moves, the mesh bounds change, or - for a
         // skinned mesh without custom bounds - the bone matrices are updated (once per frame by the
         // renderer). Return the cached bounds when none of these changed, so that reading them for
         // every camera, shadow camera and cascade evaluates them only once.
-        const nodeVer = node._aabbVer;
+        const nodeVer = boundsNode._aabbVer;
         const meshVer = mesh ? mesh._aabbVer : -1;
         const skinVer = (skinInstance && !customAabb) ? skinInstance._skinUpdateIndex : -1;
-        if (nodeVer === this._aabbVer && meshVer === this._aabbMeshVer && skinVer === this._aabbSkinVer) {
+        if (boundsNode === this._aabbNode && nodeVer === this._aabbVer &&
+            meshVer === this._aabbMeshVer && skinVer === this._aabbSkinVer) {
             return this._aabb;
         }
 
@@ -976,8 +992,9 @@ class MeshInstance {
         }
 
         // store world space bounding box
-        this._aabb.setFromTransformedAabb(localAabb, node.getWorldTransform());
+        this._aabb.setFromTransformedAabb(localAabb, boundsNode.getWorldTransform());
 
+        this._aabbNode = boundsNode;
         this._aabbVer = nodeVer;
         this._aabbMeshVer = meshVer;
         this._aabbSkinVer = skinVer;
