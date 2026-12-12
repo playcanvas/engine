@@ -761,13 +761,15 @@ class Quat {
         const halfTheta = Math.acos(cosHalfTheta);
         const sinHalfTheta = Math.sqrt(1 - cosHalfTheta * cosHalfTheta);
 
-        // If theta = 180 degrees then result is not fully defined
-        // we could rotate around any axis normal to qa or qb
+        // The quaternions are almost equal (rhs was negated above if needed, so theta is close to
+        // 0, not 180 degrees). Dividing by sinHalfTheta is unstable here, so interpolate linearly;
+        // at such small angles the difference from slerp is negligible
         if (Math.abs(sinHalfTheta) < 0.001) {
-            this.w = (lw * 0.5 + rw * 0.5);
-            this.x = (lx * 0.5 + rx * 0.5);
-            this.y = (ly * 0.5 + ry * 0.5);
-            this.z = (lz * 0.5 + rz * 0.5);
+            const invAlpha = 1 - alpha;
+            this.w = (lw * invAlpha + rw * alpha);
+            this.x = (lx * invAlpha + rx * alpha);
+            this.y = (ly * invAlpha + ry * alpha);
+            this.z = (lz * invAlpha + rz * alpha);
             return this;
         }
 

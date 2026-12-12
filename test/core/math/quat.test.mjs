@@ -846,6 +846,30 @@ describe('Quat', function () {
             expect(eulers.z).to.be.closeTo(15, 0.00001);
         });
 
+        it('interpolates by alpha between almost equal quaternions', function () {
+            const q1 = new Quat().setFromEulerAngles(0, 0, 10);
+            const q2 = new Quat().setFromEulerAngles(0, 0, 10.1);
+            const q = new Quat();
+
+            q.slerp(q1, q2, 0);
+            expect(q.getEulerAngles().z).to.be.closeTo(10, 0.00001);
+
+            q.slerp(q1, q2, 0.25);
+            expect(q.getEulerAngles().z).to.be.closeTo(10.025, 0.00001);
+
+            q.slerp(q1, q2, 1);
+            expect(q.getEulerAngles().z).to.be.closeTo(10.1, 0.00001);
+        });
+
+        it('interpolates by alpha between almost opposite quaternions', function () {
+            const q1 = new Quat().setFromEulerAngles(0, 0, 10);
+            const q2 = new Quat().setFromEulerAngles(0, 0, 10.1).mulScalar(-1);
+            const q = new Quat();
+
+            q.slerp(q1, q2, 0.25);
+            expect(q.getEulerAngles().z).to.be.closeTo(10.025, 0.00001);
+        });
+
         it('returns this', function () {
             const q1 = new Quat();
             const q2 = new Quat();
