@@ -151,14 +151,17 @@ describe('path', function () {
             expect(path.normalize('a/b/c/..')).to.equal('a/b');
             expect(path.normalize('a/b/c/')).to.equal('a/b/c/');
             expect(path.normalize('../a/b/c/')).to.equal('../a/b/c/');
-            //            expect(path.normalize('../../a/b/c')).to.equal('../../a/b/c');
+            expect(path.normalize('../../a/b/c')).to.equal('../../a/b/c');
             expect(path.normalize('/')).to.equal('/');
             expect(path.normalize('../')).to.equal('../');
-            //            expect(path.normalize('./')).to.equal('./');
-            //            expect(path.normalize('././')).to.equal('./');
-            //            expect(path.normalize('../../')).to.equal('../../');
-            //            expect(path.normalize('.')).to.equal('.');
+            expect(path.normalize('./')).to.equal('./');
+            expect(path.normalize('././')).to.equal('./');
+            expect(path.normalize('../../')).to.equal('../../');
+            expect(path.normalize('.')).to.equal('.');
             expect(path.normalize('./../.')).to.equal('..');
+            expect(path.normalize('a/../../b')).to.equal('../b');
+            expect(path.normalize('../../a/../b')).to.equal('../../b');
+            expect(path.normalize('/../a')).to.equal('/a');
         });
 
     });
