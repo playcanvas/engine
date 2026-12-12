@@ -197,7 +197,7 @@ export { StandardMaterial } from './scene/materials/standard-material.js';
 export { StandardMaterialOptions } from './scene/materials/standard-material-options.js';
 
 // SCENE / PROCEDURAL
-export { calculateNormals, calculateTangents } from './scene/geometry/geometry-utils.js';
+export { GeometryUtils, calculateNormals, calculateTangents } from './scene/geometry/geometry-utils.js';
 export { CapsuleGeometry } from './scene/geometry/capsule-geometry.js';
 export { CircleGeometry } from './scene/geometry/circle-geometry.js';
 export { ConeGeometry } from './scene/geometry/cone-geometry.js';

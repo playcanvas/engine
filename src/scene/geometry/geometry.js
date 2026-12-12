@@ -3,7 +3,8 @@ import { calculateNormals, calculateTangents } from './geometry-utils.js';
 
 /**
  * The Geometry class serves as a container for storing geometric information. It encapsulates data
- * such as positions, normals, colors, and indices.
+ * such as positions, normals, colors, and indices. {@link GeometryUtils} has static methods that
+ * process a geometry, such as transforming it.
  *
  * @category Graphics
  */
