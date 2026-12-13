@@ -175,7 +175,11 @@ if (app.xr.supported) {
         message(colorGranted ? 'Immersive AR session has started' : 'Camera access was not granted for this session');
     });
     app.xr.on('end', () => {
-        message(colorGranted ? 'Immersive AR session has ended' : 'Immersive AR session has ended. Camera access was not granted, so there was no camera image.');
+        message(
+            colorGranted
+                ? 'Immersive AR session has ended'
+                : 'Immersive AR session has ended. Camera access was not granted, so there was no camera image.'
+        );
     });
     app.xr.on(`available:${XRTYPE_AR}`, (available) => {
         if (available) {

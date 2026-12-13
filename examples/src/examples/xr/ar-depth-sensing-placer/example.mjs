@@ -164,7 +164,9 @@ if (app.xr.supported) {
         } else {
             depthIssue = '';
         }
-        message(depthIssue ? `Immersive AR session has started, but ${depthIssue}` : 'Immersive AR session has started');
+        message(
+            depthIssue ? `Immersive AR session has started, but ${depthIssue}` : 'Immersive AR session has started'
+        );
         console.log('depth gpu optimized', app.xr.views.depthGpuOptimized);
         console.log('depth texture format', app.xr.views.depthPixelFormat);
     });

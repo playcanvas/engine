@@ -203,7 +203,9 @@ if (app.xr.supported) {
     app.xr.on(`available:${XRTYPE_AR}`, (available) => {
         if (available) {
             if (app.xr.meshDetection.supported) {
-                message('Touch screen to start AR session and look at the floor or walls. Squeeze a grip to set up the room again.');
+                message(
+                    'Touch screen to start AR session and look at the floor or walls. Squeeze a grip to set up the room again.'
+                );
             } else {
                 message('AR Mesh Detection is not supported');
             }
@@ -362,7 +364,9 @@ if (app.xr.supported) {
     } else if (!app.xr.meshDetection.supported) {
         message('AR Mesh Detection is not available');
     } else {
-        message('Touch screen to start AR session and look at the floor or walls. Squeeze a grip to set up the room again.');
+        message(
+            'Touch screen to start AR session and look at the floor or walls. Squeeze a grip to set up the room again.'
+        );
     }
 } else {
     message('WebXR is not supported');
