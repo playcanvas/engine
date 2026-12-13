@@ -334,7 +334,10 @@ atlases = {
 parts = []
 for name, (objs, size) in atlases.items():
     obj = common.join(objs, name)
-    common.lightmap_uvs([obj])
+    # 60° rather than 50° keeps the rounded corners of the boxes, which face 55° away from each of
+    # their sides, in the islands of those sides: on their own, they baked to a texel or two and
+    # looked jagged. The furniture is still 1500 islands, so the gaps are 2 texels rather than 8.
+    common.lightmap_uvs([obj], margin=0.001, angle=60)
     image = common.bake_lightmap(name, [obj], size, samples, OUT)
     parts.append((obj, image))
 lights = common.join(glass, 'xr-studio-lights')
