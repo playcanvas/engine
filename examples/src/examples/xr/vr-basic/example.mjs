@@ -1,62 +1,60 @@
-// @config
-//
-// @credit
-// title: XR VR Gallery Space
-// author: Josh Johanson
-// source: https://sketchfab.com/3d-models/xr-vr-gallery-space-873a1808080e47d2a804f3c991e33b4f
-// license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
-
 import {
     AppBase,
     AppOptions,
     Asset,
     AssetListLoader,
     CameraComponentSystem,
-    Color,
     ContainerHandler,
     Entity,
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
     Keyboard,
-    LightComponentSystem,
     Mouse,
     RESOLUTION_AUTO,
     RenderComponentSystem,
-    TEXTURETYPE_RGBP,
+    ScriptComponentSystem,
     TextureHandler,
     TouchDevice,
+    Vec2,
+    Vec3,
     XRSPACE_LOCALFLOOR,
     XRTYPE_VR,
     XrManager,
-    createGraphicsDevice
+    createGraphicsDevice,
+    meshoptInitialize
 } from 'playcanvas';
+import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { deviceType } from 'examples/context';
 
+import uiCss from './ui.css';
+import uiHtml from './ui.html';
+
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
+
+// The Enter VR button and a line of status
+const ui = document.createElement('div');
+ui.innerHTML = uiHtml;
+document.body.appendChild(ui);
+const css = document.createElement('style');
+css.innerHTML = uiCss;
+document.head.appendChild(css);
+
+const button = /** @type {HTMLButtonElement} */ (document.querySelector('.xr-enter'));
 
 /**
  * @param {string} msg - The message.
  */
 const message = (msg) => {
-    /** @type {HTMLDivElement} */
-    let el = document.querySelector('.message');
-    if (!el) {
-        el = document.createElement('div');
-        el.classList.add('message');
-        document.body.append(el);
-    }
-    el.textContent = msg;
+    /** @type {HTMLElement} */ (document.querySelector('.xr-message')).textContent = msg;
 };
 
-const gfxOptions = {
-    deviceTypes: [deviceType],
-    alpha: true
-};
+// The meshes of the Studio are meshopt compressed: the decoder loads with them
+meshoptInitialize({ url: './assets/wasm/meshopt/meshopt_decoder.mjs' });
 
-const device = await createGraphicsDevice(canvas, gfxOptions);
-device.maxPixelRatio = window.devicePixelRatio;
+const device = await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
@@ -65,8 +63,8 @@ createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
 
-createOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem];
-createOptions.resourceHandlers = [TextureHandler, ContainerHandler];
+createOptions.componentSystems = [CameraComponentSystem, RenderComponentSystem, ScriptComponentSystem];
+createOptions.resourceHandlers = [ContainerHandler, TextureHandler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -79,16 +77,12 @@ const resize = () => app.resizeCanvas();
 window.addEventListener('resize', resize);
 app.on('destroy', () => {
     window.removeEventListener('resize', resize);
+    ui.remove();
+    css.remove();
 });
 
 const assets = {
-    gallery: new Asset('gallery', 'container', { url: './assets/models/xr_gallery.glb' }),
-    envatlas: new Asset(
-        'env-atlas',
-        'texture',
-        { url: './assets/cubemaps/table-mountain-env-atlas.png' },
-        { type: TEXTURETYPE_RGBP, mipmaps: false }
-    )
+    studio: new Asset('studio', 'container', { url: './assets/models/xr-studio.glb' })
 };
 
 await new Promise((resolve) => {
@@ -97,88 +91,66 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Skydome
-app.scene.envAtlas = assets.envatlas.resource;
-app.scene.skyboxMip = 0;
-app.scene.exposure = 0.5;
+// The Studio's lighting is baked into its textures, so the scene needs no lights
+app.root.addChild(assets.studio.resource.instantiateRenderEntity());
 
-const galleryEntity = assets.gallery.resource.instantiateRenderEntity();
-app.root.addChild(galleryEntity);
-
-// Initial camera (desktop / before XR): offset to the side and higher than default eye height.
-const camX = 1.35;
-const camY = 2.45;
-const camZ = 3.0;
-const lookX = 0;
-const lookY = 1.25;
-const lookZ = 0;
-
-const c = new Entity();
-c.addComponent('camera', {
-    clearColor: new Color(44 / 255, 62 / 255, 80 / 255),
-    farClip: 10000
+// In VR, the camera follows your head, relative to its parent: the root here. With the local-floor
+// reference space, the origin is the floor under where you stood when the session started, so you
+// stand in the middle of the Studio facing the window wall, with the table in front of you.
+const camera = new Entity('Camera');
+camera.addComponent('camera', {
+    nearClip: 0.05,
+    farClip: 30
 });
-c.setLocalPosition(camX, camY, camZ);
-c.lookAt(lookX, lookY, lookZ);
-app.root.addChild(c);
+app.root.addChild(camera);
 
-const l = new Entity();
-l.addComponent('light', {
-    type: 'spot',
-    range: 30
+// On the desktop, drag to orbit around the table, within the walls. The script leaves the camera
+// alone in VR.
+camera.setPosition(2.1, 1.6, 1.55);
+camera.addComponent('script');
+camera.script.create(CameraControls, {
+    properties: {
+        focusPoint: new Vec3(0, 0.95, -1.1),
+        enableFly: false,
+        enablePan: false,
+        pitchRange: new Vec2(-70, 5),
+        zoomRange: new Vec2(1.5, 3.5)
+    }
 });
-l.translate(0, 10, 0);
-app.root.addChild(l);
 
 if (app.xr.supported) {
-    const activate = () => {
-        if (app.xr.isAvailable(XRTYPE_VR)) {
-            c.camera.startXr(XRTYPE_VR, XRSPACE_LOCALFLOOR, {
-                callback: (err) => {
-                    if (err) message(`WebXR Immersive VR failed to start: ${err.message}`);
-                }
-            });
-        } else {
-            message('Immersive VR is not available');
-        }
+    const available = () => app.xr.isAvailable(XRTYPE_VR);
+    const update = () => {
+        button.disabled = !available();
+        message(available() ? '' : 'Immersive VR is not available. Open this page in the browser of a VR headset.');
     };
 
-    app.mouse.on('mousedown', () => {
-        if (!app.xr.active) activate();
+    // a browser can find out that VR is available after the page loads, or later stop offering it
+    app.xr.on(`available:${XRTYPE_VR}`, update);
+    update();
+
+    button.addEventListener('click', () => {
+        if (!available()) return;
+        camera.camera.startXr(XRTYPE_VR, XRSPACE_LOCALFLOOR, {
+            callback: (err) => {
+                if (err) message(`Immersive VR failed to start: ${err.message}`);
+            }
+        });
     });
 
-    if (app.touch) {
-        app.touch.on('touchend', (evt) => {
-            if (!app.xr.active) {
-                activate();
-            } else {
-                c.camera.endXr();
-            }
+    app.xr.on('start', () => {
+        button.hidden = true;
+    });
+    app.xr.on('end', () => {
+        button.hidden = false;
+    });
 
-            evt.event.preventDefault();
-            evt.event.stopPropagation();
-        });
-    }
-
+    // Escape ends the session, where the browser lets the page see the key
     app.keyboard.on('keydown', (evt) => {
         if (evt.key === KEY_ESCAPE && app.xr.active) {
             app.xr.end();
         }
     });
-
-    app.xr.on('start', () => {
-        message('Immersive VR session has started');
-    });
-    app.xr.on('end', () => {
-        message('Immersive VR session has ended');
-    });
-    app.xr.on(`available:${XRTYPE_VR}`, (available) => {
-        message(`Immersive VR is ${available ? 'available' : 'unavailable'}`);
-    });
-
-    if (!app.xr.isAvailable(XRTYPE_VR)) {
-        message('Immersive VR is not available');
-    }
 } else {
-    message('WebXR is not supported');
+    message('This browser does not support WebXR.');
 }
