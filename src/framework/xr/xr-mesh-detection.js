@@ -79,10 +79,13 @@ class XrMeshDetection extends EventHandler {
     _manager;
 
     /**
+     * Checked on the frame rather than with `window.XRMesh`, which Quest Browser doesn't expose
+     * even though it supports mesh detection.
+     *
      * @type {boolean}
      * @private
      */
-    _supported = platform.browser && !!window.XRMesh;
+    _supported = platform.browser && !!window.XRFrame && 'detectedMeshes' in window.XRFrame.prototype;
 
     /** @private */
     _available = false;
