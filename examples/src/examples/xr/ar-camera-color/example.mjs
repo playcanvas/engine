@@ -165,11 +165,17 @@ if (app.xr.supported) {
         }
     });
 
+    // A device can support the camera API without granting camera access to a session (Quest
+    // does this). The page isn't visible during an immersive session, so the outcome is shown
+    // again when it ends.
+    let colorGranted = false;
+
     app.xr.on('start', () => {
-        message('Immersive AR session has started');
+        colorGranted = app.xr.views.availableColor;
+        message(colorGranted ? 'Immersive AR session has started' : 'Camera access was not granted for this session');
     });
     app.xr.on('end', () => {
-        message('Immersive AR session has ended');
+        message(colorGranted ? 'Immersive AR session has ended' : 'Immersive AR session has ended. Camera access was not granted, so there was no camera image.');
     });
     app.xr.on(`available:${XRTYPE_AR}`, (available) => {
         if (available) {

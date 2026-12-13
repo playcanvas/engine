@@ -22,7 +22,6 @@ import {
     Mouse,
     PRIMITIVE_LINES,
     PRIMITIVE_TRIANGLES,
-    RENDERSTYLE_WIREFRAME,
     RESOLUTION_AUTO,
     RenderComponentSystem,
     ScreenComponentSystem,
@@ -172,24 +171,39 @@ if (app.xr.supported) {
         }
     });
 
+    // Quest only shares room meshes once the space has been set up. If none arrive soon after the
+    // session starts, start the space setup; otherwise squeezing a grip starts it, to set the room
+    // up again. A session can start it only once.
+    const roomCapture = () => {
+        app.xr.initiateRoomCapture((err) => {
+            if (err) console.log(err);
+        });
+    };
+    let roomCaptureTimeout = null;
+
     app.xr.on('start', () => {
         message('Immersive AR session has started');
 
-        // Trigger manual room capture
-        // With a delay due to some issues on Quest 3 triggering immediately
-        setTimeout(() => {
-            app.xr.initiateRoomCapture((err) => {
-                if (err) console.log(err);
-            });
-        }, 500);
+        // Delayed, as room capture fails on Quest 3 when it is started immediately
+        roomCaptureTimeout = setTimeout(() => {
+            roomCaptureTimeout = null;
+            if (app.xr.active && app.xr.meshDetection.meshes.length === 0) {
+                roomCapture();
+            }
+        }, 2000);
     });
     app.xr.on('end', () => {
+        clearTimeout(roomCaptureTimeout);
+        roomCaptureTimeout = null;
         message('Immersive AR session has ended');
+    });
+    app.xr.input.on('squeeze', () => {
+        if (app.xr.active) roomCapture();
     });
     app.xr.on(`available:${XRTYPE_AR}`, (available) => {
         if (available) {
             if (app.xr.meshDetection.supported) {
-                message('Touch screen to start AR session and look at the floor or walls');
+                message('Touch screen to start AR session and look at the floor or walls. Squeeze a grip to set up the room again.');
             } else {
                 message('AR Mesh Detection is not supported');
             }
@@ -200,49 +214,74 @@ if (app.xr.supported) {
 
     const entities = new Map();
 
-    // Materials
-    const materialDefault = new StandardMaterial();
-
-    const materialGlobalMesh = new StandardMaterial();
-    materialGlobalMesh.blendType = BLEND_ADDITIVEALPHA;
-    materialGlobalMesh.opacity = 0.2;
+    // Every mesh is drawn translucent, so the room stays visible. The mesh covering the whole room
+    // can't be told apart by its label: Quest leaves it unlabelled rather than 'global mesh'.
+    const material = new StandardMaterial();
+    material.blendType = BLEND_ADDITIVEALPHA;
+    material.opacity = 0.2;
 
     const materialWireframe = new StandardMaterial();
     materialWireframe.emissive = new Color(1, 1, 1);
 
-    // Create entities for each XrMesh as they are added
-    app.xr.meshDetection.on('add', (xrMesh) => {
-        // Solid mesh
-        const mesh = new Mesh(app.graphicsDevice);
+    // Lines are costly on mobile GPUs: drawn as a wireframe, the room mesh on Quest 3 (about 140k
+    // lines) drops the frame rate from 90 to below 60. Only small meshes, such as furniture, get one.
+    const maxWireframeTriangles = 5000;
+
+    // Fills a solid mesh, and a wireframe mesh if there is one, with the geometry of an XrMesh
+    const updateMesh = (xrMesh, mesh, meshWireframe) => {
+        const src = xrMesh.indices;
+        const normals = calculateNormals(xrMesh.vertices, src);
+
         mesh.clear(true, false);
         mesh.setPositions(xrMesh.vertices);
-        mesh.setNormals(calculateNormals(xrMesh.vertices, xrMesh.indices));
-        mesh.setIndices(xrMesh.indices);
+        mesh.setNormals(normals);
+        mesh.setIndices(src);
         mesh.update(PRIMITIVE_TRIANGLES);
-        const material = xrMesh.label === 'global mesh' ? materialGlobalMesh : materialDefault;
-        const meshInstance = new MeshInstance(mesh, material);
 
-        // Wireframe mesh
-        const meshWireframe = new Mesh(app.graphicsDevice);
+        if (!meshWireframe) return;
+
+        // Three lines per triangle. 32-bit, as room meshes can have more than 65535 vertices; the
+        // mesh still uses 16-bit indices when the vertex count allows.
+        const indices = new Uint32Array(src.length * 2);
+        for (let i = 0, j = 0; i < src.length; i += 3, j += 6) {
+            const a = src[i];
+            const b = src[i + 1];
+            const c = src[i + 2];
+            indices[j + 0] = a;
+            indices[j + 1] = b;
+            indices[j + 2] = b;
+            indices[j + 3] = c;
+            indices[j + 4] = c;
+            indices[j + 5] = a;
+        }
+
         meshWireframe.clear(true, false);
         meshWireframe.setPositions(xrMesh.vertices);
-        const indices = new Uint16Array((xrMesh.indices.length / 3) * 4);
-        for (let i = 0; i < xrMesh.indices.length; i += 3) {
-            const ind = (i / 3) * 4;
-            indices[ind + 0] = xrMesh.indices[i + 0];
-            indices[ind + 1] = xrMesh.indices[i + 1];
-            indices[ind + 2] = xrMesh.indices[i + 1];
-            indices[ind + 3] = xrMesh.indices[i + 2];
-        }
+        meshWireframe.setNormals(normals); // the lit material needs normals
         meshWireframe.setIndices(indices);
         meshWireframe.update(PRIMITIVE_LINES);
-        const meshInstanceWireframe = new MeshInstance(meshWireframe, materialWireframe);
-        meshInstanceWireframe.renderStyle = RENDERSTYLE_WIREFRAME;
+    };
+
+    // Create entities for each XrMesh as they are added
+    app.xr.meshDetection.on('add', (xrMesh) => {
+        const mesh = new Mesh(app.graphicsDevice);
+        const meshWireframe = xrMesh.indices.length / 3 <= maxWireframeTriangles ? new Mesh(app.graphicsDevice) : null;
+        updateMesh(xrMesh, mesh, meshWireframe);
+
+        const meshInstances = [new MeshInstance(mesh, material)];
+        if (meshWireframe) {
+            meshInstances.push(new MeshInstance(meshWireframe, materialWireframe));
+        }
+
+        // The runtime can refine a mesh while the session runs
+        xrMesh.on('change', () => {
+            updateMesh(xrMesh, mesh, meshWireframe);
+        });
 
         // Entity
         const entity = /** @type {Entity & { label?: Entity }} */ (new Entity());
         entity.addComponent('render', {
-            meshInstances: [meshInstance, meshInstanceWireframe]
+            meshInstances
         });
         app.root.addChild(entity);
         entities.set(xrMesh, entity);
@@ -323,7 +362,7 @@ if (app.xr.supported) {
     } else if (!app.xr.meshDetection.supported) {
         message('AR Mesh Detection is not available');
     } else {
-        message('Touch screen to start AR session and look at the floor or walls');
+        message('Touch screen to start AR session and look at the floor or walls. Squeeze a grip to set up the room again.');
     }
 } else {
     message('WebXR is not supported');
