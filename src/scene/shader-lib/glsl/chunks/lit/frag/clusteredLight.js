@@ -212,7 +212,7 @@ void evaluateLight(
 #if defined(LIT_CLEARCOAT)
     vec3 clearcoatReflectionDir,
 #endif
-    float gloss, 
+    float roughness, 
     vec3 specularity, 
     vec3 geometricNormal, 
     mat3 tbn, 
@@ -220,8 +220,8 @@ void evaluateLight(
     vec3 iridescenceFresnel,
 #endif
     vec3 clearcoat_worldNormal,
-    float clearcoat_gloss,
-    float sheen_gloss,
+    float clearcoat_roughness,
+    float sheen_roughness,
     float iridescence_intensity
 ) {
 
@@ -448,10 +448,10 @@ void evaluateLight(
                 
                 // specular
                 dSpecularLight += 
-                    getLightSpecular(halfDir, reflectionDir, worldNormal, viewDir, lightDirNormW, gloss, tbn) * falloffAttenuation * light.color * cookieAttenuation * 
+                    getLightSpecular(halfDir, reflectionDir, worldNormal, viewDir, lightDirNormW, roughness, tbn) * falloffAttenuation * light.color * cookieAttenuation * 
                     getFresnel(
                         dot(viewDir, halfDir), 
-                        gloss, 
+                        roughness, 
                         specularity
                     #if defined(LIT_IRIDESCENCE)
                         , iridescenceFresnel,
@@ -460,11 +460,11 @@ void evaluateLight(
                         );
 
                 #ifdef LIT_CLEARCOAT
-                    ccSpecularLight += getLightSpecular(halfDir, clearcoatReflectionDir, clearcoat_worldNormal, viewDir, lightDirNormW, clearcoat_gloss, tbn) * falloffAttenuation * light.color * cookieAttenuation * getFresnelCC(dot(viewDir, halfDir));
+                    ccSpecularLight += getLightSpecular(halfDir, clearcoatReflectionDir, clearcoat_worldNormal, viewDir, lightDirNormW, clearcoat_roughness, tbn) * falloffAttenuation * light.color * cookieAttenuation * getFresnelCC(dot(viewDir, halfDir));
                 #endif
 
                 #ifdef LIT_SHEEN
-                    sSpecularLight += getLightSpecularSheen(halfDir, worldNormal, viewDir, lightDirNormW, sheen_gloss) * falloffAttenuation * light.color * cookieAttenuation;
+                    sSpecularLight += getLightSpecularSheen(halfDir, worldNormal, viewDir, lightDirNormW, sheen_roughness) * falloffAttenuation * light.color * cookieAttenuation;
                 #endif
 
             #endif
@@ -484,7 +484,7 @@ void evaluateClusterLight(
 #if defined(LIT_CLEARCOAT)
     vec3 clearcoatReflectionDir,
 #endif
-    float gloss, 
+    float roughness, 
     vec3 specularity, 
     vec3 geometricNormal, 
     mat3 tbn, 
@@ -492,8 +492,8 @@ void evaluateClusterLight(
     vec3 iridescenceFresnel,
 #endif
     vec3 clearcoat_worldNormal,
-    float clearcoat_gloss,
-    float sheen_gloss,
+    float clearcoat_roughness,
+    float sheen_roughness,
     float iridescence_intensity
 ) {
 
@@ -516,7 +516,7 @@ void evaluateClusterLight(
 #if defined(LIT_CLEARCOAT)
             clearcoatReflectionDir, 
 #endif
-            gloss, 
+            roughness, 
             specularity, 
             geometricNormal, 
             tbn, 
@@ -524,8 +524,8 @@ void evaluateClusterLight(
             iridescenceFresnel,
 #endif
             clearcoat_worldNormal,
-            clearcoat_gloss,
-            sheen_gloss,
+            clearcoat_roughness,
+            sheen_roughness,
             iridescence_intensity
         );
 }
@@ -537,7 +537,7 @@ void addClusteredLights(
 #if defined(LIT_CLEARCOAT)
     vec3 clearcoatReflectionDir,
 #endif
-    float gloss, 
+    float roughness, 
     vec3 specularity, 
     vec3 geometricNormal, 
     mat3 tbn, 
@@ -545,8 +545,8 @@ void addClusteredLights(
     vec3 iridescenceFresnel,
 #endif
     vec3 clearcoat_worldNormal,
-    float clearcoat_gloss,
-    float sheen_gloss,
+    float clearcoat_roughness,
+    float sheen_roughness,
     float iridescence_intensity
 ) {
 
@@ -584,7 +584,7 @@ void addClusteredLights(
 #if defined(LIT_CLEARCOAT)
                 clearcoatReflectionDir,
 #endif
-                gloss, 
+                roughness, 
                 specularity, 
                 geometricNormal, 
                 tbn, 
@@ -592,8 +592,8 @@ void addClusteredLights(
                 iridescenceFresnel,
 #endif
                 clearcoat_worldNormal,
-                clearcoat_gloss,
-                sheen_gloss,
+                clearcoat_roughness,
+                sheen_roughness,
                 iridescence_intensity
             ); 
         }

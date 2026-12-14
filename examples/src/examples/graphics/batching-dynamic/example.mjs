@@ -107,14 +107,14 @@ const uiLayer = app.scene.layers.getLayerByName('UI');
  * Creates a material.
  *
  * @param {Color} color - The color.
- * @param {number} gloss - The glossiness.
+ * @param {number} roughness - The roughness.
  * @param {number} metalness - The metalness.
  * @returns {StandardMaterial} The material.
  */
-const createMaterial = (color, gloss, metalness) => {
+const createMaterial = (color, roughness, metalness) => {
     const material = new StandardMaterial();
     material.diffuse = color;
-    material.gloss = gloss;
+    material.roughness = roughness;
     material.useMetalness = true;
     material.metalness = metalness;
     material.update();
@@ -123,9 +123,9 @@ const createMaterial = (color, gloss, metalness) => {
 
 // The materials of the shapes, in rings from the center out: gold, silver and copper
 const metals = [
-    createMaterial(new Color(1, 0.77, 0.34), 0.85, 1),
-    createMaterial(new Color(0.95, 0.95, 0.95), 0.9, 1),
-    createMaterial(new Color(0.95, 0.55, 0.4), 0.85, 1)
+    createMaterial(new Color(1, 0.77, 0.34), 0.15, 1),
+    createMaterial(new Color(0.95, 0.95, 0.95), 0.1, 1),
+    createMaterial(new Color(0.95, 0.55, 0.4), 0.15, 1)
 ];
 
 /**
@@ -148,7 +148,7 @@ const createPrimitive = (type, material, position, scale, castShadows) => {
 };
 
 // The floor
-createPrimitive('plane', createMaterial(new Color(0.07, 0.07, 0.07), 0.3, 0), Vec3.ZERO, new Vec3(100, 1, 100), false);
+createPrimitive('plane', createMaterial(new Color(0.07, 0.07, 0.07), 0.7, 0), Vec3.ZERO, new Vec3(100, 1, 100), false);
 
 // A dynamic batch group, so its meshes can move every frame. Its batches are split when they grow
 // bigger than 20 units, which the sculpture never does.

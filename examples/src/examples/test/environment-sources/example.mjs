@@ -224,7 +224,6 @@ const createMaterial = (name) => {
     material.name = name;
     material.diffuse = new Color(0.8, 0.8, 0.8);
     material.useMetalness = true;
-    material.glossInvert = true; // the gloss value is roughness
     material.update();
     return material;
 };
@@ -235,13 +234,13 @@ const testMaterial = createMaterial('test');
 const matteMaterial = createMaterial('test-matte');
 matteMaterial.diffuse = new Color(0.5, 0.5, 0.5);
 matteMaterial.metalness = 0;
-matteMaterial.gloss = 0.75; // roughness
+matteMaterial.roughness = 0.75;
 
 const probeMaterial = createMaterial('neighbor-probe');
 probeMaterial.envAtlas = probeAtlas;
 probeMaterial.useSkybox = false;
 probeMaterial.metalness = 1;
-probeMaterial.gloss = 0; // roughness
+probeMaterial.roughness = 0;
 probeMaterial.update();
 
 /**
@@ -432,7 +431,7 @@ const applyState = () => {
     }
 
     for (const material of [referenceMaterial, testMaterial]) {
-        material.gloss = mat.roughness; // glossInvert: roughness
+        material.roughness = mat.roughness;
         material.metalness = mat.metalness;
     }
 

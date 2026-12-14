@@ -8,7 +8,7 @@ float pow5(float x) {
 // Schlick's approximation
 vec3 getFresnel(
         float cosTheta, 
-        float gloss, 
+        float roughness, 
         vec3 specularity
 #if defined(LIT_IRIDESCENCE)
         , vec3 iridescenceFresnel, 
@@ -16,7 +16,7 @@ vec3 getFresnel(
 #endif
     ) {
     float fresnel = pow5(1.0 - saturate(cosTheta));
-    float glossSq = gloss * gloss;
+    float glossSq = (1.0 - roughness) * (1.0 - roughness);
 
     // Scale gloss contribution by specularity intensity to ensure F90 approaches 0 when F0 is 0
     float specIntensity = max(specularity.r, max(specularity.g, specularity.b));

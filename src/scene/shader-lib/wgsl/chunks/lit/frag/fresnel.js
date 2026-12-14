@@ -8,7 +8,7 @@ fn pow5(x: f32) -> f32 {
 // Schlick's approximation
 fn getFresnel(
         cosTheta: f32,
-        gloss: f32,
+        roughness: f32,
         specularity: vec3f
     #if defined(LIT_IRIDESCENCE)
         , iridescenceFresnel: vec3f,
@@ -16,7 +16,7 @@ fn getFresnel(
     #endif
 ) -> vec3f {
     let fresnel: f32 = pow5(1.0 - saturate(cosTheta));
-    let glossSq: f32 = gloss * gloss;
+    let glossSq: f32 = (1.0 - roughness) * (1.0 - roughness);
 
     // Scale gloss contribution by specularity intensity to ensure F90 approaches 0 when F0 is 0
     let specIntensity: f32 = max(specularity.r, max(specularity.g, specularity.b));

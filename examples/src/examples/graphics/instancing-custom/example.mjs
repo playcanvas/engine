@@ -119,7 +119,7 @@ const vertexBuffer = new VertexBuffer(app.graphicsDevice, vbFormat, instanceCoun
 
 // Create standard material - this will be used for instanced, but also non-instanced rendering
 const material = new StandardMaterial();
-material.gloss = 0.5;
+material.roughness = 0.5;
 material.metalness = 1;
 material.diffuse = new Color(0.7, 0.5, 0.7);
 material.useMetalness = true;

@@ -19,8 +19,8 @@ output.color = vec4f(vec3f(litArgs_opacity) , 1.0);
 output.color = vec4f(litArgs_specularity, 1.0);
 #endif
 
-#ifdef DEBUG_GLOSS_PASS
-output.color = vec4f(vec3f(litArgs_gloss) , 1.0);
+#ifdef DEBUG_ROUGHNESS_PASS
+output.color = vec4f(vec3f(litArgs_roughness) , 1.0);
 #endif
 
 #ifdef DEBUG_METALNESS_PASS

@@ -52,7 +52,7 @@ window.focus();
 const assets = {
     color: new Asset('color', 'texture', { url: './assets/textures/seaside-rocks01-color.jpg' }, { srgb: true }),
     normal: new Asset('normal', 'texture', { url: './assets/textures/seaside-rocks01-normal.jpg' }),
-    gloss: new Asset('gloss', 'texture', { url: './assets/textures/seaside-rocks01-gloss.jpg' })
+    roughness: new Asset('roughness', 'texture', { url: './assets/textures/seaside-rocks01-roughness.jpg' })
 };
 
 const gfxOptions = {
@@ -102,7 +102,8 @@ data.set('settings', {
         animate: true
     },
     floor: {
-        gloss: 0.8,
+        // up to 1 the roughness scales the roughness map, above 1 it blends it towards fully rough
+        roughness: 1.2,
         metalness: 0.7
     }
 });
@@ -139,9 +140,9 @@ const floorMaterial = new StandardMaterial();
 floorMaterial.diffuse = new Color(0.5, 0.5, 0.5);
 floorMaterial.diffuseMap = assets.color.resource;
 floorMaterial.normalMap = assets.normal.resource;
-floorMaterial.glossMap = assets.gloss.resource;
+floorMaterial.roughnessMap = assets.roughness.resource;
 floorMaterial.useMetalness = true;
-[floorMaterial.diffuseMapTiling, floorMaterial.normalMapTiling, floorMaterial.glossMapTiling].forEach((tiling) =>
+[floorMaterial.diffuseMapTiling, floorMaterial.normalMapTiling, floorMaterial.roughnessMapTiling].forEach((tiling) =>
     tiling.set(28, 28)
 );
 createPrimitive('plane', floorMaterial, Vec3.ZERO, new Vec3(80, 1, 80));
@@ -273,7 +274,7 @@ const applySettings = () => {
     cameraFrame.bloom.intensity = settings.lights.bloom;
     cameraFrame.update();
 
-    floorMaterial.gloss = settings.floor.gloss;
+    floorMaterial.roughness = settings.floor.roughness;
     floorMaterial.metalness = settings.floor.metalness;
     floorMaterial.update();
 };

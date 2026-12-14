@@ -127,14 +127,14 @@ const groundMaterial = new StandardMaterial();
 groundMaterial.diffuseMap = assets.color.resource;
 groundMaterial.normalMap = assets.normal.resource;
 groundMaterial.aoMap = assets.ao.resource;
-groundMaterial.glossMap = assets.roughness.resource;
-groundMaterial.glossInvert = true;
+groundMaterial.roughnessMap = assets.roughness.resource;
+groundMaterial.roughness = 0.25;
 groundMaterial.useMetalness = true;
 groundMaterial.metalness = 0;
 groundMaterial.diffuseMapTiling = TEXTURE_TILING;
 groundMaterial.normalMapTiling = TEXTURE_TILING;
 groundMaterial.aoMapTiling = TEXTURE_TILING;
-groundMaterial.glossMapTiling = TEXTURE_TILING;
+groundMaterial.roughnessMapTiling = TEXTURE_TILING;
 groundMaterial.update();
 
 const ground = new Entity('Ground');

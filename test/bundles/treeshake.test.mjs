@@ -1082,8 +1082,8 @@ describe('build / treeshake', function () {
             const o = new StandardMaterialOptions();
             o.refraction = true;
             globalThis.__shims = {
-                gloss: m.gloss,
-                sheenGloss: m.sheenGloss,
+                roughness: m.roughness,
+                sheenRoughness: m.sheenRoughness,
                 diffuseTint: m.diffuseTint,
                 refraction: o.litOptions.useRefraction,
                 renderComposition: typeof ForwardRenderer.prototype.renderComposition,
@@ -1101,8 +1101,8 @@ describe('build / treeshake', function () {
 
         const shims = globalThis.__shims;
         delete globalThis.__shims;
-        expect(shims.gloss, 'StandardMaterial#shininess').to.equal(0.5);
-        expect(shims.sheenGloss, 'StandardMaterial#sheenGlossiness').to.equal(0.25);
+        expect(shims.roughness, 'StandardMaterial#shininess').to.equal(0.5);
+        expect(shims.sheenRoughness, 'StandardMaterial#sheenGlossiness').to.equal(0.75);
         expect(shims.diffuseTint, 'StandardMaterial#diffuseTint').to.equal(true);
         expect(shims.refraction, 'StandardMaterialOptions#refraction').to.equal(true);
         expect(shims.renderComposition, 'ForwardRenderer#renderComposition').to.equal('function');

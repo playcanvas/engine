@@ -197,7 +197,7 @@ createText(assets.font, 'Alpha Blend', -(NUM_BOXES + 1) * 0.5, 0, 0, 90);
 // Ground
 const groundMaterial = new StandardMaterial();
 groundMaterial.diffuse = new Color(0.5, 0.5, 0.5);
-groundMaterial.gloss = 0.4;
+groundMaterial.roughness = 0.6;
 groundMaterial.metalness = 0.5;
 groundMaterial.useMetalness = true;
 groundMaterial.update();

@@ -82,7 +82,7 @@ describe('StandardMaterial uniform buffer', function () {
             for (const name of colors) {
                 expect(byName.get(name).type, name).to.equal(UNIFORMTYPE_VEC3);
             }
-            for (const name of ['emissiveIntensity', 'gloss', 'metalness', 'opacity', 'refractionIndex', 'parallaxShadowSamples', 'occludeDirect', 'twoSidedLighting']) {
+            for (const name of ['emissiveIntensity', 'roughness', 'metalness', 'opacity', 'refractionIndex', 'parallaxShadowSamples', 'occludeDirect', 'twoSidedLighting']) {
                 expect(byName.get(name).type, name).to.equal(UNIFORMTYPE_FLOAT);
             }
             // derived uniforms are named after what they hold, the projection box feeds two of them
@@ -130,7 +130,7 @@ describe('StandardMaterial uniform buffer', function () {
             expect(material.parameters.material_emissive).to.equal(undefined);
             expect(material.parameters.material_emissiveIntensity).to.equal(undefined);
             expect(material.parameters.material_ambient).to.equal(undefined);
-            expect(material.parameters.material_gloss).to.equal(undefined);
+            expect(material.parameters.material_roughness).to.equal(undefined);
             expect(material.parameters.material_opacity).to.equal(undefined);
             expect(material.parameters.material_alphaDitherScale).to.equal(undefined);
 
@@ -344,13 +344,13 @@ describe('StandardMaterial uniform buffer', function () {
             expect(dirtyAfter('refractionIndex', 1.0 / 1.5), 'refraction index never selects shader code').to.equal(false);
             expect(dirtyAfter('thickness', 1), 'thickness never selects shader code').to.equal(false);
             expect(dirtyAfter('occludeSpecularIntensity', 0), 'specular occlusion intensity never selects shader code').to.equal(false);
-            expect(dirtyAfter('clearCoatGloss', 0), 'clear coat gloss never selects shader code').to.equal(false);
+            expect(dirtyAfter('clearCoatRoughness', 1), 'clear coat roughness never selects shader code').to.equal(false);
             expect(dirtyAfter('ambient', new Color(0, 0, 0)), 'colors never do').to.equal(false);
             expect(dirtyAfter('alphaDither', 0.5), 'the dither alpha never does').to.equal(false);
 
             // numbers which are only applied as uniforms never select shader code, also at 0 and 1
             for (const name of [
-                'sheenGloss', 'gloss', 'aoIntensity', 'parallaxSamples', 'opacity', 'alphaFade', 'bumpiness',
+                'sheenRoughness', 'roughness', 'aoIntensity', 'parallaxSamples', 'opacity', 'alphaFade', 'bumpiness',
                 'normalDetailMapBumpiness', 'reflectivity', 'clearCoatBumpiness', 'iridescenceRefractionIndex',
                 'iridescenceThicknessMin', 'iridescenceThicknessMax', 'anisotropyRotation',
                 'attenuationDistance', 'heightMapFactor'
@@ -568,18 +568,18 @@ describe('StandardMaterial uniform buffer', function () {
             const material = new StandardMaterial();
             material.diffuseMap = texture;
             material.normalMap = texture;
-            material.glossMap = texture;
+            material.roughnessMap = texture;
             material.update();
             expect(material._getMapTransformId('diffuse')).to.equal(0);
 
             material.diffuseMapTiling = new Vec2(2, 2);
             material.normalMapTiling = new Vec2(2, 2);
-            material.glossMapTiling = new Vec2(3, 3);
+            material.roughnessMapTiling = new Vec2(3, 3);
             material.update();
             const diffuseId = material._getMapTransformId('diffuse');
             expect(diffuseId).to.be.greaterThan(0);
             expect(material._getMapTransformId('normal')).to.equal(diffuseId);
-            expect(material._getMapTransformId('gloss')).to.not.equal(diffuseId);
+            expect(material._getMapTransformId('roughness')).to.not.equal(diffuseId);
 
             // a different uv set is transformed separately
             material.normalMapUv = 1;
@@ -958,7 +958,7 @@ describe('StandardMaterial uniform buffer', function () {
             const material = new StandardMaterial();
             material.useMetalness = true;
             material.diffuseMap = shared;
-            material.glossMap = shared;
+            material.roughnessMap = shared;
             material.update();
 
             const meshInstance = new MeshInstance(Mesh.fromGeometry(app.graphicsDevice, new BoxGeometry()), material, new GraphNode());
@@ -969,13 +969,35 @@ describe('StandardMaterial uniform buffer', function () {
                 return meshInstance.getShaderInstance(SHADER_FORWARD, lightList, app.scene, new CameraShaderParams(), viewUniformFormat).shader;
             };
 
-            // the gloss map is sampled from the texture of the diffuse map
-            expect(drawnShader().definition.fshader).to.not.include('texture_glossMap');
+            // the roughness map is sampled from the texture of the diffuse map
+            expect(drawnShader().definition.fshader).to.not.include('texture_roughnessMap');
 
             // a texture of the same format, so only the sharing changes
-            material.glossMap = texture('gloss');
+            material.roughnessMap = texture('roughness');
             material.update();
-            expect(drawnShader().definition.fshader).to.include('texture_glossMap');
+            expect(drawnShader().definition.fshader).to.include('texture_roughnessMap');
+        });
+
+        it('inverts a roughness map read as gloss in the shader', function () {
+            const material = new StandardMaterial();
+            material.useMetalness = true;
+            material.roughnessMap = texture('roughness');
+            material.update();
+
+            const meshInstance = new MeshInstance(Mesh.fromGeometry(app.graphicsDevice, new BoxGeometry()), material, new GraphNode());
+            const lightList = new LightList();
+            const fragmentShader = () => {
+                prepare(material);
+                const viewUniformFormat = app.renderer.getViewUniformFormat(false, lightList);
+                return meshInstance.getShaderInstance(SHADER_FORWARD, lightList, app.scene, new CameraShaderParams(), viewUniformFormat).shader.definition.fshader;
+            };
+
+            const inversion = 'roughnessSource = 1.0 - roughnessSource';
+            expect(fragmentShader()).to.not.include(inversion);
+
+            material.roughnessFromGloss = true;
+            material.update();
+            expect(fragmentShader()).to.include(inversion);
         });
 
         it('keeps the slots of a material whose maps are pointed at other textures without sharing changing', function () {

@@ -532,7 +532,7 @@ archMaterials.forEach((/** @type {Material} */ mat) => {
 // materials/material-translucent-specular:
 //  - BLEND_NORMAL alpha blending
 //  - opacityFadesSpecular = false so the specular stays bright at low opacity
-//  - low diffuse opacity, white specular, high gloss
+//  - low diffuse opacity, white specular, low roughness
 //  - depthWrite = false (the mask plane already wrote depth at this position)
 //  - alphaWrite = false (matches the example; avoids alpha-only writes mucking
 //    up later passes)
@@ -543,7 +543,7 @@ glassMaterial.diffuse = new Color(0, 1, 1);
 glassMaterial.specular = new Color(0.4, 0.4, 0.4);
 glassMaterial.useMetalness = true;
 glassMaterial.metalness = 0.5;
-glassMaterial.gloss = 1;
+glassMaterial.roughness = 0;
 glassMaterial.blendType = BLEND_NORMAL;
 glassMaterial.opacity = 0.3;
 glassMaterial.opacityFadesSpecular = false;

@@ -315,7 +315,7 @@ const createMaterial = (/** @type {number} */ tilingU, /** @type {number} */ til
     material.diffuseMapTiling = new Vec2(tilingU, tilingV);
     material.normalMap = normalTexture;
     material.normalMapTiling = new Vec2(tilingU, tilingV);
-    material.gloss = 0.6;
+    material.roughness = 0.4;
     material.useMetalness = true;
     material.metalness = 0;
     material.update();

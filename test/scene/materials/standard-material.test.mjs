@@ -70,19 +70,20 @@ describe('StandardMaterial', function () {
 
         expect(material.clearCoat).to.equal(0);
         expect(material.clearCoatBumpiness).to.equal(1);
-        expect(material.clearCoatGlossMap).to.be.null;
-        expect(material.clearCoatGlossMapChannel).to.equal('g');
-        expect(material.clearCoatGlossMapOffset).to.be.an.instanceof(Vec2);
-        expect(material.clearCoatGlossMapOffset.x).to.equal(0);
-        expect(material.clearCoatGlossMapOffset.y).to.equal(0);
-        expect(material.clearCoatGlossMapRotation).to.equal(0);
-        expect(material.clearCoatGlossMapTiling).to.be.an.instanceof(Vec2);
-        expect(material.clearCoatGlossMapTiling.x).to.equal(1);
-        expect(material.clearCoatGlossMapTiling.y).to.equal(1);
-        expect(material.clearCoatGlossMapUv).to.equal(0);
-        expect(material.clearCoatGlossVertexColor).to.equal(false);
-        expect(material.clearCoatGlossVertexColorChannel).to.equal('g');
-        expect(material.clearCoatGloss).to.equal(1);
+        expect(material.clearCoatRoughnessMap).to.be.null;
+        expect(material.clearCoatRoughnessMapChannel).to.equal('g');
+        expect(material.clearCoatRoughnessMapOffset).to.be.an.instanceof(Vec2);
+        expect(material.clearCoatRoughnessMapOffset.x).to.equal(0);
+        expect(material.clearCoatRoughnessMapOffset.y).to.equal(0);
+        expect(material.clearCoatRoughnessMapRotation).to.equal(0);
+        expect(material.clearCoatRoughnessMapTiling).to.be.an.instanceof(Vec2);
+        expect(material.clearCoatRoughnessMapTiling.x).to.equal(1);
+        expect(material.clearCoatRoughnessMapTiling.y).to.equal(1);
+        expect(material.clearCoatRoughnessMapUv).to.equal(0);
+        expect(material.clearCoatRoughnessVertexColor).to.equal(false);
+        expect(material.clearCoatRoughnessVertexColorChannel).to.equal('g');
+        expect(material.clearCoatRoughness).to.equal(0);
+        expect(material.clearCoatRoughnessFromGloss).to.equal(false);
         expect(material.clearCoatMap).to.be.null;
         expect(material.clearCoatMapChannel).to.equal('g');
         expect(material.clearCoatMapOffset).to.be.an.instanceof(Vec2);
@@ -170,19 +171,20 @@ describe('StandardMaterial', function () {
 
         expect(material.enableGGXSpecular).to.equal(false);
         expect(material.flatShading).to.equal(false);
-        expect(material.gloss).to.equal(0.25);
-        expect(material.glossMap).to.be.null;
-        expect(material.glossMapChannel).to.equal('g');
-        expect(material.glossMapOffset).to.be.an.instanceof(Vec2);
-        expect(material.glossMapOffset.x).to.equal(0);
-        expect(material.glossMapOffset.y).to.equal(0);
-        expect(material.glossMapRotation).to.equal(0);
-        expect(material.glossMapTiling).to.be.an.instanceof(Vec2);
-        expect(material.glossMapTiling.x).to.equal(1);
-        expect(material.glossMapTiling.y).to.equal(1);
-        expect(material.glossMapUv).to.equal(0);
-        expect(material.glossVertexColor).to.equal(false);
-        expect(material.glossVertexColorChannel).to.equal('g');
+        expect(material.roughness).to.equal(0.75);
+        expect(material.roughnessFromGloss).to.equal(false);
+        expect(material.roughnessMap).to.be.null;
+        expect(material.roughnessMapChannel).to.equal('g');
+        expect(material.roughnessMapOffset).to.be.an.instanceof(Vec2);
+        expect(material.roughnessMapOffset.x).to.equal(0);
+        expect(material.roughnessMapOffset.y).to.equal(0);
+        expect(material.roughnessMapRotation).to.equal(0);
+        expect(material.roughnessMapTiling).to.be.an.instanceof(Vec2);
+        expect(material.roughnessMapTiling.x).to.equal(1);
+        expect(material.roughnessMapTiling.y).to.equal(1);
+        expect(material.roughnessMapUv).to.equal(0);
+        expect(material.roughnessVertexColor).to.equal(false);
+        expect(material.roughnessVertexColorChannel).to.equal('g');
 
         expect(material.heightMap).to.be.null;
         expect(material.heightMapChannel).to.equal('g');
@@ -498,12 +500,12 @@ describe('StandardMaterial', function () {
                 const shared = texture();
                 const material = new StandardMaterial();
                 material.diffuseMap = shared;
-                material.glossMap = shared;
+                material.roughnessMap = shared;
                 material.update();
                 addVariant(material);
 
-                // the shader samples the gloss from the sampler of the diffuse map
-                material.glossMap = texture();
+                // the shader samples the roughness from the sampler of the diffuse map
+                material.roughnessMap = texture();
                 material.update();
                 expect(material.variants.get(1)).to.equal(undefined);
             });
@@ -512,11 +514,11 @@ describe('StandardMaterial', function () {
                 const shared = texture();
                 const material = new StandardMaterial();
                 material.diffuseMap = shared;
-                material.glossMap = texture();
+                material.roughnessMap = texture();
                 material.update();
                 addVariant(material);
 
-                material.glossMap = shared;
+                material.roughnessMap = shared;
                 material.update();
                 expect(material.variants.get(1)).to.equal(undefined);
             });
@@ -525,7 +527,7 @@ describe('StandardMaterial', function () {
                 const shared = texture();
                 const material = new StandardMaterial();
                 material.diffuseMap = shared;
-                material.glossMap = shared;
+                material.roughnessMap = shared;
                 material.metalnessMap = texture();
                 material.update();
                 const variant = addVariant(material);
@@ -533,7 +535,7 @@ describe('StandardMaterial', function () {
                 // the maps sharing a texture move to another one together
                 const other = texture();
                 material.diffuseMap = other;
-                material.glossMap = other;
+                material.roughnessMap = other;
                 material.metalnessMap = texture();
                 material.update();
                 expect(material.variants.get(1)).to.equal(variant);
@@ -671,7 +673,7 @@ describe('StandardMaterial', function () {
                 ['refractionIndex', [1.0 / 1.5 + 0.0002, 0.8, 1.0 / 1.5]],
                 ['thickness', [1, 0.5, 0]],
                 ['occludeSpecularIntensity', [0, 0.5, 1]],
-                ['clearCoatGloss', [0, 0.5, 1]]
+                ['clearCoatRoughness', [1, 0.5, 0]]
             ]) {
                 for (const value of values) {
                     material[name] = value;
@@ -1015,7 +1017,7 @@ describe('StandardMaterial', function () {
                 ['thickness', 1, 0.5],
                 ['specularityFactor', 1, 0.5],
                 ['occludeSpecularIntensity', 1, 0.5],
-                ['clearCoatGloss', 0, 0.5]
+                ['clearCoatRoughness', 0, 0.5]
             ]) {
                 // a metalness material with the specular color of KHR_materials_specular, dynamic
                 // refraction and clear coat, so that every one of the values is used
@@ -1040,7 +1042,7 @@ describe('StandardMaterial', function () {
         // changes the shader
         it('generates the same shader key for any value of the numbers only applied as uniforms', function () {
             for (const name of [
-                'sheenGloss', 'gloss', 'aoIntensity', 'parallaxSamples', 'opacity', 'alphaFade', 'bumpiness',
+                'sheenRoughness', 'roughness', 'aoIntensity', 'parallaxSamples', 'opacity', 'alphaFade', 'bumpiness',
                 'normalDetailMapBumpiness', 'reflectivity', 'clearCoatBumpiness', 'iridescenceRefractionIndex',
                 'iridescenceThicknessMin', 'iridescenceThicknessMax', 'anisotropyRotation',
                 'attenuationDistance', 'heightMapFactor', 'heightMapBase'
@@ -1217,6 +1219,109 @@ describe('StandardMaterial', function () {
         });
     });
 
+    describe('roughness', function () {
+
+        it('recompiles the shader when the map starts to be read as gloss', function () {
+            const material = new StandardMaterial();
+            material.update();
+            material._dirtyShader = false;
+            material.roughnessFromGloss = true;
+            expect(material._dirtyShader).to.equal(true);
+        });
+
+        describe('deprecated gloss', function () {
+
+            const map = () => ({ type: 0, format: 0 });
+
+            it('reads the defaults as the old gloss defaults', function () {
+                const material = new StandardMaterial();
+                expect(material.gloss).to.equal(0.25);
+                expect(material.clearCoatGloss).to.equal(1);
+                expect(material.sheenGloss).to.equal(0);
+                expect(material.glossInvert).to.equal(false);
+            });
+
+            it('converts a gloss without a map to roughness', function () {
+                const material = new StandardMaterial();
+                material.gloss = 0.6;
+                expect(material.roughness).to.be.closeTo(0.4, 1e-6);
+                expect(material.roughnessFromGloss).to.equal(false);
+                expect(material.gloss).to.be.closeTo(0.6, 1e-6);
+            });
+
+            it('converts a gloss map to a roughness map read as gloss, in either order', function () {
+                const texture = map();
+                for (const mapFirst of [false, true]) {
+                    const material = new StandardMaterial();
+                    if (mapFirst) {
+                        material.clearCoatGlossMap = texture;
+                        material.clearCoatGloss = 0.6;
+                    } else {
+                        material.clearCoatGloss = 0.6;
+                        material.clearCoatGlossMap = texture;
+                    }
+                    expect(material.clearCoatRoughnessMap).to.equal(texture);
+                    expect(material.clearCoatRoughness, `map first ${mapFirst}`).to.be.closeTo(1.4, 1e-6);
+                    expect(material.clearCoatRoughnessFromGloss).to.equal(true);
+                    expect(material.clearCoatGloss).to.be.closeTo(0.6, 1e-6);
+                }
+            });
+
+            it('converts gloss vertex colors like a gloss map', function () {
+                const material = new StandardMaterial();
+                material.sheenGloss = 0.5;
+                material.sheenGlossVertexColor = true;
+                expect(material.sheenRoughnessVertexColor).to.equal(true);
+                expect(material.sheenRoughness).to.be.closeTo(1.5, 1e-6);
+                expect(material.sheenRoughnessFromGloss).to.equal(true);
+            });
+
+            it('treats an inverted gloss as roughness', function () {
+                const material = new StandardMaterial();
+                material.glossInvert = true;
+                material.gloss = 0.3;
+                material.glossMap = map();
+                expect(material.roughness).to.equal(0.3);
+                expect(material.roughnessFromGloss).to.equal(false);
+                expect(material.gloss).to.equal(0.3);
+            });
+
+            it('keeps the gloss value when the invert flag changes', function () {
+                const material = new StandardMaterial();
+                material.gloss = 0.3;
+                material.glossInvert = true;
+                expect(material.roughness).to.be.closeTo(0.3, 1e-6);
+                material.glossInvert = false;
+                expect(material.roughness).to.be.closeTo(0.7, 1e-6);
+            });
+
+            it('copies the invert flag', function () {
+                const material = new StandardMaterial();
+                material.sheenGlossInvert = true;
+                const clone = material.clone();
+                expect(clone.sheenGlossInvert).to.equal(true);
+                expect(clone.glossInvert).to.equal(false);
+            });
+
+            it('renames the map settings', function () {
+                const material = new StandardMaterial();
+                material.glossMapChannel = 'a';
+                material.glossMapUv = 1;
+                material.glossVertexColorChannel = 'b';
+                expect(material.roughnessMapChannel).to.equal('a');
+                expect(material.roughnessMapUv).to.equal(1);
+                expect(material.roughnessVertexColorChannel).to.equal('b');
+            });
+
+            it('converts the shininess', function () {
+                const material = new StandardMaterial();
+                material.shininess = 40;
+                expect(material.roughness).to.be.closeTo(0.6, 1e-6);
+                expect(material.shininess).to.be.closeTo(40, 1e-6);
+            });
+        });
+    });
+
     describe('shader generation', function () {
 
         it('includes dual-source blending usage in the shader key', function () {
@@ -1273,6 +1378,77 @@ describe('StandardMaterial', function () {
             expect(material.diffuseTransmissionMapChannel).to.equal('a');
             expect(material.diffuseTransmissionColor.equals(new Color(1, 0.5, 0.25))).to.equal(true);
             expect(material.diffuseTransmissionColorMapUv).to.equal(1);
+        });
+
+        describe('gloss migration', function () {
+
+            const migrate = data => new JsonStandardMaterialParser().migrate(data);
+
+            it('converts a gloss without a map to roughness', function () {
+                const data = migrate({ gloss: 0.6, glossMapChannel: 'r', glossMapTiling: [1, 1] });
+                expect(data.roughness).to.be.closeTo(0.4, 1e-6);
+                expect(data.roughnessFromGloss).to.equal(false);
+                expect(data.roughnessMapChannel).to.equal('r');
+                expect(data.roughnessMapTiling).to.deep.equal([1, 1]);
+                expect(Object.keys(data).filter(key => key.startsWith('gloss'))).to.deep.equal([]);
+            });
+
+            it('converts a gloss map to a roughness map read as gloss', function () {
+                const data = migrate({ gloss: 0.6, glossMap: 12, glossMapChannel: 'a', glossMapUv: 1 });
+                expect(data.roughness).to.be.closeTo(1.4, 1e-6);
+                expect(data.roughnessFromGloss).to.equal(true);
+                expect(data.roughnessMap).to.equal(12);
+                expect(data.roughnessMapChannel).to.equal('a');
+                expect(data.roughnessMapUv).to.equal(1);
+            });
+
+            it('converts gloss vertex colors to roughness vertex colors read as gloss', function () {
+                const data = migrate({ gloss: 1, glossVertexColor: true, glossVertexColorChannel: 'b' });
+                expect(data.roughness).to.equal(1);
+                expect(data.roughnessFromGloss).to.equal(true);
+                expect(data.roughnessVertexColor).to.equal(true);
+                expect(data.roughnessVertexColorChannel).to.equal('b');
+            });
+
+            it('keeps an inverted gloss, which holds roughness', function () {
+                const data = migrate({ clearCoatGloss: 0.3, clearCoatGlossInvert: true, clearCoatGlossMap: 4 });
+                expect(data.clearCoatRoughness).to.equal(0.3);
+                expect(data.clearCoatRoughnessFromGloss).to.equal(false);
+                expect(data.clearCoatRoughnessMap).to.equal(4);
+            });
+
+            it('uses the gloss default of each family when only its map settings were saved', function () {
+                const data = migrate({ glossMapChannel: 'g', clearCoatGlossMapChannel: 'g', sheenGlossMapChannel: 'g' });
+                expect(data.roughness).to.equal(0.75);
+                expect(data.clearCoatRoughness).to.equal(0);
+                expect(data.sheenRoughness).to.equal(1);
+            });
+
+            it('converts the shininess of old data', function () {
+                const data = migrate({ shininess: 40 });
+                expect(data.roughness).to.be.closeTo(0.6, 1e-6);
+                expect(data).to.not.have.property('shininess');
+            });
+
+            it('converts the old gloss names', function () {
+                const data = migrate({ clearCoatGlossiness: 0.8, sheenGlossiness: 0.2, glossMapVertexColor: true });
+                expect(data.clearCoatRoughness).to.be.closeTo(0.2, 1e-6);
+                expect(data.sheenRoughness).to.be.closeTo(0.8, 1e-6);
+                expect(data.roughnessVertexColor).to.equal(true);
+            });
+
+            it('drops the gloss of data that has the roughness', function () {
+                const data = migrate({ roughness: 0.2, gloss: 0.9, glossInvert: true });
+                expect(data.roughness).to.equal(0.2);
+                expect(data).to.not.have.property('gloss');
+                expect(data).to.not.have.property('glossInvert');
+            });
+
+            it('initializes a material from migrated data', function () {
+                const material = new JsonStandardMaterialParser().parse({ gloss: 0.6, sheenGloss: 0.25 });
+                expect(material.roughness).to.be.closeTo(0.4, 1e-6);
+                expect(material.sheenRoughness).to.equal(0.75);
+            });
         });
 
     });

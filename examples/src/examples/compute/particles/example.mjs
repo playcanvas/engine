@@ -184,7 +184,7 @@ const numSpheres = 3;
 const sphereData = new Float32Array(numSpheres * 4);
 
 const sphereMaterial = new StandardMaterial();
-sphereMaterial.gloss = 0.6;
+sphereMaterial.roughness = 0.4;
 sphereMaterial.metalness = 0.4;
 sphereMaterial.useMetalness = true;
 sphereMaterial.update();

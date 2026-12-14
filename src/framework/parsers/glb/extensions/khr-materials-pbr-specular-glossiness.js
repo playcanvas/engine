@@ -30,18 +30,21 @@ const KHR_materials_pbrSpecularGlossiness = {
         } else {
             material.specular.set(1, 1, 1);
         }
-        if (data.hasOwnProperty('glossinessFactor')) {
-            material.gloss = data.glossinessFactor;
-        } else {
-            material.gloss = 1.0;
-        }
+        const glossiness = data.hasOwnProperty('glossinessFactor') ? data.glossinessFactor : 1.0;
         if (data.hasOwnProperty('specularGlossinessTexture')) {
             const specularGlossinessTexture = data.specularGlossinessTexture;
-            material.specularMap = material.glossMap = textures[specularGlossinessTexture.index];
+            material.specularMap = material.roughnessMap = textures[specularGlossinessTexture.index];
             material.specularMapChannel = 'rgb';
-            material.glossMapChannel = 'a';
+            material.roughnessMapChannel = 'a';
 
-            extractTextureTransform(specularGlossinessTexture, material, ['gloss', 'metalness']);
+            // the alpha channel holds glossiness, which the factor scales: a roughness of
+            // 2 - glossiness gives 1 - glossiness * texel, see StandardMaterial#roughness
+            material.roughnessFromGloss = true;
+            material.roughness = 2 - glossiness;
+
+            extractTextureTransform(specularGlossinessTexture, material, ['roughness', 'metalness']);
+        } else {
+            material.roughness = 1 - glossiness;
         }
     },
 

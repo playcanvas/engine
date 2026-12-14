@@ -10,7 +10,7 @@ void evaluateBackend() {
     // transform tangent space normals to world space
     #ifdef LIT_NEEDS_NORMAL
         #ifdef LIT_SPECULAR
-            getReflDir(litArgs_worldNormal, dViewDirW, litArgs_gloss, dTBN);
+            getReflDir(litArgs_worldNormal, dViewDirW, litArgs_roughness, dTBN);
         #endif
 
         #ifdef LIT_CLEARCOAT
@@ -88,7 +88,7 @@ void evaluateBackend() {
             litArgs_worldNormal, 
             dViewDirW, 
             dReflDirW, 
-            litArgs_gloss, 
+            litArgs_roughness, 
             litArgs_specularity, 
             dVertexNormalW,
             dTBN
@@ -104,7 +104,7 @@ void evaluateBackend() {
         #ifdef LIT_REFLECTIONS
 
             #ifdef LIT_CLEARCOAT
-                addReflectionCC(ccReflDirW, litArgs_clearcoat_gloss);
+                addReflectionCC(ccReflDirW, litArgs_clearcoat_roughness);
             
                 ccFresnel = getFresnelCC(dot(dViewDirW, litArgs_clearcoat_worldNormal));
                 ccReflection *= ccFresnel;
@@ -115,15 +115,15 @@ void evaluateBackend() {
             #endif
 
             #ifdef LIT_SHEEN
-                addReflectionSheen(litArgs_worldNormal, dViewDirW, litArgs_sheen_gloss);
+                addReflectionSheen(litArgs_worldNormal, dViewDirW, litArgs_sheen_roughness);
             #endif
 
             // Fresnel has to be applied to reflections
-            addReflection(dReflDirW, litArgs_gloss);
+            addReflection(dReflDirW, litArgs_roughness);
 
             dReflection.rgb *= getFresnel(
                 dot(dViewDirW, litArgs_worldNormal), 
-                litArgs_gloss, 
+                litArgs_roughness, 
                 litArgs_specularity
             #if defined(LIT_IRIDESCENCE)
                 , iridescenceFresnel,
@@ -156,7 +156,7 @@ void evaluateBackend() {
                 float ccLTCReflectance = 0.04;
 
                 // evaluate material based area lights data, shared by all area lights
-                calcLTCLightValues(litArgs_gloss, litArgs_worldNormal, dViewDirW, litArgs_specularity, litArgs_clearcoat_gloss, litArgs_clearcoat_worldNormal, ccLTCReflectance);
+                calcLTCLightValues(litArgs_roughness, litArgs_worldNormal, dViewDirW, litArgs_specularity, litArgs_clearcoat_roughness, litArgs_clearcoat_worldNormal, ccLTCReflectance);
             #endif
         #endif
         
@@ -171,11 +171,11 @@ void evaluateBackend() {
                 #if defined(LIT_CLEARCOAT)
                         ccReflDirW,
                 #endif
-                        litArgs_gloss, litArgs_specularity, dVertexNormalW, dTBN, 
+                        litArgs_roughness, litArgs_specularity, dVertexNormalW, dTBN, 
                 #if defined(LIT_IRIDESCENCE)
                         iridescenceFresnel,
                 #endif
-                        litArgs_clearcoat_worldNormal, litArgs_clearcoat_gloss, litArgs_sheen_gloss, litArgs_iridescence_intensity
+                        litArgs_clearcoat_worldNormal, litArgs_clearcoat_roughness, litArgs_sheen_roughness, litArgs_iridescence_intensity
             );
         #endif
 
@@ -202,7 +202,7 @@ void evaluateBackend() {
             litArgs_worldNormal,
             dViewDirW,
             litArgs_thickness,
-            litArgs_gloss,
+            litArgs_roughness,
             litArgs_specularity,
             litArgs_albedo,
             litArgs_transmission,
@@ -225,7 +225,7 @@ void evaluateBackend() {
         occludeDiffuse(mix(1.0, litArgs_ao, material_occludeDirect));
 
         #if LIT_OCCLUDE_SPECULAR != NONE
-            occludeSpecular(litArgs_gloss, litArgs_ao, litArgs_worldNormal, dViewDirW);
+            occludeSpecular(litArgs_roughness, litArgs_ao, litArgs_worldNormal, dViewDirW);
         #endif
     #endif
 

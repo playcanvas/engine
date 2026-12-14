@@ -120,12 +120,12 @@ const material = new StandardMaterial();
 material.diffuseMap = assets.diffuse.resource;
 material.metalnessMap = assets.other.resource;
 material.metalnessMapChannel = 'r';
-material.glossMap = assets.other.resource;
-material.glossMapChannel = 'g';
+material.roughnessMap = assets.other.resource;
+material.roughnessMapChannel = 'g';
 material.normalMap = assets.normal.resource;
 material.diffuse = new Color(0.6, 0.6, 0.9);
 material.metalness = 1.0;
-material.gloss = 0.9;
+material.roughness = 1.1; // above 1 blends the map towards fully rough
 material.bumpiness = 0.7;
 material.useMetalness = true;
 material.update();
@@ -136,16 +136,16 @@ const clearCoatMaterial = new StandardMaterial();
 clearCoatMaterial.diffuseMap = assets.diffuse.resource;
 clearCoatMaterial.metalnessMap = assets.other.resource;
 clearCoatMaterial.metalnessMapChannel = 'r';
-clearCoatMaterial.glossMap = assets.other.resource;
-clearCoatMaterial.glossMapChannel = 'g';
+clearCoatMaterial.roughnessMap = assets.other.resource;
+clearCoatMaterial.roughnessMapChannel = 'g';
 clearCoatMaterial.normalMap = assets.normal.resource;
 clearCoatMaterial.diffuse = new Color(0.6, 0.6, 0.9);
 clearCoatMaterial.metalness = 1.0;
-clearCoatMaterial.gloss = 0.9;
+clearCoatMaterial.roughness = 1.1; // above 1 blends the map towards fully rough
 clearCoatMaterial.bumpiness = 0.7;
 clearCoatMaterial.useMetalness = true;
 clearCoatMaterial.clearCoat = 0.25;
-clearCoatMaterial.clearCoatGloss = 0.9;
+clearCoatMaterial.clearCoatRoughness = 0.1;
 clearCoatMaterial.update();
 
 createSphere(0.5, 0, 0, clearCoatMaterial);

@@ -10,6 +10,7 @@ import {
 
 /**
  * @import { Color } from '../../core/math/color.js'
+ * @import { StandardMaterial } from '../../scene/materials/standard-material.js'
  */
 
 /**
@@ -24,6 +25,43 @@ class CoreExporter {
      */
     // eslint-disable-next-line no-useless-constructor
     constructor() { }
+
+    /**
+     * Returns the roughness factor of a roughness property of a material, which scales the
+     * roughness of its map, as glTF and USD define it. Exact for a material without the map, and
+     * for one with a map holding roughness and a roughness of at most 1, such as materials
+     * imported from glTF. Otherwise the factor is clamped to 1, see
+     * {@link StandardMaterial#roughness}.
+     *
+     * @param {StandardMaterial} material - The material.
+     * @param {string} roughness - The name of the roughness property, such as 'clearCoatRoughness'.
+     * @returns {number} The roughness factor.
+     * @ignore
+     */
+    getRoughnessFactor(material, roughness) {
+        const value = material[roughness];
+        if (material[`${roughness}Map`]) {
+            return Math.min(value, 1);
+        }
+
+        // without the map the source of the roughness is 1, or 0 when it holds gloss
+        const source = material[`${roughness}FromGloss`] ? 0 : 1;
+        return Math.min(value, 1) * source + Math.max(value - 1, 0) * (1 - source);
+    }
+
+    /**
+     * Returns true if the map of a roughness property of a material is exported unchanged, but
+     * the format cannot represent how the material reads it: as gloss, or blended towards fully
+     * rough by a roughness above 1.
+     *
+     * @param {StandardMaterial} material - The material.
+     * @param {string} roughness - The name of the roughness property, such as 'clearCoatRoughness'.
+     * @returns {boolean} True if the exported map differs from how the material reads it.
+     * @ignore
+     */
+    isRoughnessMapInexact(material, roughness) {
+        return !!material[`${roughness}Map`] && (material[`${roughness}FromGloss`] || material[roughness] > 1);
+    }
 
     /**
      * Converts a texture to a canvas.

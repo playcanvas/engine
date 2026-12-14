@@ -111,7 +111,7 @@ material.normalMapTiling.set(5, 5);
 material.bumpiness = 1;
 
 // Enable specular
-material.gloss = 0.5;
+material.roughness = 0.5;
 material.metalness = 0.3;
 material.useMetalness = true;
 

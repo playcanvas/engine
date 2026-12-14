@@ -10,7 +10,7 @@ void addRefraction(
     vec3 worldNormal, 
     vec3 viewDir, 
     float thickness, 
-    float gloss, 
+    float roughness, 
     vec3 specularity, 
     vec3 albedo, 
     float transmission,
@@ -25,7 +25,7 @@ void addRefraction(
     vec4 tmpRefl = dReflection;
     vec3 reflectionDir = refract2(-viewDir, worldNormal, refractionIndex);
     dReflection = vec4(0);
-    addReflection(reflectionDir, gloss);
+    addReflection(reflectionDir, roughness);
     dDiffuseLight = mix(dDiffuseLight, dReflection.rgb * albedo, transmission);
     dReflection = tmpRefl;
 }

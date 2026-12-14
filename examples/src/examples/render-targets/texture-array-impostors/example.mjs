@@ -247,7 +247,7 @@ app.root.addChild(statue);
 // the ground
 const groundMaterial = new StandardMaterial();
 groundMaterial.diffuse = new Color(0.35, 0.33, 0.3);
-groundMaterial.gloss = 0.2;
+groundMaterial.roughness = 0.8;
 groundMaterial.update();
 
 const ground = new Entity('ground');

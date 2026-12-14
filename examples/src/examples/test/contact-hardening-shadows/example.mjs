@@ -127,7 +127,7 @@ app.scene.setSkybox(assets.helipad.resources);
 app.scene.skyboxIntensity = 0.1;
 
 const planeMaterial = new StandardMaterial();
-planeMaterial.gloss = 0.0;
+planeMaterial.roughness = 1;
 planeMaterial.metalness = 0.7;
 planeMaterial.useMetalness = true;
 planeMaterial.update();

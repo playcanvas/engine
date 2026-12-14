@@ -107,13 +107,13 @@ app.scene.exposure = 0.6;
 app.scene.envAtlas = assets.helipad.resource;
 
 // Creates a simple glossy material, optionally glowing
-const createMaterial = (hex, { metalness = 0, gloss = 0.6, emissive = 0 } = {}) => {
+const createMaterial = (hex, { metalness = 0, roughness = 0.4, emissive = 0 } = {}) => {
     const color = new Color().fromString(hex);
     const material = new StandardMaterial();
     material.diffuse = color;
     material.useMetalness = true;
     material.metalness = metalness;
-    material.gloss = gloss;
+    material.roughness = roughness;
     if (emissive > 0) {
         material.emissive = color;
         material.emissiveIntensity = emissive;
@@ -123,12 +123,12 @@ const createMaterial = (hex, { metalness = 0, gloss = 0.6, emissive = 0 } = {}) 
 };
 
 const materials = {
-    ground: createMaterial('#3a4150', { gloss: 0.3 }),
-    line: createMaterial('#e8e8e8', { gloss: 0.3 }),
-    body: createMaterial('#e8452c', { metalness: 0.3, gloss: 0.8 }),
-    cab: createMaterial('#1b2733', { metalness: 0.5, gloss: 0.9 }),
-    tire: createMaterial('#16181c', { gloss: 0.3 }),
-    spoke: createMaterial('#c9ced6', { metalness: 1, gloss: 0.7 }),
+    ground: createMaterial('#3a4150', { roughness: 0.7 }),
+    line: createMaterial('#e8e8e8', { roughness: 0.7 }),
+    body: createMaterial('#e8452c', { metalness: 0.3, roughness: 0.2 }),
+    cab: createMaterial('#1b2733', { metalness: 0.5, roughness: 0.1 }),
+    tire: createMaterial('#16181c', { roughness: 0.7 }),
+    spoke: createMaterial('#c9ced6', { metalness: 1, roughness: 0.3 }),
     headlight: createMaterial('#fff2c4', { emissive: 4 }),
     taillight: createMaterial('#ff2a2a', { emissive: 3 }),
     blocks: ['#f2b134', '#4fb99f', '#59a5d8', '#a78bd9', '#ef6f8b'].map((hex) => createMaterial(hex))

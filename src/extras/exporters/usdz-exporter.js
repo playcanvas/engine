@@ -519,9 +519,11 @@ class UsdzExporter extends CoreExporter {
         const metalness = material.useMetalness ? material.metalness : 0;
         addTexture('metalnessMap', metalness, 'float', 'metallic', 'metallic');
 
-        // convert gloss to roughness (they are inverse of each other)
-        const roughness = material.glossInvert ? material.gloss : 1 - material.gloss;
-        addTexture('glossMap', roughness, 'float', 'roughness', 'roughness');
+        // the map is exported unchanged, and used without the roughness factor
+        if (this.isRoughnessMapInexact(material, 'roughness')) {
+            console.warn(`Material '${material.name}' reads its roughnessMap as gloss or with a roughness above 1, which USD cannot represent, so the map is exported unchanged.`);
+        }
+        addTexture('roughnessMap', this.getRoughnessFactor(material, 'roughness'), 'float', 'roughness', 'roughness');
 
         // main material object
         const materialObject = `

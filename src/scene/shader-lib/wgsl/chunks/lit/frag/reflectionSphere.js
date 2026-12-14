@@ -8,7 +8,7 @@ var texture_sphereMap: texture_2d<f32>;
 var texture_sphereMapSampler: sampler;
 uniform material_reflectivity: f32;
 
-fn calcReflection(reflDir: vec3f, gloss: f32) -> vec3f {
+fn calcReflection(reflDir: vec3f, roughness: f32) -> vec3f {
     let viewRotationMatrix = mat3x3f(uniform.matrix_view[0].xyz, uniform.matrix_view[1].xyz, uniform.matrix_view[2].xyz);
     let reflDirV: vec3f = viewRotationMatrix * reflDir;
 
@@ -18,7 +18,7 @@ fn calcReflection(reflDir: vec3f, gloss: f32) -> vec3f {
     return {reflectionDecode}(textureSample(texture_sphereMap, texture_sphereMapSampler, sphereMapUv));
 }
 
-fn addReflection(reflDir: vec3f, gloss: f32) {
-    dReflection = dReflection + vec4f(calcReflection(reflDir, gloss), uniform.material_reflectivity);
+fn addReflection(reflDir: vec3f, roughness: f32) {
+    dReflection = dReflection + vec4f(calcReflection(reflDir, roughness), uniform.material_reflectivity);
 }
 `;

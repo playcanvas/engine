@@ -1,8 +1,7 @@
 export default /* glsl */`
 
-void addReflectionSheen(vec3 worldNormal, vec3 viewDir, float gloss) {
+void addReflectionSheen(vec3 worldNormal, vec3 viewDir, float roughness) {
     float NoV = dot(worldNormal, viewDir);
-    float roughness = 1.0 - gloss;
     float alphaG = roughness * roughness;
 
     // Avoid using a LUT and approximate the values analytically, as a function of the roughness

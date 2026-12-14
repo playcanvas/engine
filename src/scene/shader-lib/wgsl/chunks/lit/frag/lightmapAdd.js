@@ -5,7 +5,7 @@ fn addLightMap(
     worldNormal: vec3f,
     viewDir: vec3f,
     reflectionDir: vec3f,
-    gloss: f32,
+    roughness: f32,
     specularity: vec3f,
     vertexNormal: vec3f,
     tbn: mat3x3f
@@ -28,11 +28,11 @@ fn addLightMap(
             dDiffuseLight = dDiffuseLight + lightmap * nlight * 2.0;
 
             let halfDir: vec3f = normalize(-dir + viewDir);
-            var specularLight: vec3f = lightmap * getLightSpecular(halfDir, reflectionDir, worldNormal, viewDir, dir, gloss, tbn);
+            var specularLight: vec3f = lightmap * getLightSpecular(halfDir, reflectionDir, worldNormal, viewDir, dir, roughness, tbn);
 
             specularLight = specularLight *
                 getFresnel(dot(viewDir, halfDir),
-                gloss,
+                roughness,
                 specularity
             #if defined(LIT_IRIDESCENCE)
                 , iridescenceFresnel,

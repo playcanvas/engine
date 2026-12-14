@@ -184,14 +184,14 @@ const createPrimitive = (type, material, position, scale, parent, layers) => {
  * Creates a material.
  *
  * @param {Color} color - The diffuse color.
- * @param {number} gloss - The glossiness.
+ * @param {number} roughness - The roughness.
  * @param {number} metalness - The metalness.
  * @returns {StandardMaterial} The material.
  */
-const createMaterial = (color, gloss, metalness) => {
+const createMaterial = (color, roughness, metalness) => {
     const material = new StandardMaterial();
     material.diffuse = color;
-    material.gloss = gloss;
+    material.roughness = roughness;
     material.useMetalness = true;
     material.metalness = metalness;
     addReflections(material);
@@ -222,10 +222,10 @@ app.root.addChild(statue);
 
 // A glossy red sphere and a chrome sphere on the side pedestals
 [
-    { x: 4, color: new Color(0.7, 0.02, 0.02), gloss: 0.85, metalness: 0 },
-    { x: -4, color: new Color(0.95, 0.95, 0.95), gloss: 0.95, metalness: 1 }
-].forEach(({ x, color, gloss, metalness }) => {
-    const material = createMaterial(color, gloss, metalness);
+    { x: 4, color: new Color(0.7, 0.02, 0.02), roughness: 0.15, metalness: 0 },
+    { x: -4, color: new Color(0.95, 0.95, 0.95), roughness: 0.05, metalness: 1 }
+].forEach(({ x, color, roughness, metalness }) => {
+    const material = createMaterial(color, roughness, metalness);
     createPrimitive('sphere', material, new Vec3(x, 1.15, 0.8), new Vec3(1.2, 1.2, 1.2), app.root, [worldLayer.id]);
 });
 
@@ -351,7 +351,7 @@ const led = droneModel.findByName('LED');
 const screen = new Entity('Screen');
 screen.setLocalPosition(0, 4.5, 0);
 app.root.addChild(screen);
-const darkMaterial = createMaterial(new Color(0.03, 0.03, 0.04), 0.8, 0.8);
+const darkMaterial = createMaterial(new Color(0.03, 0.03, 0.04), 0.2, 0.8);
 createPrimitive('box', darkMaterial, Vec3.ZERO, new Vec3(2.8, 1.5, 2.8), screen, EXCLUDED);
 [-0.9, 0.9].forEach((x) => {
     [-0.9, 0.9].forEach((z) => {

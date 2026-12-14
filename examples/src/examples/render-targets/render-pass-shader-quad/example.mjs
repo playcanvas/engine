@@ -291,7 +291,7 @@ const material = new StandardMaterial();
 material.diffuse = new Color(0.3, 0.31, 0.34);
 material.useMetalness = true;
 material.metalness = 0.6;
-material.gloss = 0.92;
+material.roughness = 0.08;
 material.emissiveMap = canvasTexture;
 material.emissive = Color.WHITE;
 material.update();

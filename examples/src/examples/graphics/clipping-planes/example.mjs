@@ -119,7 +119,7 @@ app.scene.fog.end = 24;
 
 const floorMaterial = new StandardMaterial();
 floorMaterial.diffuse = new Color(0.06, 0.065, 0.075);
-floorMaterial.gloss = 0.45;
+floorMaterial.roughness = 0.55;
 floorMaterial.update();
 const floor = new Entity('floor');
 floor.addComponent('render', { type: 'plane', material: floorMaterial, castShadows: false });

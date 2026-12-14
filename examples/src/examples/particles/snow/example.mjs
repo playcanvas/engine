@@ -126,7 +126,7 @@ app.root.addChild(moon);
 // Materials
 const snowMaterial = new StandardMaterial();
 snowMaterial.diffuse = new Color(0.9, 0.93, 1);
-snowMaterial.gloss = 0.3;
+snowMaterial.roughness = 0.7;
 snowMaterial.useMetalness = true;
 snowMaterial.metalness = 0;
 snowMaterial.update();
@@ -135,7 +135,7 @@ const needleMaterial = new StandardMaterial();
 needleMaterial.diffuse = new Color(0.08, 0.2, 0.14);
 needleMaterial.useMetalness = true;
 needleMaterial.metalness = 0;
-needleMaterial.gloss = 0.2;
+needleMaterial.roughness = 0.8;
 needleMaterial.update();
 
 const trunkMaterial = new StandardMaterial();

@@ -146,14 +146,14 @@ cameraFrame.update();
 
 /**
  * @param {Color} color - The diffuse color.
- * @param {number} gloss - The glossiness, 0-1 range.
+ * @param {number} roughness - The roughness, 0-1 range.
  * @param {number} metalness - The metalness, 0-1 range.
  * @returns {StandardMaterial} The material.
  */
-const createMaterial = (color, gloss, metalness) => {
+const createMaterial = (color, roughness, metalness) => {
     const material = new StandardMaterial();
     material.diffuse = color;
-    material.gloss = gloss;
+    material.roughness = roughness;
     material.metalness = metalness;
     material.useMetalness = true;
     material.update();
@@ -164,7 +164,7 @@ const createMaterial = (color, gloss, metalness) => {
 const floor = new Entity('Floor');
 floor.addComponent('render', {
     type: 'plane',
-    material: createMaterial(new Color(0.06, 0.05, 0.09), 0.6, 0)
+    material: createMaterial(new Color(0.06, 0.05, 0.09), 0.4, 0)
 });
 floor.setLocalScale(80, 1, 80);
 app.root.addChild(floor);
@@ -173,7 +173,7 @@ app.root.addChild(floor);
 const pedestal = new Entity('Pedestal');
 pedestal.addComponent('render', {
     type: 'cylinder',
-    material: createMaterial(new Color(0.1, 0.09, 0.12), 0.85, 0.6)
+    material: createMaterial(new Color(0.1, 0.09, 0.12), 0.15, 0.6)
 });
 pedestal.setLocalScale(3, 0.8, 3);
 pedestal.setLocalPosition(0, 0.4, 0);

@@ -22,12 +22,12 @@ fn shinyMipLevel(uv: vec2f) -> f32 {
     return clamp(0.5 * log2(maxd) - 1.0 + uniform.textureBias, 0.0, 5.0);
 }
 
-fn calcReflection(reflDir: vec3f, gloss: f32) -> vec3f {
+fn calcReflection(reflDir: vec3f, roughness: f32) -> vec3f {
     let dir: vec3f = cubeMapProject(reflDir) * vec3f(-1.0, 1.0, 1.0);
     let uv: vec2f = toSphericalUv(dir);
 
     // calculate roughness level
-    let level: f32 = saturate(1.0 - gloss) * 5.0;
+    let level: f32 = saturate(roughness) * 5.0;
     let ilevel: f32 = floor(level);
 
     // accessing the shiny (top level) reflection - perform manual mipmap lookup
@@ -56,7 +56,7 @@ fn calcReflection(reflDir: vec3f, gloss: f32) -> vec3f {
     return processEnvironment(mix(linear0, linear1, level - ilevel));
 }
 
-fn addReflection(reflDir: vec3f, gloss: f32) {
-    dReflection = dReflection + vec4f(calcReflection(reflDir, gloss), uniform.material_reflectivity);
+fn addReflection(reflDir: vec3f, roughness: f32) {
+    dReflection = dReflection + vec4f(calcReflection(reflDir, roughness), uniform.material_reflectivity);
 }
 `;

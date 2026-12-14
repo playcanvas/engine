@@ -144,7 +144,7 @@ app.scene.layers.insert(rtLayer, 1);
 
 const cubeMaterial = new StandardMaterial();
 cubeMaterial.diffuse = new Color(0.52, 0.52, 0.52);
-cubeMaterial.gloss = 0.5;
+cubeMaterial.roughness = 0.5;
 cubeMaterial.metalness = 0.35;
 cubeMaterial.useMetalness = true;
 cubeMaterial.update();

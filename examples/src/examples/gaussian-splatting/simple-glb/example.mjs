@@ -130,7 +130,7 @@ camera.script.create(CameraControls, {
 // Create ground to receive shadows
 const material = new StandardMaterial();
 material.diffuse = new Color(0.5, 0.5, 0.4);
-material.gloss = 0.2;
+material.roughness = 0.8;
 material.metalness = 0.5;
 material.useMetalness = true;
 material.update();

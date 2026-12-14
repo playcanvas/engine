@@ -105,7 +105,7 @@ const createSphere = (x, y, z) => {
     material.diffuse = new Color(0.7, 0.7, 0.7);
     material.specular = new Color(1, 1, 1);
     material.metalness = 0.0;
-    material.gloss = (z / (NUM_SPHERES_Z - 1)) * 0.5 + 0.5;
+    material.roughness = 0.5 - (z / (NUM_SPHERES_Z - 1)) * 0.5;
     material.useMetalness = true;
     material.blendType = BLEND_NORMAL;
     material.opacity = x >= 5 ? ((x - 5) / 5 + 0.2) * ((x - 5) / 5 + 0.2) : (x / 5 + 0.2) * (x / 5 + 0.2);

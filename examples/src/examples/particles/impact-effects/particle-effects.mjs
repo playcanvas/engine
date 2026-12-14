@@ -101,7 +101,7 @@ const getDecalMaterial = (decal) => {
         } else {
             material.diffuse = decal.color;
             material.diffuseMap = decal.texture;
-            material.gloss = 0.2;
+            material.roughness = 0.8;
             material.blendType = BLEND_NORMAL;
         }
         material.update();

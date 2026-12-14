@@ -10,7 +10,7 @@ fn addRefraction(
     worldNormal: vec3f,
     viewDir: vec3f,
     thickness: f32,
-    gloss: f32,
+    roughness: f32,
     specularity: vec3f,
     albedo: vec3f,
     transmission: f32,
@@ -25,7 +25,7 @@ fn addRefraction(
     let tmpRefl: vec4f = dReflection;
     let reflectionDir: vec3f = refract2(-viewDir, worldNormal, refractionIndex);
     dReflection = vec4f(0.0);
-    addReflection(reflectionDir, gloss);
+    addReflection(reflectionDir, roughness);
     dDiffuseLight = mix(dDiffuseLight, dReflection.rgb * albedo, transmission);
     dReflection = tmpRefl;
 }

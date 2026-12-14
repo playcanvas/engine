@@ -36,11 +36,11 @@ var<private> litArgs_specularity: vec3f;
 // Specularity intensity factor, range [0..1]
 var<private> litArgs_specularityFactor: f32;
 
-// The microfacet glossiness factor, range [0..1]
-var<private> litArgs_gloss: f32;
+// The microfacet roughness factor, range [0..1]
+var<private> litArgs_roughness: f32;
 
-// Glossiness of the sheen layer, range [0..1]
-var<private> litArgs_sheen_gloss: f32;
+// Roughness of the sheen layer, range [0..1]
+var<private> litArgs_sheen_roughness: f32;
 
 // The color of the f0 specularity factor for the sheen layer
 var<private> litArgs_sheen_specularity: vec3f;
@@ -75,7 +75,7 @@ var<private> litArgs_clearcoat_worldNormal: vec3f;
 // Intensity of the clearcoat layer, range [0..1]
 var<private> litArgs_clearcoat_specularity: f32;
 
-// Glossiness of clearcoat layer, range [0..1]
-var<private> litArgs_clearcoat_gloss: f32;
+// Roughness of clearcoat layer, range [0..1]
+var<private> litArgs_clearcoat_roughness: f32;
 
 `;

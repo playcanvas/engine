@@ -324,14 +324,14 @@ app.root.addChild(statue);
  * @param {Vec3} position - The position of the sphere.
  * @param {number} radius - The radius of the sphere.
  * @param {Color} color - The color of the sphere.
- * @param {number} gloss - The glossiness of the sphere.
+ * @param {number} roughness - The roughness of the sphere.
  */
-const createSphere = (position, radius, color, gloss) => {
+const createSphere = (position, radius, color, roughness) => {
     const material = new StandardMaterial();
     material.diffuse = color;
     material.useMetalness = true;
     material.metalness = 0;
-    material.gloss = gloss;
+    material.roughness = roughness;
     material.update();
 
     const sphere = new Entity('Sphere');
@@ -341,8 +341,8 @@ const createSphere = (position, radius, color, gloss) => {
     app.root.addChild(sphere);
 };
 
-createSphere(new Vec3(0, 1.26, 0), 0.9, new Color(0.7, 0.02, 0.02), 0.85);
-createSphere(new Vec3(4, 1.15, 0.8), 0.6, new Color(0.9, 0.9, 0.88), 0.7);
+createSphere(new Vec3(0, 1.26, 0), 0.9, new Color(0.7, 0.02, 0.02), 0.15);
+createSphere(new Vec3(4, 1.15, 0.8), 0.6, new Color(0.9, 0.9, 0.88), 0.3);
 
 /**
  * @typedef {object} Emissive

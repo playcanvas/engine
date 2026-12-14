@@ -85,6 +85,44 @@ const convertBoxMax = (box, storage, offset) => {
     storage[offset + 2] = max.z;
 };
 
+// The deprecated gloss API of the three roughness families. The gloss properties keep their old
+// meaning: the gloss constant scales the gloss of the map and the vertex colors, and the product
+// is inverted to roughness, unless the deprecated invert flag is set, and they hold roughness.
+// Both convert exactly to the roughness properties. A gloss g without a map or vertex colors is a
+// roughness of 1 - g. With them it is a roughness of 2 - g reading them as gloss, since
+// 1 - g * source = mix(1 - source, 1, 1 - g), which is what a roughness above 1 evaluates.
+const _legacyFamilies = [
+    { gloss: 'gloss', roughness: 'roughness', bit: 1 },
+    { gloss: 'clearCoatGloss', roughness: 'clearCoatRoughness', bit: 2 },
+    { gloss: 'sheenGloss', roughness: 'sheenRoughness', bit: 4 }
+];
+
+const _hasRoughnessSource = (material, family) => {
+    return !!material[`${family.roughness}Map`] || !!material[`${family.roughness}VertexColor`];
+};
+
+// the gloss of a family as the deprecated API sees it
+const _getLegacyGloss = (material, family) => {
+    const roughness = material[family.roughness];
+    if (material._legacyGlossInvert & family.bit) {
+        return roughness;
+    }
+    return material[`${family.roughness}FromGloss`] ? 2 - roughness : 1 - roughness;
+};
+
+// sets the gloss of a family as the deprecated API defines it
+const _setLegacyGloss = (material, family, gloss) => {
+    const fromGloss = `${family.roughness}FromGloss`;
+    if (material._legacyGlossInvert & family.bit) {
+        material[fromGloss] = false;
+        material[family.roughness] = gloss;
+    } else {
+        const hasSource = _hasRoughnessSource(material, family);
+        material[fromGloss] = hasSource;
+        material[family.roughness] = hasSource ? 2 - gloss : 1 - gloss;
+    }
+};
+
 // typed properties, stored in the material uniform buffer rather than published as parameters,
 // keyed by name so that each accessor references its descriptor directly
 const _properties = {
@@ -97,8 +135,8 @@ const _properties = {
     attenuation: new MaterialProperty('attenuation', 'material_attenuation', UNIFORMTYPE_VEC3, convertColorToLinear),
     diffuseTransmissionColor: new MaterialProperty('diffuseTransmissionColor', 'material_diffuseTransmissionColor', UNIFORMTYPE_VEC3, convertColorToLinear),
     specularityFactor: new MaterialProperty('specularityFactor', 'material_specularityFactor', UNIFORMTYPE_FLOAT, convertFloat),
-    sheenGloss: new MaterialProperty('sheenGloss', 'material_sheenGloss', UNIFORMTYPE_FLOAT, convertFloat),
-    gloss: new MaterialProperty('gloss', 'material_gloss', UNIFORMTYPE_FLOAT, convertFloat),
+    sheenRoughness: new MaterialProperty('sheenRoughness', 'material_sheenRoughness', UNIFORMTYPE_FLOAT, convertFloat),
+    roughness: new MaterialProperty('roughness', 'material_roughness', UNIFORMTYPE_FLOAT, convertFloat),
     aoIntensity: new MaterialProperty('aoIntensity', 'material_aoIntensity', UNIFORMTYPE_FLOAT, convertFloat),
     heightMapBase: new MaterialProperty('heightMapBase', 'material_heightMapBase', UNIFORMTYPE_FLOAT, convertFloat),
     parallaxSamples: new MaterialProperty('parallaxSamples', 'material_parallaxSamples', UNIFORMTYPE_FLOAT, convertFloat),
@@ -118,7 +156,7 @@ const _properties = {
     metalness: new MaterialProperty('metalness', 'material_metalness', UNIFORMTYPE_FLOAT, convertFloat),
     anisotropyIntensity: new MaterialProperty('anisotropyIntensity', 'material_anisotropyIntensity', UNIFORMTYPE_FLOAT, convertFloat),
     clearCoat: new MaterialProperty('clearCoat', 'material_clearCoat', UNIFORMTYPE_FLOAT, convertFloat),
-    clearCoatGloss: new MaterialProperty('clearCoatGloss', 'material_clearCoatGloss', UNIFORMTYPE_FLOAT, convertFloat),
+    clearCoatRoughness: new MaterialProperty('clearCoatRoughness', 'material_clearCoatRoughness', UNIFORMTYPE_FLOAT, convertFloat),
     clearCoatBumpiness: new MaterialProperty('clearCoatBumpiness', 'material_clearCoatBumpiness', UNIFORMTYPE_FLOAT, convertFloat),
     iridescence: new MaterialProperty('iridescence', 'material_iridescence', UNIFORMTYPE_FLOAT, convertFloat),
     iridescenceRefractionIndex: new MaterialProperty('iridescenceRefractionIndex', 'material_iridescenceRefractionIndex', UNIFORMTYPE_FLOAT, convertFloat),
@@ -175,7 +213,7 @@ const isBlack = (color) => {
  * constant (`diffuse`), a texture (`diffuseMap`) with its `diffuseMapUv`, `diffuseMapTiling`,
  * `diffuseMapOffset`, `diffuseMapRotation` and `diffuseMapChannel`, and a vertex color switch
  * (`diffuseVertexColor`). The main families are `diffuse`; `specular`, or `metalness` when
- * `useMetalness` is set; `gloss`; `normalMap` with `bumpiness`; `emissive`; `opacity` together
+ * `useMetalness` is set; `roughness`; `normalMap` with `bumpiness`; `emissive`; `opacity` together
  * with {@link Material#blendType}; `ao`; `lightMap`; and the advanced layers `clearCoat`, `sheen`,
  * `iridescence`, `refraction` and `diffuseTransmission`. Lighting can be turned off entirely with
  * `useLighting`.
@@ -190,7 +228,7 @@ const isBlack = (color) => {
  * material.diffuseMap = brickAsset.resource;
  * material.useMetalness = true;
  * material.metalness = 0.1;
- * material.gloss = 0.6;
+ * material.roughness = 0.4;
  * material.update();
  * entity.render.material = material;
  * @property {Texture|null} diffuseMap The main (primary) diffuse map of the material (default is
@@ -275,23 +313,26 @@ const isBlack = (color) => {
  * clearCoatMap is set, it'll be multiplied by vertex colors.
  * @property {string} clearCoatVertexColorChannel Vertex color channel to use for clearcoat
  * intensity. Can be "r", "g", "b" or "a".
- * @property {boolean} clearCoatGlossInvert Invert the clearcoat gloss component (default is false).
- * Enabling this flag results in material treating the clear coat gloss members as roughness.
- * @property {Texture|null} clearCoatGlossMap Monochrome clearcoat glossiness map (default is
- * null). If specified, will be multiplied by normalized 'clearCoatGloss' value and/or vertex
- * colors.
- * @property {number} clearCoatGlossMapUv Clearcoat gloss map UV channel. Valid values are 0 to 7.
- * @property {Vec2} clearCoatGlossMapTiling Controls the 2D tiling of the clearcoat gloss map.
- * @property {Vec2} clearCoatGlossMapOffset Controls the 2D offset of the clearcoat gloss map.
- * Each component is between 0 and 1.
- * @property {number} clearCoatGlossMapRotation Controls the 2D rotation (in degrees) of the clear
- * coat gloss map.
- * @property {string} clearCoatGlossMapChannel Color channel of the clearcoat gloss map to use.
- * Can be "r", "g", "b" or "a".
- * @property {boolean} clearCoatGlossVertexColor Use mesh vertex colors for clearcoat glossiness.
- * If clearCoatGlossMap is set, it'll be multiplied by vertex colors.
- * @property {string} clearCoatGlossVertexColorChannel Vertex color channel to use for clearcoat
- * glossiness. Can be "r", "g", "b" or "a".
+ * @property {Texture|null} clearCoatRoughnessMap Monochrome clearcoat roughness map (default is
+ * null). See {@link StandardMaterial#clearCoatRoughness} for how it combines with the constant.
+ * @property {boolean} clearCoatRoughnessFromGloss The clearcoat roughness map and vertex colors
+ * hold gloss rather than roughness, and are inverted (default is false). Use it for content
+ * authored with gloss maps. The {@link StandardMaterial#clearCoatRoughness} constant is not
+ * inverted.
+ * @property {number} clearCoatRoughnessMapUv Clearcoat roughness map UV channel. Valid values are
+ * 0 to 7.
+ * @property {Vec2} clearCoatRoughnessMapTiling Controls the 2D tiling of the clearcoat roughness
+ * map.
+ * @property {Vec2} clearCoatRoughnessMapOffset Controls the 2D offset of the clearcoat roughness
+ * map. Each component is between 0 and 1.
+ * @property {number} clearCoatRoughnessMapRotation Controls the 2D rotation (in degrees) of the
+ * clearcoat roughness map.
+ * @property {string} clearCoatRoughnessMapChannel Color channel of the clearcoat roughness map to
+ * use. Can be "r", "g", "b" or "a".
+ * @property {boolean} clearCoatRoughnessVertexColor Use mesh vertex colors for clearcoat
+ * roughness. If clearCoatRoughnessMap is set, it'll be multiplied by vertex colors.
+ * @property {string} clearCoatRoughnessVertexColorChannel Vertex color channel to use for
+ * clearcoat roughness. Can be "r", "g", "b" or "a".
  * @property {Texture|null} clearCoatNormalMap The clearcoat normal map of the material (default is
  * null). The texture must contains normalized, tangent space normals.
  * @property {number} clearCoatNormalMapUv Clearcoat normal map UV channel. Valid values are 0 to 7.
@@ -344,20 +385,22 @@ const isBlack = (color) => {
  * is set, it'll be multiplied by vertex colors.
  * @property {string} metalnessVertexColorChannel Vertex color channel to use for metalness. Can be
  * "r", "g", "b" or "a".
- * @property {Texture|null} glossMap Gloss map (default is null). If specified, will be multiplied
- * by normalized gloss value and/or vertex colors.
- * @property {boolean} glossInvert Invert the gloss component (default is false). Enabling this
- * flag results in material treating the gloss members as roughness.
- * @property {number} glossMapUv Gloss map UV channel. Valid values are 0 to 7.
- * @property {string} glossMapChannel Color channel of the gloss map to use. Can be "r", "g", "b"
- * or "a".
- * @property {Vec2} glossMapTiling Controls the 2D tiling of the gloss map.
- * @property {Vec2} glossMapOffset Controls the 2D offset of the gloss map. Each component is
- * between 0 and 1.
- * @property {number} glossMapRotation Controls the 2D rotation (in degrees) of the gloss map.
- * @property {boolean} glossVertexColor Use mesh vertex colors for glossiness. If glossMap is set,
- * it'll be multiplied by vertex colors.
- * @property {string} glossVertexColorChannel Vertex color channel to use for glossiness. Can be
+ * @property {Texture|null} roughnessMap Roughness map (default is null). See
+ * {@link StandardMaterial#roughness} for how it combines with the constant.
+ * @property {boolean} roughnessFromGloss The roughness map and vertex colors hold gloss rather
+ * than roughness, and are inverted (default is false). Use it for content authored with gloss
+ * maps. The {@link StandardMaterial#roughness} constant is not inverted.
+ * @property {number} roughnessMapUv Roughness map UV channel. Valid values are 0 to 7.
+ * @property {string} roughnessMapChannel Color channel of the roughness map to use. Can be "r",
+ * "g", "b" or "a".
+ * @property {Vec2} roughnessMapTiling Controls the 2D tiling of the roughness map.
+ * @property {Vec2} roughnessMapOffset Controls the 2D offset of the roughness map. Each component
+ * is between 0 and 1.
+ * @property {number} roughnessMapRotation Controls the 2D rotation (in degrees) of the roughness
+ * map.
+ * @property {boolean} roughnessVertexColor Use mesh vertex colors for roughness. If roughnessMap
+ * is set, it'll be multiplied by vertex colors.
+ * @property {string} roughnessVertexColorChannel Vertex color channel to use for roughness. Can be
  * "r", "g", "b" or "a".
  * @property {Texture|null} refractionMap The map of the refraction visibility.
  * @property {number} refractionMapUv Refraction map UV channel. Valid values are 0 to 7.
@@ -454,22 +497,23 @@ const isBlack = (color) => {
  * sheen tint are set, they'll be multiplied by vertex colors.
  * @property {string} sheenVertexColorChannel Vertex color channels to use for sheen. Can be "r",
  * "g", "b", "a", "rgb" or any swizzled combination.
- * @property {boolean} sheenGlossInvert Invert the sheen gloss component (default is false).
- * Enabling this flag results in material treating the sheen gloss members as roughness.
- * @property {Texture|null} sheenGlossMap The sheen glossiness microstructure color map of the
- * material (default is null).
- * @property {number} sheenGlossMapUv Sheen glossiness map UV channel. Valid values are 0 to 7.
- * @property {Vec2} sheenGlossMapTiling Controls the 2D tiling of the sheen glossiness map.
- * @property {Vec2} sheenGlossMapOffset Controls the 2D offset of the sheen glossiness map.
+ * @property {Texture|null} sheenRoughnessMap The sheen roughness map of the material (default is
+ * null). See {@link StandardMaterial#sheenRoughness} for how it combines with the constant.
+ * @property {boolean} sheenRoughnessFromGloss The sheen roughness map and vertex colors hold gloss
+ * rather than roughness, and are inverted (default is false). Use it for content authored with
+ * gloss maps. The {@link StandardMaterial#sheenRoughness} constant is not inverted.
+ * @property {number} sheenRoughnessMapUv Sheen roughness map UV channel. Valid values are 0 to 7.
+ * @property {Vec2} sheenRoughnessMapTiling Controls the 2D tiling of the sheen roughness map.
+ * @property {Vec2} sheenRoughnessMapOffset Controls the 2D offset of the sheen roughness map.
  * Each component is between 0 and 1.
- * @property {number} sheenGlossMapRotation Controls the 2D rotation (in degrees) of the sheen
- * glossiness map.
- * @property {string} sheenGlossMapChannel Color channels of the sheen glossiness map to use.
- * Can be "r", "g", "b", "a", "rgb" or any swizzled combination.
- * @property {boolean} sheenGlossVertexColor Use mesh vertex colors for sheen glossiness.
- * If sheen glossiness map or sheen glossiness tint are set, they'll be multiplied by vertex colors.
- * @property {string} sheenGlossVertexColorChannel Vertex color channels to use for sheen glossiness.
+ * @property {number} sheenRoughnessMapRotation Controls the 2D rotation (in degrees) of the sheen
+ * roughness map.
+ * @property {string} sheenRoughnessMapChannel Color channel of the sheen roughness map to use.
  * Can be "r", "g", "b" or "a".
+ * @property {boolean} sheenRoughnessVertexColor Use mesh vertex colors for sheen roughness. If
+ * sheenRoughnessMap is set, it'll be multiplied by vertex colors.
+ * @property {string} sheenRoughnessVertexColorChannel Vertex color channel to use for sheen
+ * roughness. Can be "r", "g", "b" or "a".
  * @property {Texture|null} opacityMap The opacity map of the material (default is null).
  * @property {number} opacityMapUv Opacity map UV channel. Valid values are 0 to 7.
  * @property {string} opacityMapChannel Color channel of the opacity map to use. Can be "r", "g",
@@ -779,6 +823,9 @@ class StandardMaterial extends Material {
             this[`_${name}`] = _props[name].value();
         });
 
+        // the deprecated gloss invert flags, one bit per roughness family, see _legacyFamilies
+        this._legacyGlossInvert = 0;
+
         // typed properties are written to the uniform buffer again; the snapshots of exposed
         // values refer to the replaced objects
         this._mutableProperties?.clear();
@@ -1015,48 +1062,55 @@ class StandardMaterial extends Material {
     }
 
     /**
-     * The glossiness of the sheen (fabric) microfiber structure, from 0 (rough, a broad sheen) to 1
-     * (smooth, a sheen concentrated at grazing angles).
+     * The roughness of the sheen (fabric) microfiber structure, from 0 (smooth, a sheen
+     * concentrated at grazing angles) to 1 (rough, a broad sheen). Combines with
+     * {@link StandardMaterial#sheenRoughnessMap} and vertex colors the same way as
+     * {@link StandardMaterial#roughness}, including the range from 1 to 2. Defaults to 1.
      *
      * @type {number}
      */
-    set sheenGloss(value) {
-        if (this._sheenGloss !== value) {
-            this._sheenGloss = value;
-            this._markPropertyModified(_properties.sheenGloss);
+    set sheenRoughness(value) {
+        if (this._sheenRoughness !== value) {
+            this._sheenRoughness = value;
+            this._markPropertyModified(_properties.sheenRoughness);
         }
     }
 
     /**
-     * Gets the sheen glossiness of the material.
+     * Gets the sheen roughness of the material.
      *
      * @type {number}
      */
-    get sheenGloss() {
-        return this._sheenGloss;
+    get sheenRoughness() {
+        return this._sheenRoughness;
     }
 
     /**
-     * Defines the glossiness of the material from 0 (rough) to 1 (shiny). Materials imported from
-     * glTF enable {@link StandardMaterial#glossInvert}, which reverses this: on those materials
-     * gloss holds roughness, so 0 is shiny and 1 is rough.
+     * The roughness of the material's surface, from 0 (smooth, mirror-like) to 1 (fully rough).
+     * Defaults to 0.75.
+     *
+     * The value also scales the roughness read from {@link StandardMaterial#roughnessMap} and
+     * vertex colors, so that from 0 to 1 the result is `roughness * source`, matching the glTF
+     * `roughnessFactor`. From 1 to 2 the source is instead blended towards fully rough, reaching it
+     * at 2, which allows a roughness map to be made rougher as well as smoother. Without a map or
+     * vertex colors, values above 1 give a fully rough surface.
      *
      * @type {number}
      */
-    set gloss(value) {
-        if (this._gloss !== value) {
-            this._gloss = value;
-            this._markPropertyModified(_properties.gloss);
+    set roughness(value) {
+        if (this._roughness !== value) {
+            this._roughness = value;
+            this._markPropertyModified(_properties.roughness);
         }
     }
 
     /**
-     * Gets the glossiness of the material.
+     * Gets the roughness of the material.
      *
      * @type {number}
      */
-    get gloss() {
-        return this._gloss;
+    get roughness() {
+        return this._roughness;
     }
 
     /**
@@ -1462,24 +1516,26 @@ class StandardMaterial extends Material {
     }
 
     /**
-     * Defines the clearcoat glossiness of the clearcoat layer from 0 (rough) to 1 (mirror).
+     * The roughness of the clearcoat layer, from 0 (mirror) to 1 (fully rough). Combines with
+     * {@link StandardMaterial#clearCoatRoughnessMap} and vertex colors the same way as
+     * {@link StandardMaterial#roughness}, including the range from 1 to 2. Defaults to 0.
      *
      * @type {number}
      */
-    set clearCoatGloss(value) {
-        if (this._clearCoatGloss !== value) {
-            this._clearCoatGloss = value;
-            this._markPropertyModified(_properties.clearCoatGloss);
+    set clearCoatRoughness(value) {
+        if (this._clearCoatRoughness !== value) {
+            this._clearCoatRoughness = value;
+            this._markPropertyModified(_properties.clearCoatRoughness);
         }
     }
 
     /**
-     * Gets the clearcoat glossiness of the material.
+     * Gets the clearcoat roughness of the material.
      *
      * @type {number}
      */
-    get clearCoatGloss() {
-        return this._clearCoatGloss;
+    get clearCoatRoughness() {
+        return this._clearCoatRoughness;
     }
 
     /**
@@ -1866,6 +1922,7 @@ class StandardMaterial extends Material {
         // goes through the getter which materializes null into a number, so copy the raw field
         // directly to preserve the implicit state across clone
         this._alphaDither = source._alphaDither;
+        this._legacyGlossInvert = source._legacyGlossInvert;
 
         // clone user attributes
         this.userAttributes = new Map(source.userAttributes);
@@ -2090,16 +2147,14 @@ class StandardMaterial extends Material {
     }
 
     /**
-     * Sets the shininess in the range 0 to 100, mapping to {@link StandardMaterial#gloss} in the
-     * range 0 to 1.
+     * Sets the shininess in the range 0 to 100, which is the gloss in the range 0 to 1.
      *
      * @type {number}
      * @ignore
-     * @deprecated Use {@link StandardMaterial#gloss} instead.
+     * @deprecated Use {@link StandardMaterial#roughness} instead.
      */
     set shininess(value) {
-        // Object.assign stops tsc declaration emit synthesizing a duplicate 'gloss' member
-        Object.assign(this, { gloss: value * 0.01 });
+        _setLegacyGloss(this, _legacyFamilies[0], value * 0.01);
     }
 
     /**
@@ -2107,10 +2162,10 @@ class StandardMaterial extends Material {
      *
      * @type {number}
      * @ignore
-     * @deprecated Use {@link StandardMaterial#gloss} instead.
+     * @deprecated Use {@link StandardMaterial#roughness} instead.
      */
     get shininess() {
-        return this.gloss * 100;
+        return _getLegacyGloss(this, _legacyFamilies[0]) * 100;
     }
 
     /**
@@ -2359,8 +2414,8 @@ function _defineMaterialProps() {
     registerProp('attenuation', () => new Color(1, 1, 1), true);
     registerProp('diffuseTransmissionColor', () => new Color(1, 1, 1), true);
     registerProp('specularityFactor', () => 1);
-    registerProp('sheenGloss', () => 0.0);
-    registerProp('gloss', () => 0.25);
+    registerProp('sheenRoughness', () => 1);
+    registerProp('roughness', () => 0.75);
     registerProp('aoIntensity', () => 1);
     registerProp('heightMapBase', () => 0.5);
     registerProp('parallaxSamples', () => 16);
@@ -2378,7 +2433,7 @@ function _defineMaterialProps() {
     registerProp('metalness', () => 1);
     registerProp('anisotropyIntensity', () => 0);
     registerProp('clearCoat', () => 0);
-    registerProp('clearCoatGloss', () => 1);
+    registerProp('clearCoatRoughness', () => 0);
     registerProp('clearCoatBumpiness', () => 1);
     registerProp('iridescence', () => 0);
     registerProp('iridescenceRefractionIndex', () => 1.0 / 1.5);
@@ -2432,9 +2487,9 @@ function _defineMaterialProps() {
     _defineFlag('nineSlicedMode', undefined); // NOTE: this used to be SPRITE_RENDERMODE_SLICED but was undefined pre-Rollup
     _defineFlag('msdfTextAttribute', false);
     _defineFlag('useIridescence', false);
-    _defineFlag('glossInvert', false);
-    _defineFlag('sheenGlossInvert', false);
-    _defineFlag('clearCoatGlossInvert', false);
+    _defineFlag('roughnessFromGloss', false);
+    _defineFlag('sheenRoughnessFromGloss', false);
+    _defineFlag('clearCoatRoughnessFromGloss', false);
     _defineFlag('parallaxMode', PARALLAX_OFFSET);
     _defineFlag('opacityDither', DITHER_NONE);
     _defineFlag('opacityShadowDither', DITHER_NONE);
@@ -2448,7 +2503,7 @@ function _defineMaterialProps() {
     _defineTex2D('specularityFactor', 'g');
     _defineTex2D('normal', '');
     _defineTex2D('metalness', 'g');
-    _defineTex2D('gloss', 'g');
+    _defineTex2D('roughness', 'g');
     _defineTex2D('opacity', 'a');
     _defineTex2D('refraction', 'g');
     _defineTex2D('height', 'g', false);
@@ -2459,10 +2514,10 @@ function _defineMaterialProps() {
     _defineTex2D('normalDetail', '');
     _defineTex2D('aoDetail', 'g', false);
     _defineTex2D('clearCoat', 'g');
-    _defineTex2D('clearCoatGloss', 'g');
+    _defineTex2D('clearCoatRoughness', 'g');
     _defineTex2D('clearCoatNormal', '');
     _defineTex2D('sheen', 'rgb');
-    _defineTex2D('sheenGloss', 'g');
+    _defineTex2D('sheenRoughness', 'g');
     _defineTex2D('iridescence', 'g');
     _defineTex2D('iridescenceThickness', 'g');
     _defineTex2D('anisotropy', '');
@@ -2523,6 +2578,63 @@ _defineMaterialProps();
 
 export { StandardMaterial };
 
+// defines the deprecated gloss properties of a roughness family, see _legacyFamilies
+function _defineLegacyGloss(family) {
+    const { gloss, roughness } = family;
+
+    const deprecated = name => Debug.deprecated(`StandardMaterial#${name} is deprecated. ${
+        name.endsWith('Invert') ? `Use StandardMaterial#${roughness}FromGloss, which applies to the map and vertex colors only,` : `Use StandardMaterial#${name.replace(gloss, roughness)}`
+    } instead.`);
+
+    // the gloss constant
+    Object.defineProperty(StandardMaterial.prototype, gloss, {
+        get: function () {
+            deprecated(gloss);
+            return _getLegacyGloss(this, family);
+        },
+        set: function (value) {
+            deprecated(gloss);
+            _setLegacyGloss(this, family, value);
+        }
+    });
+
+    // the invert flag reinterprets the gloss value, which is kept
+    Object.defineProperty(StandardMaterial.prototype, `${gloss}Invert`, {
+        get: function () {
+            deprecated(`${gloss}Invert`);
+            return !!(this._legacyGlossInvert & family.bit);
+        },
+        set: function (value) {
+            deprecated(`${gloss}Invert`);
+            const glossValue = _getLegacyGloss(this, family);
+            this._legacyGlossInvert = value ? (this._legacyGlossInvert | family.bit) : (this._legacyGlossInvert & ~family.bit);
+            _setLegacyGloss(this, family, glossValue);
+        }
+    });
+
+    // the map and the vertex colors change how the gloss value converts
+    [`${gloss}Map`, `${gloss}VertexColor`].forEach((name) => {
+        const newName = name.replace(gloss, roughness);
+        Object.defineProperty(StandardMaterial.prototype, name, {
+            get: function () {
+                deprecated(name);
+                return this[newName];
+            },
+            set: function (value) {
+                deprecated(name);
+                const glossValue = _getLegacyGloss(this, family);
+                this[newName] = value;
+                _setLegacyGloss(this, family, glossValue);
+            }
+        });
+    });
+
+    // the rest are plain renames
+    ['MapUv', 'MapChannel', 'MapTiling', 'MapOffset', 'MapRotation', 'VertexColorChannel'].forEach((suffix) => {
+        _defineDeprecatedAlias(`${roughness}${suffix}`, `${gloss}${suffix}`);
+    });
+}
+
 function _defineDeprecatedAlias(newName, oldName) {
     Object.defineProperty(StandardMaterial.prototype, oldName, {
         get: function () {
@@ -2567,6 +2679,8 @@ _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
 
 _defineDeprecatedAlias('sheenGloss', 'sheenGlossiness');
 _defineDeprecatedAlias('clearCoatGloss', 'clearCoatGlossiness');
+
+_legacyFamilies.forEach(_defineLegacyGloss);
 
 Object.defineProperty(StandardMaterial.prototype, 'fresnelModel', {
     get: function () {

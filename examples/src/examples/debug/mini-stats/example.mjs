@@ -291,7 +291,7 @@ function createPrimitive(index) {
     material.diffuse.copy(index % 29 < 2 ? accent : palette[Math.floor((index / max) * palette.length)]);
     material.useMetalness = true;
     material.metalness = 0.05;
-    material.gloss = 0.45;
+    material.roughness = 0.55;
     material.update();
 
     const primitive = new Entity('Resource');

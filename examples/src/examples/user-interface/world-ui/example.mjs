@@ -100,7 +100,7 @@ const MUTED = new Color(0.6, 0.64, 0.72);
 const createBox = (name, color, position, size) => {
     const material = new StandardMaterial();
     material.diffuse = new Color(...color);
-    material.gloss = 0.5;
+    material.roughness = 0.5;
     material.update();
     const box = new Entity(name);
     box.addComponent('render', { type: 'box', material });

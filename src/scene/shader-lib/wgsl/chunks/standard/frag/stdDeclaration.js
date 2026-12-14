@@ -24,7 +24,7 @@ export default /* wgsl */`
         var<private> dAlbedo: vec3f;
         var<private> dNormalW: vec3f;
         var<private> dSpecularity: vec3f = vec3f(0.0, 0.0, 0.0);
-        var<private> dGlossiness: f32 = 0.0;
+        var<private> dRoughness: f32 = 1.0;
 
         // the ambient color of the material
         uniform material_ambient: vec3f;
@@ -124,7 +124,7 @@ export default /* wgsl */`
 
         #ifdef LIT_CLEARCOAT
             var<private> ccSpecularity: f32;
-            var<private> ccGlossiness: f32;
+            var<private> ccRoughness: f32;
             var<private> ccNormalW: vec3f;
         #endif
 
@@ -133,21 +133,21 @@ export default /* wgsl */`
             var<private> dAnisotropyRotation: vec2f;
         #endif
 
-        // specularity & glossiness (also needed by refraction, which uses specularity and gloss)
+        // specularity & roughness (also needed by refraction, which uses specularity and roughness)
         #if defined(LIT_SPECULAR_OR_REFLECTION) || defined(LIT_REFRACTION)
 
             // sheen
             #ifdef LIT_SHEEN
                 var<private> sSpecularity: vec3f;
-                var<private> sGlossiness: f32;
+                var<private> sRoughness: f32;
 
                 #ifdef STD_SHEEN_TEXTURE_ALLOCATE
                     var texture_sheenMap : texture_2d<f32>;
                     var texture_sheenMapSampler : sampler;
                 #endif
-                #ifdef STD_SHEENGLOSS_TEXTURE_ALLOCATE
-                    var texture_sheenGlossMap : texture_2d<f32>;
-                    var texture_sheenGlossMapSampler : sampler;
+                #ifdef STD_SHEENROUGHNESS_TEXTURE_ALLOCATE
+                    var texture_sheenRoughnessMap : texture_2d<f32>;
+                    var texture_sheenRoughnessMapSampler : sampler;
                 #endif
             #endif
 
@@ -180,10 +180,10 @@ export default /* wgsl */`
                 #endif
             #endif
 
-            // gloss
-            #ifdef STD_GLOSS_TEXTURE_ALLOCATE
-                var texture_glossMap : texture_2d<f32>;
-                var texture_glossMapSampler : sampler;
+            // roughness
+            #ifdef STD_ROUGHNESS_TEXTURE_ALLOCATE
+                var texture_roughnessMap : texture_2d<f32>;
+                var texture_roughnessMapSampler : sampler;
             #endif
         #endif
 
@@ -213,9 +213,9 @@ export default /* wgsl */`
                 var texture_clearCoatMap : texture_2d<f32>;
                 var texture_clearCoatMapSampler : sampler;
             #endif
-            #ifdef STD_CLEARCOATGLOSS_TEXTURE_ALLOCATE
-                var texture_clearCoatGlossMap : texture_2d<f32>;
-                var texture_clearCoatGlossMapSampler : sampler;
+            #ifdef STD_CLEARCOATROUGHNESS_TEXTURE_ALLOCATE
+                var texture_clearCoatRoughnessMap : texture_2d<f32>;
+                var texture_clearCoatRoughnessMapSampler : sampler;
             #endif
             #ifdef STD_CLEARCOATNORMAL_TEXTURE_ALLOCATE
                 var texture_clearCoatNormalMap : texture_2d<f32>;

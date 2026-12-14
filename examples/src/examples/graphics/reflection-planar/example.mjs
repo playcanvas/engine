@@ -199,7 +199,7 @@ const chromeMaterial = new StandardMaterial();
 chromeMaterial.diffuse = new Color(0.95, 0.95, 0.95);
 chromeMaterial.useMetalness = true;
 chromeMaterial.metalness = 1;
-chromeMaterial.gloss = 0.95;
+chromeMaterial.roughness = 0.05;
 addReflections(chromeMaterial);
 createPrimitive('sphere', chromeMaterial, new Vec3(-4, 1.15, 0.8), new Vec3(1.2, 1.2, 1.2));
 
@@ -207,7 +207,7 @@ const goldMaterial = new StandardMaterial();
 goldMaterial.diffuse = new Color(1, 0.77, 0.34);
 goldMaterial.useMetalness = true;
 goldMaterial.metalness = 1;
-goldMaterial.gloss = 0.75;
+goldMaterial.roughness = 0.25;
 addReflections(goldMaterial);
 const torusPivot = new Entity('Torus');
 torusPivot.setLocalPosition(4, 1.29, 0.8);
@@ -332,7 +332,7 @@ const applySettings = () => {
     reflectionCamera.camera.enabled = planar;
 
     planarRenderer.scale = settings.resolution;
-    floorMaterial.gloss = settings.roughness;
+    floorMaterial.roughness = settings.roughness;
     floorMaterial.update();
 };
 applySettings();

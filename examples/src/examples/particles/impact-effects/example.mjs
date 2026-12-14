@@ -204,7 +204,7 @@ const chromeMaterial = new StandardMaterial();
 chromeMaterial.diffuse = new Color(0.95, 0.95, 0.95);
 chromeMaterial.useMetalness = true;
 chromeMaterial.metalness = 1;
-chromeMaterial.gloss = 0.95;
+chromeMaterial.roughness = 0.05;
 addReflections(chromeMaterial);
 const sphere = new Entity('Sphere');
 sphere.addComponent('render', { type: 'sphere', material: chromeMaterial, layers: [worldLayer.id] });
@@ -221,7 +221,7 @@ const goldMaterial = new StandardMaterial();
 goldMaterial.diffuse = new Color(1, 0.77, 0.34);
 goldMaterial.useMetalness = true;
 goldMaterial.metalness = 1;
-goldMaterial.gloss = 0.75;
+goldMaterial.roughness = 0.25;
 addReflections(goldMaterial);
 const torus = new Entity('Torus');
 torus.addComponent('render', { type: 'torus', material: goldMaterial, layers: [worldLayer.id] });
@@ -294,7 +294,7 @@ const floorMaterial = /** @type {StandardMaterial} */ (
 
 // the floor material is mostly metallic, so the reflection shows over its diffuse lighting
 floorMaterial.metalness = 0.7;
-floorMaterial.gloss = 0.1;
+floorMaterial.roughness = 0.1;
 floorMaterial.update();
 
 // ----- The cameras -----

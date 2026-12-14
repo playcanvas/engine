@@ -129,7 +129,7 @@ groundMaterial.diffuseMap = assets.ground.resource;
 groundMaterial.diffuseMapTiling.set(20, 20);
 groundMaterial.diffuseMap.addressU = ADDRESS_REPEAT;
 groundMaterial.diffuseMap.addressV = ADDRESS_REPEAT;
-groundMaterial.gloss = 0.2;
+groundMaterial.roughness = 0.8;
 groundMaterial.metalness = 0;
 groundMaterial.useMetalness = true;
 groundMaterial.update();

@@ -216,9 +216,6 @@ const createReflectiveMaterial = (color) => {
     material.diffuse = color;
     material.useMetalness = true;
     material.metalness = 1;
-
-    // the gloss is the roughness, the same as the materials of the room
-    material.glossInvert = true;
     addReflections(material);
     return material;
 };
@@ -231,7 +228,7 @@ createPrimitive('sphere', sphereMaterial, new Vec3(0, 1.26, 0), new Vec3(1.8, 1.
 
 // A gold torus spinning on the right pedestal
 const torusMaterial = createReflectiveMaterial(new Color(1, 0.77, 0.34));
-torusMaterial.gloss = 0.25;
+torusMaterial.roughness = 0.25;
 const torusPivot = new Entity('Torus');
 torusPivot.setLocalPosition(4, 1.29, 0.8);
 app.root.addChild(torusPivot);
@@ -410,9 +407,9 @@ probe.on('onCubemapPostRender', () => {
 const applySettings = () => {
     const settings = data.get('settings');
 
-    floorMaterial.gloss = settings.material.floorRoughness;
+    floorMaterial.roughness = settings.material.floorRoughness;
     floorMaterial.metalness = settings.material.floorMetalness;
-    sphereMaterial.gloss = settings.material.sphereRoughness;
+    sphereMaterial.roughness = settings.material.sphereRoughness;
     sphereMaterial.metalness = settings.material.sphereMetalness;
     sphereMaterial.bumpiness = settings.material.sphereBumpiness;
 

@@ -909,11 +909,20 @@ export const SHADERPASS_OPACITY = 'debug_opacity';
 export const SHADERPASS_SPECULARITY = 'debug_specularity';
 
 /**
- * Shader used for debug rendering of gloss.
+ * Shader used for debug rendering of roughness.
  *
  * @category Graphics
  */
-export const SHADERPASS_GLOSS = 'debug_gloss';
+export const SHADERPASS_ROUGHNESS = 'debug_roughness';
+
+/**
+ * Shader used for debug rendering of roughness.
+ *
+ * @category Graphics
+ * @deprecated Use {@link SHADERPASS_ROUGHNESS} instead.
+ * @ignore
+ */
+export const SHADERPASS_GLOSS = SHADERPASS_ROUGHNESS;
 
 /**
  * Shader used for debug rendering of metalness.

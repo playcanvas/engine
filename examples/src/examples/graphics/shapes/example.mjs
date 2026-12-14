@@ -135,7 +135,7 @@ data.set('settings', {
     texture: false,
     wireframe: false,
     metalness: 0.9,
-    gloss: 0.9,
+    roughness: 0.1,
     radius: 0.2,
     radiusSegments: 8
 });
@@ -239,7 +239,7 @@ const applyMaterials = () => {
     materials.forEach((material) => {
         material.diffuseMap = data.get('settings.texture') ? uvTexture : null;
         material.metalness = data.get('settings.metalness');
-        material.gloss = data.get('settings.gloss');
+        material.roughness = data.get('settings.roughness');
         material.update();
     });
 };

@@ -40,7 +40,7 @@ vec3 samplePlanarBicubic(vec2 uv, float level) {
     return mix(mix(s3, s2, sx), mix(s1, s0, sx), sy);
 }
 
-vec3 calcReflection(vec3 reflDir, float gloss) {
+vec3 calcReflection(vec3 reflDir, float roughness) {
 
     // Project a point a short distance along the reflected ray into the texture. For a surface
     // lying on the plane, this is the pixel the surface itself projects to. A normal tilted away
@@ -52,7 +52,7 @@ vec3 calcReflection(vec3 reflDir, float gloss) {
     // its last mip level, when it has mipmaps
     vec2 size = vec2(textureSize(texture_planarReflectionMap, 0));
     float maxLevel = floor(log2(max(size.x, size.y))) * planarReflectionMipmaps;
-    float lod = min((1.0 - gloss) * log2(size.x), maxLevel);
+    float lod = min(roughness * log2(size.x), maxLevel);
     float level = floor(lod);
 
     // the top level is sampled bilinearly, which keeps a mirror sharp, and the blurred levels by
@@ -69,7 +69,7 @@ vec3 calcReflection(vec3 reflDir, float gloss) {
     return reflection;
 }
 
-void addReflection(vec3 reflDir, float gloss) {
-    dReflection += vec4(calcReflection(reflDir, gloss), material_reflectivity);
+void addReflection(vec3 reflDir, float roughness) {
+    dReflection += vec4(calcReflection(reflDir, roughness), material_reflectivity);
 }
 `;

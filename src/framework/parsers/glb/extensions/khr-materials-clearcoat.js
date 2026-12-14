@@ -15,17 +15,13 @@ const KHR_materials_clearcoat = {
 
             extractTextureTransform(clearcoatTexture, material, ['clearCoat']);
         }
-        if (data.hasOwnProperty('clearcoatRoughnessFactor')) {
-            material.clearCoatGloss = data.clearcoatRoughnessFactor;
-        } else {
-            material.clearCoatGloss = 0;
-        }
+        material.clearCoatRoughness = data.hasOwnProperty('clearcoatRoughnessFactor') ? data.clearcoatRoughnessFactor : 0;
         if (data.hasOwnProperty('clearcoatRoughnessTexture')) {
             const clearcoatRoughnessTexture = data.clearcoatRoughnessTexture;
-            material.clearCoatGlossMap = textures[clearcoatRoughnessTexture.index];
-            material.clearCoatGlossMapChannel = 'g';
+            material.clearCoatRoughnessMap = textures[clearcoatRoughnessTexture.index];
+            material.clearCoatRoughnessMapChannel = 'g';
 
-            extractTextureTransform(clearcoatRoughnessTexture, material, ['clearCoatGloss']);
+            extractTextureTransform(clearcoatRoughnessTexture, material, ['clearCoatRoughness']);
         }
         if (data.hasOwnProperty('clearcoatNormalTexture')) {
             const clearcoatNormalTexture = data.clearcoatNormalTexture;
@@ -39,8 +35,6 @@ const KHR_materials_clearcoat = {
                 material.clearCoatBumpiness = 1;
             }
         }
-
-        material.clearCoatGlossInvert = true;
     }
 };
 

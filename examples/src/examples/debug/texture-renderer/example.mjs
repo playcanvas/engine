@@ -67,7 +67,7 @@ app.root.addChild(sculpture);
 function primitive(type, position, scale, color) {
     const material = new StandardMaterial();
     material.diffuse = new Color().fromString(color);
-    material.gloss = 0.55;
+    material.roughness = 0.45;
     material.update();
     materials.push(material);
     const entity = new Entity(type);

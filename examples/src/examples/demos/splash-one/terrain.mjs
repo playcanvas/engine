@@ -2125,7 +2125,7 @@ export class Terrain {
         const material = new StandardMaterial();
         material.useMetalness = true;
         material.metalness = 0;
-        material.gloss = 0.18;
+        material.roughness = 0.82;
         applyAtmosphere(material);
         material.getShaderChunks(SHADERLANGUAGE_GLSL).set('diffusePS', terrainGLSL);
         material.getShaderChunks(SHADERLANGUAGE_GLSL).set('normalMapPS', terrainNormalGLSL);

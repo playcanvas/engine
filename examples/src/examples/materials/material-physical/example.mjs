@@ -90,7 +90,7 @@ const NUM_SPHERES = 5;
 const createSphere = (x, y, z) => {
     const material = new StandardMaterial();
     material.metalness = y / (NUM_SPHERES - 1);
-    material.gloss = x / (NUM_SPHERES - 1);
+    material.roughness = x / (NUM_SPHERES - 1);
     material.useMetalness = true;
     material.update();
 
@@ -134,7 +134,7 @@ for (let i = 0; i < NUM_SPHERES; i++) {
     }
 }
 
-createText(assets.font, 'Glossiness', 0, -(NUM_SPHERES + 1) * 0.5, 0, 0);
+createText(assets.font, 'Roughness', 0, -(NUM_SPHERES + 1) * 0.5, 0, 0);
 createText(assets.font, 'Metalness', -(NUM_SPHERES + 1) * 0.5, 0, 0, 90);
 
 // Rotate the skybox using mouse input

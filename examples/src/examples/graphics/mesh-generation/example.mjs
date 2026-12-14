@@ -193,7 +193,7 @@ updateMesh(mesh, true);
 // Create material
 const material = new StandardMaterial();
 material.diffuseMap = assets.playcanvasGrey.resource;
-material.gloss = 0.5;
+material.roughness = 0.5;
 material.metalness = 0.3;
 material.useMetalness = true;
 material.update();

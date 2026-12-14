@@ -527,7 +527,7 @@ probeMaterial.useLighting = false;
 probeMaterial.useSkybox = false;
 probeMaterial.useMetalness = true;
 probeMaterial.metalness = 0;
-probeMaterial.gloss = 0;
+probeMaterial.roughness = 1;
 probeMaterial.setDefine('PROBE_VOLUME_DEBUG', true);
 probeMaterial.update();
 

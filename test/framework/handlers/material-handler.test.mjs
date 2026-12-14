@@ -177,7 +177,7 @@ describe('MaterialHandler', function () {
         };
 
         const loadById = (diffuse, gloss) => loadMaterial(new Asset('material', 'material', null, {
-            useMetalness: true, diffuseMap: diffuse.id, glossMap: gloss.id
+            useMetalness: true, diffuseMap: diffuse.id, roughnessMap: gloss.id
         }));
 
         // the ways a material references its textures: by the ids of the assets of a project, by
@@ -192,7 +192,7 @@ describe('MaterialHandler', function () {
         // an sRGB color map and a linear map, the placeholders of which were of one format
         const colorAndGloss = kind => [
             pendingTexture('diffuseMap', { srgb: true }, { url: textureUrl('diffuse') }, kind.ids[0]),
-            pendingTexture('glossMap', {}, { url: textureUrl('gloss') }, kind.ids[1])
+            pendingTexture('roughnessMap', {}, { url: textureUrl('gloss') }, kind.ids[1])
         ];
 
         referenceKinds.forEach((kind) => {
@@ -202,10 +202,10 @@ describe('MaterialHandler', function () {
 
                 const placeholders = app.loader.getHandler('material')._placeholders;
                 expect(placeholders.has(material.diffuseMap)).to.equal(true);
-                expect(placeholders.has(material.glossMap)).to.equal(true);
-                expect(material.diffuseMap).to.not.equal(material.glossMap);
+                expect(placeholders.has(material.roughnessMap)).to.equal(true);
+                expect(material.diffuseMap).to.not.equal(material.roughnessMap);
                 expect(material.diffuseMap.encoding).to.equal('linear');
-                expect(material.glossMap.encoding).to.equal('srgb');
+                expect(material.roughnessMap.encoding).to.equal('srgb');
 
                 expectSameShaderAfterLoad(material, [gloss, diffuse]);
             });
@@ -217,7 +217,7 @@ describe('MaterialHandler', function () {
                 const material = await kind.load(diffuse, gloss);
 
                 expect(material.diffuseMap).to.equal(diffuse.resource);
-                expect(material.glossMap).to.equal(gloss.resource);
+                expect(material.roughnessMap).to.equal(gloss.resource);
             });
         });
 
@@ -225,12 +225,12 @@ describe('MaterialHandler', function () {
             const packed = pendingTexture('packed');
             const normal = pendingTexture('normalMap');
             const material = await loadMaterial(new Asset('material', 'material', null, {
-                useMetalness: true, aoMap: packed.id, glossMap: packed.id, metalnessMap: packed.id, normalMap: normal.id
+                useMetalness: true, aoMap: packed.id, roughnessMap: packed.id, metalnessMap: packed.id, normalMap: normal.id
             }));
 
             const placeholders = app.loader.getHandler('material')._placeholders;
             expect(placeholders.has(material.aoMap)).to.equal(true);
-            expect(material.glossMap).to.equal(material.aoMap);
+            expect(material.roughnessMap).to.equal(material.aoMap);
             expect(material.metalnessMap).to.equal(material.aoMap);
             expect(placeholders.has(material.normalMap)).to.equal(true);
             expect(material.normalMap).to.not.equal(material.aoMap);
@@ -239,7 +239,7 @@ describe('MaterialHandler', function () {
             const shader = drawnShader(instance);
             completeLoad(packed);
             completeLoad(normal);
-            expect(material.glossMap).to.equal(packed.resource);
+            expect(material.roughnessMap).to.equal(packed.resource);
             expect(material.metalnessMap).to.equal(packed.resource);
             expect(drawnShader(instance)).to.equal(shader);
             expect(neededShader(instance)).to.equal(shader);
@@ -257,16 +257,16 @@ describe('MaterialHandler', function () {
                 useMetalness: true,
                 aoMap: packed.id,
                 aoMapChannel: 'r',
-                glossMap: packed.id,
-                glossMapChannel: 'g',
+                roughnessMap: packed.id,
+                roughnessMapChannel: 'g',
                 metalnessMap: packed.id,
                 metalnessMapChannel: 'b'
             }));
 
-            expect(material.glossMap).to.equal(material.aoMap);
+            expect(material.roughnessMap).to.equal(material.aoMap);
             expect(material.metalnessMap).to.equal(material.aoMap);
             expect(sampledValue(material, 'aoMap')).to.equal(1);
-            expect(sampledValue(material, 'glossMap')).to.be.closeTo(0.5, 0.01);
+            expect(sampledValue(material, 'roughnessMap')).to.be.closeTo(0.5, 0.01);
             expect(sampledValue(material, 'metalnessMap')).to.equal(0);
         });
 
@@ -282,15 +282,15 @@ describe('MaterialHandler', function () {
         });
 
         it('samples the neutral value of a map using its value from the placeholder of an sRGB texture', async function () {
-            const gloss = pendingTexture('glossMap', { srgb: true });
+            const gloss = pendingTexture('roughnessMap', { srgb: true });
             const material = await loadMaterial(new Asset('material', 'material', null, {
-                useMetalness: true, glossMap: gloss.id
+                useMetalness: true, roughnessMap: gloss.id
             }));
 
             // the value sampling decodes from the sRGB texel
-            const c = sampledValue(material, 'glossMap');
+            const c = sampledValue(material, 'roughnessMap');
             const value = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-            expect(material.glossMap.encoding).to.equal('linear');
+            expect(material.roughnessMap.encoding).to.equal('linear');
             expect(value).to.be.closeTo(0.5, 0.01);
         });
 
@@ -309,7 +309,7 @@ describe('MaterialHandler', function () {
         it('keeps the placeholder of maps sharing a texture asset shared when the asset is removed', async function () {
             const packed = pendingTexture('packed');
             const material = await loadMaterial(new Asset('material', 'material', null, {
-                useMetalness: true, aoMap: packed.id, glossMap: packed.id
+                useMetalness: true, aoMap: packed.id, roughnessMap: packed.id
             }));
             const placeholder = material.aoMap;
 
@@ -319,7 +319,7 @@ describe('MaterialHandler', function () {
 
             app.assets.remove(packed);
             expect(material.aoMap).to.equal(placeholder);
-            expect(material.glossMap).to.equal(placeholder);
+            expect(material.roughnessMap).to.equal(placeholder);
             expect(drawnShader(instance)).to.equal(shader);
             expect(neededShader(instance)).to.equal(shader);
         });
@@ -362,9 +362,9 @@ describe('MaterialHandler', function () {
             const diffuse = pendingTexture('diffuseMap', { srgb: true });
             const packed = pendingTexture('packed');
             const material = await loadMaterial(new Asset('material', 'material', null, {
-                useMetalness: true, diffuseMap: diffuse.id, glossMap: packed.id, metalnessMap: packed.id
+                useMetalness: true, diffuseMap: diffuse.id, roughnessMap: packed.id, metalnessMap: packed.id
             }));
-            const placeholders = [material.diffuseMap, material.glossMap];
+            const placeholders = [material.diffuseMap, material.roughnessMap];
 
             const instance = meshInstance(material);
             const shader = drawnShader(instance);
@@ -373,8 +373,8 @@ describe('MaterialHandler', function () {
 
             diffuse.unload();
             packed.unload();
-            expect([material.diffuseMap, material.glossMap]).to.eql(placeholders);
-            expect(material.metalnessMap).to.equal(material.glossMap);
+            expect([material.diffuseMap, material.roughnessMap]).to.eql(placeholders);
+            expect(material.metalnessMap).to.equal(material.roughnessMap);
             expect(drawnShader(instance)).to.equal(shader);
             expect(neededShader(instance)).to.equal(shader);
         });
@@ -389,7 +389,7 @@ describe('MaterialHandler', function () {
 
                     expectSameShaderAfterLoad(copy, [gloss, diffuse]);
                     expect(material.diffuseMap).to.equal(diffuse.resource);
-                    expect(material.glossMap).to.equal(gloss.resource);
+                    expect(material.roughnessMap).to.equal(gloss.resource);
                 });
             });
 
@@ -397,7 +397,7 @@ describe('MaterialHandler', function () {
                 const packed = pendingTexture('packed');
                 const normal = pendingTexture('normalMap');
                 const material = await loadMaterial(new Asset('material', 'material', null, {
-                    useMetalness: true, aoMap: packed.id, glossMap: packed.id, normalMap: normal.id
+                    useMetalness: true, aoMap: packed.id, roughnessMap: packed.id, normalMap: normal.id
                 }));
                 const copy = material.clone();
                 const copyOfCopy = copy.clone();
@@ -406,7 +406,7 @@ describe('MaterialHandler', function () {
                 completeLoad(normal);
                 for (const target of [copy, copyOfCopy]) {
                     expect(target.aoMap).to.equal(packed.resource);
-                    expect(target.glossMap).to.equal(packed.resource);
+                    expect(target.roughnessMap).to.equal(packed.resource);
                     expect(target.normalMap).to.equal(normal.resource);
                 }
             });
@@ -421,7 +421,7 @@ describe('MaterialHandler', function () {
                 completeLoad(diffuse);
                 completeLoad(gloss);
                 expect(copy.diffuseMap).to.equal(texture);
-                expect(copy.glossMap).to.equal(gloss.resource);
+                expect(copy.roughnessMap).to.equal(gloss.resource);
             });
 
             it('gives a copy the textures of the material it was copied from last', async function () {
@@ -468,7 +468,7 @@ describe('MaterialHandler', function () {
                     const [diffuse, gloss] = colorAndGloss(referenceKinds[0]);
                     completeLoad(gloss);
                     const materialAsset = new Asset('material', 'material', null, {
-                        useMetalness: true, diffuseMap: diffuse.id, glossMap: gloss.id
+                        useMetalness: true, diffuseMap: diffuse.id, roughnessMap: gloss.id
                     });
                     const material = await loadMaterial(materialAsset);
                     const copy = copyKind.make({ material, materialAsset });
@@ -496,7 +496,7 @@ describe('MaterialHandler', function () {
                 completeLoad(gloss);
                 completeLoad(diffuse);
                 expect(copy.diffuseMap).to.equal(diffuse.resource);
-                expect(copy.glossMap).to.equal(gloss.resource);
+                expect(copy.roughnessMap).to.equal(gloss.resource);
                 expectReleased(material, copy);
             });
 
@@ -579,8 +579,8 @@ describe('MaterialHandler', function () {
             });
 
             it('stops tracking the copies of a material referencing a texture asset which does not exist', async function () {
-                const gloss = pendingTexture('glossMap');
-                const material = await loadMaterial(new Asset('material', 'material', null, { glossMap: gloss.id, diffuseMap: 987654 }));
+                const gloss = pendingTexture('roughnessMap');
+                const material = await loadMaterial(new Asset('material', 'material', null, { roughnessMap: gloss.id, diffuseMap: 987654 }));
                 material.clone();
 
                 completeLoad(gloss);

@@ -231,7 +231,7 @@ const material = new StandardMaterial();
 material.diffuseMap = htmlTexture;
 material.useMetalness = true;
 material.metalness = 0.7;
-material.gloss = 0.9;
+material.roughness = 0.1;
 material.update();
 
 const box = new Entity('cube');

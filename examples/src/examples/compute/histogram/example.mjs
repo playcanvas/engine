@@ -134,7 +134,7 @@ app.root.addChild(knot);
 
 const floorMaterial = new StandardMaterial();
 floorMaterial.diffuse = new Color(0.35, 0.35, 0.37);
-floorMaterial.gloss = 0.4;
+floorMaterial.roughness = 0.6;
 floorMaterial.update();
 
 const floor = new Entity('Floor');

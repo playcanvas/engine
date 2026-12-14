@@ -71,7 +71,7 @@ app.start();
 
 // Create material used on the geometry
 const material = new StandardMaterial();
-material.gloss = 0.6;
+material.roughness = 0.4;
 material.metalness = 0.4;
 material.useMetalness = true;
 material.update();

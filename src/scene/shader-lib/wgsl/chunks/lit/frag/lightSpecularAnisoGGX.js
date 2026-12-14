@@ -1,9 +1,9 @@
 export default /* wgsl */`
 // Anisotropic GGX
-fn calcLightSpecular(gloss: f32, worldNormal: vec3f, viewDir: vec3f, h: vec3f, lightDirNorm: vec3f, tbn: mat3x3f) -> f32 {
+fn calcLightSpecular(roughness: f32, worldNormal: vec3f, viewDir: vec3f, h: vec3f, lightDirNorm: vec3f, tbn: mat3x3f) -> f32 {
     let PI: f32 = 3.141592653589793;
-    let roughness: f32 = max((1.0 - gloss) * (1.0 - gloss), 0.001);
-    let alphaRoughness: f32 = roughness * roughness;
+    let roughness2: f32 = max(roughness * roughness, 0.001);
+    let alphaRoughness: f32 = roughness2 * roughness2;
     let anisotropy: f32 = dAnisotropy;
     let direction: vec2f = dAnisotropyRotation;
 
@@ -37,7 +37,7 @@ fn calcLightSpecular(gloss: f32, worldNormal: vec3f, viewDir: vec3f, h: vec3f, l
     return D * G;
 }
 
-fn getLightSpecular(h: vec3f, reflDir: vec3f, worldNormal: vec3f, viewDir: vec3f, lightDirNorm: vec3f, gloss: f32, tbn: mat3x3f) -> f32 {
-    return calcLightSpecular(gloss, worldNormal, viewDir, h, lightDirNorm, tbn);
+fn getLightSpecular(h: vec3f, reflDir: vec3f, worldNormal: vec3f, viewDir: vec3f, lightDirNorm: vec3f, roughness: f32, tbn: mat3x3f) -> f32 {
+    return calcLightSpecular(roughness, worldNormal, viewDir, h, lightDirNorm, tbn);
 }
 `;

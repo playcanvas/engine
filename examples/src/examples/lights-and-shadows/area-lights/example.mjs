@@ -178,9 +178,6 @@ const createSphere = (position, radius, color) => {
     material.diffuse = color;
     material.useMetalness = true;
     material.metalness = 0;
-
-    // the gloss is the roughness, the same as the materials of the room
-    material.glossInvert = true;
     material.update();
 
     const sphere = new Entity('Sphere');
@@ -194,7 +191,7 @@ const createSphere = (position, radius, color) => {
 const redMaterial = createSphere(new Vec3(0, 1.26, 0), 0.9, new Color(0.7, 0.02, 0.02));
 
 const ceramicMaterial = createSphere(new Vec3(4, 1.15, 0.8), 0.6, new Color(0.9, 0.9, 0.88));
-ceramicMaterial.gloss = 0.3;
+ceramicMaterial.roughness = 0.3;
 ceramicMaterial.update();
 
 // The camera standing at the front of the room, looking at the doors. The sky shows through the
@@ -416,9 +413,9 @@ const applySettings = () => {
     sunScale = 2 * Math.tan((settings.sun.size * 0.5 * Math.PI) / 180);
     sun.entity.setLocalScale(sunScale, sunScale, sunScale);
 
-    floorMaterial.gloss = settings.material.floorRoughness;
+    floorMaterial.roughness = settings.material.floorRoughness;
     floorMaterial.update();
-    redMaterial.gloss = settings.material.sphereRoughness;
+    redMaterial.roughness = settings.material.sphereRoughness;
     redMaterial.metalness = settings.material.sphereMetalness;
     redMaterial.update();
 

@@ -53,13 +53,13 @@ export default /* glsl */`
             #include "iridescenceThicknessPS"
         #endif
 
-        // specularity & glossiness (also needed by refraction, which uses specularity and gloss)
+        // specularity & roughness (also needed by refraction, which uses specularity and roughness)
         #if defined(LIT_SPECULAR_OR_REFLECTION) || defined(LIT_REFRACTION)
 
             // sheen
             #ifdef LIT_SHEEN
                 #include "sheenPS"
-                #include "sheenGlossPS"
+                #include "sheenRoughnessPS"
             #endif
 
             // metalness
@@ -82,8 +82,8 @@ export default /* glsl */`
                 }
             #endif
 
-            // gloss
-            #include "glossPS"
+            // roughness
+            #include "roughnessPS"
         #endif
 
         // ao
@@ -97,7 +97,7 @@ export default /* glsl */`
         // clearcoat
         #ifdef LIT_CLEARCOAT
             #include "clearCoatPS"
-            #include "clearCoatGlossPS"
+            #include "clearCoatRoughnessPS"
             #include "clearCoatNormalPS"
         #endif
 
@@ -188,15 +188,15 @@ export default /* glsl */`
                 litArgs_iridescence_thickness = dIridescenceThickness;
             #endif
 
-            // specularity & glossiness (also needed by refraction, which uses specularity and gloss)
+            // specularity & roughness (also needed by refraction, which uses specularity and roughness)
             #if defined(LIT_SPECULAR_OR_REFLECTION) || defined(LIT_REFRACTION)
 
                 // sheen
                 #ifdef LIT_SHEEN
                     getSheen();
                     litArgs_sheen_specularity = sSpecularity;
-                    getSheenGlossiness();
-                    litArgs_sheen_gloss = sGlossiness;
+                    getSheenRoughness();
+                    litArgs_sheen_roughness = sRoughness;
                 #endif
 
                 // metalness
@@ -213,11 +213,11 @@ export default /* glsl */`
                     litArgs_specularityFactor = dSpecularityFactor;
                 #endif
 
-                // gloss
-                getGlossiness();
+                // roughness
+                getRoughness();
                 getSpecularity();
                 litArgs_specularity = dSpecularity;
-                litArgs_gloss = dGlossiness;
+                litArgs_roughness = dRoughness;
             #endif
 
             // ao
@@ -233,10 +233,10 @@ export default /* glsl */`
             // clearcoat
             #ifdef LIT_CLEARCOAT
                 getClearCoat();
-                getClearCoatGlossiness();
+                getClearCoatRoughness();
                 getClearCoatNormal();
                 litArgs_clearcoat_specularity = ccSpecularity;
-                litArgs_clearcoat_gloss = ccGlossiness;
+                litArgs_clearcoat_roughness = ccRoughness;
                 litArgs_clearcoat_worldNormal = ccNormalW;
             #endif
 

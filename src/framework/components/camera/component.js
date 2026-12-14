@@ -178,7 +178,7 @@ class CameraComponent extends Component {
      * - {@link SHADERPASS_OPACITY}
      * - {@link SHADERPASS_WORLDNORMAL}
      * - {@link SHADERPASS_SPECULARITY}
-     * - {@link SHADERPASS_GLOSS}
+     * - {@link SHADERPASS_ROUGHNESS}
      * - {@link SHADERPASS_METALNESS}
      * - {@link SHADERPASS_AO}
      * - {@link SHADERPASS_EMISSION}

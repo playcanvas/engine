@@ -98,7 +98,7 @@ app.root.addChild(light);
 // the shared material - its diffuse color is stored in the material uniform buffer
 const shared = new StandardMaterial();
 shared.diffuse = new Color(0.6, 0.6, 0.6);
-shared.gloss = 0.4;
+shared.roughness = 0.6;
 shared.update();
 
 // creates a labeled sphere using the shared material and returns its mesh instance
@@ -172,12 +172,12 @@ const toggled = createSphere('override: toggled', 1.9);
 let toggleTime = 0;
 let toggleOn = false;
 
-// 5. diffuse, emissive and gloss overrides, all uniforms of the material uniform buffer and applied
+// 5. diffuse, emissive and roughness overrides, all uniforms of the material uniform buffer and applied
 // through the same copy of it
-const mixed = createSphere('override: diffuse\n+ emissive + gloss', 3.8);
+const mixed = createSphere('override: diffuse\n+ emissive + roughness', 3.8);
 mixed.setParameter('material_diffuse', hueToLinear(0.6, new Float32Array(3)));
 mixed.setParameter('material_emissive', new Float32Array([0.35, 0.12, 0.02]));
-mixed.setParameter('material_gloss', 0.9);
+mixed.setParameter('material_roughness', 0.1);
 
 const materialColor = new Color();
 let time = 0;

@@ -108,16 +108,16 @@ app.scene.layers.getLayerByName('Skybox').enabled = false;
  *
  * @param {Color} color - The base color.
  * @param {number} metalness - The metalness.
- * @param {number} gloss - The glossiness.
+ * @param {number} roughness - The roughness.
  * @param {number} [glow] - Optional emissive intensity, using the base color as the emissive color.
  * @returns {StandardMaterial} The material.
  */
-const createMaterial = (color, metalness, gloss, glow = 0) => {
+const createMaterial = (color, metalness, roughness, glow = 0) => {
     const material = new StandardMaterial();
     material.diffuse = color;
     material.useMetalness = true;
     material.metalness = metalness;
-    material.gloss = gloss;
+    material.roughness = roughness;
     if (glow > 0) {
         material.diffuse = color.clone().mulScalar(0.2);
         material.emissive = color;
@@ -164,7 +164,7 @@ const hueToColor = (hue) => {
 createPrimitive(
     app.root,
     'plane',
-    createMaterial(new Color(0.4, 0.4, 0.44), 0, 0.1),
+    createMaterial(new Color(0.4, 0.4, 0.44), 0, 0.9),
     new Vec3(0, 0, 0),
     new Vec3(300, 1, 300)
 );
@@ -177,7 +177,7 @@ createPrimitive(
  * @returns {StandardMaterial} The glass material.
  */
 const createGlass = (tint) => {
-    const material = createMaterial(tint, 0, 0.95);
+    const material = createMaterial(tint, 0, 0.05);
     material.blendType = BLEND_NORMAL;
     material.opacityFadesSpecular = false;
     material.update();
@@ -187,8 +187,8 @@ const createGlass = (tint) => {
 /** @type {Entity[]} */
 const spinners = [];
 
-const metal = createMaterial(new Color(0.9, 0.9, 0.95), 1, 0.9);
-const gold = createMaterial(new Color(1, 0.72, 0.3), 1, 0.85);
+const metal = createMaterial(new Color(0.9, 0.9, 0.95), 1, 0.1);
+const gold = createMaterial(new Color(1, 0.72, 0.3), 1, 0.15);
 
 /**
  * Builds a display: a glowing helix of orbs around a gold spire on an illuminated plinth,
@@ -231,7 +231,7 @@ const buildDisplay = (position) => {
             createPrimitive(
                 sculpture,
                 'sphere',
-                createMaterial(hueToColor((t * 0.8 + strand * 0.5) % 1), 0, 0.9, 1.0),
+                createMaterial(hueToColor((t * 0.8 + strand * 0.5) % 1), 0, 0.1, 1.0),
                 new Vec3(Math.cos(angle) * radius, 0.4 + t * 4.6, Math.sin(angle) * radius),
                 new Vec3(size, size, size)
             );

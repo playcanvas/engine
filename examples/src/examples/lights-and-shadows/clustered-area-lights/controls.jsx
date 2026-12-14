@@ -59,7 +59,7 @@ export function Controls({ observer }) {
                 {toggle('Animate', 'lights.animate')}
             </Panel>
             <Panel headerText='Floor'>
-                {slider('Gloss', 'floor.gloss', 0, 1)}
+                {slider('Roughness', 'floor.roughness', 0, 2)}
                 {slider('Metalness', 'floor.metalness', 0, 1)}
             </Panel>
         </>

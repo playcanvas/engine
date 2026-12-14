@@ -303,16 +303,16 @@ const mirror = (outline) => outline.map(([x, z]) => [-x, z]).reverse();
  * Creates a vertex colored material for the models.
  *
  * @param {number} metalness - The metalness.
- * @param {number} gloss - The glossiness.
+ * @param {number} roughness - The roughness.
  * @returns {StandardMaterial} The material.
  */
-const createPaintMaterial = (metalness, gloss) => {
+const createPaintMaterial = (metalness, roughness) => {
     const material = new StandardMaterial();
     material.diffuseVertexColor = true;
     material.vertexColorGamma = true;
     material.useMetalness = true;
     material.metalness = metalness;
-    material.gloss = gloss;
+    material.roughness = roughness;
     applyAtmosphere(material);
     material.update();
     return material;
@@ -340,12 +340,12 @@ export const createMaterials = () => {
     canopy.diffuse = new Color(0.02, 0.025, 0.03);
     canopy.useMetalness = true;
     canopy.metalness = 0.6;
-    canopy.gloss = 0.95;
+    canopy.roughness = 0.05;
     canopy.specularityFactor = 1;
     applyAtmosphere(canopy);
     canopy.update();
 
-    const burnt = createPaintMaterial(0.1, 0.15);
+    const burnt = createPaintMaterial(0.1, 0.85);
     burnt.diffuse = new Color(0.16, 0.15, 0.14);
     burnt.update();
 
@@ -359,7 +359,7 @@ export const createMaterials = () => {
     };
 
     return {
-        paint: createPaintMaterial(0.35, 0.55),
+        paint: createPaintMaterial(0.35, 0.45),
         canopy,
         burnt,
         redLight: light(1, 0.05, 0.03),

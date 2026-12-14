@@ -106,7 +106,7 @@ app.scene.ambientBakeOcclusionContrast = -0.4;
 // the material of the meshes that take their lightmap from the mesh instance
 const plain = new StandardMaterial();
 plain.diffuse = new Color(0.8, 0.8, 0.8);
-plain.gloss = 0.3;
+plain.roughness = 0.7;
 plain.update();
 
 // the same material with a lightmap assigned on it, as a glb or the Editor would. A mottled texture
@@ -114,7 +114,7 @@ plain.update();
 // the box and plane primitives both provide.
 const withLightmap = new StandardMaterial();
 withLightmap.diffuse = new Color(0.8, 0.8, 0.8);
-withLightmap.gloss = 0.3;
+withLightmap.roughness = 0.7;
 withLightmap.lightMap = assets.lightmap.resource;
 withLightmap.lightMapUv = 1;
 withLightmap.update();
