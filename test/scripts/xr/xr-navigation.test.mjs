@@ -599,6 +599,23 @@ describe('XrNavigation', function () {
             expectRigAt(0, -2.79);
         });
 
+        it('lands a teleport in front of a wall just past where a segment of the arc starts, with a raycast that misses what it starts close to', function () {
+            // where the segments of the arc end, aimed with nothing to hit
+            const ends = [];
+            script.castRay = (start, end) => {
+                ends.push(end.clone());
+                return null;
+            };
+            teleportAt(new Vec3(0, 1, -3));
+
+            // a wall 5 millimeters past the end of the segment about 3 meters ahead, where the next
+            // segment starts
+            const face = ends.find(end => end.z < -2.8).z - 0.005;
+            script.castRay = castOverMissingNear([FLOOR, { min: [-10, 0, face - 0.2], max: [10, 3, face] }]);
+            teleportAt(new Vec3(0, 1, -3));
+            expectRigAt(0, face + 0.21);
+        });
+
         it('lands a teleport in front of a railing the arc comes down on', function () {
             script.castRay = castOver([FLOOR, RAILING]);
             teleportAt(new Vec3(0, 1, -2.02));
