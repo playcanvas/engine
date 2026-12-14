@@ -2512,13 +2512,6 @@ _defineRemovedTint('ambientTint');
 _defineRemovedTint('specularTint');
 _defineRemovedTint('specularityFactorTint');
 
-_defineDeprecatedAlias('aoVertexColor', 'aoMapVertexColor');
-_defineDeprecatedAlias('diffuseVertexColor', 'diffuseMapVertexColor');
-_defineDeprecatedAlias('specularVertexColor', 'specularMapVertexColor');
-_defineDeprecatedAlias('emissiveVertexColor', 'emissiveMapVertexColor');
-_defineDeprecatedAlias('metalnessVertexColor', 'metalnessMapVertexColor');
-_defineDeprecatedAlias('opacityVertexColor', 'opacityMapVertexColor');
-_defineDeprecatedAlias('lightVertexColor', 'lightMapVertexColor');
 _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
 
 // #if _DEBUG

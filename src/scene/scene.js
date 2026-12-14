@@ -12,7 +12,6 @@ import { LightingParams } from './lighting/lighting-params.js';
 import { Sky } from './skybox/sky.js';
 import { Immediate } from './immediate/immediate.js';
 import { FogParams } from './fog-params.js';
-import { getDefaultMaterial } from './materials/default-material.js';
 
 /**
  * @import { Entity } from '../framework/entity.js'
@@ -871,15 +870,6 @@ class Scene extends EventHandler {
     }
 
     // ---- deprecated block start ----
-
-    /**
-     * @deprecated No replacement is available.
-     * @ignore
-     */
-    get defaultMaterial() {
-        Debug.deprecated('Scene#defaultMaterial is deprecated.');
-        return getDefaultMaterial(this.device);
-    }
 
     /**
      * @deprecated Use Scene#fog.color instead.
