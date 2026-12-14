@@ -236,16 +236,33 @@ describe('XrNavigation', function () {
             expect(script.currentGroundHeight).to.be.closeTo(0, 1e-6);
         });
 
-        it('stops where there is no ground', function () {
-            script.castRay = castOver([{ min: [-10, -1, -0.1], max: [10, 0, 10] }]);
-            walk(4);
-            expectRigAt(0, 0);
+        it('keeps its height where there is no ground', function () {
+            // a deck 0.45 meters high under the rig, its edge just ahead, and nothing below it
+            rig.setPosition(0, 0.45, 0);
+            script.currentGroundHeight = 0.45;
+            script.castRay = castOver([{ min: [-10, 0, -0.1], max: [10, 0.45, 10] }]);
+            walk(2);
+            expectRigAt(0.45, -0.3);
+            expect(script.currentGroundHeight).to.be.closeTo(0.45, 1e-6);
+        });
+
+        it('moves as it does without castRay when castRay never hits', function () {
+            // such as in a scene with no colliders
+            script.castRay = () => null;
+            walk(2);
+            expectRigAt(0, -0.3);
         });
 
         it('stops short of a wall', function () {
             script.castRay = castOver([FLOOR, { min: [-10, 0, -1], max: [10, 3, -0.82] }]);
             walk(20);
             // the last whole frame that keeps the head 0.2 meters from the wall
+            expectRigAt(0, -0.6);
+        });
+
+        it('stops short of a wall where castRay finds no ground', function () {
+            script.castRay = castOver([{ min: [-10, 0, -1], max: [10, 3, -0.82] }]);
+            walk(20);
             expectRigAt(0, -0.6);
         });
 

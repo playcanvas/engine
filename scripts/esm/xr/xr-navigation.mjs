@@ -227,10 +227,10 @@ class XrNavigation extends Script {
      * railing, a table or a drop, when they stay behind, only moving with it along the way. Smooth
      * locomotion climbs steps as high as {@link XrNavigation#maxStepHeight}, goes up and down
      * slopes, and walks off edges onto whatever lies below. It stops a little short of a higher
-     * step, a railing or a wall, and where there is no ground. Walking about on foot, the rig
-     * follows the ground up and down a step at a time, and down a drop once the head is further
-     * out over it than a lean, half a meter. A meter past anything else, the feet catch up with
-     * the head at the same height. Without castRay, the rig keeps its height.
+     * step, a railing or a wall, and keeps its height where castRay finds no ground. Walking about
+     * on foot, the rig follows the ground up and down a step at a time, and down a drop once the
+     * head is further out over it than a lean, half a meter. A meter past anything else, the feet
+     * catch up with the head at the same height. Without castRay, the rig keeps its height.
      * @attribute
      */
     followGround = true;
@@ -1147,8 +1147,8 @@ class XrNavigation extends Script {
     /**
      * Moves the rig by a horizontal step over the ground that {@link XrNavigation#castRay}
      * finds under the feet: the step climbs to ground up to {@link XrNavigation#maxStepHeight}
-     * higher, and drops to ground any lower. It stops a little short of a higher step, a railing or
-     * a wall, and where there is no ground.
+     * higher, drops to ground any lower, and keeps its height where there is no ground. It stops a
+     * little short of a higher step, a railing or a wall.
      *
      * @param {number} dx - The step along world X in meters.
      * @param {number} dz - The step along world Z in meters.
@@ -1182,11 +1182,16 @@ class XrNavigation extends Script {
         // is in the way. The cast starts at the height of the head, so that a ceiling above it
         // isn't ground, but no lower than the knee, for a head lower down
         const there = this._groundBelow(feet.x + dx, feet.z + dz, Math.max(head.y, knee));
-        if (there === null || there > reach) return;
+        if (there !== null && there > reach) return;
 
         this.entity.translate(dx, 0, dz);
-        this._climb += there - ground;
-        this._currentGroundY = there;
+
+        // with no ground found, such as where the floor has no collider, keep the height, as
+        // without castRay
+        if (there !== null) {
+            this._climb += there - ground;
+            this._currentGroundY = there;
+        }
     }
 
     /**
