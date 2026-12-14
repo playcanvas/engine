@@ -26,6 +26,9 @@ import { getMaterialLayout } from './material-uniform-buffer-layout.js';
 import { getTextureDescriptors, getTextureIdentifiers, getTextureSharing } from './standard-material-textures.js';
 import { StandardMaterialMapTransforms } from './standard-material-map-transforms.js';
 import { StandardMaterialOptionsBuilder } from './standard-material-options-builder.js';
+// #if _DEBUG
+import { glossReplacement } from './standard-material-legacy-hints.js';
+// #endif
 import { standardMaterialCubemapParameters, standardMaterialTextureParameters } from './standard-material-parameters.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
@@ -2523,20 +2526,15 @@ _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
 // define these stubs, which point at the roughness API and at the feature. The feature replaces
 // them, so they are configurable.
 (() => {
-    const replacements = {
-        shininess: 'roughness',
-        sheenGlossiness: 'sheenRoughness',
-        clearCoatGlossiness: 'clearCoatRoughness',
-        glossMapVertexColor: 'roughnessVertexColor'
-    };
-    [['gloss', 'roughness'], ['clearCoatGloss', 'clearCoatRoughness'], ['sheenGloss', 'sheenRoughness']].forEach(([gloss, roughness]) => {
+    const names = ['shininess', 'sheenGlossiness', 'clearCoatGlossiness', 'glossMapVertexColor'];
+    ['gloss', 'clearCoatGloss', 'sheenGloss'].forEach((gloss) => {
         ['', 'Invert', 'Map', 'MapUv', 'MapChannel', 'MapTiling', 'MapOffset', 'MapRotation', 'VertexColor', 'VertexColorChannel'].forEach((suffix) => {
-            replacements[`${gloss}${suffix}`] = suffix === 'Invert' ? `${roughness}FromGloss` : `${roughness}${suffix}`;
+            names.push(`${gloss}${suffix}`);
         });
     });
 
-    Object.entries(replacements).forEach(([name, replacement]) => {
-        const message = `StandardMaterial#${name} is deprecated and ignored. Use StandardMaterial#${replacement} instead, or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.`;
+    names.forEach((name) => {
+        const message = `StandardMaterial#${name} is deprecated and ignored. ${glossReplacement(name)} Or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.`;
         Object.defineProperty(StandardMaterial.prototype, name, {
             get: function () {
                 Debug.errorOnce(message);

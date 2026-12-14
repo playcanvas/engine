@@ -1,4 +1,5 @@
 import { Debug } from '../../core/debug.js';
+import { glossReplacement } from './standard-material-legacy-hints.js';
 import { StandardMaterial } from './standard-material.js';
 
 // The deprecated gloss API of StandardMaterial, which featureLegacyMaterials installs. Only the
@@ -44,8 +45,8 @@ const setGloss = (material, family, gloss) => {
     }
 };
 
-const deprecated = (name, replacement) => {
-    Debug.deprecated(`StandardMaterial#${name} is deprecated. Use ${replacement} instead.`);
+const deprecated = (name) => {
+    Debug.deprecated(`StandardMaterial#${name} is deprecated. ${glossReplacement(name)}`);
 };
 
 // defines a deprecated accessor, configurable so that it replaces the debug stub of the material
@@ -53,14 +54,13 @@ const define = (name, get, set) => {
     Object.defineProperty(StandardMaterial.prototype, name, { get, set, configurable: true });
 };
 
-// a deprecated property which is another property under an old name, with the property to use
-// instead, when the other property is deprecated too
-const defineAlias = (oldName, newName, replacement = newName) => {
+// a deprecated property which is another property under an old name
+const defineAlias = (oldName, newName) => {
     define(oldName, function () {
-        deprecated(oldName, `StandardMaterial#${replacement}`);
+        deprecated(oldName);
         return this[newName];
     }, function (value) {
-        deprecated(oldName, `StandardMaterial#${replacement}`);
+        deprecated(oldName);
         this[newName] = value;
     });
 };
@@ -71,21 +71,20 @@ const defineFamily = (family) => {
 
     // the gloss constant
     define(gloss, function () {
-        deprecated(gloss, `StandardMaterial#${roughness}`);
+        deprecated(gloss);
         return getGloss(this, family);
     }, function (value) {
-        deprecated(gloss, `StandardMaterial#${roughness}`);
+        deprecated(gloss);
         setGloss(this, family, value);
     });
 
     // the invert flag reinterprets the gloss value, which is kept
     const invert = `${gloss}Invert`;
-    const invertReplacement = `StandardMaterial#${roughness}FromGloss, which applies to the map and vertex colors only,`;
     define(invert, function () {
-        deprecated(invert, invertReplacement);
+        deprecated(invert);
         return !!(this._legacyGlossInvert & family.bit);
     }, function (value) {
-        deprecated(invert, invertReplacement);
+        deprecated(invert);
         const glossValue = getGloss(this, family);
         this._legacyGlossInvert = value ? (this._legacyGlossInvert | family.bit) : (this._legacyGlossInvert & ~family.bit);
         setGloss(this, family, glossValue);
@@ -96,10 +95,10 @@ const defineFamily = (family) => {
         const name = `${gloss}${suffix}`;
         const newName = `${roughness}${suffix}`;
         define(name, function () {
-            deprecated(name, `StandardMaterial#${newName}`);
+            deprecated(name);
             return this[newName];
         }, function (value) {
-            deprecated(name, `StandardMaterial#${newName}`);
+            deprecated(name);
             const glossValue = getGloss(this, family);
             this[newName] = value;
             setGloss(this, family, glossValue);
@@ -124,17 +123,17 @@ const installLegacyGloss = () => {
 
     // the shininess is the gloss in the range 0 to 100
     define('shininess', function () {
-        deprecated('shininess', 'StandardMaterial#roughness');
+        deprecated('shininess');
         return getGloss(this, families[0]) * 100;
     }, function (value) {
-        deprecated('shininess', 'StandardMaterial#roughness');
+        deprecated('shininess');
         setGloss(this, families[0], value * 0.01);
     });
 
     // older names of gloss properties
-    defineAlias('sheenGlossiness', 'sheenGloss', 'sheenRoughness');
-    defineAlias('clearCoatGlossiness', 'clearCoatGloss', 'clearCoatRoughness');
-    defineAlias('glossMapVertexColor', 'glossVertexColor', 'roughnessVertexColor');
+    defineAlias('sheenGlossiness', 'sheenGloss');
+    defineAlias('clearCoatGlossiness', 'clearCoatGloss');
+    defineAlias('glossMapVertexColor', 'glossVertexColor');
 };
 
 export { installLegacyGloss };

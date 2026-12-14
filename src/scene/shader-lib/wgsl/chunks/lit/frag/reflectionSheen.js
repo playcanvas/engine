@@ -21,5 +21,5 @@ fn addReflectionSheen(worldNormal: vec3f, viewDir: vec3f, roughness: f32) {
         roughness < 0.25
     );
     let dg: f32 = exp( a * NoV + b ) + dg_add;
-    sReflection = sReflection + (calcReflection(worldNormal, 0.0) * saturate(dg));
+    sReflection = sReflection + (calcReflection(worldNormal, 1.0) * saturate(dg));
 }`;

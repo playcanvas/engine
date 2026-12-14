@@ -16,6 +16,7 @@ import {
 } from '../../../src/scene/constants.js';
 import { LightList } from '../../../src/scene/lighting/light-list.js';
 import { Material } from '../../../src/scene/materials/material.js';
+import { glossReplacement } from '../../../src/scene/materials/standard-material-legacy-hints.js';
 import { StandardMaterialOptions } from '../../../src/scene/materials/standard-material-options.js';
 import { StandardMaterialValidator } from '../../../src/scene/materials/standard-material-validator.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
@@ -1245,8 +1246,16 @@ describe('StandardMaterial', function () {
                 expect(material.roughness).to.equal(0.75);
                 expect(gloss).to.equal(undefined);
                 expect(errorStub.callCount).to.equal(2);
-                expect(errorStub.firstCall.args[0]).to.equal('StandardMaterial#gloss is deprecated and ignored. Use StandardMaterial#roughness instead, or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.');
-                expect(errorStub.secondCall.args[0]).to.contain('Use StandardMaterial#sheenRoughnessFromGloss instead');
+                expect(errorStub.firstCall.args[0]).to.equal('StandardMaterial#gloss is deprecated and ignored. Use StandardMaterial#roughness instead, which is inverted: roughness = 1 - gloss, or 2 - gloss with roughnessFromGloss when a gloss map or vertex colors are used. Or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.');
+                expect(errorStub.secondCall.args[0]).to.equal('StandardMaterial#sheenGlossInvert is deprecated and ignored. A sheenRoughnessMap is read as roughness by default, as sheenGlossInvert = true did. Set StandardMaterial#sheenRoughnessFromGloss = true only for a map that holds gloss. Or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.');
+            });
+
+            it('describes how to replace each gloss property', function () {
+                expect(glossReplacement('shininess')).to.equal('Use StandardMaterial#roughness instead, which is inverted: roughness = 1 - shininess / 100.');
+                expect(glossReplacement('clearCoatGlossiness')).to.contain('clearCoatRoughness = 1 - clearCoatGlossiness');
+                expect(glossReplacement('glossMap')).to.equal('Use StandardMaterial#roughnessMap instead, with roughnessFromGloss = true if it holds gloss.');
+                expect(glossReplacement('glossMapVertexColor')).to.equal('Use StandardMaterial#roughnessVertexColor instead, with roughnessFromGloss = true if it holds gloss.');
+                expect(glossReplacement('sheenGlossMapTiling')).to.equal('Use StandardMaterial#sheenRoughnessMapTiling instead.');
             });
         });
 
