@@ -50,10 +50,6 @@ class MaterialHandler extends ResourceHandler {
         // assigned; the material waits for its textures while any remain
         this._pendingMaps = new WeakMap();
 
-        // the env atlas each material generated from the prefiltered cubemaps of a cubemap asset,
-        // to tell it from an env atlas assigned to the material since
-        this._generatedAtlases = new WeakMap();
-
         // the json parser is the catch-all for material assets; the handler keeps a reference to
         // it as patch uses its migrate/initialize when binding standard material assets
         this._parser = new JsonStandardMaterialParser();
@@ -206,19 +202,9 @@ class MaterialHandler extends ResourceHandler {
         // the primary cubemap texture
         material[parameterName] = textures[0];
 
-        // set prefiltered textures
-        if (parameterName === 'cubeMap') {
-            const prefiltered = textures.slice(1);
-            if (prefiltered.every(t => t)) {
-                // assigning the same set again generates no env atlas
-                const current = material.prefilteredCubemaps;
-                if (!prefiltered.every((t, i) => current[i] === t)) {
-                    material.prefilteredCubemaps = prefiltered;
-                    this._generatedAtlases.set(material, material.envAtlas);
-                }
-            } else if (prefiltered[0]) {
-                material.envAtlas = prefiltered[0];
-            }
+        // set the prefiltered env atlas
+        if (parameterName === 'cubeMap' && textures[1]) {
+            material.envAtlas = textures[1];
         }
     }
 
@@ -239,7 +225,7 @@ class MaterialHandler extends ResourceHandler {
 
         // release each texture the material still holds from this asset, as any of them may
         // have been replaced since the asset assigned them
-        const [cubemap, ...prefiltered] = cubemapAsset.resources;
+        const [cubemap, envAtlas] = cubemapAsset.resources;
         let released = false;
 
         if (cubemap && material[parameterName] === cubemap) {
@@ -247,30 +233,9 @@ class MaterialHandler extends ResourceHandler {
             released = true;
         }
 
-        if (parameterName === 'cubeMap') {
-            if (prefiltered.length && prefiltered.every(t => t)) {
-                const current = material.prefilteredCubemaps;
-                if (prefiltered.every((t, i) => current[i] === t)) {
-                    // clearing them destroys the current env atlas of the material, so when it is
-                    // not the one generated from them, but one assigned to the material since, it
-                    // is kept and the generated one is destroyed instead
-                    const atlas = material.envAtlas;
-                    const generated = this._generatedAtlases.get(material);
-                    if (atlas !== generated) {
-                        material.envAtlas = null;
-                        material.prefilteredCubemaps = null;
-                        material.envAtlas = atlas;
-                        generated?.destroy();
-                    } else {
-                        material.prefilteredCubemaps = null;
-                    }
-                    this._generatedAtlases.delete(material);
-                    released = true;
-                }
-            } else if (prefiltered[0] && material.envAtlas === prefiltered[0]) {
-                material.envAtlas = null;
-                released = true;
-            }
+        if (parameterName === 'cubeMap' && envAtlas && material.envAtlas === envAtlas) {
+            material.envAtlas = null;
+            released = true;
         }
 
         if (released) {
@@ -369,9 +334,11 @@ class MaterialHandler extends ResourceHandler {
 
             assetReference = material._assetReferences[name];
 
+            // the cubemap asset the material referenced so far
+            const previousAsset = assetReference?.asset ?? null;
+
             // data[name] contains an asset id for a cubemap
-            // if we have an asset id and the prefiltered cubemap data is not set
-            if ((data[name] || data[name] === 0) && !materialAsset.data.prefilteredCubeMap128) {
+            if (data[name] || data[name] === 0) {
                 if (!assetReference) {
                     assetReference = new AssetReference(name, materialAsset, assets, {
                         load: this._onCubemapLoad,
@@ -389,6 +356,12 @@ class MaterialHandler extends ResourceHandler {
                     assetReference.id = data[name];
                 }
 
+                // another cubemap asset is referenced now: release the textures the previous one
+                // assigned, as the material no longer hears of it unloading and destroying them
+                if (previousAsset && previousAsset !== assetReference.asset) {
+                    this._onCubemapRemoveOrUnload(name, materialAsset, previousAsset);
+                }
+
                 if (assetReference.asset) {
                     if (assetReference.asset.loaded) {
                         // asset loaded
@@ -397,9 +370,19 @@ class MaterialHandler extends ResourceHandler {
 
                     assets.load(assetReference.asset);
                 }
+            } else if (assetReference) {
+                // the cubemap has been removed: release the textures its asset assigned, such as
+                // its env atlas, which the material would otherwise keep reflecting
+                if (previousAsset) {
+                    this._onCubemapRemoveOrUnload(name, materialAsset, previousAsset);
+                }
+
+                if (pathMapping) {
+                    assetReference.url = null;
+                } else {
+                    assetReference.id = null;
+                }
             }
-
-
         }
 
         // call to re-initialize material after all textures assigned

@@ -290,15 +290,16 @@ function DracoWorker(myself) {
                 const DracoDecoderModule = myself.DracoDecoderModule ||
                     (typeof module !== 'undefined' && module.exports);
 
-                // initialize draco module
-                DracoDecoderModule({
+                // initialize draco module, from the compiled wasm module, or without one for the
+                // fallback script
+                DracoDecoderModule(data.module ? {
                     instantiateWasm: (imports, successCallback) => {
                         WebAssembly.instantiate(data.module, imports)
                         .then(result => successCallback(result))
                         .catch(reason => console.error(`instantiate failed + ${reason}`));
                         return {};
                     }
-                })
+                } : {})
                 .then((instance) => {
                     draco = instance;
                     workQueue.forEach(data => decode(data));

@@ -1,8 +1,10 @@
 import { expect } from 'chai';
 
 import { Asset } from '../../../src/framework/asset/asset.js';
+import { DdsParser } from '../../../src/framework/parsers/texture/dds.js';
 import {
-    PIXELFORMAT_RGBA8, TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBM, TEXTURETYPE_RGBP
+    PIXELFORMAT_RGBA8, TEXTUREPROJECTION_EQUIRECT, TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBM,
+    TEXTURETYPE_RGBP
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { createApp } from '../../app.mjs';
@@ -106,5 +108,73 @@ describe('CubemapHandler', function () {
         await setFile(cubemap, file);
 
         expect(cubemap.resource.device).to.exist;
+    });
+
+    describe('legacy prefiltered cubemap data', function () {
+
+        const file = { url: 'sky.dds', filename: 'sky.dds' };
+
+        beforeEach(function () {
+            // the dds parser creates the prefiltered cubemap data: a cubemap holding the
+            // prefiltered cubemaps of 128 to 4 pixels as its mipmaps
+            const ddsParser = app.loader.getHandler('texture').parsers.find(p => p instanceof DdsParser);
+            ddsParser.load = (url, callback) => callback(null, {});
+            ddsParser.open = (url, data, device, textureOptions) => {
+                const levels = [];
+                for (let size = 128; size >= 4; size >>= 1) {
+                    levels.push([0, 1, 2, 3, 4, 5].map(() => new Uint8Array(size * size * 4)));
+                }
+                return new Texture(device, {
+                    cubemap: true,
+                    width: 128,
+                    height: 128,
+                    format: PIXELFORMAT_RGBA8,
+                    levels,
+                    ...textureOptions
+                });
+            };
+        });
+
+        // counts the draw calls made while the device is restored
+        const countRestoreDraws = () => {
+            const device = app.graphicsDevice;
+            const draw = device.draw;
+            let draws = 0;
+            device.draw = function (...args) {
+                draws++;
+                return draw.apply(this, args);
+            };
+            device.fire('devicerestored');
+            device.draw = draw;
+            return draws;
+        };
+
+        it('is converted to an env atlas', async function () {
+            const cubemap = await loadCubemap(file, { textures: faceUrls, type: TEXTURETYPE_RGBM });
+            const envAtlas = cubemap.resources[1];
+
+            expect(cubemap.resources).to.have.lengthOf(2);
+            expect(envAtlas.cubemap).to.be.false;
+            expect(envAtlas.width).to.equal(512);
+            expect(envAtlas.height).to.equal(512);
+            expect(envAtlas.projection).to.equal(TEXTUREPROJECTION_EQUIRECT);
+            expect(envAtlas.type).to.equal(TEXTURETYPE_RGBM);
+            expect(envAtlas.mipmaps).to.be.false;
+        });
+
+        it('renders the env atlas again when the device is restored', async function () {
+            await loadCubemap(file, { textures: faceUrls, type: TEXTURETYPE_RGBM });
+
+            expect(countRestoreDraws()).to.be.above(0);
+        });
+
+        it('does not render the env atlas once the cubemap asset is unloaded', async function () {
+            const cubemap = await loadCubemap(file, { textures: faceUrls, type: TEXTURETYPE_RGBM });
+            const envAtlas = cubemap.resources[1];
+            cubemap.unload();
+
+            expect(envAtlas.device).to.be.null;
+            expect(countRestoreDraws()).to.equal(0);
+        });
     });
 });

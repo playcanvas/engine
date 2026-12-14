@@ -144,6 +144,10 @@ export default /* wgsl */`
                 return getShadowPCF5x5(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams);
             #endif
 
+            #if LIGHT{i}SHADOWTYPE == PCF_VOGEL_16F || LIGHT{i}SHADOWTYPE == PCF_VOGEL_32F
+                return getShadowPCFVogel(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_shadowFilterParams);
+            #endif
+
         #endif
 
 

@@ -14,6 +14,8 @@ import {
     SHADOW_PCF3_32F,
     SHADOW_PCF5_16F,
     SHADOW_PCF5_32F,
+    SHADOW_PCF_VOGEL_16F,
+    SHADOW_PCF_VOGEL_32F,
     SHADOW_PCSS_32F,
     SHADOW_VSM_16F,
     SHADOW_VSM_32F
@@ -46,7 +48,9 @@ export function Controls({ observer }) {
                             { v: SHADOW_PCF5_16F, t: 'PCF5_16F' },
                             { v: SHADOW_VSM_16F, t: 'VSM_16F' },
                             { v: SHADOW_VSM_32F, t: 'VSM_32F' },
-                            { v: SHADOW_PCSS_32F, t: 'PCSS_32F' }
+                            { v: SHADOW_PCSS_32F, t: 'PCSS_32F' },
+                            { v: SHADOW_PCF_VOGEL_32F, t: 'PCF_VOGEL_32F' },
+                            { v: SHADOW_PCF_VOGEL_16F, t: 'PCF_VOGEL_16F' }
                         ]}
                     />
                 </LabelGroup>
@@ -118,6 +122,24 @@ export function Controls({ observer }) {
                         link={{ observer, path: 'settings.light.penumbraFalloff' }}
                         min={1}
                         max={10}
+                        precision={1}
+                    />
+                </LabelGroup>
+                <LabelGroup text='Samples'>
+                    <SliderInput
+                        binding={new BindingTwoWay()}
+                        link={{ observer, path: 'settings.light.shadowSamples' }}
+                        min={1}
+                        max={64}
+                        precision={0}
+                    />
+                </LabelGroup>
+                <LabelGroup text='Vogel Radius'>
+                    <SliderInput
+                        binding={new BindingTwoWay()}
+                        link={{ observer, path: 'settings.light.shadowFilterRadius' }}
+                        min={0}
+                        max={8}
                         precision={1}
                     />
                 </LabelGroup>

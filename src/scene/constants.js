@@ -373,21 +373,43 @@ export const SHADOW_PCF3_16F = 8;
 export const SHADOW_PCF5_16F = 9;
 
 /**
+ * A shadow sampling technique using a 32-bit shadow map that averages depth comparisons over a
+ * disk of samples in a Vogel (golden angle spiral) pattern, rotated differently for each pixel.
+ * The number of samples is set by {@link LightComponent#shadowSamples} and the radius of the disk
+ * by {@link LightComponent#shadowFilterRadius}. The rotation turns the banding of a fixed pattern
+ * into fine noise, which changes every frame while the camera jitters, so that temporal
+ * anti-aliasing (TAA) resolves it into smooth shadow edges. Supported by directional lights only,
+ * other lights fall back to {@link SHADOW_PCF3_32F}.
+ * @category Graphics
+ */
+export const SHADOW_PCF_VOGEL_32F = 10;
+
+/**
+ * A shadow sampling technique using a 16-bit shadow map that averages depth comparisons over a
+ * rotated disk of samples, see {@link SHADOW_PCF_VOGEL_32F}. Supported by directional lights only,
+ * other lights fall back to {@link SHADOW_PCF3_16F}.
+ * @category Graphics
+ */
+export const SHADOW_PCF_VOGEL_16F = 11;
+
+/**
  * Information about shadow types.
  *
  * @type {Map<number, { name: string, format: number, pcf?: boolean, vsm?: boolean }>}
  * @ignore
  */
 export const shadowTypeInfo = new Map([
-    [SHADOW_PCF1_32F,    { name: 'PCF1_32F', kind: 'PCF1', format: PIXELFORMAT_DEPTH, pcf: true }],
-    [SHADOW_PCF3_32F,    { name: 'PCF3_32F', kind: 'PCF3', format: PIXELFORMAT_DEPTH, pcf: true }],
-    [SHADOW_PCF5_32F,    { name: 'PCF5_32F', kind: 'PCF5', format: PIXELFORMAT_DEPTH, pcf: true }],
-    [SHADOW_PCF1_16F,    { name: 'PCF1_16F', kind: 'PCF1', format: PIXELFORMAT_DEPTH16, pcf: true }],
-    [SHADOW_PCF3_16F,    { name: 'PCF3_16F', kind: 'PCF3', format: PIXELFORMAT_DEPTH16, pcf: true }],
-    [SHADOW_PCF5_16F,    { name: 'PCF5_16F', kind: 'PCF5', format: PIXELFORMAT_DEPTH16, pcf: true }],
-    [SHADOW_VSM_16F,     { name: 'VSM_16F', kind: 'VSM', format: PIXELFORMAT_RGBA16F, vsm: true }],
-    [SHADOW_VSM_32F,     { name: 'VSM_32F', kind: 'VSM', format: PIXELFORMAT_RGBA32F, vsm: true }],
-    [SHADOW_PCSS_32F,    { name: 'PCSS_32F', kind: 'PCSS', format: PIXELFORMAT_R32F, pcss: true }]
+    [SHADOW_PCF1_32F,       { name: 'PCF1_32F', kind: 'PCF1', format: PIXELFORMAT_DEPTH, pcf: true }],
+    [SHADOW_PCF3_32F,       { name: 'PCF3_32F', kind: 'PCF3', format: PIXELFORMAT_DEPTH, pcf: true }],
+    [SHADOW_PCF5_32F,       { name: 'PCF5_32F', kind: 'PCF5', format: PIXELFORMAT_DEPTH, pcf: true }],
+    [SHADOW_PCF1_16F,       { name: 'PCF1_16F', kind: 'PCF1', format: PIXELFORMAT_DEPTH16, pcf: true }],
+    [SHADOW_PCF3_16F,       { name: 'PCF3_16F', kind: 'PCF3', format: PIXELFORMAT_DEPTH16, pcf: true }],
+    [SHADOW_PCF5_16F,       { name: 'PCF5_16F', kind: 'PCF5', format: PIXELFORMAT_DEPTH16, pcf: true }],
+    [SHADOW_VSM_16F,        { name: 'VSM_16F', kind: 'VSM', format: PIXELFORMAT_RGBA16F, vsm: true }],
+    [SHADOW_VSM_32F,        { name: 'VSM_32F', kind: 'VSM', format: PIXELFORMAT_RGBA32F, vsm: true }],
+    [SHADOW_PCSS_32F,       { name: 'PCSS_32F', kind: 'PCSS', format: PIXELFORMAT_R32F, pcss: true }],
+    [SHADOW_PCF_VOGEL_32F,  { name: 'PCF_VOGEL_32F', kind: 'PCF_VOGEL', format: PIXELFORMAT_DEPTH, pcf: true }],
+    [SHADOW_PCF_VOGEL_16F,  { name: 'PCF_VOGEL_16F', kind: 'PCF_VOGEL', format: PIXELFORMAT_DEPTH16, pcf: true }]
 ]);
 
 /**

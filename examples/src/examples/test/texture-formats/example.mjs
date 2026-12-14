@@ -16,7 +16,8 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     TextureRenderer,
-    basisInitialize,
+    WASMMODULE_BASIS,
+    WasmModule,
     createGraphicsDevice,
     featureTextureAssets
 } from 'playcanvas';
@@ -27,7 +28,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 // The basis transcoder is required for both .basis and (basis-supercompressed) .ktx2 textures
-basisInitialize({
+WasmModule.setConfig(WASMMODULE_BASIS, {
     glueUrl: './assets/wasm/basis/basis.wasm.js',
     wasmUrl: './assets/wasm/basis/basis.wasm.wasm',
     fallbackUrl: './assets/wasm/basis/basis.js'

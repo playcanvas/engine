@@ -28,8 +28,9 @@ const getAssetDataType = (assetData) => {
 
 /**
  * Resource handler for the `cubemap` asset type. Assembles a cube map {@link Texture} from six
- * face texture assets, from a prefiltered environment file, or both, and stores the results in
- * {@link Asset#resources}.
+ * face texture assets, loads a prefiltered environment atlas, or both, and stores the results in
+ * {@link Asset#resources}: the cube map first, followed by the environment atlas. Legacy
+ * prefiltered cubemap data (a dds file) is converted to an environment atlas.
  *
  * @category Asset
  */
@@ -112,8 +113,8 @@ class CubemapHandler extends ResourceHandler {
         const oldResources = cubemapAsset._resources;
         let tex, mip, i;
 
-        // faces, prelit cubemap 128, 64, 32, 16, 8, 4
-        const resources = [null, null, null, null, null, null, null];
+        // faces, prefiltered env atlas
+        const resources = [null, null];
 
         const type = getAssetDataType(assetData);
 
@@ -123,21 +124,16 @@ class CubemapHandler extends ResourceHandler {
             if (assets[0]) {
                 tex = assets[0].resource;
                 if (tex.cubemap) {
-                    for (i = 0; i < 6; ++i) {
-                        resources[i + 1] = new Texture(this._device, {
-                            name: `${cubemapAsset.name}_prelitCubemap${tex.width >> i}`,
-                            cubemap: true,
-                            // assume prefiltered data has same encoding as the faces asset
-                            type: type || tex.type,
-                            width: tex.width >> i,
-                            height: tex.height >> i,
-                            format: tex.format,
-                            levels: [tex._levels[i]],
-                            addressU: ADDRESS_CLAMP_TO_EDGE,
-                            addressV: ADDRESS_CLAMP_TO_EDGE,
-                            // generate cubemaps on the top level only
-                            mipmaps: i === 0
-                        });
+                    // legacy prefiltered cubemap data, which only a dds file holds, converted to an
+                    // env atlas by the dds parser, assuming it has the same encoding as the faces
+                    // asset. The parser is found by its method, as importing it would bundle it,
+                    // with the conversion, in applications without the dds feature
+                    const parsers = this._app.loader.getHandler('texture').parsers;
+                    const ddsParser = parsers.find(parser => parser.convertPrefilteredCubemap);
+                    if (ddsParser) {
+                        resources[1] = ddsParser.convertPrefilteredCubemap(this._device, tex, type || tex.type, `${cubemapAsset.name}_envAtlas`);
+                    } else {
+                        Debug.error(`Cubemap asset [${cubemapAsset.name}] has prefiltered cubemap data which is not a dds file, and is not supported.`);
                     }
                 } else {
                     // prefiltered data is an env atlas
@@ -145,13 +141,8 @@ class CubemapHandler extends ResourceHandler {
                 }
             }
         } else {
-            // prelit asset didn't change so keep the existing cubemap resources
+            // prelit asset didn't change so keep the existing env atlas
             resources[1] = oldResources[1] || null;
-            resources[2] = oldResources[2] || null;
-            resources[3] = oldResources[3] || null;
-            resources[4] = oldResources[4] || null;
-            resources[5] = oldResources[5] || null;
-            resources[6] = oldResources[6] || null;
         }
 
         const faceAssets = assets.slice(1);

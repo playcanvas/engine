@@ -436,7 +436,9 @@ function BasisWorker() {
             return {};
         };
 
-        self.BASIS(config.module ? { instantiateWasm: instantiateWasmFunc } : null)
+        // the fallback script has no compiled module, so it gets an empty config: its factory
+        // parameter defaults only for undefined, and null would fail it
+        self.BASIS(config.module ? { instantiateWasm: instantiateWasmFunc } : {})
         .then((instance) => {
             instance.initializeBasis();
 

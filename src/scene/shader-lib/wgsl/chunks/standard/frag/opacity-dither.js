@@ -4,7 +4,10 @@ export default /* wgsl */`
     #include "bayerPS"
 #endif
 
-uniform blueNoiseJitter: vec4f;
+#ifndef BLUE_NOISE_JITTER
+    #define BLUE_NOISE_JITTER
+    uniform blueNoiseJitter: vec4f;
+#endif
 
 #if STD_OPACITY_DITHER == BLUENOISE
     var blueNoiseTex32 : texture_2d<f32>;

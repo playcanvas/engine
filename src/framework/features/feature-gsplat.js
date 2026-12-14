@@ -7,6 +7,7 @@ import { gsplatGpuSort } from '../../scene/gsplat-unified/gsplat-gpu-sort.js';
 import { GSplatComponentSystem } from '../components/gsplat/system.js';
 import { GSplatHandler } from '../handlers/gsplat.js';
 import { FEATURE_GSPLAT } from './constants.js';
+import { textureImageCore } from './feature-texture-image.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
@@ -14,12 +15,14 @@ import { FEATURE_GSPLAT } from './constants.js';
 
 // The device independent part of Gaussian splats, shared by the feature for each device, so that
 // the component system and the asset handler are added once however many of them an application
-// installs.
+// installs. SOG files hold their data in WebP images, which load as texture assets, so it
+// requires the image texture handler.
 const gsplatCore = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: FEATURE_GSPLAT,
     // #endif
     componentSystems: [GSplatComponentSystem],
+    requires: [textureImageCore],
     install: (host) => {
         const app = /** @type {AppBase} */ (host);
         app.loader.addHandler('gsplat', new GSplatHandler(app));

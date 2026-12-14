@@ -32,8 +32,9 @@ import {
     TouchDevice,
     Vec2,
     Vec3,
+    WASMMODULE_DRACO,
+    WasmModule,
     createGraphicsDevice,
-    dracoInitialize,
     featureGltfAssets,
     featureRender,
     featureScripts,
@@ -62,8 +63,8 @@ const SUN_COMPASS_BEARING = 110;
 const SUN_ELEVATION = 38;
 
 // the tiles are draco compressed
-dracoInitialize({
-    jsUrl: './assets/wasm/draco/draco.wasm.js',
+WasmModule.setConfig(WASMMODULE_DRACO, {
+    glueUrl: './assets/wasm/draco/draco.wasm.js',
     wasmUrl: './assets/wasm/draco/draco.wasm.wasm',
     numWorkers: 4
 });

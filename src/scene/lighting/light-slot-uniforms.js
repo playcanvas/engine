@@ -72,6 +72,7 @@ class LightSlotUniforms {
         this.shadowSearchArea = scope.resolve(`${prefix}shadowSearchArea`);
         this.cameraParams = scope.resolve(`${prefix}cameraParams`);
         this.softShadowParams = scope.resolve(`${prefix}softShadowParams`);
+        this.shadowFilterParams = scope.resolve(`${prefix}shadowFilterParams`);
         this.shadowMatrixPalette = scope.resolve(`${this._paletteName}[0]`);
         this.shadowCascadeDistances = scope.resolve(`${prefix}shadowCascadeDistances`);
         this.shadowCascadeCount = scope.resolve(`${prefix}shadowCascadeCount`);
@@ -146,6 +147,11 @@ class LightSlotUniforms {
                     add(this.softShadowParams, UNIFORMTYPE_VEC4);
                     add(this.shadowCascadeParams, UNIFORMTYPE_MAT4);
                 }
+            }
+
+            // the sample count and radius of the PCF Vogel filter of directional lights
+            if (type === LIGHTTYPE_DIRECTIONAL && light._isPcfVogel) {
+                add(this.shadowFilterParams, UNIFORMTYPE_VEC2);
             }
 
             // cascades - declared for every directional caster, whatever its cascade count
@@ -239,6 +245,10 @@ class LightSlotUniforms {
             this.shadowCascadeCount.setValue(directional.shadowCascadeCount);
             this.shadowCascadeBlend.setValue(1 - directional.cascadeBlend);
             this.shadowIntensity.setValue(directional.shadowIntensity);
+
+            if (directional._isPcfVogel) {
+                this.shadowFilterParams.setValue(directional.getShadowFilterParams());
+            }
 
             // PCSS-only uniforms — skipped for the common PCF / VSM paths, which don't
             // declare or read them in the shader.

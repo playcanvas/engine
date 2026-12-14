@@ -2,10 +2,10 @@ import { expect } from 'chai';
 import { strToU8, zipSync } from 'fflate';
 import { restore, stub } from 'sinon';
 
-import { WasmModule } from '../../../src/core/wasm-module.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { SogBundleParser } from '../../../src/framework/parsers/sog-bundle.js';
 import { SogParser } from '../../../src/framework/parsers/sog.js';
+import { WasmModule } from '../../../src/framework/wasm-module.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { http } from '../../../src/platform/net/http.js';
 import { GSplatSogData } from '../../../src/scene/gsplat/gsplat-sog-data.js';

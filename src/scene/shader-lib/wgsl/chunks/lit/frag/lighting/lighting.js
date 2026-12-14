@@ -34,6 +34,11 @@ export default /* wgsl */`
     #include "shadowPCF5PS"
 #endif
 
+// PCF Vogel of directional lights
+#if defined(SHADOW_KIND_PCF_VOGEL)
+    #include "shadowPCFVogelPS"
+#endif
+
 // PCSS of local lights is not supported on WebGPU, as it is only for non-clustered lights
 
 // PCSS of directional lights

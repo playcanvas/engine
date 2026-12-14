@@ -12,12 +12,25 @@ import {
 import { Texture } from '../../../platform/graphics/texture.js';
 import { Http } from '../../../platform/net/http.js';
 
+import { DdsPrefilteredConverter } from './dds-prefiltered.js';
 import { TextureParser } from './texture.js';
+
+/**
+ * @import { GraphicsDevice } from '../../../platform/graphics/graphics-device.js'
+ */
 
 /**
  * Legacy texture parser for dds files.
  */
 class DdsParser extends TextureParser {
+    /**
+     * The converter of legacy prefiltered cubemap data, created on first use.
+     *
+     * @type {DdsPrefilteredConverter|null}
+     * @private
+     */
+    _prefilteredConverter = null;
+
     canParse(context) {
         return context.ext === 'dds';
     }
@@ -162,6 +175,24 @@ class DdsParser extends TextureParser {
         texture.upload();
 
         return texture;
+    }
+
+    /**
+     * Converts the legacy prefiltered cubemap data of a cubemap asset, loaded from a dds file, to
+     * an env atlas, which is rendered again when the device is restored. The cubemap handler finds
+     * the parser by this method, so that the conversion is only bundled with the dds feature.
+     *
+     * @param {GraphicsDevice} device - The graphics device.
+     * @param {Texture} source - The cubemap holding the prefiltered cubemaps of 128 to 4 pixels as
+     * its mipmaps.
+     * @param {string} type - The texture type of the data, such as rgbm.
+     * @param {string} name - The name of the env atlas.
+     * @returns {Texture} The env atlas.
+     * @ignore
+     */
+    convertPrefilteredCubemap(device, source, type, name) {
+        this._prefilteredConverter ??= new DdsPrefilteredConverter(device);
+        return this._prefilteredConverter.convert(source, type, name);
     }
 }
 

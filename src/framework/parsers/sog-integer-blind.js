@@ -1,4 +1,5 @@
-import { WasmModule } from '../../core/wasm-module.js';
+import { WASMMODULE_ZSTD } from '../constants.js';
+import { WasmModule } from '../wasm-module.js';
 import { Http } from '../../platform/net/http.js';
 import { integerBlindFormat } from '../../scene/gsplat/gsplat-sog-blind.js';
 
@@ -9,7 +10,7 @@ import { integerBlindFormat } from '../../scene/gsplat/gsplat-sog-blind.js';
 // Loading of SOG v3 integer blind textures: `meta.blind` entries with a `format` (`r32u`, `rg32u`,
 // `rgba32u`) are raw 32-bit texels, optionally zstd compressed, uploaded as integer textures the
 // size of the SOG's other textures. zstd needs the application to register the decoder, as for SPZ
-// v4 files: `WasmModule.setConfig('ZstdDecoderModule', { glueUrl, wasmUrl })`.
+// v4 files: `WasmModule.setConfig(WASMMODULE_ZSTD, { glueUrl, wasmUrl })`.
 
 /**
  * Whether a `meta.blind` entry is an integer texture (not a WebP image).
@@ -42,12 +43,12 @@ const fetchIntegerBlind = (handler, url) => new Promise((resolve, reject) => {
  * @returns {Promise<{ decompress: (src: Uint8Array, size: number) => Uint8Array }>} The decoder.
  */
 const zstdDecoder = () => new Promise((resolve, reject) => {
-    if (!WasmModule.getConfig('ZstdDecoderModule')) {
+    if (!WasmModule.getConfig(WASMMODULE_ZSTD)) {
         reject(new Error('SOG integer blind data is zstd compressed, but no ZSTD decoder module is registered. ' +
-            'Use WasmModule.setConfig(\'ZstdDecoderModule\', { glueUrl, wasmUrl }) before loading it.'));
+            'Use WasmModule.setConfig(WASMMODULE_ZSTD, { glueUrl, wasmUrl }) before loading it.'));
         return;
     }
-    WasmModule.getInstance('ZstdDecoderModule', resolve, (err) => {
+    WasmModule.getInstance(WASMMODULE_ZSTD, resolve, (err) => {
         reject(new Error(`failed to load the ZSTD decoder module: ${err}`));
     });
 });

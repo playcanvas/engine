@@ -32,7 +32,7 @@ class BasisParser extends TextureParser {
             );
 
             if (!basisModuleFound) {
-                callback(`Basis module not found. Asset [${asset.name}](${asset.getFileUrl()}) basis texture variant will not be loaded.`);
+                callback(`The Basis transcoder is not configured, so asset [${asset.name}](${asset.getFileUrl()}) cannot be loaded. Configure it with WasmModule.setConfig(WASMMODULE_BASIS, ...).`);
             }
         };
 

@@ -75,6 +75,11 @@ export default /* wgsl */`
             uniform light{i}_shadowCascadeDistances: vec4f;
             uniform light{i}_shadowCascadeCount: i32;
             uniform light{i}_shadowCascadeBlend: f32;
+
+            // sample count and radius in texels of the PCF Vogel filter
+            #if LIGHT{i}SHADOWTYPE == PCF_VOGEL_32F || LIGHT{i}SHADOWTYPE == PCF_VOGEL_16F
+                uniform light{i}_shadowFilterParams: vec2f;
+            #endif
         #endif
 
         #if LIGHT{i}TYPE == OMNI

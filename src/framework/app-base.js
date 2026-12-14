@@ -1767,7 +1767,7 @@ class AppBase extends EventHandler {
      * @param {number} [settings.render.skyboxIntensity] - Multiplier for skybox intensity. Defaults to 1.
      * @param {number} [settings.render.skyboxLuminance] - Lux (lm/m^2) value for skybox intensity when physical light units are enabled. Defaults to 20000.
      * @param {number} [settings.render.skyboxMip] - The mip level of the skybox to be displayed. Defaults to 0.
-     * Only valid for prefiltered cubemap skyboxes.
+     * A level above 0 displays a blurry skybox from the environment atlas.
      * @param {number[]} [settings.render.skyboxRotation] - Rotation of skybox. Defaults to [0, 0, 0].
      *
      * @param {string} [settings.render.skyType] - The type of the sky. One of the SKYTYPE_* constants. Defaults to {@link SKYTYPE_INFINITE}.

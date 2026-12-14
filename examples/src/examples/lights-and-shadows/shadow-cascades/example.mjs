@@ -85,7 +85,8 @@ data.set('settings', {
         vsmBlurSize: 11, // shader filter blur size for VSM shadows
         penumbraSize: 0.02, // PCSS world-space light area size
         penumbraFalloff: 4, // PCSS softening curve falloff
-        shadowSamples: 16, // PCSS filter samples
+        shadowSamples: 16, // PCSS and PCF Vogel filter samples
+        shadowFilterRadius: 3, // PCF Vogel filter radius in shadow map texels
         shadowBlockerSamples: 16, // PCSS blocker search samples
         everyFrame: true // true if all cascades update every frame
     }

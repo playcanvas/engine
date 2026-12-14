@@ -63,6 +63,7 @@ const _properties = [
     'penumbraFalloff',
     'shadowSamples',
     'shadowBlockerSamples',
+    'shadowFilterRadius',
     'volumetricScattering'
 ];
 
@@ -880,6 +881,8 @@ class LightComponent extends Component {
      * - {@link SHADOW_VSM_16F}
      * - {@link SHADOW_VSM_32F}
      * - {@link SHADOW_PCSS_32F}
+     * - {@link SHADOW_PCF_VOGEL_32F} (directional lights only)
+     * - {@link SHADOW_PCF_VOGEL_16F} (directional lights only)
      *
      * Defaults to {@link SHADOW_PCF3_32F}.
      *
@@ -1396,8 +1399,10 @@ class LightComponent extends Component {
 
     /**
      * Sets the number of shadow samples used for soft shadows when the shadow type is
-     * {@link SHADOW_PCSS_32F}. This value should be a positive whole number starting at 1. Higher
-     * values result in smoother shadows but can significantly decrease performance. Defaults to 16.
+     * {@link SHADOW_PCSS_32F}, {@link SHADOW_PCF_VOGEL_32F} or {@link SHADOW_PCF_VOGEL_16F}. This
+     * value should be a positive whole number starting at 1, and the PCF Vogel types use at most 64.
+     * Higher values result in smoother shadows but can significantly decrease performance. Defaults
+     * to 16.
      *
      * @type {number}
      */
@@ -1437,6 +1442,26 @@ class LightComponent extends Component {
      */
     get shadowBlockerSamples() {
         return this._light.shadowBlockerSamples;
+    }
+
+    /**
+     * Sets the radius of the disk the {@link SHADOW_PCF_VOGEL_32F} and {@link SHADOW_PCF_VOGEL_16F}
+     * shadow types sample, in shadow map texels. A larger radius gives softer shadow edges, and
+     * needs more {@link shadowSamples} to stay free of visible noise. Defaults to 3.
+     *
+     * @type {number}
+     */
+    set shadowFilterRadius(value) {
+        this._light.shadowFilterRadius = value;
+    }
+
+    /**
+     * Gets the radius of the disk the PCF Vogel shadow types sample, in shadow map texels.
+     *
+     * @type {number}
+     */
+    get shadowFilterRadius() {
+        return this._light.shadowFilterRadius;
     }
 
     /**

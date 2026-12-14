@@ -9,8 +9,8 @@ import { textureAssetsCore } from './feature-texture-assets-core.js';
  */
 
 /**
- * DDS textures: the loading of texture assets from DDS files, including the prefiltered cubemaps
- * of cubemap assets stored in DDS files. Add it to {@link AppOptions#features} to load DDS files.
+ * DDS textures: the loading of texture assets from DDS files, including the legacy prefiltered
+ * cubemap data of cubemap assets stored in DDS files. Add it to {@link AppOptions#features} to load DDS files.
  * {@link featureTextureAssets} brings it, with the other texture formats.
  *
  * @type {Feature}
