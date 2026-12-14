@@ -233,12 +233,14 @@ jobs:
                 .map(entry => errorBlock(`❌ \`${entry}\` failed to bundle on the base commit:`, appBase[entry].error))
             ];
 
-            // modules the PR adds, removes or resizes, merged over the entry points they occur in
+            // modules the PR adds, removes or resizes: path -> delta -> the entry points with that delta.
+            // Each entry point tree-shakes a module to the exports it uses, so the same module can
+            // change by a different amount in each; entry points are merged only on an equal delta.
             const moduleChanges = { added: new Map(), removed: new Map(), resized: new Map() };
             const note = (kind, path, delta, entry) => {
-              const change = moduleChanges[kind].get(path) || { delta, entries: [] };
-              change.entries.push(entry);
-              moduleChanges[kind].set(path, change);
+              const deltas = moduleChanges[kind].get(path) || new Map();
+              deltas.set(delta, [...(deltas.get(delta) || []), entry]);
+              moduleChanges[kind].set(path, deltas);
             };
             const compared = entries.filter(entry => ok(appBase, entry) && ok(appPr, entry));
             for (const entry of compared) {
@@ -251,14 +253,23 @@ jobs:
                 if (!(path in p)) note('removed', path, -b[path], entry);
               }
             }
-            // largest first, capped; the entry points are named only when not all of them changed
+            // largest first, capped. A module that changed by the same amount in every entry point is
+            // shown with that amount alone; otherwise each amount is labelled with its entry points.
             const MODULE_LIMIT = 20;
+            const largest = deltas => Math.max(...[...deltas.keys()].map(Math.abs));
+            const moduleLine = (path, deltas) => {
+              const groups = [...deltas].sort((x, y) => Math.abs(y[0]) - Math.abs(x[0]));
+              if (groups.length === 1 && groups[0][1].length === compared.length) {
+                return `- \`${path}\` ${signed(groups[0][0])}`;
+              }
+              const labelled = groups.map(([delta, entries]) => `${signed(delta)} (${entries.map(e => `\`${e}\``).join(', ')})`);
+              return `- \`${path}\` ${labelled.join(', ')}`;
+            };
             const moduleLines = (changes) => {
               const lines = [...changes]
-                .sort((x, y) => Math.abs(y[1].delta) - Math.abs(x[1].delta))
+                .sort((x, y) => largest(y[1]) - largest(x[1]))
                 .slice(0, MODULE_LIMIT)
-                .map(([path, { delta, entries }]) => `- \`${path}\` ${signed(delta)}`
-                  + (entries.length < compared.length ? ` (${entries.map(e => `\`${e}\``).join(', ')})` : ''));
+                .map(([path, deltas]) => moduleLine(path, deltas));
               if (changes.size > MODULE_LIMIT) lines.push(`- … and ${changes.size - MODULE_LIMIT} more`);
               return lines.join('\n');
             };
