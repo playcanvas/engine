@@ -435,6 +435,7 @@ class Scene extends EventHandler {
         return this._ambientBakeSpherePart;
     }
 
+    // #if _DEBUG
     /**
      * @type {boolean}
      * @ignore
@@ -442,6 +443,7 @@ class Scene extends EventHandler {
     set clusteredLightingEnabled(value) {
         Debug.removed('Scene#clusteredLightingEnabled can no longer be set. Clustered lighting is enabled by featureClusteredLights, listed in AppOptions#features, and without it omni and spot lights are not clustered.');
     }
+    // #endif
 
     /**
      * Gets whether clustered lighting is enabled: true when featureClusteredLights is installed.

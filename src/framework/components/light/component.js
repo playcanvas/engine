@@ -645,6 +645,7 @@ class LightComponent extends Component {
         return this._light.shadowNormalBias;
     }
 
+    // #if _DEBUG
     /**
      * @type {number}
      * @deprecated Use {@link LightComponent#shadowDepthBias} instead.
@@ -661,8 +662,9 @@ class LightComponent extends Component {
      */
     get shadowBias() {
         Debug.removed('LightComponent#shadowBias is removed. Use LightComponent#shadowDepthBias, a slope-scaled depth bias in the range 0 to 1, instead.');
-        return 0;
+        return undefined;
     }
+    // #endif
 
     /**
      * Sets the number of shadow cascades. Can be 1, 2, 3 or 4. Not used while
@@ -766,6 +768,7 @@ class LightComponent extends Component {
         return this._light.cascadeDistribution;
     }
 
+    // #if _DEBUG
     /**
      * @type {number}
      * @deprecated Use {@link LightComponent#shadowNormalBias} instead.
@@ -782,8 +785,9 @@ class LightComponent extends Component {
      */
     get normalOffsetBias() {
         Debug.removed('LightComponent#normalOffsetBias is removed. Use LightComponent#shadowNormalBias, a normal bias in shadow map texels, instead.');
-        return 0;
+        return undefined;
     }
+    // #endif
 
     /**
      * Sets the range of the light. Affects omni and spot lights only. Defaults to 10.

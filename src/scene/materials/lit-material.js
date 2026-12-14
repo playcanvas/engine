@@ -127,6 +127,7 @@ class LitMaterial extends Material {
     }
 }
 
+// #if _DEBUG
 Object.defineProperty(LitMaterial.prototype, 'fresnelModel', {
     get: function () {
         Debug.removed('LitMaterial#fresnelModel was removed. The material always uses Schlick\'s approximation of Fresnel.');
@@ -136,5 +137,6 @@ Object.defineProperty(LitMaterial.prototype, 'fresnelModel', {
         Debug.removed('LitMaterial#fresnelModel was removed. The material always uses Schlick\'s approximation of Fresnel.');
     }
 });
+// #endif
 
 export { LitMaterial };

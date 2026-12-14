@@ -1237,13 +1237,14 @@ class GraphicsDevice extends EventHandler {
 
     // ---- deprecated block start ----
 
+    // #if _DEBUG
     /**
      * @deprecated The limit has been removed.
      * @ignore
      */
     get boneLimit() {
-        Debug.deprecated('GraphicsDevice#boneLimit is deprecated and the limit has been removed.');
-        return 1024;
+        Debug.removed('GraphicsDevice#boneLimit is removed, as the limit has been removed.');
+        return undefined;
     }
 
     /**
@@ -1251,8 +1252,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get textureFloatHighPrecision() {
-        Debug.deprecated('GraphicsDevice#textureFloatHighPrecision is deprecated and always returns true.');
-        return true;
+        Debug.removed('GraphicsDevice#textureFloatHighPrecision is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1260,8 +1261,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get extBlendMinmax() {
-        Debug.deprecated('GraphicsDevice#extBlendMinmax is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#extBlendMinmax is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1269,8 +1270,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get extTextureHalfFloat() {
-        Debug.deprecated('GraphicsDevice#extTextureHalfFloat is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#extTextureHalfFloat is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1278,8 +1279,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get extTextureLod() {
-        Debug.deprecated('GraphicsDevice#extTextureLod is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#extTextureLod is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1287,8 +1288,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get textureHalfFloatFilterable() {
-        Debug.deprecated('GraphicsDevice#textureHalfFloatFilterable is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#textureHalfFloatFilterable is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1296,8 +1297,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get supportsMrt() {
-        Debug.deprecated('GraphicsDevice#supportsMrt is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#supportsMrt is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1305,8 +1306,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get supportsVolumeTextures() {
-        Debug.deprecated('GraphicsDevice#supportsVolumeTextures is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#supportsVolumeTextures is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1314,8 +1315,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get supportsInstancing() {
-        Debug.deprecated('GraphicsDevice#supportsInstancing is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#supportsInstancing is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1323,8 +1324,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get textureHalfFloatUpdatable() {
-        Debug.deprecated('GraphicsDevice#textureHalfFloatUpdatable is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#textureHalfFloatUpdatable is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1332,8 +1333,8 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get extTextureFloat() {
-        Debug.deprecated('GraphicsDevice#extTextureFloat is deprecated as it is always true');
-        return true;
+        Debug.removed('GraphicsDevice#extTextureFloat is removed, as it is always true.');
+        return undefined;
     }
 
     /**
@@ -1341,9 +1342,10 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     get extStandardDerivatives() {
-        Debug.deprecated('GraphicsDevice#extStandardDerivatives is deprecated as it is always true.');
-        return true;
+        Debug.removed('GraphicsDevice#extStandardDerivatives is removed, as it is always true.');
+        return undefined;
     }
+    // #endif
 
     getBlending() {
         return this.blendState.blend;

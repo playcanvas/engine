@@ -13,9 +13,7 @@ import {
     GSPLATDATA_COMPACT,
     GSPLAT_RENDERER_AUTO, GSPLAT_RENDERER_RASTER_CPU_SORT,
     GSPLAT_RENDERER_COMPUTE, GSPLAT_RENDERER_RASTER_GPU_SORT,
-    GSPLAT_DEBUG_NONE, GSPLAT_DEBUG_LOD, GSPLAT_DEBUG_SH_UPDATE, GSPLAT_DEBUG_HEATMAP,
-    GSPLAT_DEBUG_AABBS, GSPLAT_DEBUG_NODE_AABBS,
-    GSPLAT_LODMODE_DISTANCE,
+    GSPLAT_DEBUG_NONE, GSPLAT_DEBUG_LOD, GSPLAT_DEBUG_HEATMAP,
     GSPLAT_BUDGET_TARGET, GSPLAT_BUDGET_LIMIT
 } from '../constants.js';
 
@@ -363,14 +361,14 @@ class GSplatParams {
         return LOD_DEBUG_COLORS;
     }
 
+    // #if _DEBUG
     /**
      * @type {boolean}
      * @deprecated Use {@link debug} with {@link GSPLAT_DEBUG_LOD} instead.
      * @ignore
      */
     set colorizeLod(value) {
-        Debug.deprecated('GSplatParams#colorizeLod is deprecated. Use GSplatParams#debug = GSPLAT_DEBUG_LOD instead.');
-        this.debug = value ? GSPLAT_DEBUG_LOD : GSPLAT_DEBUG_NONE;
+        Debug.removed('GSplatParams#colorizeLod is removed. Use GSplatParams#debug = GSPLAT_DEBUG_LOD instead.');
     }
 
     /**
@@ -379,7 +377,8 @@ class GSplatParams {
      * @ignore
      */
     get colorizeLod() {
-        return this._debug === GSPLAT_DEBUG_LOD;
+        Debug.removed('GSplatParams#colorizeLod is removed. Use GSplatParams#debug = GSPLAT_DEBUG_LOD instead.');
+        return undefined;
     }
 
     /**
@@ -388,8 +387,7 @@ class GSplatParams {
      * @ignore
      */
     set debugAabbs(value) {
-        Debug.deprecated('GSplatParams#debugAabbs is deprecated. Use GSplatParams#debug = GSPLAT_DEBUG_AABBS instead.');
-        this.debug = value ? GSPLAT_DEBUG_AABBS : GSPLAT_DEBUG_NONE;
+        Debug.removed('GSplatParams#debugAabbs is removed. Use GSplatParams#debug = GSPLAT_DEBUG_AABBS instead.');
     }
 
     /**
@@ -398,7 +396,8 @@ class GSplatParams {
      * @ignore
      */
     get debugAabbs() {
-        return this._debug === GSPLAT_DEBUG_AABBS;
+        Debug.removed('GSplatParams#debugAabbs is removed. Use GSplatParams#debug = GSPLAT_DEBUG_AABBS instead.');
+        return undefined;
     }
 
     /**
@@ -407,8 +406,7 @@ class GSplatParams {
      * @ignore
      */
     set debugNodeAabbs(value) {
-        Debug.deprecated('GSplatParams#debugNodeAabbs is deprecated. Use GSplatParams#debug = GSPLAT_DEBUG_NODE_AABBS instead.');
-        this.debug = value ? GSPLAT_DEBUG_NODE_AABBS : GSPLAT_DEBUG_NONE;
+        Debug.removed('GSplatParams#debugNodeAabbs is removed. Use GSplatParams#debug = GSPLAT_DEBUG_NODE_AABBS instead.');
     }
 
     /**
@@ -417,8 +415,10 @@ class GSplatParams {
      * @ignore
      */
     get debugNodeAabbs() {
-        return this._debug === GSPLAT_DEBUG_NODE_AABBS;
+        Debug.removed('GSplatParams#debugNodeAabbs is removed. Use GSplatParams#debug = GSPLAT_DEBUG_NODE_AABBS instead.');
+        return undefined;
     }
+    // #endif
 
     /** @private */
     _enableIds = false;
@@ -625,6 +625,7 @@ class GSplatParams {
         return this._splatBudgetMode;
     }
 
+    // #if _DEBUG
     /**
      * @type {string}
      * @deprecated LOD levels are always chosen by distance.
@@ -641,8 +642,9 @@ class GSplatParams {
      */
     get lodMode() {
         Debug.removed('GSplatParams#lodMode is removed. LOD levels are always chosen by distance, see GSplatComponent#lodBaseDistance and GSplatParams#splatBudgetMode.');
-        return GSPLAT_LODMODE_DISTANCE;
+        return undefined;
     }
+    // #endif
 
     /**
      * @type {import('../../platform/graphics/texture.js').Texture|null}
@@ -695,19 +697,26 @@ class GSplatParams {
      */
     useTonemap = true;
 
-    /** @deprecated Use {@link debug} with {@link GSPLAT_DEBUG_SH_UPDATE} instead. */
+    // #if _DEBUG
+    /**
+     * @type {boolean}
+     * @deprecated Use {@link debug} with {@link GSPLAT_DEBUG_SH_UPDATE} instead.
+     * @ignore
+     */
     set colorizeColorUpdate(value) {
-        Debug.deprecated('GSplatParams#colorizeColorUpdate is deprecated. Use GSplatParams#debug = GSPLAT_DEBUG_SH_UPDATE instead.');
-        this.debug = value ? GSPLAT_DEBUG_SH_UPDATE : GSPLAT_DEBUG_NONE;
+        Debug.removed('GSplatParams#colorizeColorUpdate is removed. Use GSplatParams#debug = GSPLAT_DEBUG_SH_UPDATE instead.');
     }
 
     /**
+     * @type {boolean}
      * @deprecated Use {@link debug} with {@link GSPLAT_DEBUG_SH_UPDATE} instead.
-     * @returns {boolean} Whether SH update colorization is enabled.
+     * @ignore
      */
     get colorizeColorUpdate() {
-        return this._debug === GSPLAT_DEBUG_SH_UPDATE;
+        Debug.removed('GSplatParams#colorizeColorUpdate is removed. Use GSplatParams#debug = GSPLAT_DEBUG_SH_UPDATE instead.');
+        return undefined;
     }
+    // #endif
 
     /**
      * Viewing angle threshold in degrees for triggering spherical harmonics color updates.
@@ -720,6 +729,7 @@ class GSplatParams {
      */
     colorUpdateAngle = 10;
 
+    // #if _DEBUG
     /** @ignore */
     set colorUpdateDistance(value) {
         Debug.removed('GSplatParams#colorUpdateDistance is removed. Use colorUpdateAngle instead.');
@@ -728,7 +738,7 @@ class GSplatParams {
     /** @ignore */
     get colorUpdateDistance() {
         Debug.removed('GSplatParams#colorUpdateDistance is removed. Use colorUpdateAngle instead.');
-        return 0;
+        return undefined;
     }
 
     /** @ignore */
@@ -739,7 +749,7 @@ class GSplatParams {
     /** @ignore */
     get colorUpdateDistanceLodScale() {
         Debug.removed('GSplatParams#colorUpdateDistanceLodScale is removed. Per-node distance scaling is now automatic.');
-        return 0;
+        return undefined;
     }
 
     /** @ignore */
@@ -750,8 +760,9 @@ class GSplatParams {
     /** @ignore */
     get colorUpdateAngleLodScale() {
         Debug.removed('GSplatParams#colorUpdateAngleLodScale is removed. Per-node distance scaling is now automatic.');
-        return 0;
+        return undefined;
     }
+    // #endif
 
     /**
      * Sets the alpha threshold for shadow, pick, and prepass rendering (not the main forward

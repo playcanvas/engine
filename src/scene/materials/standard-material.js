@@ -2493,11 +2493,12 @@ function _defineDeprecatedAlias(newName, oldName) {
     });
 }
 
+// #if _DEBUG
 function _defineRemovedTint(name) {
     Object.defineProperty(StandardMaterial.prototype, name, {
         get: function () {
             Debug.removed(`StandardMaterial#${name} was removed, and the behavior is as if ${name} was always true`);
-            return true;
+            return undefined;
         },
         set: function (value) {
             Debug.removed(`StandardMaterial#${name} was removed, and the behavior is as if ${name} was always true`);
@@ -2511,6 +2512,7 @@ _defineRemovedTint('emissiveTint');
 _defineRemovedTint('ambientTint');
 _defineRemovedTint('specularTint');
 _defineRemovedTint('specularityFactorTint');
+// #endif
 
 _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
 
@@ -2542,6 +2544,7 @@ _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
 })();
 // #endif
 
+// #if _DEBUG
 Object.defineProperty(StandardMaterial.prototype, 'fresnelModel', {
     get: function () {
         Debug.removed('StandardMaterial#fresnelModel was removed. The material always uses Schlick\'s approximation of Fresnel.');
@@ -2551,3 +2554,4 @@ Object.defineProperty(StandardMaterial.prototype, 'fresnelModel', {
         Debug.removed('StandardMaterial#fresnelModel was removed. The material always uses Schlick\'s approximation of Fresnel.');
     }
 });
+// #endif
