@@ -750,6 +750,9 @@ class VolumetricFog {
  * `properties` argument of {@link ScriptComponent#create}: that assignment is shallow, so it
  * replaces the whole group object and drops its `enabled` flag, leaving the effect switched off.
  *
+ * The attributes are applied to the camera frame every frame, once all scripts have updated, so
+ * changes made in the `update` or `postUpdate` of any script apply to the frame rendered next.
+ *
  * @example
  * cameraEntity.addComponent('script');
  * const cameraFrame = cameraEntity.script.create(CameraFrame);
@@ -857,7 +860,16 @@ class CameraFrame extends Script {
             this.engineCameraFrame.enabled = false;
         });
 
+        // the camera frame is applied once all scripts have updated, before the frame renders or
+        // precompiles, so whatever the order of the scripts, the values they set during the update
+        // of the frame - including those of the scripts of effects - are used by the frame
+        const onFrameRender = () => {
+            if (this.enabled) this._applyFrame();
+        };
+        this.app.on('framerender', onFrameRender);
+
         this.on('destroy', () => {
+            this.app.off('framerender', onFrameRender);
             this.engineCameraFrame.destroy();
         });
 
@@ -866,7 +878,12 @@ class CameraFrame extends Script {
         });
     }
 
-    postUpdate(dt) {
+    /**
+     * Copies the attributes of the script into the camera frame and applies them.
+     *
+     * @private
+     */
+    _applyFrame() {
 
         const cf = this.engineCameraFrame;
         const { rendering, bloom, grading, colorEnhance, vignette, fringing, taa, ssao, dof, colorLUT, volumetricFog } = this;
