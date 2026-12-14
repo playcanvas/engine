@@ -10,6 +10,10 @@ name: PR Report
 #   across the whole bundle, so in the shipped build a small change renames most of the file and
 #   swings gzip by hundreds of bytes. Brotli deltas are not reported at all - quality 11 moves by
 #   hundreds of bytes on a one-line change even without renaming.
+#   The same comment reports a minimal application: an empty AppBase with no features, bundled by
+#   esbuild from the rel esm tree of each entry point ('playcanvas/webgl', 'playcanvas/webgpu' and
+#   the root 'playcanvas'), so it is the engine code every application pays for. It lists the
+#   engine modules the PR adds to or removes from that application. See utils/app-size.mjs.
 # There is no stored baseline: the base commit is rebuilt fresh in the same run, so the comparison is
 # always "this PR vs the branch it targets". Informative only; never fails the build.
 #
@@ -67,7 +71,7 @@ jobs:
 
       - name: Build base
         run: |
-          cp pr/utils/api-surface.mjs pr/utils/build-size.mjs pr/utils/rollup-version-revision.mjs base/utils/
+          cp pr/utils/api-surface.mjs pr/utils/app-size.mjs pr/utils/build-size.mjs pr/utils/rollup-version-revision.mjs base/utils/
           cd base
           npm clean-install --progress=false --no-fund
           npx typedoc --json api.json --skipErrorChecking
@@ -81,6 +85,10 @@ jobs:
             ENGINE_BUILD_NO_MANGLE=1 npm run build:min:esm
             node utils/build-size.mjs > sizes-code.json
           fi
+          # minimal application, bundled from the rel esm tree. Failed entry points are recorded in the
+          # file; no file at all means n/a for the base, and a "failed to measure" note for the PR
+          npm run build:rel:esm
+          node utils/app-size.mjs > app-sizes.json || rm -f app-sizes.json
 
       - name: Build PR
         run: |
@@ -94,6 +102,8 @@ jobs:
           ENGINE_BUILD_NO_MANGLE=1 npm run build:min:umd
           ENGINE_BUILD_NO_MANGLE=1 npm run build:min:esm
           node utils/build-size.mjs > sizes-code.json
+          npm run build:rel:esm
+          node utils/app-size.mjs > app-sizes.json || rm -f app-sizes.json
 
       - name: Diff API surfaces
         run: git --no-pager diff --no-index -U0 -- base/surface.txt pr/surface.txt > api-diff.txt || true
@@ -195,13 +205,95 @@ jobs:
               + '_Measured on a min build with identifier mangling off. In the shipped build esbuild '
               + 'renames identifiers by use count across the whole bundle, so any change reshuffles names '
               + 'file-wide and moves gzip/brotli by hundreds of bytes regardless of the actual change._\n\n';
+            // minimal application: an empty AppBase per entry point (utils/app-size.mjs)
+            const appBase = read('base/app-sizes.json');
+            const appPr = read('pr/app-sizes.json');
+            const ok = (sizes, entry) => sizes[entry] && !sizes[entry].error;
+            const entries = Object.keys(appPr);
+            const signed = d => `${d > 0 ? '+' : '−'}${amount(Math.abs(d))}`;
+
+            // a failed bundle is called out in its row and listed with its error, never shown as n/a;
+            // n/a is only for a base that has no minimal application size at all
+            const appCell = (entry, metric) => {
+              if (!ok(appPr, entry)) return '❌ **failed to bundle**';
+              if (appBase[entry]?.error) return '❌ base failed to bundle';
+              return deltaCell(appBase[entry]?.code[metric], appPr[entry].code[metric]);
+            };
+            const appRows = entries.map(entry => `| \`${entry}\` | ${appCell(entry, 'raw')} | ${appCell(entry, 'gzip')} |`);
+            const appShippedRows = entries.filter(entry => ok(appPr, entry)).map((entry) => {
+              const p = appPr[entry].shipped;
+              return `| \`${entry}\` | ${kb(p.raw)} | ${kb(p.gzip)} | ${kb(p.brotli)} |`;
+            });
+            // ~~~ fence: errors can quote PR-controlled code
+            const errorBlock = (label, error) => `${label}\n\n~~~\n${error}\n~~~\n`;
+            const appErrors = [
+              ...entries.filter(entry => !ok(appPr, entry))
+                .map(entry => errorBlock(`❌ **\`${entry}\` failed to bundle with this PR:**`, appPr[entry].error)),
+              ...entries.filter(entry => ok(appPr, entry) && appBase[entry]?.error)
+                .map(entry => errorBlock(`❌ \`${entry}\` failed to bundle on the base commit:`, appBase[entry].error))
+            ];
+
+            // modules the PR adds, removes or resizes, merged over the entry points they occur in
+            const moduleChanges = { added: new Map(), removed: new Map(), resized: new Map() };
+            const note = (kind, path, delta, entry) => {
+              const change = moduleChanges[kind].get(path) || { delta, entries: [] };
+              change.entries.push(entry);
+              moduleChanges[kind].set(path, change);
+            };
+            const compared = entries.filter(entry => ok(appBase, entry) && ok(appPr, entry));
+            for (const entry of compared) {
+              const b = appBase[entry].modules, p = appPr[entry].modules;
+              for (const path of Object.keys(p)) {
+                if (!(path in b)) note('added', path, p[path], entry);
+                else if (p[path] !== b[path]) note('resized', path, p[path] - b[path], entry);
+              }
+              for (const path of Object.keys(b)) {
+                if (!(path in p)) note('removed', path, -b[path], entry);
+              }
+            }
+            // largest first, capped; the entry points are named only when not all of them changed
+            const MODULE_LIMIT = 20;
+            const moduleLines = (changes) => {
+              const lines = [...changes]
+                .sort((x, y) => Math.abs(y[1].delta) - Math.abs(x[1].delta))
+                .slice(0, MODULE_LIMIT)
+                .map(([path, { delta, entries }]) => `- \`${path}\` ${signed(delta)}`
+                  + (entries.length < compared.length ? ` (${entries.map(e => `\`${e}\``).join(', ')})` : ''));
+              if (changes.size > MODULE_LIMIT) lines.push(`- … and ${changes.size - MODULE_LIMIT} more`);
+              return lines.join('\n');
+            };
+
+            const { added, removed, resized } = moduleChanges;
+            const appHasBase = Object.keys(appBase).length > 0;
+            const appSection = `#### Minimal application\n\n`
+              + 'An empty `AppBase` with no features, bundled from each entry point: the engine code '
+              + 'every application pays for.\n\n'
+              + (!entries.length
+                ? '❌ **Failed to measure the minimal application with this PR** — see the log of the Build PR step.\n\n'
+                : (appHasBase ? '' : '_The base commit has no minimal application size to compare with._\n\n')
+                  + `| Entry point | Minified | Gzip |\n| --- | --- | --- |\n${appRows.join('\n')}\n\n`)
+              + (appErrors.length ? `${appErrors.join('\n')}\n` : '')
+              + (added.size ? `**Modules added:**\n${moduleLines(added)}\n\n` : '')
+              + (removed.size ? `**Modules removed:**\n${moduleLines(removed)}\n\n` : '')
+              + (resized.size
+                ? `<details><summary>Modules that changed size (${resized.size})</summary>\n\n`
+                  + `${moduleLines(resized)}\n\n</details>\n\n`
+                : '');
+
             const body = `${MARKER}\n### Build size report\n\n`
               + `${headline}\n\n`
               + codeTable
-              + `<details><summary>Shipped bundle sizes with this PR</summary>\n\n`
+              + appSection
+              + `<details><summary>Shipped sizes with this PR</summary>\n\n`
               + `| Bundle | Minified | Gzip | Brotli |\n`
               + `| --- | --- | --- | --- |\n`
-              + `${shippedRows.join('\n')}\n\n</details>\n`;
+              + `${shippedRows.join('\n')}\n\n`
+              + (appShippedRows.length
+                ? `| Minimal application | Minified | Gzip | Brotli |\n`
+                  + `| --- | --- | --- | --- |\n`
+                  + `${appShippedRows.join('\n')}\n\n`
+                : '')
+              + '</details>\n';
 
             const { owner, repo } = context.repo;
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: prNumber });
