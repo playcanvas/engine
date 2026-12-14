@@ -77,7 +77,25 @@ class CameraFrameEffectScript extends Script {
         });
     }
 
+    postInitialize() {
+        // register before the first frame: the camera frame applies its effects when the
+        // cameraFrame script updates it in its postUpdate, which runs before the postUpdate of
+        // this script when the cameraFrame script is listed first. Scripts created together have
+        // all initialized by now, whatever their order
+        this._syncEffect();
+    }
+
     postUpdate() {
+        this._syncEffect();
+    }
+
+    /**
+     * Registers the effect with the camera frame once the camera frame exists, and copies the
+     * attributes of the script into the effect.
+     *
+     * @private
+     */
+    _syncEffect() {
         const effect = this.effect;
         if (!effect) return;
 
@@ -158,8 +176,8 @@ class CameraFrameEffectScript extends Script {
     }
 
     /**
-     * Copies the attributes of the script into the effect. Called every frame, after the effect
-     * is registered. Implemented by the subclass.
+     * Copies the attributes of the script into the effect. Called in `postInitialize`, and then
+     * every frame in `postUpdate`. Implemented by the subclass.
      *
      * @param {CameraFrameEffect} effect - The effect.
      */
