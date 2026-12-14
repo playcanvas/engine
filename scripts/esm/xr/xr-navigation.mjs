@@ -40,10 +40,12 @@ const tmpFeetTo = new Vec3();
 const tmpFeetToWorld = new Vec3();
 const tmpRayStart = new Vec3();
 const tmpRayEnd = new Vec3();
+const tmpHit = new Vec3();
 const tmpMat4 = new Mat4();
 
 // How close in meters smooth movement takes the head to a wall, and the feet to a railing or a step
-// too high to climb, so that the near plane of the camera doesn't cut into them
+// too high to climb, so that the near plane of the camera doesn't cut into them. A teleport lands no
+// closer to them, nor to a drop
 const WALL_CLEARANCE = 0.2;
 
 // How far in meters below the feet smooth movement looks for ground to step down onto. Ground any
@@ -64,6 +66,25 @@ const LEAN_DISTANCE = 0.5;
 // How far in meters the head goes from the feet before the user is taken to have walked on foot
 // through whatever held them back, such as a railing or a wall, rather than leaned out over it
 const WALK_THROUGH_DISTANCE = 1;
+
+// How far in meters a teleport looks back along the arc across the ground for somewhere to stand:
+// first just back from where castRay stopped it, to be in front of a wall it came down against, and
+// then a step at a time, at most so many times, when there's no room there, such as on top of a
+// railing
+const LANDING_NUDGE = 0.02;
+const LANDING_STEP = 0.1;
+const LANDING_STEPS = 5;
+
+// How far in meters above the arc a teleport looks down from for the ground, as a raycast can miss a
+// surface it starts very close to, such as the ground just back from where the arc came down
+const LANDING_LOOK_FROM = 0.3;
+
+// Eight ways around somewhere a teleport could land, as the cosine and sine of each one's angle
+// from the way the arc goes, to look for walls and drops along
+const AROUND = [
+    1, 0, Math.SQRT1_2, Math.SQRT1_2, 0, 1, -Math.SQRT1_2, Math.SQRT1_2,
+    -1, 0, -Math.SQRT1_2, -Math.SQRT1_2, 0, -1, Math.SQRT1_2, -Math.SQRT1_2
+];
 
 // Milliseconds after the session regains focus during which a select that starts belongs to the
 // system UI being closed rather than the app. On Meta Quest these were seen up to 0.6 s after
@@ -180,7 +201,8 @@ const ringFragmentWGSL = /* wgsl */ `
  * Teleportation: Point and teleport using trigger/pinch gestures. The aim is visualized as a
  * ballistic arc rendered as a glowing ribbon, landing on a flat navigation plane at
  * {@link XrNavigation#groundHeight}. Apps with physics or custom picking can override ground
- * detection by assigning {@link XrNavigation#castRay}. Selects that belong to the system do not
+ * detection by assigning {@link XrNavigation#castRay}, and teleports then land only where the user
+ * could stand, such as in front of a wall they aim at. Selects that belong to the system do not
  * teleport: a hand pinch made with the palm facing the head, which is how the system menu is
  * opened on Meta Quest, and a select that starts within a second of the session regaining focus
  * from the system UI.
@@ -422,8 +444,14 @@ class XrNavigation extends Script {
 
     /**
      * Optional custom ground detection, for teleportation and smooth locomotion. When set, it
-     * fully replaces the flat plane at {@link XrNavigation#groundHeight}: the teleport arc is
-     * tested segment by segment against this callback and only its hits are valid landing points.
+     * fully replaces the flat plane at {@link XrNavigation#groundHeight}. The teleport arc is
+     * tested segment by segment against this callback, and stops at the first hit. A teleport
+     * lands only where the user could stand: on the ground at or below the hit, with nothing
+     * higher than {@link XrNavigation#maxStepHeight}, such as a wall, and no drop deeper than
+     * that within 0.2 meters, and nothing over them lower than the head. Nearer a wall, it lands
+     * 0.2 meters from it, and nearer the edge of a drop, 0.2 meters further from it. With no room
+     * to stand there, it lands on the nearest ground back along the arc where there is, up to half
+     * a meter back, such as in front of a railing, and otherwise not at all.
      * With {@link XrNavigation#followGround}, it also casts straight down, and ahead in the
      * direction smooth locomotion moves, to keep to the ground and out of walls.
      * The callback receives the world-space start and end of a segment and returns the hit point,
@@ -707,8 +735,9 @@ class XrNavigation extends Script {
     /**
      * Computes the ballistic teleport arc for the given aim ray, filling {@link _arcPoints}
      * with world-space samples and writing the landing result into rec. The landing point is
-     * the arc's intersection with the plane at {@link XrNavigation#groundHeight}, or the first
-     * segment hit reported by {@link XrNavigation#castRay} when that is assigned.
+     * the arc's intersection with the plane at {@link XrNavigation#groundHeight}, or, when
+     * {@link XrNavigation#castRay} is assigned, where the user could stand at or below its first
+     * segment hit, or back along the arc from it.
      *
      * @param {Vec3} origin - World-space start of the aim ray.
      * @param {Vec3} direction - Normalized aim direction.
@@ -750,20 +779,23 @@ class XrNavigation extends Script {
         this._sampleArc(origin, vx, vy, vz, tFlight);
 
         if (this.castRay) {
-            // Custom ground detection: the first segment hit wins, and the arc is sampled again
-            // to end there, so the ribbon keeps all its segments and fades out at the hit
+            // Custom ground detection: the first segment hit stops the arc, which is sampled again
+            // to end there, so the ribbon keeps all its segments and fades out at the hit. It lands
+            // where the user could stand, at or below the hit, or back along the arc
             for (let i = 0; i < segments; i++) {
                 const start = this._arcPoints[i];
                 const end = this._arcPoints[i + 1];
                 const hit = this.castRay(start, end);
                 if (hit) {
-                    rec.point.copy(hit);
                     // the hit's flight time, from where it lies along the segment
                     const length = start.distance(end);
-                    const along = length > 1e-6 ? Math.min(start.distance(rec.point) / length, 1) : 0;
-                    this._sampleArc(origin, vx, vy, vz, (tFlight * (i + along)) / segments);
-                    this._arcPoints[segments].copy(rec.point);
-                    rec.valid = this.isValidTeleportDistance(rec.point);
+                    const along = length > 1e-6 ? Math.min(start.distance(hit) / length, 1) : 0;
+                    const stop = (tFlight * (i + along)) / segments;
+                    tmpHit.copy(hit);
+                    this._sampleArc(origin, vx, vy, vz, stop);
+                    this._arcPoints[segments].copy(tmpHit);
+                    rec.valid = this._findLanding(origin, vx, vy, vz, stop, tmpHit, rec.point) &&
+                        this.isValidTeleportDistance(rec.point);
                     return;
                 }
             }
@@ -794,6 +826,152 @@ class XrNavigation extends Script {
                 origin.y + vy * t - 0.5 * ARC_GRAVITY * t * t,
                 origin.z + vz * t
             );
+        }
+    }
+
+    /**
+     * Finds where a teleport lands for an arc that {@link XrNavigation#castRay} stopped: where it
+     * came down on the ground, if the user could stand there or near it, or else on the nearest
+     * ground back along the arc where they could, up to LANDING_STEP * LANDING_STEPS meters back,
+     * such as in front of a wall or a railing.
+     *
+     * @param {Vec3} origin - World-space launch position of the arc.
+     * @param {number} vx - Launch velocity X.
+     * @param {number} vy - Launch velocity Y.
+     * @param {number} vz - Launch velocity Z.
+     * @param {number} stop - The flight time in seconds to where the arc stopped.
+     * @param {Vec3} hit - Where the arc stopped.
+     * @param {Vec3} out - Receives the landing point.
+     * @returns {boolean} Whether there is somewhere to land.
+     * @private
+     */
+    _findLanding(origin, vx, vy, vz, stop, hit, out) {
+        // the way the arc goes across the ground, to look back along and around
+        const across = Math.sqrt(vx * vx + vz * vz);
+        const dirX = across > 1e-6 ? vx / across : 0;
+        const dirZ = across > 1e-6 ? vz / across : -1;
+
+        // coming down, the arc may have stopped on the ground. Going up, it hit a wall or the
+        // underside of something, and lands back from it
+        const falling = vy - ARC_GRAVITY * stop < 0;
+
+        for (let i = falling ? 0 : 1; i <= LANDING_STEPS; i++) {
+            // just back first, then a step at a time, but no further back than where the arc
+            // starts. Thrown straight up or down, it has no way back across the ground, and looks
+            // down from there
+            const t = across > 1e-6 ? stop - (i === 0 ? LANDING_NUDGE : i * LANDING_STEP) / across : -1;
+            if (t < 0 && i > 0) break;
+            const at = Math.max(t, 0);
+            const x = origin.x + vx * at;
+            const z = origin.z + vz * at;
+
+            // look down from above the arc, which is clear of everything up to where it stopped, so
+            // ground above it is the top of something it passed under. Just back from where it came
+            // down, only ground within 2 centimeters of where it stopped is where it came down:
+            // anything lower is in front of a wall or the edge of something
+            const arcY = origin.y + vy * at - 0.5 * ARC_GRAVITY * at * at;
+            const ground = this._groundBelow(x, z, arcY + LANDING_LOOK_FROM);
+            if (ground === null || ground > arcY || (i === 0 && Math.abs(ground - hit.y) > 0.02)) continue;
+            if (this._standAt(x, z, ground, dirX, dirZ, out)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether the user could stand on the ground somewhere: with nothing higher than a step, such
+     * as a wall, and no drop deeper than a step within WALL_CLEARANCE all around, and nothing over
+     * them lower than the head. Nearer than that to a wall, or to the edge of a drop, it moves out
+     * of reach of it, at most twice, as out of a corner, onto ground no more than a step higher or
+     * lower, to stand there instead.
+     *
+     * @param {number} x - The world X.
+     * @param {number} z - The world Z.
+     * @param {number} ground - The height of the ground there.
+     * @param {number} dirX - X of the way across the ground to look around from.
+     * @param {number} dirZ - Z of the way across the ground to look around from.
+     * @param {Vec3} out - Receives where the user would stand.
+     * @returns {boolean} True if they could stand there, or near it.
+     * @private
+     */
+    _standAt(x, z, ground, dirX, dirZ, out) {
+        const step = this.maxStepHeight;
+        const headHeight = this._cameraEntity ? this._cameraEntity.getPosition().y - this._currentGroundY : 0;
+
+        // look around, and move away from a wall or the edge of a drop nearby, at most twice, as out
+        // of a corner
+        for (let moves = 0; ; moves++) {
+            const knee = ground + step + 0.01;
+            let awayX = 0;
+            let awayZ = 0;
+            let push = WALL_CLEARANCE + 0.01;
+
+            // the nearest thing higher than a step within reach of the feet all around
+            let nearest = Infinity;
+            for (let i = 0; i < AROUND.length; i += 2) {
+                const ux = dirX * AROUND[i] - dirZ * AROUND[i + 1];
+                const uz = dirX * AROUND[i + 1] + dirZ * AROUND[i];
+                tmpRayStart.set(x, knee, z);
+                tmpRayEnd.set(x + ux * WALL_CLEARANCE, knee, z + uz * WALL_CLEARANCE);
+                const hit = this.castRay(tmpRayStart, tmpRayEnd);
+                if (hit) {
+                    if (moves === 2) return false;
+                    const near = (hit.x - x) * ux + (hit.z - z) * uz;
+                    if (near < nearest) {
+                        nearest = near;
+                        awayX = -ux;
+                        awayZ = -uz;
+                    }
+                }
+            }
+
+            if (nearest !== Infinity) {
+                // away from it, out of its reach
+                push -= nearest;
+            } else {
+                // nothing over them lower than the head, looking up from the ground, as a raycast
+                // that starts inside something, such as under a sofa, can miss it
+                if (headHeight > 0.01) {
+                    tmpRayStart.set(x, ground + 0.01, z);
+                    tmpRayEnd.set(x, ground + headHeight, z);
+                    if (this.castRay(tmpRayStart, tmpRayEnd)) return false;
+                }
+
+                // ground all around, no more than a step lower, or else away from the edge of the
+                // drop. With drops all around, as on top of a railing, there's nowhere to go
+                let edges = 0;
+                for (let i = 0; i < AROUND.length; i += 2) {
+                    const ux = dirX * AROUND[i] - dirZ * AROUND[i + 1];
+                    const uz = dirX * AROUND[i + 1] + dirZ * AROUND[i];
+                    tmpRayStart.set(x + ux * WALL_CLEARANCE, knee, z + uz * WALL_CLEARANCE);
+                    tmpRayEnd.set(tmpRayStart.x, ground - step - 0.01, tmpRayStart.z);
+                    if (!this.castRay(tmpRayStart, tmpRayEnd)) {
+                        if (moves === 2) return false;
+                        awayX -= ux;
+                        awayZ -= uz;
+                        edges++;
+                    }
+                }
+                if (edges === 0) {
+                    out.set(x, ground, z);
+                    return true;
+                }
+                const length = Math.sqrt(awayX * awayX + awayZ * awayZ);
+                if (length < 0.5) return false;
+                awayX /= length;
+                awayZ /= length;
+            }
+
+            // move, with nothing in the way, onto ground no more than a step higher or lower
+            const toX = x + awayX * push;
+            const toZ = z + awayZ * push;
+            tmpRayStart.set(x, knee, z);
+            tmpRayEnd.set(toX, knee, toZ);
+            if (this.castRay(tmpRayStart, tmpRayEnd)) return false;
+            const there = this._groundBelow(toX, toZ, knee);
+            if (there === null || Math.abs(there - ground) > step) return false;
+            x = toX;
+            z = toZ;
+            ground = there;
         }
     }
 
