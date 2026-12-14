@@ -1071,10 +1071,11 @@ describe('build / treeshake', function () {
     });
 
     it('deprecated shims survive tree-shaking and still apply', async function () {
-        // representative shims of each kind: the tint loop (diffuseTint), the alias loop (aoUvSet)
-        // and a deprecated method of a class (AppBase#loadScene). The gloss API ships with
-        // featureLegacyMaterials, which is installed here directly, as its install only patches
-        // globals.
+        // representative shims of each kind: the alias loop (aoUvSet) and a deprecated method of a
+        // class (AppBase#loadScene). The gloss API ships with featureLegacyMaterials, which is
+        // installed here directly, as its install only patches globals. The stubs of removed APIs
+        // only exist in debug builds, so the release build has none of them (diffuseTint,
+        // fresnelModel).
         const result = await bundle(`
             import { AppBase, StandardMaterial, featureLegacy } from "playcanvas";
             featureLegacy.requires.forEach(feature => feature.install());
@@ -1085,7 +1086,8 @@ describe('build / treeshake', function () {
             globalThis.__shims = {
                 roughness: m.roughness,
                 sheenRoughness: m.sheenRoughness,
-                diffuseTint: m.diffuseTint,
+                diffuseTint: 'diffuseTint' in StandardMaterial.prototype,
+                fresnelModel: 'fresnelModel' in StandardMaterial.prototype,
                 aoMapUv: m.aoMapUv,
                 loadScene: typeof AppBase.prototype.loadScene
             };
@@ -1102,7 +1104,8 @@ describe('build / treeshake', function () {
         delete globalThis.__shims;
         expect(shims.roughness, 'StandardMaterial#shininess').to.equal(0.5);
         expect(shims.sheenRoughness, 'StandardMaterial#sheenGlossiness').to.equal(0.75);
-        expect(shims.diffuseTint, 'StandardMaterial#diffuseTint').to.equal(true);
+        expect(shims.diffuseTint, 'StandardMaterial#diffuseTint stub').to.equal(false);
+        expect(shims.fresnelModel, 'StandardMaterial#fresnelModel stub').to.equal(false);
         expect(shims.aoMapUv, 'StandardMaterial#aoUvSet').to.equal(1);
         expect(shims.loadScene, 'AppBase#loadScene').to.equal('function');
     });

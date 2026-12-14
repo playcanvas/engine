@@ -1892,6 +1892,7 @@ class AppBase extends EventHandler {
         }
     }
 
+    // #if _DEBUG
     /**
      * @deprecated featureAreaLights brings its LUT tables.
      * @ignore
@@ -1899,6 +1900,7 @@ class AppBase extends EventHandler {
     setAreaLightLuts() {
         Debug.removed('AppBase#setAreaLightLuts is removed. featureAreaLights brings its LUT tables, so no call is needed.');
     }
+    // #endif
 
     /**
      * Sets the skybox asset to current scene, and subscribes to asset load/change events.

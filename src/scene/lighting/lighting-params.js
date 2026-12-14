@@ -1,4 +1,3 @@
-import { Debug } from '../../core/debug.js';
 import { math } from '../../core/math/math.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import { LIGHTSHAPE_DISK, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE, SHADOW_PCF3_32F } from '../constants.js';
@@ -374,15 +373,6 @@ class LightingParams {
      */
     get shadowsEnabled() {
         return this._shadowsEnabled;
-    }
-
-    set debugLayer(value) {
-        Debug.removed('LightingParams#debugLayer is removed. Use WorldClustersDebug#layer from the extras instead.');
-    }
-
-    get debugLayer() {
-        Debug.removed('LightingParams#debugLayer is removed. Use WorldClustersDebug#layer from the extras instead.');
-        return undefined;
     }
 }
 

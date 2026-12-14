@@ -267,6 +267,7 @@ class GSplatComponent extends Component {
         return this._castShadows;
     }
 
+    // #if _DEBUG
     /**
      * @type {number}
      * @deprecated Use {@link GSplatComponent#lodBaseDistance} and
@@ -285,8 +286,9 @@ class GSplatComponent extends Component {
      */
     get lodFalloff() {
         Debug.removed('GSplatComponent#lodFalloff is removed. Use GSplatComponent#lodBaseDistance and GSplatComponent#lodMultiplier to control how detail falls off with distance.');
-        return 1;
+        return undefined;
     }
+    // #endif
 
     /**
      * Sets the base distance for the first LOD transition (LOD 0 to LOD 1). Objects closer than
@@ -389,6 +391,7 @@ class GSplatComponent extends Component {
         return this._lodRangeMax;
     }
 
+    // #if _DEBUG
     /**
      * @type {number[]|null}
      * @deprecated Use {@link GSplatComponent#lodBaseDistance} and {@link GSplatComponent#lodMultiplier} instead.
@@ -405,7 +408,7 @@ class GSplatComponent extends Component {
      */
     get lodDistances() {
         Debug.removed('GSplatComponent#lodDistances is removed. Use GSplatComponent#lodBaseDistance and GSplatComponent#lodMultiplier to set the LOD transition distances.');
-        return [];
+        return undefined;
     }
 
     /**
@@ -424,8 +427,9 @@ class GSplatComponent extends Component {
      */
     get splatBudget() {
         Debug.removed('GSplatComponent.splatBudget is removed. Use app.scene.gsplat.splatBudget instead for global budget control.');
-        return 0;
+        return undefined;
     }
+    // #endif
 
     /**
      * Gets the unique identifier for this component. This ID is used by the picking system

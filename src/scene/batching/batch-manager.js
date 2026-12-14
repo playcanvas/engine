@@ -931,10 +931,6 @@ class BatchManager {
         this._stats.updateLastFrameTime = now() - time;
     }
 
-    clone(batch, clonedMeshInstances) {
-        Debug.removed('BatchManager#clone was removed. There is no replacement, as the method was unused and had no supported use case.');
-    }
-
     /**
      * Removes the batch model from all layers and destroys it.
      *

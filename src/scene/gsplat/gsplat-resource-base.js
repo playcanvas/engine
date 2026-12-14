@@ -1,4 +1,3 @@
-import { Debug } from '../../core/debug.js';
 import { BoundingBox } from '../../core/shape/bounding-box.js';
 import { Mesh } from '../mesh.js';
 import { GSplatStreams } from './gsplat-streams.js';
@@ -390,10 +389,6 @@ class GSplatResourceBase {
      * @ignore
      */
     configureMaterialDefines(defines) {
-    }
-
-    instantiate() {
-        Debug.removed('GSplatResource.instantiate is removed. Use gsplat component instead');
     }
 }
 

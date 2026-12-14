@@ -86,6 +86,7 @@ class Frustum {
     // eslint-disable-next-line no-useless-constructor
     constructor() { }
 
+    // #if _DEBUG
     /**
      * @type {Plane[]}
      * @deprecated Use {@link Frustum#getPlane} and {@link Frustum#setPlane} instead.
@@ -93,8 +94,9 @@ class Frustum {
      */
     get planes() {
         Debug.removed('Frustum#planes is removed. Use Frustum#getPlane and Frustum#setPlane instead.');
-        return [];
+        return undefined;
     }
+    // #endif
 
     /**
      * Returns a clone of the specified frustum.

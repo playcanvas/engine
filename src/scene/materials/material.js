@@ -747,11 +747,13 @@ class Material {
         return this._uniformDataVersion;
     }
 
+    // #if _DEBUG
     /** @ignore */
     get dirty() {
         Debug.removed('Material#dirty has been removed. Call Material#update() after modifying material properties.');
         return undefined;
     }
+    // #endif
 
     /**
      * Sets whether the red channel is written to the color buffer. If true, the red component of
