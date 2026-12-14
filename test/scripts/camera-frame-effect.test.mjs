@@ -4,6 +4,7 @@ import { expect } from 'chai';
 
 import { CameraFrameEffect } from '../../src/extras/render-passes/camera-frame-effect.js';
 import { Entity } from '../../src/framework/entity.js';
+import { Script } from '../../src/framework/script/script.js';
 import { createApp } from '../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../jsdom.mjs';
 
@@ -98,26 +99,28 @@ describe('CameraFrameEffectScript', function () {
         return scripts;
     }
 
-    // the cameraFrame script updates the camera frame in its postUpdate, which applies the effects
-    // to the frame rendered next
+    // runs the update of a frame as the application does: the scripts update, then the cameraFrame
+    // script applies the camera frame on framerender, which applies the effects to the frame
+    // rendered next
     function frame() {
         app.systems.fire('update', 1 / 60);
         app.systems.fire('postUpdate', 1 / 60);
+        app.fire('framerender');
     }
 
     it('applies the effect to the first frame when the scene lists it after the cameraFrame script', function () {
         const [cameraFrame, script] = load(CameraFrameScript, ProbeEffectScript);
-        expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
 
         frame();
+        expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
         expect(script.effect.applied).to.deep.equal([0.5]);
     });
 
     it('applies the effect to the first frame when the scene lists it before the cameraFrame script', function () {
         const [script, cameraFrame] = load(ProbeEffectScript, CameraFrameScript);
-        expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
 
         frame();
+        expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
         expect(script.effect.applied).to.deep.equal([0.5]);
     });
 
@@ -126,20 +129,92 @@ describe('CameraFrameEffectScript', function () {
         frame();
 
         const script = camera.script.create(ProbeEffectScript);
-        expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
 
         frame();
+        expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
         expect(script.effect.applied).to.deep.equal([0.5]);
     });
 
-    it('registers the effect with a cameraFrame script created after it', function () {
+    it('applies the effect to the next frame when the cameraFrame script is created after it', function () {
         const [script] = load(ProbeEffectScript);
         frame();
         expect(script.effect.cameraFrame).to.equal(null);
 
         const cameraFrame = camera.script.create(CameraFrameScript);
+
         frame();
         expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
         expect(script.effect.applied).to.deep.equal([0.5]);
+    });
+
+    it('applies the effect to the next frame when a cameraFrame script listed before it is enabled after it', function () {
+        const cameraFrame = camera.script.create(CameraFrameScript, { enabled: false, preloading: true });
+        const [script] = load(ProbeEffectScript);
+        frame();
+
+        cameraFrame.enabled = true;
+
+        frame();
+        expect(script.effect.cameraFrame).to.equal(cameraFrame.engineCameraFrame);
+        expect(script.effect.applied).to.deep.equal([0.5]);
+    });
+
+    // a script of another entity changes the attribute of the effect script in its update, as
+    // scripts animating the effect do
+    function animate(script) {
+        const animator = new Entity('Animator', app);
+        animator.addComponent('script');
+        app.root.addChild(animator);
+        animator.script.create(class Animator extends Script {
+            static scriptName = 'animator';
+
+            update() {
+                script.intensity = 0.75;
+            }
+        });
+    }
+
+    it('applies a change made in the update of another script to the same frame when listed after the cameraFrame script', function () {
+        const [, script] = load(CameraFrameScript, ProbeEffectScript);
+        frame();
+
+        animate(script);
+        frame();
+        expect(script.effect.applied).to.deep.equal([0.5, 0.75]);
+    });
+
+    it('applies a change made in the update of another script to the same frame when listed before the cameraFrame script', function () {
+        const [script] = load(ProbeEffectScript, CameraFrameScript);
+        frame();
+
+        animate(script);
+        frame();
+        expect(script.effect.applied).to.deep.equal([0.5, 0.75]);
+    });
+
+    it('does not apply the effects while the cameraFrame script is disabled', function () {
+        const [cameraFrame, script] = load(CameraFrameScript, ProbeEffectScript);
+        frame();
+
+        cameraFrame.enabled = false;
+        frame();
+        expect(script.effect.applied).to.deep.equal([0.5]);
+    });
+
+    it('stops listening for framerender when the cameraFrame script is destroyed', function () {
+        const [cameraFrame] = load(CameraFrameScript);
+        frame();
+
+        const listeners = () => app._callbacks.get('framerender')?.length ?? 0;
+        const count = listeners();
+        let applied = false;
+        cameraFrame._applyFrame = () => {
+            applied = true;
+        };
+
+        camera.script.destroy(CameraFrameScript.scriptName);
+        frame();
+        expect(listeners()).to.equal(count - 1);
+        expect(applied).to.equal(false);
     });
 });
