@@ -1,5 +1,4 @@
 import { Debug } from '../../core/debug.js';
-import { platform } from '../../core/platform.js';
 import { Mat4 } from '../../core/math/mat4.js';
 import { Quat } from '../../core/math/quat.js';
 import { Vec3 } from '../../core/math/vec3.js';
@@ -9,19 +8,14 @@ import { Vec3 } from '../../core/math/vec3.js';
  * @import { XrHand } from './xr-hand.js'
  */
 
-const tipJointIds = platform.browser && window.XRHand ? [
+// the joint at the end of each finger
+const tipJointIds = new Set([
     'thumb-tip',
     'index-finger-tip',
     'middle-finger-tip',
     'ring-finger-tip',
     'pinky-finger-tip'
-] : [];
-
-const tipJointIdsIndex = {};
-
-for (let i = 0; i < tipJointIds.length; i++) {
-    tipJointIdsIndex[tipJointIds[i]] = true;
-}
+]);
 
 /**
  * Represents the joint of a finger.
@@ -108,7 +102,7 @@ class XrJoint {
         this._hand = hand;
         this._finger = finger;
         this._wrist = id === 'wrist';
-        this._tip = this._finger && !!tipJointIdsIndex[id];
+        this._tip = !!this._finger && tipJointIds.has(id);
     }
 
     /**
