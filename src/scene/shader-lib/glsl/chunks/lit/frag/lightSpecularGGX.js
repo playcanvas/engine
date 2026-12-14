@@ -1,9 +1,9 @@
 export default /* glsl */`
 // Isotropic GGX (glTF 2.0 compliant)
-float calcLightSpecular(float gloss, vec3 worldNormal, vec3 viewDir, vec3 h, vec3 lightDirNorm) {
+float calcLightSpecular(float roughness, vec3 worldNormal, vec3 viewDir, vec3 h, vec3 lightDirNorm) {
     const float PI = 3.141592653589793;
-    float roughness = max((1.0 - gloss) * (1.0 - gloss), 0.001);
-    float alpha = roughness * roughness;
+    float roughness2 = max(roughness * roughness, 0.001);
+    float alpha = roughness2 * roughness2;
 
     float NoH = max(dot(worldNormal, h), 0.0);
     float NoV = max(dot(worldNormal, viewDir), 0.0);
@@ -23,7 +23,7 @@ float calcLightSpecular(float gloss, vec3 worldNormal, vec3 viewDir, vec3 h, vec
     return D * G;
 }
 
-float getLightSpecular(vec3 h, vec3 reflDir, vec3 worldNormal, vec3 viewDir, vec3 lightDirNorm, float gloss, mat3 tbn) {
-    return calcLightSpecular(gloss, worldNormal, viewDir, h, lightDirNorm);
+float getLightSpecular(vec3 h, vec3 reflDir, vec3 worldNormal, vec3 viewDir, vec3 lightDirNorm, float roughness, mat3 tbn) {
+    return calcLightSpecular(roughness, worldNormal, viewDir, h, lightDirNorm);
 }
 `;

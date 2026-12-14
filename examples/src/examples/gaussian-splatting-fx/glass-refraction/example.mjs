@@ -362,7 +362,7 @@ glassMaterial.useMetalness = true;
 glassMaterial.useMetalnessSpecularColor = true;
 glassMaterial.specular = Color.WHITE;
 glassMaterial.metalness = 0;
-glassMaterial.gloss = 1;
+glassMaterial.roughness = 0;
 // note: the refracted (transmitted) light is tinted by the diffuse color, keep it white
 glassMaterial.blendType = BLEND_NORMAL;
 glassMaterial.depthWrite = false;
@@ -450,7 +450,7 @@ const applyGlassSettings = () => {
     glassMaterial.dispersion = data.get('dispersion');
     glassMaterial.thickness = data.get('thickness');
     glassMaterial.specularityFactor = data.get('reflection');
-    glassMaterial.gloss = 1 - 0.7 * data.get('frost');
+    glassMaterial.roughness = 0.7 * data.get('frost');
     glassMaterial.update();
 };
 

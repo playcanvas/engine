@@ -166,7 +166,7 @@ const SHAPES = [
 const shapes = SHAPES.map(({ type, color }, index) => {
     const material = new StandardMaterial();
     material.diffuse = new Color().fromString(color);
-    material.gloss = 0.6;
+    material.roughness = 0.4;
     material.metalness = 0.4;
     material.useMetalness = true;
     material.update();

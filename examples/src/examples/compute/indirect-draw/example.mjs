@@ -122,7 +122,7 @@ const material = new StandardMaterial();
 material.diffuse = new Color(1, 0.76, 0.45);
 material.useMetalness = true;
 material.metalness = 1;
-material.gloss = 0.8;
+material.roughness = 0.2;
 material.update();
 
 // A sphere, drawn instanced as the beads

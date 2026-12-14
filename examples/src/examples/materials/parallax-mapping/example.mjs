@@ -110,9 +110,9 @@ function createBrickMaterial(tiling) {
     material.heightMap = assets.height.resource;
     material.aoMap = assets.ao.resource;
 
-    // the map is roughness rather than gloss, so it is used inverted
-    material.glossMap = assets.roughness.resource;
-    material.glossInvert = true;
+    // the roughness map, scaled by the roughness constant
+    material.roughnessMap = assets.roughness.resource;
+    material.roughness = 0.25;
 
     material.useMetalness = true;
     material.metalness = 0;
@@ -123,7 +123,7 @@ function createBrickMaterial(tiling) {
         material.normalMapTiling,
         material.heightMapTiling,
         material.aoMapTiling,
-        material.glossMapTiling
+        material.roughnessMapTiling
     ];
     maps.forEach((map) => map.copy(tiling));
 

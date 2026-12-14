@@ -109,7 +109,7 @@ for (let i = -5; i <= 5; i++) {
     for (let j = -5; j <= 5; j++) {
         const material = new StandardMaterial();
         material.diffuse = new Color(0.7, 0.7, 0.7);
-        material.gloss = 0.3;
+        material.roughness = 0.7;
         material.metalness = 0.2;
         material.useMetalness = true;
         material.update();

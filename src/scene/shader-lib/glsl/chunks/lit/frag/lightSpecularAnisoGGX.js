@@ -1,9 +1,9 @@
 export default /* glsl */`
 // Anisotropic GGX
-float calcLightSpecular(float gloss, vec3 worldNormal, vec3 viewDir, vec3 h, vec3 lightDirNorm, mat3 tbn) {
+float calcLightSpecular(float roughness, vec3 worldNormal, vec3 viewDir, vec3 h, vec3 lightDirNorm, mat3 tbn) {
     float PI = 3.141592653589793;
-    float roughness = max((1.0 - gloss) * (1.0 - gloss), 0.001);
-    float alphaRoughness = roughness * roughness;
+    float roughness2 = max(roughness * roughness, 0.001);
+    float alphaRoughness = roughness2 * roughness2;
     float anisotropy = dAnisotropy;
     vec2 direction = dAnisotropyRotation;
 
@@ -37,7 +37,7 @@ float calcLightSpecular(float gloss, vec3 worldNormal, vec3 viewDir, vec3 h, vec
     return D * G;
 }
 
-float getLightSpecular(vec3 h, vec3 reflDir, vec3 worldNormal, vec3 viewDir, vec3 lightDirNorm, float gloss, mat3 tbn) {
-    return calcLightSpecular(gloss, worldNormal, viewDir, h, lightDirNorm, tbn);
+float getLightSpecular(vec3 h, vec3 reflDir, vec3 worldNormal, vec3 viewDir, vec3 lightDirNorm, float roughness, mat3 tbn) {
+    return calcLightSpecular(roughness, worldNormal, viewDir, h, lightDirNorm, tbn);
 }
 `;

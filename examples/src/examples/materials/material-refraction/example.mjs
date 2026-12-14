@@ -37,7 +37,8 @@ const assets = {
     ),
     normal: new Asset('normal', 'texture', { url: './assets/textures/seaside-rocks01-normal.jpg' }),
     diffuse: new Asset('diffuse', 'texture', { url: './assets/textures/seaside-rocks01-color.jpg' }, { srgb: true }),
-    other: new Asset('other', 'texture', { url: './assets/textures/seaside-rocks01-gloss.jpg' })
+    roughness: new Asset('roughness', 'texture', { url: './assets/textures/seaside-rocks01-roughness.jpg' }),
+    ao: new Asset('ao', 'texture', { url: './assets/textures/seaside-rocks01-ao.jpg' })
 };
 
 const gfxOptions = {
@@ -103,7 +104,7 @@ light.setLocalEulerAngles(85, -100, 0);
 const groundMaterial = new StandardMaterial();
 groundMaterial.diffuse = new Color(1, 2.5, 2.5);
 groundMaterial.diffuseMap = assets.diffuse.resource;
-groundMaterial.gloss = 0.4;
+groundMaterial.roughness = 0.6;
 groundMaterial.metalness = 0.5;
 groundMaterial.useMetalness = true;
 groundMaterial.update();
@@ -131,15 +132,15 @@ const createObject = (x, y, z, material, scale) => {
 // Basic refractive material
 const material = new StandardMaterial();
 material.metalness = 0.0; // low metalness, otherwise it's reflective
-material.gloss = 1.0;
-material.glossMap = assets.other.resource;
-material.glossMapChannel = 'g';
+material.roughness = 1.0;
+material.roughnessMap = assets.roughness.resource;
+material.roughnessMapChannel = 'g';
 material.useMetalness = true; // metalness workflow by default, can be toggled off in the UI
 material.refraction = 0.8;
 material.refractionIndex = 1.0 / 1.33; // water
 material.blendType = BLEND_NORMAL;
 material.thickness = 0.4;
-material.thicknessMap = assets.other.resource;
+material.thicknessMap = assets.ao.resource;
 material.update();
 
 // Clone and apply additional settings for the second material
@@ -157,7 +158,7 @@ createObject(0.5, 0, 0, material2, 0.7);
 // Create a ring of objects with a simple color material as a background
 const objMaterial = new StandardMaterial();
 objMaterial.diffuse = new Color(0.5, 0.5, 2.5);
-objMaterial.gloss = 0.5;
+objMaterial.roughness = 0.5;
 objMaterial.metalness = 0.5;
 objMaterial.useMetalness = true;
 objMaterial.update();

@@ -40,7 +40,8 @@ const assets = {
     normal: new Asset('normal', 'texture', { url: './assets/textures/seaside-rocks01-normal.jpg' }),
     diffuse: new Asset('diffuse', 'texture', { url: './assets/textures/seaside-rocks01-color.jpg' }),
     other: new Asset('other', 'texture', { url: './assets/textures/seaside-rocks01-height.jpg' }),
-    gloss: new Asset('other', 'texture', { url: './assets/textures/seaside-rocks01-gloss.jpg' }),
+    roughness: new Asset('other', 'texture', { url: './assets/textures/seaside-rocks01-roughness.jpg' }),
+    ao: new Asset('other', 'texture', { url: './assets/textures/seaside-rocks01-ao.jpg' }),
     colors: new Asset('other', 'texture', { url: './assets/textures/colors.webp' }, { srgb: true }),
     hatch: new Asset('other', 'texture', { url: './assets/textures/hatch-0.jpg' })
 };
@@ -125,14 +126,14 @@ materialSheen.metalness = 0.5;
 materialSheen.useSheen = true;
 materialSheen.sheenMap = assets.other.resource;
 materialSheen.sheen = new Color(0.9, 0.2, 0.1);
-materialSheen.sheenGlossMap = assets.diffuse.resource;
-materialSheen.sheenGloss = 0.7;
+materialSheen.sheenRoughnessMap = assets.roughness.resource;
+materialSheen.sheenRoughness = 1.3; // above 1 blends the map towards fully rough
 materialSheen.update();
 
 // Green pill - specular & specularity factor
 const materialSpecFactor = new StandardMaterial();
 materialSpecFactor.diffuse = new Color(0.6, 0.9, 0.6);
-materialSpecFactor.gloss = 0.6;
+materialSpecFactor.roughness = 1.4; // above 1 blends the map towards fully rough
 materialSpecFactor.useMetalness = true;
 materialSpecFactor.metalness = 0.8;
 materialSpecFactor.metalnessMap = assets.other.resource;
@@ -142,13 +143,13 @@ materialSpecFactor.specularityFactor = 0.5;
 materialSpecFactor.specularityFactorMap = assets.diffuse.resource;
 
 materialSpecFactor.specularMap = assets.colors.resource;
-materialSpecFactor.glossMap = assets.gloss.resource;
+materialSpecFactor.roughnessMap = assets.roughness.resource;
 materialSpecFactor.update();
 
 // Blue pill - AO
 const materialAO = new StandardMaterial();
 materialAO.diffuse = new Color(0.6, 0.6, 0.9);
-materialAO.aoMap = assets.gloss.resource;
+materialAO.aoMap = assets.ao.resource;
 materialAO.aoDetailMap = assets.hatch.resource;
 materialAO.update();
 

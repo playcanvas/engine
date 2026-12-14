@@ -19,8 +19,8 @@ gl_FragColor = vec4(vec3(litArgs_opacity) , 1.0);
 gl_FragColor = vec4(litArgs_specularity, 1.0);
 #endif
 
-#ifdef DEBUG_GLOSS_PASS
-gl_FragColor = vec4(vec3(litArgs_gloss) , 1.0);
+#ifdef DEBUG_ROUGHNESS_PASS
+gl_FragColor = vec4(vec3(litArgs_roughness) , 1.0);
 #endif
 
 #ifdef DEBUG_METALNESS_PASS

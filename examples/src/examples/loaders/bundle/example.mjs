@@ -122,9 +122,9 @@ const plinthMaterial = new StandardMaterial();
 plinthMaterial.diffuse = new Color(0.02, 0.02, 0.022);
 plinthMaterial.useMetalness = true;
 plinthMaterial.metalness = 0;
-plinthMaterial.gloss = 0.75;
+plinthMaterial.roughness = 0.25;
 plinthMaterial.clearCoat = 1;
-plinthMaterial.clearCoatGloss = 0.9;
+plinthMaterial.clearCoatRoughness = 0.1;
 plinthMaterial.update();
 
 const plinth = new Entity('Plinth');
@@ -146,7 +146,7 @@ const floorMaterial = new StandardMaterial();
 floorMaterial.diffuse = new Color(0.16, 0.16, 0.17);
 floorMaterial.useMetalness = true;
 floorMaterial.metalness = 0;
-floorMaterial.gloss = 0.45;
+floorMaterial.roughness = 0.55;
 floorMaterial.update();
 
 const floor = new Entity('Floor');

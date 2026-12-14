@@ -16,15 +16,13 @@ const KHR_materials_sheen = {
             extractTextureTransform(data.sheenColorTexture, material, ['sheen']);
         }
 
-        material.sheenGloss = data.hasOwnProperty('sheenRoughnessFactor') ? data.sheenRoughnessFactor : 0.0;
+        material.sheenRoughness = data.hasOwnProperty('sheenRoughnessFactor') ? data.sheenRoughnessFactor : 0.0;
 
         if (data.hasOwnProperty('sheenRoughnessTexture')) {
-            material.sheenGlossMap = textures[data.sheenRoughnessTexture.index];
-            material.sheenGlossMapChannel = 'a';
-            extractTextureTransform(data.sheenRoughnessTexture, material, ['sheenGloss']);
+            material.sheenRoughnessMap = textures[data.sheenRoughnessTexture.index];
+            material.sheenRoughnessMapChannel = 'a';
+            extractTextureTransform(data.sheenRoughnessTexture, material, ['sheenRoughness']);
         }
-
-        material.sheenGlossInvert = true;
     },
 
     getColorTextures(data) {

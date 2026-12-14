@@ -129,7 +129,7 @@ function createPrimitive(primitiveType, position, scale, color, layer) {
     // Create material of specified color
     const material = new StandardMaterial();
     material.diffuse = color;
-    material.gloss = 0.6;
+    material.roughness = 0.4;
     material.metalness = 0.7;
     material.useMetalness = true;
     material.update();

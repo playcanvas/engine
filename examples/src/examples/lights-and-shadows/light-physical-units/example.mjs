@@ -142,7 +142,7 @@ app.scene.lighting.areaLightSphereEnabled = false;
 // Dark polished floor
 const material = new StandardMaterial();
 material.diffuse = new Color(0.15, 0.15, 0.17);
-material.gloss = 0.65;
+material.roughness = 0.35;
 material.useMetalness = false;
 material.specular = new Color(0.7, 0.7, 0.7);
 material.update();

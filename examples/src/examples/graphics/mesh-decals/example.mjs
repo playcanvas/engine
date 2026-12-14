@@ -74,10 +74,10 @@ app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
 
 // Create material for the plane
 const planeMaterial = new StandardMaterial();
-planeMaterial.gloss = 0.6;
+planeMaterial.roughness = 0.4;
 planeMaterial.metalness = 0.5;
 planeMaterial.useMetalness = true;
-planeMaterial.gloss = 0.6;
+planeMaterial.roughness = 0.4;
 planeMaterial.update();
 
 // Create plane primitive

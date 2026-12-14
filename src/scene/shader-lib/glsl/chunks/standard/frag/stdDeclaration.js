@@ -23,7 +23,7 @@ export default /* glsl */`
         vec3 dAlbedo;
         vec3 dNormalW;
         vec3 dSpecularity = vec3(0.0);
-        float dGlossiness = 0.0;
+        float dRoughness = 1.0;
 
         // the ambient color of the material
         uniform vec3 material_ambient;
@@ -112,7 +112,7 @@ export default /* glsl */`
 
         #ifdef LIT_CLEARCOAT
             float ccSpecularity;
-            float ccGlossiness;
+            float ccRoughness;
             vec3 ccNormalW;
         #endif
 
@@ -121,19 +121,19 @@ export default /* glsl */`
             vec2 dAnisotropyRotation;
         #endif
 
-        // specularity & glossiness (also needed by refraction, which uses specularity and gloss)
+        // specularity & roughness (also needed by refraction, which uses specularity and roughness)
         #if defined(LIT_SPECULAR_OR_REFLECTION) || defined(LIT_REFRACTION)
 
             // sheen
             #ifdef LIT_SHEEN
                 vec3 sSpecularity;
-                float sGlossiness;
+                float sRoughness;
 
                 #ifdef STD_SHEEN_TEXTURE_ALLOCATE
                     uniform sampler2D texture_sheenMap;
                 #endif
-                #ifdef STD_SHEENGLOSS_TEXTURE_ALLOCATE
-                    uniform sampler2D texture_sheenGlossMap;
+                #ifdef STD_SHEENROUGHNESS_TEXTURE_ALLOCATE
+                    uniform sampler2D texture_sheenRoughnessMap;
                 #endif
             #endif
 
@@ -163,9 +163,9 @@ export default /* glsl */`
                 #endif
             #endif
 
-            // gloss
-            #ifdef STD_GLOSS_TEXTURE_ALLOCATE
-                uniform sampler2D texture_glossMap;
+            // roughness
+            #ifdef STD_ROUGHNESS_TEXTURE_ALLOCATE
+                uniform sampler2D texture_roughnessMap;
             #endif
         #endif
 
@@ -191,8 +191,8 @@ export default /* glsl */`
             #ifdef STD_CLEARCOAT_TEXTURE_ALLOCATE
                 uniform sampler2D texture_clearCoatMap;
             #endif
-            #ifdef STD_CLEARCOATGLOSS_TEXTURE_ALLOCATE
-                uniform sampler2D texture_clearCoatGlossMap;
+            #ifdef STD_CLEARCOATROUGHNESS_TEXTURE_ALLOCATE
+                uniform sampler2D texture_clearCoatRoughnessMap;
             #endif
             #ifdef STD_CLEARCOATNORMAL_TEXTURE_ALLOCATE
                 uniform sampler2D texture_clearCoatNormalMap;

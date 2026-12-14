@@ -5,7 +5,7 @@ void addLightMap(
     vec3 worldNormal, 
     vec3 viewDir, 
     vec3 reflectionDir, 
-    float gloss, 
+    float roughness, 
     vec3 specularity, 
     vec3 vertexNormal, 
     mat3 tbn
@@ -28,11 +28,11 @@ void addLightMap(
             dDiffuseLight += lightmap * nlight * 2.0;
 
             vec3 halfDir = normalize(-dir + viewDir);
-            vec3 specularLight = lightmap * getLightSpecular(halfDir, reflectionDir, worldNormal, viewDir, dir, gloss, tbn);
+            vec3 specularLight = lightmap * getLightSpecular(halfDir, reflectionDir, worldNormal, viewDir, dir, roughness, tbn);
 
             specularLight *= 
                 getFresnel(dot(viewDir, halfDir), 
-                gloss, 
+                roughness, 
                 specularity
             #if defined(LIT_IRIDESCENCE)
                 , iridescenceFresnel,

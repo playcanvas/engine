@@ -103,7 +103,7 @@ const NUM_SPHERES_Z = 6;
 const createSphere = (x, y, z) => {
     const material = new StandardMaterial();
     material.metalness = 1.0;
-    material.gloss = z / (NUM_SPHERES_Z - 1);
+    material.roughness = 1 - z / (NUM_SPHERES_Z - 1);
     material.useMetalness = true;
     material.anisotropyIntensity = x / (NUM_SPHERES_X - 1);
 

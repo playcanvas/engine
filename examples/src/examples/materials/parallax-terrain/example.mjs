@@ -204,12 +204,10 @@ material.diffuseMap = assets.color.resource;
 material.normalMap = assets.normal.resource;
 material.heightMap = assets.height.resource;
 material.aoMap = assets.ao.resource;
-// The map is roughness rather than gloss, so it is used inverted. The gloss scalar multiplies the
-// map before that inversion, so it has to be 1 here - the material default of 0.25 would compress
-// the whole range into a uniform near mirror gloss, the opposite of a rough ground.
-material.glossMap = assets.roughness.resource;
-material.glossInvert = true;
-material.gloss = 1;
+// The roughness scalar multiplies the map, so it has to be 1 here to use the full range of the map -
+// the material default of 0.75 would make the ground smoother than authored.
+material.roughnessMap = assets.roughness.resource;
+material.roughness = 1;
 material.useMetalness = true;
 material.metalness = 0;
 material.parallaxMode = PARALLAX_OCCLUSION;

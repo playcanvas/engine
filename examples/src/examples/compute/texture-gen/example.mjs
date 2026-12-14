@@ -195,7 +195,7 @@ const createKnot = (x) => {
     material.emissiveMap = texture;
     material.emissive = Color.WHITE;
     material.emissiveIntensity = 1;
-    material.gloss = 0.7;
+    material.roughness = 0.3;
     material.useMetalness = true;
     material.metalness = 0;
     material.update();

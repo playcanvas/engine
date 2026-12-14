@@ -113,15 +113,15 @@ app.scene.layers.insert(floorLayer, 1);
  * Creates a material.
  *
  * @param {string} color - The color, as a hex string.
- * @param {number} gloss - The glossiness, 0-1 range.
+ * @param {number} roughness - The roughness, 0-1 range.
  * @returns {StandardMaterial} The material.
  */
-const createMaterial = (color, gloss) => {
+const createMaterial = (color, roughness) => {
     const material = new StandardMaterial();
     material.diffuse = new Color().fromString(color);
     material.useMetalness = true;
     material.metalness = 0;
-    material.gloss = gloss;
+    material.roughness = roughness;
     material.update();
     return material;
 };
@@ -143,7 +143,7 @@ const createShape = (type, material, parent) => {
 
 // The dark glossy floor reflects the cube. It only receives shadows, which keeps the shadow map
 // focused on the cube.
-const floorMaterial = createMaterial(BACKGROUND, 0.93);
+const floorMaterial = createMaterial(BACKGROUND, 0.07);
 
 const floor = createShape('plane', floorMaterial, app.root);
 floor.render.layers = [floorLayer.id];
@@ -182,11 +182,11 @@ for (let i = 1; i < bodyGeometry.positions.length; i += 3) {
 bodyGeometry.colors = colors;
 
 // A glossy candy-like coat over the orange
-const bodyMaterial = createMaterial('#ffffff', 0.75);
+const bodyMaterial = createMaterial('#ffffff', 0.25);
 bodyMaterial.diffuseVertexColor = true;
 bodyMaterial.vertexColorGamma = true;
 bodyMaterial.clearCoat = 0.6;
-bodyMaterial.clearCoatGloss = 0.9;
+bodyMaterial.clearCoatRoughness = 0.1;
 bodyMaterial.update();
 
 const body = new Entity('Body');
@@ -251,7 +251,7 @@ const createLogoMesh = (size, depth) => {
 
 // The logo on the top, back and sides of the cube, its face on the front
 const logoMesh = createLogoMesh(1, 0.04);
-const logoMaterial = createMaterial('#fffaf5', 0.7);
+const logoMaterial = createMaterial('#fffaf5', 0.3);
 
 // The logo mark glows, brighter than white, so the bloom spreads its light around it
 logoMaterial.emissive = new Color().fromString('#fff2e6');
@@ -275,7 +275,7 @@ logoMaterial.update();
 // squash with it. The pupils are only moderately glossy, so the lights do not leave thin, flickering
 // highlights along their edges, the sparkle gives them their shine.
 const pupilMaterial = createMaterial('#2b2233', 0.5);
-const cheekMaterial = createMaterial('#ff6f7d', 0.4);
+const cheekMaterial = createMaterial('#ff6f7d', 0.6);
 const sparkleMaterial = new StandardMaterial();
 sparkleMaterial.useLighting = false;
 sparkleMaterial.emissive = Color.WHITE;

@@ -10,7 +10,7 @@ import baseNineSlicedPS from '../chunks/lit/frag/baseNineSliced.js';
 import baseNineSlicedTiledPS from '../chunks/lit/frag/baseNineSlicedTiled.js';
 import bayerPS from '../chunks/common/frag/bayer.js';
 import clearCoatPS from '../chunks/standard/frag/clearCoat.js';
-import clearCoatGlossPS from '../chunks/standard/frag/clearCoatGloss.js';
+import clearCoatRoughnessPS from '../chunks/standard/frag/clearCoatRoughness.js';
 import clearCoatNormalPS from '../chunks/standard/frag/clearCoatNormal.js';
 import clipPlanesPS from '../chunks/common/frag/clipPlanes.js';
 import combinePS from '../chunks/lit/frag/combine.js';
@@ -36,7 +36,7 @@ import fogMathPS from '../chunks/common/shared/fogMath.js';
 import fresnelPS from '../chunks/lit/frag/fresnel.js';
 import fullscreenQuadVS from '../chunks/common/vert/fullscreenQuad.js';
 import gammaPS from '../chunks/common/frag/gamma.js';
-import glossPS from '../chunks/standard/frag/gloss.js';
+import roughnessPS from '../chunks/standard/frag/roughness.js';
 import quadVS from '../chunks/common/vert/quad.js';
 import indirectCoreCS from '../chunks/common/comp/indirect-core.js';
 import immediateLinePS from '../chunks/internal/frag/immediateLine.js';
@@ -76,7 +76,7 @@ import outputPS from '../chunks/lit/frag/output.js';
 import outputAlphaPS from '../chunks/lit/frag/outputAlpha.js';
 import outputTex2DPS from '../chunks/common/frag/outputTex2D.js';
 import sheenPS from '../chunks/standard/frag/sheen.js';
-import sheenGlossPS from '../chunks/standard/frag/sheenGloss.js';
+import sheenRoughnessPS from '../chunks/standard/frag/sheenRoughness.js';
 import parallaxPS from '../chunks/standard/frag/parallax.js';
 import pickPS from '../chunks/common/frag/pick.js';
 import reflDirPS from '../chunks/lit/frag/reflDir.js';
@@ -151,7 +151,7 @@ const shaderChunksWGSL = {
     baseNineSlicedTiledPS,
     bayerPS,
     clearCoatPS,
-    clearCoatGlossPS,
+    clearCoatRoughnessPS,
     clearCoatNormalPS,
     clipPlanesPS,
     combinePS,
@@ -177,7 +177,7 @@ const shaderChunksWGSL = {
     fresnelPS,
     fullscreenQuadVS,
     gammaPS,
-    glossPS,
+    roughnessPS,
     quadVS,
     indirectCoreCS,
     immediateLinePS,
@@ -225,7 +225,7 @@ const shaderChunksWGSL = {
     outputAlphaPS,
     outputTex2DPS,
     sheenPS,
-    sheenGlossPS,
+    sheenRoughnessPS,
     parallaxPS,
     pickPS,
     reflDirPS,

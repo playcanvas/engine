@@ -163,7 +163,7 @@ app.root.addChild(camera);
 // Material used on the sphere
 const material = new StandardMaterial();
 material.diffuseMap = texture;
-material.gloss = 0.6;
+material.roughness = 0.4;
 material.metalness = 0.4;
 material.useMetalness = true;
 material.update();

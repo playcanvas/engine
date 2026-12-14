@@ -144,7 +144,7 @@ camera.script.create(CameraControls, {
 const material = new StandardMaterial();
 material.diffuse = Color.GRAY;
 material.ambient = Color.GRAY;
-material.gloss = 0.5;
+material.roughness = 0.5;
 material.metalness = 0.5;
 material.useMetalness = true;
 material.update();

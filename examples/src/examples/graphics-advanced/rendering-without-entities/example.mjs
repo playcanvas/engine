@@ -118,7 +118,7 @@ const layer = app.scene.layers.getLayerById(LAYERID_WORLD);
 const groundMaterial = new StandardMaterial();
 groundMaterial.name = 'Meadow';
 groundMaterial.diffuse = new Color(0.53, 0.55, 0.43);
-groundMaterial.gloss = 0.15;
+groundMaterial.roughness = 0.85;
 groundMaterial.update();
 
 const groundMesh = Mesh.fromGeometry(

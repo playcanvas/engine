@@ -120,7 +120,7 @@ function isCanvasTransparent(canvas) {
 const textureSemantics = [
     'anisotropyMap',
     'aoMap',
-    'clearCoatGlossMap',
+    'clearCoatRoughnessMap',
     'clearCoatMap',
     'clearCoatNormalMap',
     'colorMap',
@@ -133,7 +133,7 @@ const textureSemantics = [
     'metalnessMap',
     'normalMap',
     'refractionMap',
-    'sheenGlossMap',
+    'sheenRoughnessMap',
     'sheenMap',
     'specularityFactorMap',
     'specularMap',
@@ -468,13 +468,13 @@ class GltfExporter extends CoreExporter {
         }
     }
 
-    // Attaches the map of a gloss property as a glTF roughness texture. The texels are exported
-    // unchanged, so they only hold roughness when the material inverts that gloss.
-    attachRoughnessTexture(resources, material, destination, name, gloss, json) {
-        this.attachTexture(resources, material, destination, name, `${gloss}Map`, json);
+    // Attaches the map of a roughness property as a glTF roughness texture. The texels are
+    // exported unchanged, which glTF reads as roughness scaled by the roughness factor.
+    attachRoughnessTexture(resources, material, destination, name, roughness, json) {
+        this.attachTexture(resources, material, destination, name, `${roughness}Map`, json);
 
-        if (destination[name] && !material[`${gloss}Invert`]) {
-            console.warn(`Material '${material.name}' has ${gloss}Invert set to false, so its ${gloss}Map is exported as ${name} without converting gloss to roughness.`);
+        if (destination[name] && this.isRoughnessMapInexact(material, roughness)) {
+            console.warn(`Material '${material.name}' reads its ${roughness}Map as gloss or with a ${roughness} above 1, which glTF cannot represent, so the map is exported as ${name} unchanged.`);
         }
     }
 
@@ -490,7 +490,7 @@ class GltfExporter extends CoreExporter {
 
     writeStandardMaterial(resources, mat, output, json) {
 
-        const { diffuse, emissive, opacity, metalness, gloss, glossInvert } = mat;
+        const { diffuse, emissive, opacity, metalness } = mat;
         const pbr = output.pbrMetallicRoughness;
 
         // For unlit materials, the parser copies baseColor to emissive and sets diffuse to white.
@@ -512,7 +512,7 @@ class GltfExporter extends CoreExporter {
             pbr.metallicFactor = 0;
         }
 
-        const roughness = glossInvert ? gloss : 1 - gloss;
+        const roughness = this.getRoughnessFactor(mat, 'roughness');
         if (roughness !== 1) {
             pbr.roughnessFactor = roughness;
         }
@@ -555,14 +555,13 @@ class GltfExporter extends CoreExporter {
                 clearcoatFactor: Math.min(mat.clearCoat * 4, 1)
             };
 
-            // clearCoatGloss holds roughness when inverted, as the parser sets it, and gloss otherwise
-            const clearcoatRoughness = mat.clearCoatGlossInvert ? mat.clearCoatGloss : 1 - mat.clearCoatGloss;
+            const clearcoatRoughness = this.getRoughnessFactor(mat, 'clearCoatRoughness');
             if (clearcoatRoughness !== 0) {
                 clearcoatExt.clearcoatRoughnessFactor = clearcoatRoughness;
             }
 
             this.attachTexture(resources, mat, clearcoatExt, 'clearcoatTexture', 'clearCoatMap', json);
-            this.attachRoughnessTexture(resources, mat, clearcoatExt, 'clearcoatRoughnessTexture', 'clearCoatGloss', json);
+            this.attachRoughnessTexture(resources, mat, clearcoatExt, 'clearcoatRoughnessTexture', 'clearCoatRoughness', json);
 
             // clearcoatNormalTexture with scale
             if (mat.clearCoatNormalMap) {
@@ -652,14 +651,13 @@ class GltfExporter extends CoreExporter {
                 sheenColorFactor: [r, g, b]
             };
 
-            // sheenGloss holds roughness when inverted, as the parser sets it, and gloss otherwise
-            const sheenRoughness = mat.sheenGlossInvert ? mat.sheenGloss : 1 - mat.sheenGloss;
+            const sheenRoughness = this.getRoughnessFactor(mat, 'sheenRoughness');
             if (sheenRoughness !== 0) {
                 sheenExt.sheenRoughnessFactor = sheenRoughness;
             }
 
             this.attachTexture(resources, mat, sheenExt, 'sheenColorTexture', 'sheenMap', json);
-            this.attachRoughnessTexture(resources, mat, sheenExt, 'sheenRoughnessTexture', 'sheenGloss', json);
+            this.attachRoughnessTexture(resources, mat, sheenExt, 'sheenRoughnessTexture', 'sheenRoughness', json);
 
             this.addExtension(json, output, 'KHR_materials_sheen', sheenExt);
         }
@@ -1197,10 +1195,11 @@ class GltfExporter extends CoreExporter {
     }
 
     /**
-     * Converts a hierarchy of entities to GLB format. Clearcoat and sheen gloss maps are exported
-     * unchanged as roughness textures, which is only correct for materials that enable
-     * {@link StandardMaterial#clearCoatGlossInvert} or {@link StandardMaterial#sheenGlossInvert},
-     * such as materials imported from glTF.
+     * Converts a hierarchy of entities to GLB format. Clearcoat and sheen roughness maps are
+     * exported unchanged as roughness textures, which is only correct for materials that read them
+     * as roughness with a roughness of at most 1, such as materials imported from glTF. See
+     * {@link StandardMaterial#clearCoatRoughnessFromGloss} and
+     * {@link StandardMaterial#sheenRoughnessFromGloss}.
      *
      * @param {Entity} entity - The root of the entity hierarchy to convert.
      * @param {object} options - Object for passing optional arguments.

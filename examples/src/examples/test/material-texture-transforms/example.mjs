@@ -206,7 +206,7 @@ combinedMaterial.cull = CULLFACE_NONE;
 
 const groundMaterial = new StandardMaterial();
 groundMaterial.diffuse = new Color(0.42, 0.44, 0.48);
-groundMaterial.gloss = 0.25;
+groundMaterial.roughness = 0.75;
 groundMaterial.update();
 
 const ground = new Entity('Ground');

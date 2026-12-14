@@ -178,7 +178,7 @@ if (device.isWebGL2) {
     // Standard material rendering instanced cones, with a custom instancing chunk that builds each
     // instance matrix from the position and heading in the instancing buffer
     const material = new StandardMaterial();
-    material.gloss = 0.6;
+    material.roughness = 0.4;
     material.metalness = 0.7;
     material.useMetalness = true;
     material.setAttribute('aInstPosition', SEMANTIC_ATTR12);

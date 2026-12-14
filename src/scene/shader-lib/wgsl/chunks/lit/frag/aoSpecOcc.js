@@ -6,7 +6,7 @@ export default /* wgsl */`
     #endif
 #endif
 
-fn occludeSpecular(gloss: f32, ao: f32, worldNormal: vec3f, viewDir: vec3f) {
+fn occludeSpecular(roughness: f32, ao: f32, worldNormal: vec3f, viewDir: vec3f) {
 
     #if LIT_OCCLUDE_SPECULAR == AO
         #ifdef LIT_OCCLUDE_SPECULAR_FLOAT
@@ -20,7 +20,7 @@ fn occludeSpecular(gloss: f32, ao: f32, worldNormal: vec3f, viewDir: vec3f) {
 
         // approximated specular occlusion from AO
         // http://research.tri-ace.com/Data/cedec2011_RealtimePBR_Implementation_e.pptx
-        var specPow: f32 = exp2(gloss * 11.0);
+        var specPow: f32 = exp2((1.0 - roughness) * 11.0);
         var specOcc: f32 = saturate(pow(dot(worldNormal, viewDir) + ao, 0.01 * specPow) - 1.0 + ao);
 
         #ifdef LIT_OCCLUDE_SPECULAR_FLOAT

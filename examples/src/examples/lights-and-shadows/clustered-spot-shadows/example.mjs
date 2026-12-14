@@ -153,7 +153,7 @@ let debugAtlas = false;
 
 // Ground material
 const groundMaterial = new StandardMaterial();
-groundMaterial.gloss = 0.55;
+groundMaterial.roughness = 0.45;
 groundMaterial.metalness = 0.4;
 groundMaterial.useMetalness = true;
 groundMaterial.normalMap = assets.normal.resource;
@@ -163,7 +163,7 @@ groundMaterial.update();
 
 // Cube material
 const cubeMaterial = new StandardMaterial();
-cubeMaterial.gloss = 0.55;
+cubeMaterial.roughness = 0.45;
 cubeMaterial.metalness = 0.4;
 cubeMaterial.useMetalness = true;
 cubeMaterial.normalMap = assets.normal.resource;

@@ -60,38 +60,33 @@ describe('GltfExporter', function () {
         return json;
     };
 
-    // the material layers whose gloss is exported as the roughness of a glTF extension, with the
-    // material properties that enable each layer
+    // the material layers whose roughness is exported as the roughness of a glTF extension, with
+    // the material properties that enable each layer
     const layers = [{
         extension: 'KHR_materials_clearcoat',
         enable: { clearCoat: 0.25 },
-        gloss: 'clearCoatGloss',
+        roughness: 'clearCoatRoughness',
         factor: 'clearcoatRoughnessFactor',
         texture: 'clearcoatRoughnessTexture'
     }, {
         extension: 'KHR_materials_sheen',
         enable: { useSheen: true },
-        gloss: 'sheenGloss',
+        roughness: 'sheenRoughness',
         factor: 'sheenRoughnessFactor',
         texture: 'sheenRoughnessTexture'
     }];
 
-    const createMaterial = ({ enable, gloss }, value, invert, map = null) => {
+    const createMaterial = ({ enable, roughness }, value, fromGloss = false, map = null) => {
         const material = new StandardMaterial();
         Object.assign(material, enable);
-        material[gloss] = value;
-        material[`${gloss}Invert`] = invert;
-        material[`${gloss}Map`] = map;
+        material[roughness] = value;
+        material[`${roughness}FromGloss`] = fromGloss;
+        material[`${roughness}Map`] = map;
         return material;
     };
 
-    // the roughness the layer renders with
-    const roughnessOf = ({ gloss }, material) => {
-        return material[`${gloss}Invert`] ? material[gloss] : 1 - material[gloss];
-    };
-
     layers.forEach((layer) => {
-        const { extension, gloss, factor, texture } = layer;
+        const { extension, roughness, factor, texture } = layer;
 
         describe(extension, function () {
 
@@ -99,40 +94,48 @@ describe('GltfExporter', function () {
                 return writeMaterial(material, textures).materials[0].extensions[extension];
             };
 
-            it('exports gloss as roughness', function () {
-                const data = exportExtension(createMaterial(layer, 0.8, false));
-
-                expect(data[factor]).to.be.closeTo(0.2, 1e-6);
-            });
-
-            it('exports inverted gloss as roughness unchanged', function () {
-                const data = exportExtension(createMaterial(layer, 0.3, true));
+            it('exports the roughness as the roughness factor', function () {
+                const data = exportExtension(createMaterial(layer, 0.3));
 
                 expect(data[factor]).to.equal(0.3);
             });
 
-            it('omits the default roughness of zero', function () {
-                expect(exportExtension(createMaterial(layer, 1, false))).not.to.have.property(factor);
-                expect(exportExtension(createMaterial(layer, 0, true))).not.to.have.property(factor);
+            it('exports a roughness above 1 without a map as fully rough', function () {
+                const data = exportExtension(createMaterial(layer, 1.5));
+
+                expect(data[factor]).to.equal(1);
             });
 
-            it('exports an inverted gloss map as the roughness texture', function () {
+            it('exports the roughness of a material reading gloss without a map', function () {
+                // without a map the gloss source is 1, which is a roughness source of 0, so only
+                // the range above 1 adds roughness
+                expect(exportExtension(createMaterial(layer, 1.25, true))[factor]).to.be.closeTo(0.25, 1e-6);
+                expect(exportExtension(createMaterial(layer, 0.5, true))).not.to.have.property(factor);
+            });
+
+            it('omits the default roughness of zero', function () {
+                expect(exportExtension(createMaterial(layer, 0))).not.to.have.property(factor);
+            });
+
+            it('exports a roughness map as the roughness texture', function () {
                 const warn = stub(console, 'warn');
                 const map = { name: 'roughness' };
-                const data = exportExtension(createMaterial(layer, 1, true, map), [map]);
+                const data = exportExtension(createMaterial(layer, 1, false, map), [map]);
 
                 expect(data[texture]).to.deep.equal({ index: 0 });
                 expect(warn.called).to.equal(false);
             });
 
-            it('warns that a gloss map is exported as the roughness texture unchanged', function () {
-                const warn = stub(console, 'warn');
-                const map = { name: 'gloss' };
-                const data = exportExtension(createMaterial(layer, 1, false, map), [map]);
+            [['read as gloss', 1, true], ['with a roughness above 1', 1.5, false]].forEach(([name, value, fromGloss]) => {
+                it(`warns that a roughness map ${name} is exported as the roughness texture unchanged`, function () {
+                    const warn = stub(console, 'warn');
+                    const map = { name: 'gloss' };
+                    const data = exportExtension(createMaterial(layer, value, fromGloss, map), [map]);
 
-                expect(data[texture]).to.deep.equal({ index: 0 });
-                expect(warn.calledOnce).to.equal(true);
-                expect(warn.firstCall.args[0]).to.include(`${gloss}Map`);
+                    expect(data[texture]).to.deep.equal({ index: 0 });
+                    expect(warn.calledOnce).to.equal(true);
+                    expect(warn.firstCall.args[0]).to.include(`${roughness}Map`);
+                });
             });
         });
     });
@@ -182,13 +185,13 @@ describe('GltfExporter', function () {
         };
 
         layers.forEach((layer) => {
-            [[0.8, false], [0.3, true], [1, false], [0, false]].forEach(([value, invert]) => {
-                it(`reimports ${layer.extension} with ${invert ? 'inverted ' : ''}gloss of ${value} as the same roughness`, async function () {
-                    const material = createMaterial(layer, value, invert);
-                    const reimported = await reimport(material);
+            [0.2, 0.7, 1, 0].forEach((value) => {
+                it(`reimports ${layer.extension} with a roughness of ${value} as the same roughness`, async function () {
+                    const reimported = await reimport(createMaterial(layer, value));
 
                     expect(reimported).to.include(layer.enable);
-                    expect(roughnessOf(layer, reimported)).to.be.closeTo(roughnessOf(layer, material), 1e-6);
+                    expect(reimported[layer.roughness]).to.be.closeTo(value, 1e-6);
+                    expect(reimported[`${layer.roughness}FromGloss`]).to.equal(false);
                 });
             });
         });
@@ -197,7 +200,7 @@ describe('GltfExporter', function () {
         const sheenOf = material => (material.useSheen ? material.sheen : Color.BLACK);
 
         [['black', [0, 0, 0]], ['white', [1, 1, 1]], ['colored', [0.5, 0.25, 1]]].forEach(([name, [r, g, b]]) => {
-            it(`reimports a ${name} sheen with the default gloss as the same sheen color`, async function () {
+            it(`reimports a ${name} sheen with the default roughness as the same sheen color`, async function () {
                 const material = new StandardMaterial();
                 material.useSheen = true;
                 material.sheen.set(r, g, b);

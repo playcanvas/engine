@@ -112,9 +112,9 @@ var<private> dLTCUV: vec2f;
     var<private> ccLTCUV: vec2f;
 #endif
 
-fn getLTCLightUV(gloss: f32, worldNormal: vec3f, viewDir: vec3f) -> vec2f {
-    let roughness: f32 = max((1.0 - gloss) * (1.0 - gloss), 0.001);
-    return LTC_Uv( worldNormal, viewDir, roughness );
+fn getLTCLightUV(roughness: f32, worldNormal: vec3f, viewDir: vec3f) -> vec2f {
+    let roughness2: f32 = max(roughness * roughness, 0.001);
+    return LTC_Uv( worldNormal, viewDir, roughness2 );
 }
 
 // used for energy conservation and to modulate specular
@@ -128,12 +128,12 @@ fn getLTCLightSpecFres(uv: vec2f, specularity: vec3f) -> vec3f {
     return specularity * t2.x + ( vec3f( 1.0 ) - specularity) * t2.y;
 }
 
-fn calcLTCLightValues(gloss: f32, worldNormal: vec3f, viewDir: vec3f, specularity: vec3f, clearcoatGloss: f32, clearcoatWorldNormal: vec3f, clearcoatReflectance: f32) {
-    dLTCUV = getLTCLightUV(gloss, worldNormal, viewDir);
+fn calcLTCLightValues(roughness: f32, worldNormal: vec3f, viewDir: vec3f, specularity: vec3f, clearcoatRoughness: f32, clearcoatWorldNormal: vec3f, clearcoatReflectance: f32) {
+    dLTCUV = getLTCLightUV(roughness, worldNormal, viewDir);
     dLTCSpecFres = getLTCLightSpecFres(dLTCUV, specularity);
 
     #ifdef LIT_CLEARCOAT
-        ccLTCUV = getLTCLightUV(clearcoatGloss, clearcoatWorldNormal, viewDir);
+        ccLTCUV = getLTCLightUV(clearcoatRoughness, clearcoatWorldNormal, viewDir);
         ccLTCSpecFres = getLTCLightSpecFres(ccLTCUV, vec3f(clearcoatReflectance));
     #endif
 }
@@ -395,7 +395,7 @@ fn getSphereLightSpecular(worldNormal: vec3f, viewDir: vec3f) -> f32 {
 }
 
 #ifdef LIT_CLEARCOAT
-    // the clear coat specular, with the LTC matrix of the clear coat gloss and normal
+    // the clear coat specular, with the LTC matrix of the clear coat roughness and normal
     fn getRectLightSpecularCC(worldNormal: vec3f, viewDir: vec3f) -> f32 {
         return calcRectLightSpecular(worldNormal, viewDir, ccLTCUV);
     }

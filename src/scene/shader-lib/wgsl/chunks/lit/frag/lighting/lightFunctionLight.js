@@ -203,7 +203,7 @@ fn evaluateLight{i}(
         #if LIGHT{i}SHAPE != PUNCTUAL // area light
 
             #ifdef LIT_CLEARCOAT
-                // with the LTC matrix of the clear coat gloss (ccLTCUV)
+                // with the LTC matrix of the clear coat roughness (ccLTCUV)
                 #if LIGHT{i}SHAPE == RECT
                     ccSpecularLight = ccSpecularLight + (ccLTCSpecFres * getRectLightSpecularCC(litArgs_clearcoat_worldNormal, dViewDirW) * dAtten * lightColor);
                 #elif LIGHT{i}SHAPE == DISK
@@ -236,7 +236,7 @@ fn evaluateLight{i}(
 
             // if LTC lights are present, specular must be accumulated with specularity (specularity is pre multiplied by punctual light fresnel)
             #ifdef LIT_CLEARCOAT
-                var lightspecularCC: vec3f = getLightSpecular(halfDirW, ccReflDirW, litArgs_clearcoat_worldNormal, dViewDirW, dLightDirNormW, litArgs_clearcoat_gloss, dTBN) * dAtten * lightColor;
+                var lightspecularCC: vec3f = getLightSpecular(halfDirW, ccReflDirW, litArgs_clearcoat_worldNormal, dViewDirW, dLightDirNormW, litArgs_clearcoat_roughness, dTBN) * dAtten * lightColor;
                 #ifdef LIGHT{i}FRESNEL
                     lightspecularCC = lightspecularCC * getFresnelCC(dot(dViewDirW, halfDirW));
                 #endif
@@ -244,18 +244,18 @@ fn evaluateLight{i}(
             #endif
 
             #ifdef LIT_SHEEN
-                sSpecularLight = sSpecularLight + (getLightSpecularSheen(halfDirW, litArgs_worldNormal, dViewDirW, dLightDirNormW, litArgs_sheen_gloss) * dAtten * lightColor);
+                sSpecularLight = sSpecularLight + (getLightSpecularSheen(halfDirW, litArgs_worldNormal, dViewDirW, dLightDirNormW, litArgs_sheen_roughness) * dAtten * lightColor);
             #endif
 
             #ifdef LIT_SPECULAR
 
-                var lightSpecular: vec3f = getLightSpecular(halfDirW, dReflDirW, litArgs_worldNormal, dViewDirW, dLightDirNormW, litArgs_gloss, dTBN) * dAtten * lightColor;
+                var lightSpecular: vec3f = getLightSpecular(halfDirW, dReflDirW, litArgs_worldNormal, dViewDirW, dLightDirNormW, litArgs_roughness, dTBN) * dAtten * lightColor;
                 #ifdef LIGHT{i}FRESNEL
 
                     #if defined(LIT_IRIDESCENCE)
-                        lightSpecular = lightSpecular * getFresnel(dot(dViewDirW, halfDirW), litArgs_gloss, litArgs_specularity, iridescenceFresnel, litArgs_iridescence_intensity);
+                        lightSpecular = lightSpecular * getFresnel(dot(dViewDirW, halfDirW), litArgs_roughness, litArgs_specularity, iridescenceFresnel, litArgs_iridescence_intensity);
                     #else
-                        lightSpecular = lightSpecular * getFresnel(dot(dViewDirW, halfDirW), litArgs_gloss, litArgs_specularity);
+                        lightSpecular = lightSpecular * getFresnel(dot(dViewDirW, halfDirW), litArgs_roughness, litArgs_specularity);
                     #endif
 
                 #else

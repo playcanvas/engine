@@ -2,7 +2,7 @@ export default /* wgsl */`
 uniform material_invAttenuationDistance: f32;
 uniform material_attenuation: vec3f;
 
-fn evalRefractionColor(refractionVector: vec3f, gloss: f32, refractionIndex: f32) -> vec3f {
+fn evalRefractionColor(refractionVector: vec3f, roughness: f32, refractionIndex: f32) -> vec3f {
 
     // The refraction point is the entry point + vector to exit point
     let pointOfRefraction: vec4f = vec4f(litArgs_worldPosition + refractionVector, 1.0);
@@ -14,7 +14,7 @@ fn evalRefractionColor(refractionVector: vec3f, gloss: f32, refractionIndex: f32
     let uv: vec2f = getGrabScreenPos(projectionPoint);
 
     // Use IOR and roughness to select mip
-    let iorToRoughness: f32 = (1.0 - gloss) * clamp((1.0 / refractionIndex) * 2.0 - 2.0, 0.0, 1.0);
+    let iorToRoughness: f32 = roughness * clamp((1.0 / refractionIndex) * 2.0 - 2.0, 0.0, 1.0);
     let refractionLod: f32 = log2(uniform.screen_size.x) * iorToRoughness;
     var refraction: vec3f = textureSampleLevel(uSceneColorMap, uSceneColorMapSampler, uv, refractionLod).rgb;
 
@@ -30,7 +30,7 @@ fn addRefraction(
     worldNormal: vec3f,
     viewDir: vec3f,
     thickness: f32,
-    gloss: f32,
+    roughness: f32,
     specularity: vec3f,
     albedo: vec3f,
     transmission: f32,
@@ -46,7 +46,7 @@ fn addRefraction(
     // passed from the vertex shader
     let scale: vec3f = thickness * vModelScale;
     var refractionVector = normalize(refract(-viewDir, worldNormal, refractionIndex)) * scale;
-    var refraction = evalRefractionColor(refractionVector, gloss, refractionIndex);
+    var refraction = evalRefractionColor(refractionVector, roughness, refractionIndex);
 
     #ifdef LIT_DISPERSION
         // based on the dispersion material property, calculate modified refraction index values
@@ -55,11 +55,11 @@ fn addRefraction(
 
         let refractionIndexR: f32 = refractionIndex - halfSpread;
         refractionVector = normalize(refract(-viewDir, worldNormal, refractionIndexR)) * scale;
-        refraction.r = evalRefractionColor(refractionVector, gloss, refractionIndexR).r;
+        refraction.r = evalRefractionColor(refractionVector, roughness, refractionIndexR).r;
 
         let refractionIndexB: f32 = refractionIndex + halfSpread;
         refractionVector = normalize(refract(-viewDir, worldNormal, refractionIndexB)) * scale;
-        refraction.b = evalRefractionColor(refractionVector, gloss, refractionIndexB).b;
+        refraction.b = evalRefractionColor(refractionVector, roughness, refractionIndexB).b;
     #endif
 
     // Transmittance is our final refraction color
@@ -78,7 +78,7 @@ fn addRefraction(
     let fresnel: vec3f = vec3f(1.0) -
         getFresnel(
             dot(viewDir, worldNormal),
-            gloss,
+            roughness,
             specularity
         #if defined(LIT_IRIDESCENCE)
             , iridescenceFresnel,

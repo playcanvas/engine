@@ -46,7 +46,7 @@ Tracing.set(TRACEID_SHADER_COMPILE, true);
 const assets = {
     color: new Asset('color', 'texture', { url: './assets/textures/seaside-rocks01-color.jpg' }, { srgb: true }),
     normal: new Asset('normal', 'texture', { url: './assets/textures/seaside-rocks01-normal.jpg' }),
-    gloss: new Asset('gloss', 'texture', { url: './assets/textures/seaside-rocks01-gloss.jpg' }),
+    roughness: new Asset('roughness', 'texture', { url: './assets/textures/seaside-rocks01-roughness.jpg' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',
@@ -103,17 +103,17 @@ app.start();
 function createPrimitive(primitiveType, position, scale, assetManifest, id = false) {
     // Create material of specified color
     const material = new StandardMaterial();
-    material.gloss = 0.4;
+    material.roughness = 1.6; // above 1 blends the map towards fully rough
     material.useMetalness = true;
 
     material.diffuseMap = assetManifest.color.resource;
     material.normalMap = assetManifest.normal.resource;
-    material.glossMap = assetManifest.gloss.resource;
+    material.roughnessMap = assetManifest.roughness.resource;
     material.metalness = 0.4;
 
     material.diffuseMapTiling.set(7, 7);
     material.normalMapTiling.set(7, 7);
-    material.glossMapTiling.set(7, 7);
+    material.roughnessMapTiling.set(7, 7);
 
     // Do a small update to a chunk to generate unique shader each time, to avoid any shader compilation caching
     if (id) {

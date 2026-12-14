@@ -93,7 +93,7 @@ app.start();
 const createMaterial = (rgb) => {
     const material = new StandardMaterial();
     material.diffuse = new Color(...rgb);
-    material.gloss = 0.4;
+    material.roughness = 0.6;
     material.update();
     return material;
 };

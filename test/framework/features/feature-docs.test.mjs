@@ -102,12 +102,16 @@ describe('Feature docs', function () {
         const end = lines.findIndex((line, index) => index > start && line.endsWith('```'));
         const block = lines.slice(start + 1, end).join('\n');
 
-        // each line holds a feature, indented three characters per level below its parent
+        // each line holds a feature, indented three characters per level below its parent, and
+        // blank lines separate the trees
         const listed = new Map();
         const parents = [];
         for (const line of block.split('\n')) {
             const text = line.replace(/^\s*\* ?/, '');
             const match = text.match(/feature\w+/);
+            if (!match) {
+                continue;
+            }
             const depth = match.index / 3;
             parents.length = depth;
             const name = match[0];

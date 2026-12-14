@@ -1,3 +1,4 @@
+import { Debug } from '../../../core/debug.js';
 import { Color } from '../../../core/math/color.js';
 import { Vec2 } from '../../../core/math/vec2.js';
 import { Vec3 } from '../../../core/math/vec3.js';
@@ -10,6 +11,7 @@ import { BoundingBox } from '../../../core/shape/bounding-box.js';
 import { StandardMaterial } from '../../../scene/materials/standard-material.js';
 import { StandardMaterialValidator } from '../../../scene/materials/standard-material-validator.js';
 import { standardMaterialParameterTypes } from '../../../scene/materials/standard-material-parameters.js';
+import { legacyMaterialMigrations } from './legacy-material-migrations.js';
 
 /**
  * Convert incoming JSON data into a {@link StandardMaterial}.
@@ -147,12 +149,9 @@ class JsonStandardMaterialParser {
             ['specularMapVertexColor', 'specularVertexColor'],
             ['metalnessMapVertexColor', 'metalnessVertexColor'],
             ['opacityMapVertexColor', 'opacityVertexColor'],
-            ['glossMapVertexColor', 'glossVertexColor'],
             ['lightMapVertexColor', 'lightVertexColor'],
 
-            ['metalnessMapTint', 'metalnessTint'],
-
-            ['clearCoatGlossiness', 'clearCoatGloss']
+            ['metalnessMapTint', 'metalnessTint']
         ];
 
         // if an old property name exists without a new one,
@@ -167,6 +166,20 @@ class JsonStandardMaterialParser {
                 }
                 delete data[_old];
             }
+        }
+
+        // the gloss properties, converted by featureLegacyMaterials
+        const migrateGloss = legacyMaterialMigrations.gloss;
+        if (migrateGloss) {
+            migrateGloss(data);
+        } else {
+            Debug.call(() => {
+                // the properties of data saved with the gloss API
+                const name = Object.keys(data).find(key => /^(?:gloss|clearCoatGloss|sheenGloss|shininess)/.test(key));
+                if (name) {
+                    Debug.errorOnce(`Material data has the deprecated gloss property ${name}, which is ignored. Save the material with the roughness properties instead, or add featureLegacyMaterials to AppOptions#features to convert the gloss properties on load.`);
+                }
+            });
         }
 
         // Properties that may exist in input data, but are now ignored

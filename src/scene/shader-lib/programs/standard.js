@@ -147,7 +147,7 @@ class ShaderGeneratorStandard extends ShaderGenerator {
      * Add shader defines for a texture map.
      *
      * @param {Map<string, string|number|boolean>} fDefines - The fragment defines.
-     * @param {string} propName - The base name of the map: diffuse | emissive | opacity | light | height | metalness | specular | gloss | ao.
+     * @param {string} propName - The base name of the map: diffuse | emissive | opacity | light | height | metalness | specular | roughness | ao.
      * @param {string} chunkName - The name of the chunk to use. Usually "basenamePS".
      * @param {object} options - The options passed into createShaderDefinition.
      * @param {Map<string, string>} chunks - The set of shader chunks to choose from.
@@ -426,11 +426,11 @@ class ShaderGeneratorStandard extends ShaderGenerator {
                 this._addMapDefines(fDefines, 'iridescenceThickness', 'iridescenceThicknessPS', options, litShader.chunks, textureMapping);
             }
 
-            // specularity & glossiness (also needed by refraction, which uses specularity and gloss)
+            // specularity & roughness (also needed by refraction, which uses specularity and roughness)
             if ((litShader.lighting && options.litOptions.useSpecular) || litShader.reflections || options.litOptions.useRefraction) {
                 if (options.litOptions.useSheen) {
                     this._addMapDefines(fDefines, 'sheen', 'sheenPS', options, litShader.chunks, textureMapping, options.sheenEncoding);
-                    this._addMapDefines(fDefines, 'sheenGloss', 'sheenGlossPS', options, litShader.chunks, textureMapping);
+                    this._addMapDefines(fDefines, 'sheenRoughness', 'sheenRoughnessPS', options, litShader.chunks, textureMapping);
                 }
 
                 if (options.litOptions.useMetalness) {
@@ -446,7 +446,7 @@ class ShaderGeneratorStandard extends ShaderGenerator {
                     this._addMapDefines(fDefines, 'specular', 'specularPS', options, litShader.chunks, textureMapping, options.specularEncoding);
                 }
 
-                this._addMapDefines(fDefines, 'gloss', 'glossPS', options, litShader.chunks, textureMapping);
+                this._addMapDefines(fDefines, 'roughness', 'roughnessPS', options, litShader.chunks, textureMapping);
             }
 
             // ao
@@ -463,7 +463,7 @@ class ShaderGeneratorStandard extends ShaderGenerator {
             // clearcoat
             if (options.litOptions.useClearCoat) {
                 this._addMapDefines(fDefines, 'clearCoat', 'clearCoatPS', options, litShader.chunks, textureMapping);
-                this._addMapDefines(fDefines, 'clearCoatGloss', 'clearCoatGlossPS', options, litShader.chunks, textureMapping);
+                this._addMapDefines(fDefines, 'clearCoatRoughness', 'clearCoatRoughnessPS', options, litShader.chunks, textureMapping);
                 this._addMapDefines(fDefines, 'clearCoatNormal', 'clearCoatNormalPS', options, litShader.chunks, textureMapping, options.clearCoatPackedNormal ? 'xy' : 'xyz');
             }
 

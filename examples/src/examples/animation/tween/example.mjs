@@ -116,15 +116,15 @@ app.scene.skyboxIntensity = 0.35;
  * Creates a lit material.
  *
  * @param {Color} color - The color.
- * @param {number} gloss - The glossiness, 0-1 range.
+ * @param {number} roughness - The roughness, 0-1 range.
  * @returns {StandardMaterial} The material.
  */
-const createMaterial = (color, gloss) => {
+const createMaterial = (color, roughness) => {
     const material = new StandardMaterial();
     material.diffuse = color;
     material.useMetalness = true;
     material.metalness = 0;
-    material.gloss = gloss;
+    material.roughness = roughness;
     material.update();
     return material;
 };
@@ -212,7 +212,7 @@ const createRibbonMesh = (points, width) => {
 };
 
 // The wall behind the cards, which catches their shadows
-const wallMaterial = createMaterial(new Color().fromString(BACKGROUND), 0.2);
+const wallMaterial = createMaterial(new Color().fromString(BACKGROUND), 0.8);
 const wall = new Entity('Wall');
 wall.addComponent('render', { type: 'plane', material: wallMaterial, castShadows: false });
 wall.setLocalEulerAngles(90, 0, 0);
@@ -332,8 +332,8 @@ const createLabel = (card, font, text, x, pivotX, color) => {
     card.addChild(label);
 };
 
-const cardMaterial = createMaterial(new Color().fromString('#2a3142'), 0.45);
-const trackMaterial = createMaterial(new Color().fromString('#161a23'), 0.3);
+const cardMaterial = createMaterial(new Color().fromString('#2a3142'), 0.55);
+const trackMaterial = createMaterial(new Color().fromString('#161a23'), 0.7);
 const guideMaterial = createGlowMaterial(new Color().fromString('#6a7894'), 1);
 const nameColor = new Color().fromString('#e6ebf3');
 const typeColor = new Color().fromString('#8792a8');
@@ -432,9 +432,9 @@ const cards = EASING_FUNCTIONS.map((name, i) => {
     const track = createMeshEntity('Track', trackMesh, trackMaterial, card, false);
     track.setLocalPosition(TRACK_X, (PLOT_BOTTOM + PLOT_TOP) / 2, CARD_DEPTH / 2);
 
-    const puckMaterial = createMaterial(color, 0.8);
+    const puckMaterial = createMaterial(color, 0.2);
     puckMaterial.clearCoat = 0.5;
-    puckMaterial.clearCoatGloss = 0.9;
+    puckMaterial.clearCoatRoughness = 0.1;
     puckMaterial.update();
 
     const puck = createMeshEntity('Puck', puckMesh, puckMaterial, card, true);

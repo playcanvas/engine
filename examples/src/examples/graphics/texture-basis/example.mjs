@@ -39,7 +39,7 @@ WasmModule.setConfig(WASMMODULE_BASIS, {
 
 const assets = {
     color: new Asset('color', 'texture', { url: './assets/textures/seaside-rocks01-color.basis' }, { srgb: true }),
-    gloss: new Asset('gloss', 'texture', { url: './assets/textures/seaside-rocks01-gloss.basis' }),
+    roughness: new Asset('roughness', 'texture', { url: './assets/textures/seaside-rocks01-roughness.basis' }),
     normal: new Asset(
         'normal',
         'texture',
@@ -102,14 +102,14 @@ light.setLocalEulerAngles(45, 0, 45);
 // Construct material
 const material = new StandardMaterial();
 material.useMetalness = true;
-material.gloss = 0.8;
+material.roughness = 1.2; // above 1 blends the map towards fully rough
 material.metalness = 0.7;
 material.diffuseMap = assets.color.resource;
 material.normalMap = assets.normal.resource;
-material.glossMap = assets.gloss.resource;
+material.roughnessMap = assets.roughness.resource;
 material.diffuseMapTiling.set(7, 7);
 material.normalMapTiling.set(7, 7);
-material.glossMapTiling.set(7, 7);
+material.roughnessMapTiling.set(7, 7);
 material.update();
 
 // Create a torus shape

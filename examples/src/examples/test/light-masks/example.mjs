@@ -100,7 +100,7 @@ app.start();
 app.scene.ambientLight = new Color(0.05, 0.05, 0.06);
 
 const material = new StandardMaterial();
-material.gloss = 0.5;
+material.roughness = 0.5;
 material.metalness = 0.2;
 material.useMetalness = true;
 material.update();

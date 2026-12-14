@@ -1071,19 +1071,21 @@ describe('build / treeshake', function () {
     });
 
     it('deprecated shims survive tree-shaking and still apply', async function () {
-        // representative shims of each kind: class members (shininess), the computed-name alias
-        // and tint loops (sheenGlossiness, diffuseTint), the options forwarding loop (refraction)
-        // and the cross-module ForwardRenderer patch, which ships with AppBase.
+        // representative shims of each kind: the tint loop (diffuseTint), the options forwarding
+        // loop (refraction) and the cross-module ForwardRenderer patch, which ships with AppBase.
+        // The gloss API ships with featureLegacyMaterials, which is installed here directly, as
+        // its install only patches globals.
         const result = await bundle(`
-            import { AppBase, AssetRegistry, ForwardRenderer, StandardMaterial, StandardMaterialOptions } from "playcanvas";
+            import { AppBase, AssetRegistry, ForwardRenderer, StandardMaterial, StandardMaterialOptions, featureLegacy } from "playcanvas";
+            featureLegacy.requires.forEach(feature => feature.install());
             const m = new StandardMaterial();
             m.shininess = 50;
             m.sheenGlossiness = 0.25;
             const o = new StandardMaterialOptions();
             o.refraction = true;
             globalThis.__shims = {
-                gloss: m.gloss,
-                sheenGloss: m.sheenGloss,
+                roughness: m.roughness,
+                sheenRoughness: m.sheenRoughness,
                 diffuseTint: m.diffuseTint,
                 refraction: o.litOptions.useRefraction,
                 renderComposition: typeof ForwardRenderer.prototype.renderComposition,
@@ -1101,12 +1103,22 @@ describe('build / treeshake', function () {
 
         const shims = globalThis.__shims;
         delete globalThis.__shims;
-        expect(shims.gloss, 'StandardMaterial#shininess').to.equal(0.5);
-        expect(shims.sheenGloss, 'StandardMaterial#sheenGlossiness').to.equal(0.25);
+        expect(shims.roughness, 'StandardMaterial#shininess').to.equal(0.5);
+        expect(shims.sheenRoughness, 'StandardMaterial#sheenGlossiness').to.equal(0.75);
         expect(shims.diffuseTint, 'StandardMaterial#diffuseTint').to.equal(true);
         expect(shims.refraction, 'StandardMaterialOptions#refraction').to.equal(true);
         expect(shims.renderComposition, 'ForwardRenderer#renderComposition').to.equal('function');
         expect(shims.getAssetById, 'AssetRegistry#getAssetById').to.equal('function');
         expect(shims.loadScene, 'AppBase#loadScene').to.equal('function');
+    });
+
+    it('the gloss API of the material is dropped without featureLegacyMaterials', async function () {
+        // featureAll does not bring the deprecated APIs either
+        const result = await bundle(`
+            import { StandardMaterial, JsonStandardMaterialParser, featureAll } from "playcanvas";
+            globalThis.__gloss = [new StandardMaterial(), new JsonStandardMaterialParser(), featureAll];
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(inputs.filter(path => path.includes('standard-material-legacy') || path.includes('legacy-gloss-migration')), 'retained gloss API').to.deep.equal([]);
     });
 });

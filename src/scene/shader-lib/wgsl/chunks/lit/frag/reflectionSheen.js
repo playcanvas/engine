@@ -1,8 +1,7 @@
 export default /* wgsl */`
 
-fn addReflectionSheen(worldNormal: vec3f, viewDir: vec3f, gloss: f32) {
+fn addReflectionSheen(worldNormal: vec3f, viewDir: vec3f, roughness: f32) {
     let NoV: f32 = dot(worldNormal, viewDir);
-    let roughness: f32 = 1.0 - gloss;
     let alphaG: f32 = roughness * roughness;
 
     // Avoid using a LUT and approximate the values analytically, as a function of the roughness
@@ -22,5 +21,5 @@ fn addReflectionSheen(worldNormal: vec3f, viewDir: vec3f, gloss: f32) {
         roughness < 0.25
     );
     let dg: f32 = exp( a * NoV + b ) + dg_add;
-    sReflection = sReflection + (calcReflection(worldNormal, 0.0) * saturate(dg));
+    sReflection = sReflection + (calcReflection(worldNormal, 1.0) * saturate(dg));
 }`;

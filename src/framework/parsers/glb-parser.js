@@ -591,8 +591,7 @@ const createMaterial = (gltfMaterial, textures) => {
 
     // Set glTF spec defaults
     material.specular.set(1, 1, 1);
-    material.gloss = 1;
-    material.glossInvert = true;
+    material.roughness = 1;
     material.useMetalness = true;
 
     let texture;
@@ -619,15 +618,15 @@ const createMaterial = (gltfMaterial, textures) => {
             material.metalness = pbrData.metallicFactor;
         }
         if (pbrData.hasOwnProperty('roughnessFactor')) {
-            material.gloss = pbrData.roughnessFactor;
+            material.roughness = pbrData.roughnessFactor;
         }
         if (pbrData.hasOwnProperty('metallicRoughnessTexture')) {
             const metallicRoughnessTexture = pbrData.metallicRoughnessTexture;
-            material.metalnessMap = material.glossMap = textures[metallicRoughnessTexture.index];
+            material.metalnessMap = material.roughnessMap = textures[metallicRoughnessTexture.index];
             material.metalnessMapChannel = 'b';
-            material.glossMapChannel = 'g';
+            material.roughnessMapChannel = 'g';
 
-            extractTextureTransform(metallicRoughnessTexture, material, ['gloss', 'metalness']);
+            extractTextureTransform(metallicRoughnessTexture, material, ['roughness', 'metalness']);
         }
     }
 

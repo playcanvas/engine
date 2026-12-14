@@ -16,8 +16,8 @@ fn sheenV(normal: vec3f, viewDir: vec3f, light: vec3f) -> f32 {
     return 1.0 / (4.0 * (NoL + NoV - NoL * NoV));
 }
 
-fn getLightSpecularSheen(h: vec3f, worldNormal: vec3f, viewDir: vec3f, lightDirNorm: vec3f, sheenGloss: f32) -> f32 {
-    let D: f32 = sheenD(worldNormal, h, 1.0 - sheenGloss);
+fn getLightSpecularSheen(h: vec3f, worldNormal: vec3f, viewDir: vec3f, lightDirNorm: vec3f, sheenRoughness: f32) -> f32 {
+    let D: f32 = sheenD(worldNormal, h, sheenRoughness);
     let V: f32 = sheenV(worldNormal, viewDir, -lightDirNorm);
     return D * V;
 }`;

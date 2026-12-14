@@ -203,7 +203,7 @@ class StandardMaterialOptionsBuilder {
         // one with any other value, and a change of them never recompiles. Folding the neutral value
         // into the shader would save only an instruction or two.
         options.metalnessTint = stdMat.useMetalness;
-        options.glossTint = true;
+        options.roughnessTint = true;
         options.iorTint = true;
         options.refractionTint = true;
         options.thicknessTint = true;
@@ -226,9 +226,9 @@ class StandardMaterialOptionsBuilder {
         options.aoDetailMode = stdMat.aoDetailMode;
         options.clearCoatPackedNormal = isPackedNormalMap(stdMat.clearCoatNormalMap);
 
-        options.glossInvert = stdMat.glossInvert;
-        options.sheenGlossInvert = stdMat.sheenGlossInvert;
-        options.clearCoatGlossInvert = stdMat.clearCoatGlossInvert;
+        options.roughnessInvert = stdMat.roughnessFromGloss;
+        options.sheenRoughnessInvert = stdMat.sheenRoughnessFromGloss;
+        options.clearCoatRoughnessInvert = stdMat.clearCoatRoughnessFromGloss;
 
         options.useSpecularColor = useSpecularColor;
 

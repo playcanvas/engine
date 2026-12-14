@@ -52,7 +52,7 @@ ClusterAreaLightLobes evaluateClusterAreaLightLobes(ClusterLightData light, vec3
     bool areaIsRect = light.shape == {LIGHTSHAPE_RECT};
     bool areaIsDisk = light.shape == {LIGHTSHAPE_DISK};
 
-    // LTC matrices of the specular and the clear coat specular, from their own gloss and normal
+    // LTC matrices of the specular and the clear coat specular, from their own roughness and normal
     #ifdef LIT_SPECULAR
         mat3 areaSpecularInvMat = getLTCLightInvMat(dLTCUV);
     #endif

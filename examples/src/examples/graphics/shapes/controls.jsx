@@ -44,10 +44,10 @@ export function Controls({ observer }) {
                         precision={2}
                     />
                 </LabelGroup>
-                <LabelGroup text='Gloss'>
+                <LabelGroup text='Roughness'>
                     <SliderInput
                         binding={new BindingTwoWay()}
-                        link={{ observer, path: 'settings.gloss' }}
+                        link={{ observer, path: 'settings.roughness' }}
                         min={0}
                         max={1}
                         precision={2}

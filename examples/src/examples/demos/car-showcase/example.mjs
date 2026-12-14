@@ -372,9 +372,7 @@ const prepareCarLight = ({ name, boost, color, metalness, roughness }) => {
     const material = findMaterial(assets.car, name);
     material.diffuse = new Color().fromString(color);
     material.metalness = metalness;
-
-    // glTF materials store the roughness in the gloss property
-    material.gloss = roughness;
+    material.roughness = roughness;
     material.update();
     return { material, intensity: material.emissiveIntensity * boost };
 };
@@ -487,10 +485,9 @@ const FAINT = 1e-9;
             material.bumpiness = 0;
         }
         if (!material.clearCoat) {
-            // the gloss is set as the coat of the flakes sets it, which the shader reads the same way
+            // the roughness is set as the coat of the flakes sets it
             material.clearCoat = FAINT;
-            material.clearCoatGloss = flakes.clearCoatGloss;
-            material.clearCoatGlossInvert = flakes.clearCoatGlossInvert;
+            material.clearCoatRoughness = flakes.clearCoatRoughness;
         }
         if (!material.useIridescence || !material.iridescence) {
             material.useIridescence = true;
@@ -629,9 +626,7 @@ const applyWheels = (index) => {
     const wheels = WHEELS[index];
     rimMaterial.diffuse = new Color().fromString(wheels.color);
     rimMaterial.metalness = wheels.metalness;
-
-    // glTF materials store the roughness in the gloss property
-    rimMaterial.gloss = wheels.roughness;
+    rimMaterial.roughness = wheels.roughness;
     rimMaterial.update();
 };
 

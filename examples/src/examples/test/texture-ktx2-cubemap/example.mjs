@@ -95,7 +95,7 @@ app.scene.skyboxMip = 0;
 const material = new StandardMaterial();
 material.useMetalness = true;
 material.metalness = 1;
-material.gloss = 0.9;
+material.roughness = 0.1;
 material.diffuse = new Color(0.8, 0.8, 0.8);
 material.update();
 

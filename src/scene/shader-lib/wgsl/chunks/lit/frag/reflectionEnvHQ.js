@@ -9,12 +9,12 @@ var {LIT_ENV_CUBEMAP}: texture_cube<f32>;
 var {LIT_ENV_CUBEMAP}Sampler: sampler;
 uniform material_reflectivity: f32;
 
-fn calcReflection(reflDir: vec3f, gloss: f32) -> vec3f {
+fn calcReflection(reflDir: vec3f, roughness: f32) -> vec3f {
     let dir: vec3f = cubeMapProject(reflDir) * vec3f(-1.0, 1.0, 1.0);
     let uv: vec2f = toSphericalUv(dir);
 
     // calculate roughness level
-    let level: f32 = saturate(1.0 - gloss) * 5.0;
+    let level: f32 = saturate(roughness) * 5.0;
     let ilevel: f32 = floor(level);
     let flevel: f32 = level - ilevel;
 
@@ -25,7 +25,7 @@ fn calcReflection(reflDir: vec3f, gloss: f32) -> vec3f {
     return processEnvironment(mix(sharp, mix(roughA, roughB, flevel), min(level, 1.0)));
 }
 
-fn addReflection(reflDir: vec3f, gloss: f32) {
-    dReflection = dReflection + vec4f(calcReflection(reflDir, gloss), uniform.material_reflectivity);
+fn addReflection(reflDir: vec3f, roughness: f32) {
+    dReflection = dReflection + vec4f(calcReflection(reflDir, roughness), uniform.material_reflectivity);
 }
 `;

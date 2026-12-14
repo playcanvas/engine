@@ -58,7 +58,7 @@ describe('PlaceholderTextures', function () {
             placeholders.get(one('diffuseMap'), false, TEXTURETYPE_DEFAULT),
             placeholders.get(one('diffuseMap'), true, TEXTURETYPE_DEFAULT),
             placeholders.get(one('diffuseMap'), false, TEXTURETYPE_RGBM),
-            placeholders.get(one('glossMap'), false, TEXTURETYPE_DEFAULT),
+            placeholders.get(one('roughnessMap'), false, TEXTURETYPE_DEFAULT),
             placeholders.get(one('opacityMap'), false, TEXTURETYPE_DEFAULT)
         ];
         expect(new Set(textures).size).to.equal(textures.length);
@@ -120,12 +120,12 @@ describe('PlaceholderTextures', function () {
         const sampled = texture => texel(texture).slice(0, 3).map(srgbToLinear);
 
         it('samples the value of the default texel in the maps using the value as it is', function () {
-            const gloss = placeholders.get(one('glossMap'), true, TEXTURETYPE_DEFAULT);
-            expect(gloss.format).to.equal(PIXELFORMAT_SRGBA8);
+            const roughness = placeholders.get(one('roughnessMap'), true, TEXTURETYPE_DEFAULT);
+            expect(roughness.format).to.equal(PIXELFORMAT_SRGBA8);
 
             // stored gamma encoded, sampled as the linear placeholder stores it
-            expect(Array.from(gloss._levels[0])).to.eql([188, 188, 188, 255]);
-            for (const c of sampled(gloss)) {
+            expect(Array.from(roughness._levels[0])).to.eql([188, 188, 188, 255]);
+            for (const c of sampled(roughness)) {
                 expect(c).to.be.closeTo(128 / 255, 0.005);
             }
 
@@ -163,10 +163,10 @@ describe('PlaceholderTextures', function () {
         const texelOf = maps => Array.from(placeholders.get(maps, false, TEXTURETYPE_DEFAULT)._levels[0]);
 
         it('shows the color of each parameter in the channel it samples', function () {
-            // a texture packing occlusion, gloss and metalness into its channels
+            // a texture packing occlusion, roughness and metalness into its channels
             expect(texelOf([
                 { name: 'aoMap', channel: 'r' },
-                { name: 'glossMap', channel: 'g' },
+                { name: 'roughnessMap', channel: 'g' },
                 { name: 'metalnessMap', channel: 'b' }
             ])).to.eql([255, 128, 0, 255]);
 
@@ -180,7 +180,7 @@ describe('PlaceholderTextures', function () {
         it('shows the lower value where two parameters sample the same channel', function () {
             // no metalness, rather than no occlusion
             expect(texelOf([{ name: 'aoMap', channel: 'g' }, { name: 'metalnessMap', channel: 'g' }])[1]).to.equal(0);
-            expect(texelOf([{ name: 'aoMap', channel: 'g' }, { name: 'glossMap', channel: 'g' }])[1]).to.equal(128);
+            expect(texelOf([{ name: 'aoMap', channel: 'g' }, { name: 'roughnessMap', channel: 'g' }])[1]).to.equal(128);
         });
 
         it('shows the color of the first parameter in the channels none samples', function () {

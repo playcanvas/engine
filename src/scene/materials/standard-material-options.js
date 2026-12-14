@@ -30,9 +30,9 @@ class StandardMaterialOptions {
     metalnessTint = false;
 
     /**
-     * Defines if {@link StandardMaterial#gloss} constant should affect glossiness value.
+     * Defines if {@link StandardMaterial#roughness} constant should affect roughness value.
      */
-    glossTint = false;
+    roughnessTint = false;
 
     emissiveEncoding = 'linear';
 
@@ -62,19 +62,19 @@ class StandardMaterialOptions {
     clearCoatPackedNormal = false;
 
     /**
-     * Invert the gloss channel.
+     * Invert the roughness map and vertex colors, which hold gloss.
      */
-    glossInvert = false;
+    roughnessInvert = false;
 
     /**
-     * Invert the sheen gloss channel.
+     * Invert the sheen roughness map and vertex colors, which hold gloss.
      */
-    sheenGlossInvert = false;
+    sheenRoughnessInvert = false;
 
     /**
-     * Invert the clearcoat gloss channel.
+     * Invert the clearcoat roughness map and vertex colors, which hold gloss.
      */
-    clearCoatGlossInvert = false;
+    clearCoatRoughnessInvert = false;
 
     /**
      * True to include AO variables even if AO is not used, which allows SSAO to be used in the lit shader.

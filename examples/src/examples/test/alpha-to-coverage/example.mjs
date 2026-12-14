@@ -83,7 +83,7 @@ app.scene.lighting.shadowsEnabled = false;
 const backdropMaterial = new StandardMaterial();
 backdropMaterial.diffuseMap = assets.checkerboard.resource;
 backdropMaterial.diffuseMapTiling.set(8, 5);
-backdropMaterial.gloss = 0;
+backdropMaterial.roughness = 1;
 backdropMaterial.useMetalness = false;
 backdropMaterial.update();
 
@@ -134,7 +134,7 @@ const createRow = (rowY, mode, label) => {
         material.diffuse = new Color(0.9, 0.35, 0.2);
         material.useMetalness = true;
         material.metalness = 0.1;
-        material.gloss = 0.6;
+        material.roughness = 0.4;
         material.opacity = opacity;
 
         if (mode === 'coverage') {

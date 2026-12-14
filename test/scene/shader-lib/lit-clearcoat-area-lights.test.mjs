@@ -8,7 +8,7 @@ import { StandardMaterial } from '../../../src/scene/materials/standard-material
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
-// The clear coat specular of area lights is evaluated with the LTC matrix of the clear coat gloss
+// The clear coat specular of area lights is evaluated with the LTC matrix of the clear coat roughness
 // and normal (ccLTCUV), not the one of the base specular layer (dLTCUV). It uses the reflectance of
 // the clear coat, as its other lights do, and its strength scales all of its light when combined.
 describe('Lit shader clear coat of area lights', function () {
@@ -76,9 +76,9 @@ describe('Lit shader clear coat of area lights', function () {
                 litArgs_opacity = 1.0;
                 litArgs_worldNormal = dVertexNormalW;
                 litArgs_specularity = vec3(0.04);
-                litArgs_gloss = 0.5;
+                litArgs_roughness = 0.5;
                 litArgs_clearcoat_specularity = 0.25;
-                litArgs_clearcoat_gloss = 0.9;
+                litArgs_clearcoat_roughness = 0.1;
                 litArgs_clearcoat_worldNormal = dVertexNormalW;
             }`;
         material.shaderChunkWGSL = `
@@ -88,9 +88,9 @@ describe('Lit shader clear coat of area lights', function () {
                 litArgs_opacity = 1.0;
                 litArgs_worldNormal = dVertexNormalW;
                 litArgs_specularity = vec3f(0.04);
-                litArgs_gloss = 0.5;
+                litArgs_roughness = 0.5;
                 litArgs_clearcoat_specularity = 0.25;
-                litArgs_clearcoat_gloss = 0.9;
+                litArgs_clearcoat_roughness = 0.1;
                 litArgs_clearcoat_worldNormal = dVertexNormalW;
             }`;
         material.update();

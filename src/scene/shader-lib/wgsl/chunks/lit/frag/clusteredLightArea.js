@@ -53,7 +53,7 @@ fn evaluateClusterAreaLightLobes(light: ClusterLightData, worldNormal: vec3f, vi
     let areaIsDisk: bool = light.shape == {LIGHTSHAPE_DISK};
     let identityInvMat = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0));
 
-    // LTC matrices of the specular and the clear coat specular, from their own gloss and normal
+    // LTC matrices of the specular and the clear coat specular, from their own roughness and normal
     #ifdef LIT_SPECULAR
         let areaSpecularInvMat: mat3x3f = getLTCLightInvMat(dLTCUV);
     #endif

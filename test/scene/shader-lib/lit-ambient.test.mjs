@@ -63,7 +63,7 @@ describe('Lit shader ambient tint', function () {
                 litArgs_albedo = vec3(0.5);
                 litArgs_opacity = 1.0;
                 litArgs_worldNormal = dVertexNormalW;
-                ${specular ? 'litArgs_specularity = vec3(0.5); litArgs_specularityFactor = 1.0; litArgs_gloss = 0.5;' : ''}
+                ${specular ? 'litArgs_specularity = vec3(0.5); litArgs_specularityFactor = 1.0; litArgs_roughness = 0.5;' : ''}
                 ${extraGLSL}
             }`;
         material.shaderChunkWGSL = `
@@ -72,7 +72,7 @@ describe('Lit shader ambient tint', function () {
                 litArgs_albedo = vec3f(0.5);
                 litArgs_opacity = 1.0;
                 litArgs_worldNormal = dVertexNormalW;
-                ${specular ? 'litArgs_specularity = vec3f(0.5); litArgs_specularityFactor = 1.0; litArgs_gloss = 0.5;' : ''}
+                ${specular ? 'litArgs_specularity = vec3f(0.5); litArgs_specularityFactor = 1.0; litArgs_roughness = 0.5;' : ''}
                 ${extraWGSL}
             }`;
         return material;

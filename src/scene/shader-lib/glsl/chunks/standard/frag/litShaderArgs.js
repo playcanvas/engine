@@ -36,11 +36,11 @@ vec3 litArgs_specularity;
 // Specularity intensity factor, range [0..1]
 float litArgs_specularityFactor;
 
-// The microfacet glossiness factor, range [0..1]
-float litArgs_gloss;
+// The microfacet roughness factor, range [0..1]
+float litArgs_roughness;
 
-// Glossiness of the sheen layer, range [0..1]
-float litArgs_sheen_gloss;
+// Roughness of the sheen layer, range [0..1]
+float litArgs_sheen_roughness;
 
 // The color of the f0 specularity factor for the sheen layer
 vec3 litArgs_sheen_specularity;
@@ -75,7 +75,7 @@ vec3 litArgs_clearcoat_worldNormal;
 // Intensity of the clearcoat layer, range [0..1]
 float litArgs_clearcoat_specularity;
 
-// Glossiness of clearcoat layer, range [0..1]
-float litArgs_clearcoat_gloss;
+// Roughness of clearcoat layer, range [0..1]
+float litArgs_clearcoat_roughness;
 
 `;

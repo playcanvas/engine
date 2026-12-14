@@ -94,9 +94,9 @@ planetMaterial.diffuse = new Color(0.035, 0.18, 0.3);
 planetMaterial.emissive = new Color(0.002, 0.008, 0.018);
 planetMaterial.metalness = 0.52;
 planetMaterial.useMetalness = true;
-planetMaterial.gloss = 0.72;
+planetMaterial.roughness = 0.28;
 planetMaterial.clearCoat = 0.25;
-planetMaterial.clearCoatGloss = 0.85;
+planetMaterial.clearCoatRoughness = 0.15;
 planetMaterial.update();
 
 const sphereRadius = 5;

@@ -93,7 +93,7 @@ camera.translate(0, 0, 10);
 
 // Create standard material and enable instancing on it
 const material = new StandardMaterial();
-material.gloss = 0.6;
+material.roughness = 0.4;
 material.metalness = 0.7;
 material.useMetalness = true;
 material.update();

@@ -210,7 +210,7 @@ app.root.addChild(sphere);
 // materials
 const groundMaterial = new StandardMaterial();
 groundMaterial.diffuse = new Color(0.7, 0.7, 0.7);
-groundMaterial.gloss = 0.2;
+groundMaterial.roughness = 0.8;
 groundMaterial.update();
 
 const ground = new Entity('Ground');

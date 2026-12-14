@@ -131,7 +131,7 @@ material.diffuseMap = assets.diffuse.resource;
 material.diffuseDetailMode = DETAILMODE_MUL;
 material.normalMap = assets.normal.resource;
 material.aoMap = assets.ao.resource;
-material.gloss = 0.3;
+material.roughness = 0.7;
 material.useMetalness = true;
 material.diffuseMapTiling.set(tiling, tiling);
 material.normalMapTiling.set(tiling, tiling);

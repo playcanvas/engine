@@ -66,7 +66,7 @@ app.start();
 
 const leafMaterial = new StandardMaterial();
 leafMaterial.diffuse = new Color(0.16, 0.38, 0.1);
-leafMaterial.gloss = 0.4;
+leafMaterial.roughness = 0.6;
 leafMaterial.useMetalness = true;
 leafMaterial.cull = CULLFACE_NONE;
 leafMaterial.twoSidedLighting = true;
@@ -74,13 +74,13 @@ leafMaterial.update();
 
 const trunkMaterial = new StandardMaterial();
 trunkMaterial.diffuse = new Color(0.42, 0.33, 0.24);
-trunkMaterial.gloss = 0.2;
+trunkMaterial.roughness = 0.8;
 trunkMaterial.useMetalness = true;
 trunkMaterial.update();
 
 const groundMaterial = new StandardMaterial();
 groundMaterial.diffuse = new Color(0.82, 0.74, 0.58);
-groundMaterial.gloss = 0.1;
+groundMaterial.roughness = 0.9;
 groundMaterial.useMetalness = true;
 groundMaterial.update();
 

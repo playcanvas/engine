@@ -147,7 +147,7 @@ app.root.addChild(apartmentEntity);
 // effect when the character walks behind it
 const pillarMaterial = new StandardMaterial();
 pillarMaterial.diffuse.set(0.58, 0.57, 0.55);
-pillarMaterial.gloss = 0.3;
+pillarMaterial.roughness = 0.7;
 pillarMaterial.update();
 
 const pillar = new Entity('Pillar');

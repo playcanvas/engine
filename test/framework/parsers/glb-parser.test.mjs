@@ -215,6 +215,32 @@ describe('GlbParser', function () {
         });
     });
 
+    describe('roughness', function () {
+
+        it('imports the roughness factors as roughness', async function () {
+            const material = await parseMaterial(undefined, {
+                KHR_materials_clearcoat: { clearcoatFactor: 1, clearcoatRoughnessFactor: 0.25 },
+                KHR_materials_sheen: { sheenRoughnessFactor: 0.75 }
+            });
+
+            expect(material.roughness).to.equal(1);
+            expect(material.roughnessFromGloss).to.equal(false);
+            expect(material.clearCoatRoughness).to.equal(0.25);
+            expect(material.clearCoatRoughnessFromGloss).to.equal(false);
+            expect(material.sheenRoughness).to.equal(0.75);
+            expect(material.sheenRoughnessFromGloss).to.equal(false);
+        });
+
+        it('imports the glossiness of KHR_materials_pbrSpecularGlossiness as roughness', async function () {
+            const material = await parseMaterial(undefined, {
+                KHR_materials_pbrSpecularGlossiness: { glossinessFactor: 0.8 }
+            });
+
+            expect(material.roughness).to.be.closeTo(0.2, 1e-6);
+            expect(material.roughnessFromGloss).to.equal(false);
+        });
+    });
+
     describe('textures sharing an image', function () {
 
         // glTF sampler values

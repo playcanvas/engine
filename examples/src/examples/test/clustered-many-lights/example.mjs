@@ -101,7 +101,7 @@ const hueToColor = (hue) => {
 
 // ground plane the lights shine on
 const groundMaterial = new StandardMaterial();
-groundMaterial.gloss = 0.4;
+groundMaterial.roughness = 0.6;
 groundMaterial.metalness = 0.2;
 groundMaterial.useMetalness = true;
 groundMaterial.update();

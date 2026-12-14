@@ -473,7 +473,7 @@ terrainMaterial.diffuseVertexColor = true;
 terrainMaterial.vertexColorGamma = true;
 terrainMaterial.useMetalness = true;
 terrainMaterial.metalness = 0;
-terrainMaterial.gloss = 0.25;
+terrainMaterial.roughness = 0.75;
 terrainMaterial.update();
 
 const terrain = new Entity('Terrain');
@@ -608,7 +608,7 @@ sceneryMaterial.diffuseVertexColor = true;
 sceneryMaterial.vertexColorGamma = true;
 sceneryMaterial.useMetalness = true;
 sceneryMaterial.metalness = 0;
-sceneryMaterial.gloss = 0.2;
+sceneryMaterial.roughness = 0.8;
 sceneryMaterial.update();
 
 const sceneryMesh = new Mesh(device);
@@ -1044,7 +1044,7 @@ boulderMaterial.emissive = new Color(1, 0.35, 0.08);
 boulderMaterial.emissiveIntensity = 60;
 boulderMaterial.useMetalness = true;
 boulderMaterial.metalness = 0;
-boulderMaterial.gloss = 0.4;
+boulderMaterial.roughness = 0.6;
 boulderMaterial.update();
 
 /**

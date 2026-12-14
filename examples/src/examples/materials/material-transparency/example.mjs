@@ -112,7 +112,7 @@ const createSphere = (x, z) => {
     material.emissive = new Color(1, 0, 0);
     material.specular = new Color(1, 1, 1);
     material.metalness = 0.0;
-    material.gloss = 0.5;
+    material.roughness = 0.5;
     material.useMetalness = true;
 
     if (ditherOptions[x] === DITHER_NONE) {

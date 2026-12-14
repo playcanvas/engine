@@ -342,7 +342,7 @@ export class VatCharacters extends Script {
         if (this.useStandardMaterial) {
             material = new StandardMaterial();
             material.diffuseMap = albedo;
-            material.gloss = 0.4;
+            material.roughness = 0.6;
             material.useMetalness = true;
             material.metalness = 0;
         } else {

@@ -138,7 +138,7 @@ function createPrimitive(primitiveType, position, scale) {
     material.bumpiness = 0.7;
 
     // Enable specular
-    material.gloss = 0.4;
+    material.roughness = 0.6;
     material.metalness = 0.3;
     material.useMetalness = true;
 

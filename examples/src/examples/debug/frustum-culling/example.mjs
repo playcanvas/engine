@@ -89,7 +89,7 @@ const objects = [];
 for (let i = 0; i < 40; i++) {
     const material = new StandardMaterial();
     material.diffuse = new Color(0.4 + Math.random() * 0.5, 0.4 + Math.random() * 0.5, 0.5);
-    material.gloss = 0.4;
+    material.roughness = 0.6;
     material.metalness = 0.2;
     material.useMetalness = true;
     material.update();

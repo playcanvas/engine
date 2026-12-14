@@ -190,7 +190,7 @@ const features = [
     },
     (m) => {
         m.clearCoat = 0.8;
-        m.clearCoatGloss = 0.9;
+        m.clearCoatRoughness = 0.1;
     },
     (m) => {
         m.useSheen = true;
@@ -215,7 +215,7 @@ const features = [
         m.depthWrite = false;
     },
     (m) => {
-        m.glossMap = tex.ao;
+        m.roughnessMap = tex.ao;
     },
     (m) => {
         m.enableGGXSpecular = true;
@@ -281,7 +281,7 @@ const addRing = (count) => {
     for (let i = 0; i < count; i++) {
         const material = new StandardMaterial();
         material.diffuse = new Color(0.3 + 0.7 * random(), 0.3 + 0.7 * random(), 0.3 + 0.7 * random());
-        material.gloss = 0.4 + 0.5 * random();
+        material.roughness = 0.6 - 0.5 * random();
         const mask = nextMask();
         features.forEach((feature, index) => {
             if (mask & (1 << index)) {

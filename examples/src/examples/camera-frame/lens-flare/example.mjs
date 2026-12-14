@@ -127,7 +127,7 @@ const createRockMaterial = (tiling) => {
     const material = new StandardMaterial();
     material.diffuseMap = assets.rocks.resource;
     material.diffuseMapTiling = new Vec2(tiling, tiling);
-    material.gloss = 0.3;
+    material.roughness = 0.7;
     material.update();
     return material;
 };

@@ -121,7 +121,7 @@ function createObject(type, color) {
     material.diffuse = color;
     material.useMetalness = true;
     material.metalness = 0;
-    material.gloss = 0.45;
+    material.roughness = 0.55;
     material.update();
 
     const entity = new Entity(type);

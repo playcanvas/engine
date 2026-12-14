@@ -44,7 +44,7 @@ const assets = {
     ),
     color: new Asset('color', 'texture', { url: './assets/textures/seaside-rocks01-color.jpg' }),
     normal: new Asset('normal', 'texture', { url: './assets/textures/seaside-rocks01-normal.jpg' }),
-    gloss: new Asset('gloss', 'texture', { url: './assets/textures/seaside-rocks01-gloss.jpg' })
+    roughness: new Asset('roughness', 'texture', { url: './assets/textures/seaside-rocks01-roughness.jpg' })
 };
 
 const gfxOptions = {
@@ -125,7 +125,7 @@ material.setParameter('texture_envAtlas', assets.helipad.resource);
 material.setParameter('material_reflectivity', 1.0);
 material.setParameter('material_normalMapIntensity', 1.0);
 material.setParameter('texture_diffuseMap', assets.color.resource);
-material.setParameter('texture_glossMap', assets.gloss.resource);
+material.setParameter('texture_roughnessMap', assets.roughness.resource);
 material.setParameter('texture_normalMap', assets.normal.resource);
 
 material.useSkybox = true;
@@ -146,7 +146,7 @@ material.shaderChunkGLSL = /* glsl */ `
         #include "litShaderCorePS"
 
         uniform sampler2D texture_diffuseMap;
-        uniform sampler2D texture_glossMap;
+        uniform sampler2D texture_roughnessMap;
         uniform sampler2D texture_normalMap;
         uniform float material_normalMapIntensity;
         uniform vec3 material_specularRgb;
@@ -156,7 +156,7 @@ material.shaderChunkGLSL = /* glsl */ `
             litArgs_metalness = 0.5;
             litArgs_specularity = material_specularRgb;
             litArgs_specularityFactor = 1.0;
-            litArgs_gloss = texture2D(texture_glossMap, vUv0).r;
+            litArgs_roughness = texture2D(texture_roughnessMap, vUv0).r;
 
             litArgs_ior = 0.1;
 
@@ -174,8 +174,8 @@ material.shaderChunkWGSL = /* wgsl */ `
 
         var texture_diffuseMap : texture_2d<f32>;
         var texture_diffuseMapSampler : sampler;
-        var texture_glossMap : texture_2d<f32>;
-        var texture_glossMapSampler : sampler;
+        var texture_roughnessMap : texture_2d<f32>;
+        var texture_roughnessMapSampler : sampler;
         var texture_normalMap : texture_2d<f32>;
         var texture_normalMapSampler : sampler;
         uniform material_normalMapIntensity: f32;
@@ -186,7 +186,7 @@ material.shaderChunkWGSL = /* wgsl */ `
             litArgs_metalness = 0.5;
             litArgs_specularity = uniform.material_specularRgb;
             litArgs_specularityFactor = 1.0;
-            litArgs_gloss = textureSample(texture_glossMap, texture_glossMapSampler, vUv0).r;
+            litArgs_roughness = textureSample(texture_roughnessMap, texture_roughnessMapSampler, vUv0).r;
 
             litArgs_ior = 0.1;
 
