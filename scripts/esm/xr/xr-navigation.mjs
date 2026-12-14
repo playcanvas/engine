@@ -41,6 +41,7 @@ const tmpFeetToWorld = new Vec3();
 const tmpRayStart = new Vec3();
 const tmpRayEnd = new Vec3();
 const tmpHit = new Vec3();
+const tmpSegmentStart = new Vec3();
 const tmpMat4 = new Mat4();
 
 // How close in meters smooth movement takes the head to a wall, and the feet to a railing or a step
@@ -78,6 +79,11 @@ const LANDING_STEPS = 5;
 // How far in meters above the arc a teleport looks down from for the ground, as a raycast can miss a
 // surface it starts very close to, such as the ground just back from where the arc came down
 const LANDING_LOOK_FROM = 0.3;
+
+// How far in meters before its start castRay tests each segment of the teleport arc from, over the
+// end of the segment before, as a raycast can miss a surface it starts very close to, such as a wall
+// just past where a segment starts, and the arc would go on through it
+const SEGMENT_OVERLAP = 0.1;
 
 // Eight ways around somewhere a teleport could land, as the cosine and sine of each one's angle
 // from the way the arc goes, to look for walls and drops along
@@ -445,7 +451,8 @@ class XrNavigation extends Script {
     /**
      * Optional custom ground detection, for teleportation and smooth locomotion. When set, it
      * fully replaces the flat plane at {@link XrNavigation#groundHeight}. The teleport arc is
-     * tested segment by segment against this callback, and stops at the first hit. A teleport
+     * tested segment by segment against this callback, each from 0.1 meters before its start, as
+     * a raycast can miss a surface it starts very close to, and stops at the first hit. A teleport
      * lands only where the user could stand: on the ground at or below the hit, with nothing
      * higher than {@link XrNavigation#maxStepHeight}, such as a wall, and no drop deeper than
      * that within 0.2 meters, and nothing over them lower than the head. Nearer a wall, it lands
@@ -785,11 +792,18 @@ class XrNavigation extends Script {
             for (let i = 0; i < segments; i++) {
                 const start = this._arcPoints[i];
                 const end = this._arcPoints[i + 1];
-                const hit = this.castRay(start, end);
+                const length = start.distance(end);
+
+                // test from a little before the start, on the segment's line, over the end of the
+                // segment before, which is clear
+                const back = i > 0 ? Math.min(SEGMENT_OVERLAP, length) : 0;
+                tmpSegmentStart.lerp(start, end, length > 1e-6 ? -back / length : 0);
+                const hit = this.castRay(tmpSegmentStart, end);
                 if (hit) {
-                    // the hit's flight time, from where it lies along the segment
-                    const length = start.distance(end);
-                    const along = length > 1e-6 ? Math.min(start.distance(hit) / length, 1) : 0;
+                    // the hit's flight time, from where it lies along the segment, before its
+                    // start for a hit over the end of the segment before
+                    const along = length > 1e-6 ?
+                        Math.min((tmpSegmentStart.distance(hit) - back) / length, 1) : 0;
                     const stop = (tFlight * (i + along)) / segments;
                     tmpHit.copy(hit);
                     this._sampleArc(origin, vx, vy, vz, stop);
