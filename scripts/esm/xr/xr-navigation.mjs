@@ -3,6 +3,7 @@ import {
     CULLFACE_NONE,
     Color,
     Entity,
+    Mat4,
     Mesh,
     MeshInstance,
     PlaneGeometry,
@@ -32,6 +33,37 @@ const tmpAimDir = new Vec3();
 const tmpAimPoint = new Vec3();
 const tmpPalm = new Vec3();
 const tmpToHead = new Vec3();
+const tmpHead = new Vec3();
+const tmpHeadLocal = new Vec3();
+const tmpFeet = new Vec3();
+const tmpFeetTo = new Vec3();
+const tmpFeetToWorld = new Vec3();
+const tmpRayStart = new Vec3();
+const tmpRayEnd = new Vec3();
+const tmpMat4 = new Mat4();
+
+// How close in meters smooth movement takes the head to a wall, and the feet to a railing or a step
+// too high to climb, so that the near plane of the camera doesn't cut into them
+const WALL_CLEARANCE = 0.2;
+
+// How far in meters below the feet smooth movement looks for ground to step down onto. Ground any
+// further down counts as none
+const MAX_DROP = 100;
+
+// Time constant in seconds over which the rig eases to the height of the ground it follows, rather
+// than jump a step at a time
+const STEP_EASE = 0.1;
+
+// How far in meters the head moves on foot before the feet are looked at again
+const FOOT_PROBE_DISTANCE = 0.002;
+
+// How far in meters the head leans out at most from where the feet stand. Further out over a drop,
+// the user has stepped off the edge on foot rather than leaned out over it
+const LEAN_DISTANCE = 0.5;
+
+// How far in meters the head goes from the feet before the user is taken to have walked on foot
+// through whatever held them back, such as a railing or a wall, rather than leaned out over it
+const WALK_THROUGH_DISTANCE = 1;
 
 // Milliseconds after the session regains focus during which a select that starts belongs to the
 // system UI being closed rather than the app. On Meta Quest these were seen up to 0.6 s after
@@ -152,10 +184,12 @@ const ringFragmentWGSL = /* wgsl */ `
  * teleport: a hand pinch made with the palm facing the head, which is how the system menu is
  * opened on Meta Quest, and a select that starts within a second of the session regaining focus
  * from the system UI.
- * Smooth Locomotion: Use left thumbstick for XZ movement
+ * Smooth Locomotion: Use the left thumbstick to move, faster the further it is pushed. With
+ *   {@link XrNavigation#castRay}, movement follows the ground (see {@link XrNavigation#followGround})
  * Turning: Right thumbstick X-axis — snap turn (default) or continuous smooth turn, selected
  *   via {@link XrNavigation#turnMode}
- * Snap Vertical: Use right thumbstick Y-axis to snap up/down (right grip for larger jumps)
+ * Snap Vertical: Push the right thumbstick up or down, more than sideways, to snap up/down (right
+ *   grip for larger jumps)
  *
  * This script should be attached to a parent entity of the camera entity used for the XR
  * session. The entity hierarchy should be: XrNavigationEntity > CameraEntity for proper
@@ -178,12 +212,38 @@ class XrNavigation extends Script {
     enableMove = true;
 
     /**
-     * Speed of smooth locomotion movement in meters per second.
+     * Speed of smooth locomotion movement in meters per second, with the left thumbstick pushed
+     * all the way. A smaller push moves more slowly.
      * @attribute
      * @range [0.1, 10]
      * @enabledif {enableMove}
      */
     movementSpeed = 1.5;
+
+    /**
+     * Whether the rig follows the ground that {@link XrNavigation#castRay} finds under the feet,
+     * easing to its height rather than jump. The feet are taken to be under the head, except while
+     * the head leans out over something they couldn't walk onto from where they stand, such as a
+     * railing, a table or a drop, when they stay behind, only moving with it along the way. Smooth
+     * locomotion climbs steps as high as {@link XrNavigation#maxStepHeight}, goes up and down
+     * slopes, and walks off edges onto whatever lies below. It stops a little short of a higher
+     * step, a railing or a wall, and where there is no ground. Walking about on foot, the rig
+     * follows the ground up and down a step at a time, and down a drop once the head is further
+     * out over it than a lean, half a meter. A meter past anything else, the feet catch up with
+     * the head at the same height. Without castRay, the rig keeps its height.
+     * @attribute
+     */
+    followGround = true;
+
+    /**
+     * Height in meters of the highest step that the rig climbs when it follows the ground. A
+     * higher one stops smooth locomotion.
+     * @attribute
+     * @range [0, 1]
+     * @precision 0.05
+     * @enabledif {followGround}
+     */
+    maxStepHeight = 0.3;
 
     /**
      * Selects the right-thumbstick turn behavior. One of:
@@ -206,7 +266,8 @@ class XrNavigation extends Script {
     rotateSpeed = 45;
 
     /**
-     * Thumbstick deadzone threshold for movement.
+     * Thumbstick deadzone threshold for movement. Past it, the speed rises from 0 to
+     * {@link XrNavigation#movementSpeed} as the thumbstick is pushed further.
      * @attribute
      * @range [0, 0.5]
      * @precision 0.01
@@ -360,11 +421,14 @@ class XrNavigation extends Script {
     snapVerticalResetThreshold = 0.25;
 
     /**
-     * Optional custom ground detection for teleportation. When set, it fully replaces the flat
-     * plane at {@link XrNavigation#groundHeight}: the teleport arc is tested segment by segment
-     * against this callback and only its hits are valid landing points. The callback receives
-     * the world-space start and end of an arc segment and returns the hit point, or null if the
-     * segment hits nothing. Not a script attribute (functions are not serializable) — assign it
+     * Optional custom ground detection, for teleportation and smooth locomotion. When set, it
+     * fully replaces the flat plane at {@link XrNavigation#groundHeight}: the teleport arc is
+     * tested segment by segment against this callback and only its hits are valid landing points.
+     * With {@link XrNavigation#followGround}, it also casts straight down, and ahead in the
+     * direction smooth locomotion moves, to keep to the ground and out of walls.
+     * The callback receives the world-space start and end of a segment and returns the hit point,
+     * or null if the segment hits nothing. It should report what users stand on and walk into, and
+     * not what they carry. Not a script attribute (functions are not serializable) — assign it
      * from code, e.g. wrap `rigidbody.raycastFirst` or a custom picker.
      *
      * @type {((start: Vec3, end: Vec3) => Vec3 | null) | null}
@@ -413,19 +477,36 @@ class XrNavigation extends Script {
     // Y of the ground surface the rig currently stands on (groundHeight or last castRay hit)
     _currentGroundY = 0;
 
+    // How far the rig has still to rise, or fall when negative, to the height of the ground it
+    // follows
+    _climb = 0;
+
+    // Where the feet are, in the space of the rig, so that they move and turn with it. They follow
+    // the head on foot, unless something they couldn't walk onto lies between them
+    _feet = new Vec3();
+
+    // Whether the feet have been placed under the head since the rig was put somewhere new
+    _feetKnown = false;
+
+    // Where the head was, in the space of the rig, when the feet were last looked at
+    _lastHead = new Vec3();
+
     // Time the session was last seen without focus, such as behind the system menu
     _unfocusedTime = -Infinity;
 
     /**
      * Height in meters of the floor the rig currently stands on: {@link XrNavigation#groundHeight}
-     * at first, then each teleport's landing point. A teleport keeps the rig's height above it, so
-     * a snap vertical offset carries over to the new floor. Set it when the application places the
-     * rig on another floor itself, such as on a collision mesh when a session starts.
+     * at first and again once a session ends, then each teleport's landing point and the ground
+     * the rig follows. Both keep the rig's height above it, so a snap vertical offset carries over
+     * to the new floor. Set it when the application places the rig on another floor itself, such
+     * as on a collision mesh when a session starts.
      *
      * @type {number}
      */
     set currentGroundHeight(value) {
         this._currentGroundY = value;
+        this._climb = 0;
+        this._feetKnown = false;
     }
 
     get currentGroundHeight() {
@@ -490,6 +571,12 @@ class XrNavigation extends Script {
 
         const onXrEnd = () => {
             this._destroyAllArcVisuals();
+
+            // the next session starts as the first did, as XrSession puts the rig back at the end
+            // of each
+            this._currentGroundY = this.groundHeight;
+            this._climb = 0;
+            this._feetKnown = false;
         };
         this.app.xr.on('end', onXrEnd);
 
@@ -737,6 +824,12 @@ class XrNavigation extends Script {
 
         const target = tmpVec3A.copy(rec.point);
 
+        // finish easing to the ground being followed, so that the rig keeps its height above it
+        if (this._climb !== 0) {
+            this.entity.translate(0, this._climb, 0);
+            this._climb = 0;
+        }
+
         const rigPos = this.entity.getPosition();
 
         // Adjust for the camera's world-space XZ offset from the rig origin so the user's
@@ -753,12 +846,20 @@ class XrNavigation extends Script {
         target.y = rigPos.y + (rec.point.y - this._currentGroundY);
         this._currentGroundY = rec.point.y;
         this.entity.setPosition(target);
+
+        // the feet land under the head
+        this._feetKnown = false;
     }
 
     update(dt) {
         // frames keep running while the system menu covers the session, so this stays current
         if (this.app.xr?.active && this.app.xr.visibilityState !== 'visible') {
             this._unfocusedTime = now();
+        }
+
+        // Keep track of the feet as the user moves about on foot
+        if (this.followGround && this.castRay && this._cameraEntity && this.app.xr?.active) {
+            this._trackFeet();
         }
 
         // Left thumbstick drives movement; right drives turning and vertical snaps
@@ -788,6 +889,121 @@ class XrNavigation extends Script {
         if (this.enableTeleport) {
             this._handleTeleportation();
         }
+
+        // Ease to the height of the ground the rig follows
+        if (this._climb !== 0) {
+            const rise = Math.abs(this._climb) < 0.001 ? this._climb : this._climb * (1 - Math.exp(-dt / STEP_EASE));
+            this.entity.translate(0, rise, 0);
+            this._climb -= rise;
+        }
+    }
+
+    /**
+     * Keeps track of the feet as the user moves about on foot. They follow the head, and the rig
+     * follows the ground under it, up or down a step no higher than
+     * {@link XrNavigation#maxStepHeight} at a time, such as along a slope. Where the head leans out
+     * over something higher, such as a railing or a table, or over a drop, the feet stay behind,
+     * only moving with it along the way, until the head is too far from them for a lean.
+     *
+     * @private
+     */
+    _trackFeet() {
+        const head = this._cameraEntity.getPosition();
+        const local = tmpMat4.copy(this.entity.getWorldTransform()).invert().transformPoint(head, tmpHeadLocal);
+
+        // put somewhere new, the feet are under the head
+        if (!this._feetKnown) {
+            this._feet.copy(local);
+            this._lastHead.copy(local);
+            this._feetKnown = true;
+            return;
+        }
+
+        // nothing changes until the head moves
+        const moveX = local.x - this._lastHead.x;
+        const moveZ = local.z - this._lastHead.z;
+        if (Math.abs(moveX) + Math.abs(moveZ) < FOOT_PROBE_DISTANCE) return;
+        this._lastHead.copy(local);
+
+        const feet = this._feetPosition();
+        const away = Math.sqrt((head.x - feet.x) ** 2 + (head.z - feet.z) ** 2);
+        const step = this.maxStepHeight;
+
+        // the feet walk to the head, up or down a step, or down a drop once the head is further
+        // out over it than a lean
+        const here = this._groundOnFoot(feet, head.x, head.z, head.y);
+        if (here !== null) {
+            const rise = here - this._currentGroundY;
+            if (rise <= step && (rise >= -step || away > LEAN_DISTANCE)) {
+                this._placeFeet(local, here);
+                return;
+            }
+        }
+
+        // further than a lean, the head has walked through whatever holds the feet back, such as
+        // a railing or a wall: they catch up, at the same height
+        if (away > WALK_THROUGH_DISTANCE) {
+            this._feet.copy(local);
+            return;
+        }
+
+        // held back, the feet move as the head does across the way it leans out, such as along a
+        // railing or an edge, but not toward it
+        const leanX = local.x - this._feet.x;
+        const leanZ = local.z - this._feet.z;
+        const lean = leanX * leanX + leanZ * leanZ;
+        if (lean < 1e-8) return;
+        const along = (moveX * leanX + moveZ * leanZ) / lean;
+        const to = tmpFeetTo.set(this._feet.x + moveX - along * leanX, this._feet.y, this._feet.z + moveZ - along * leanZ);
+        const toWorld = this.entity.getWorldTransform().transformPoint(to, tmpFeetToWorld);
+        const there = this._groundOnFoot(feet, toWorld.x, toWorld.z, head.y);
+        if (there !== null && Math.abs(there - this._currentGroundY) <= step) {
+            this._placeFeet(to, there);
+        }
+    }
+
+    /**
+     * Finds the ground where the feet could walk to on foot, with nothing higher than a step on
+     * the way.
+     *
+     * @param {Vec3} feet - The world position of the feet.
+     * @param {number} x - The world X to walk to.
+     * @param {number} z - The world Z to walk to.
+     * @param {number} top - The world height of the head, to look down for the ground from.
+     * @returns {number|null} The height of the ground there, or null where something is in the
+     * way or there is no ground.
+     * @private
+     */
+    _groundOnFoot(feet, x, z, top) {
+        const knee = this._currentGroundY + this.maxStepHeight + 0.01;
+        tmpRayStart.set(feet.x, knee, feet.z);
+        tmpRayEnd.set(x, knee, z);
+        if (this.castRay(tmpRayStart, tmpRayEnd)) return null;
+        return this._groundBelow(x, z, Math.max(top, knee));
+    }
+
+    /**
+     * Places the feet on the ground somewhere new, for the rig to ease to its height.
+     *
+     * @param {Vec3} local - Where the feet are, in the space of the rig.
+     * @param {number} ground - The height of the ground there.
+     * @private
+     */
+    _placeFeet(local, ground) {
+        this._feet.copy(local);
+        this._climb += ground - this._currentGroundY;
+        this._currentGroundY = ground;
+    }
+
+    /**
+     * The world position of the feet, or of the head until they've been placed under it.
+     *
+     * @returns {Vec3} The position, which is only valid until the next call.
+     * @private
+     */
+    _feetPosition() {
+        if (!this._feetKnown) return tmpFeet.copy(this._cameraEntity.getPosition());
+        return this.entity.getWorldTransform().transformPoint(this._feet, tmpFeet);
     }
 
     /**
@@ -866,14 +1082,23 @@ class XrNavigation extends Script {
      * @private
      */
     _rotateRigAroundCamera(degrees) {
+        // the feet stay where they are, rather than swing around the head, over whatever it leans
+        // out over
+        const feet = this._feetKnown ? this._feetPosition() : null;
+
         tmpVec3A.copy(this._cameraEntity.getPosition());
         this.entity.rotateLocal(0, degrees, 0);
         this.entity.translate(tmpVec3A.sub(this._cameraEntity.getPosition()));
+
+        if (feet) {
+            tmpMat4.copy(this.entity.getWorldTransform()).invert().transformPoint(feet, this._feet);
+        }
     }
 
     /**
      * Smooth locomotion: translates the rig in the camera-relative direction of the left
-     * thumbstick at {@link XrNavigation#movementSpeed}.
+     * thumbstick, at up to {@link XrNavigation#movementSpeed} as the thumbstick is pushed further,
+     * over the ground when it follows it.
      *
      * @param {XrInputSource} inputSource - The left-hand input source.
      * @param {number} dt - Frame delta time in seconds.
@@ -884,9 +1109,15 @@ class XrNavigation extends Script {
         tmpVec2A.set(inputSource.gamepad.axes[2], inputSource.gamepad.axes[3]);
 
         // Check if input exceeds deadzone
-        if (tmpVec2A.length() <= this.movementThreshold) return;
+        const length = tmpVec2A.length();
+        if (length <= this.movementThreshold) return;
 
-        tmpVec2A.normalize();
+        // the speed rises from 0 at the deadzone to movementSpeed with the thumbstick pushed all
+        // the way
+        const range = 1 - this.movementThreshold;
+        const amount = range > 0 ? Math.min((length - this.movementThreshold) / range, 1) : 1;
+
+        tmpVec2A.mulScalar(1 / length);
 
         // Calculate camera-relative movement direction
         const forward = this._cameraEntity.forward;
@@ -903,10 +1134,76 @@ class XrNavigation extends Script {
         tmpVec2A.x = t;
 
         // Scale by movement speed and delta time
-        tmpVec2A.mulScalar(this.movementSpeed * dt);
+        tmpVec2A.mulScalar(this.movementSpeed * amount * dt);
 
         // Apply movement to camera parent (this entity)
-        this.entity.translate(tmpVec2A.x, 0, tmpVec2A.y);
+        if (this.followGround && this.castRay) {
+            this._walk(tmpVec2A.x, tmpVec2A.y);
+        } else {
+            this.entity.translate(tmpVec2A.x, 0, tmpVec2A.y);
+        }
+    }
+
+    /**
+     * Moves the rig by a horizontal step over the ground that {@link XrNavigation#castRay}
+     * finds under the feet: the step climbs to ground up to {@link XrNavigation#maxStepHeight}
+     * higher, and drops to ground any lower. It stops a little short of a higher step, a railing or
+     * a wall, and where there is no ground.
+     *
+     * @param {number} dx - The step along world X in meters.
+     * @param {number} dz - The step along world Z in meters.
+     * @private
+     */
+    _walk(dx, dz) {
+        const distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance < 1e-9) return;
+
+        const head = tmpHead.copy(this._cameraEntity.getPosition());
+        const feet = this._feetPosition();
+        const ground = this._currentGroundY;
+        const reach = ground + this.maxStepHeight;
+
+        // just above the highest step
+        const knee = reach + 0.01;
+
+        // anything ahead of the feet, along the way and a little beyond it, higher than a step,
+        // however thin, such as a railing. That's less than the depth of a stair, so the next step
+        // up a stair, beyond the one ahead, doesn't stop it
+        const ahead = (distance + WALL_CLEARANCE) / distance;
+        tmpRayStart.set(feet.x, knee, feet.z);
+        tmpRayEnd.set(feet.x + dx * ahead, knee, feet.z + dz * ahead);
+        if (this.castRay(tmpRayStart, tmpRayEnd)) return;
+
+        // anything ahead of the head, such as a wall or a beam
+        tmpRayEnd.set(head.x + dx * ahead, head.y, head.z + dz * ahead);
+        if (this.castRay(head, tmpRayEnd)) return;
+
+        // ground where the feet step, no higher than a step up: anything higher, up to the head,
+        // is in the way. The cast starts at the height of the head, so that a ceiling above it
+        // isn't ground, but no lower than the knee, for a head lower down
+        const there = this._groundBelow(feet.x + dx, feet.z + dz, Math.max(head.y, knee));
+        if (there === null || there > reach) return;
+
+        this.entity.translate(dx, 0, dz);
+        this._climb += there - ground;
+        this._currentGroundY = there;
+    }
+
+    /**
+     * Finds the ground below a point with {@link XrNavigation#castRay}, looking down from a height
+     * to MAX_DROP meters below the feet.
+     *
+     * @param {number} x - The world X of the point.
+     * @param {number} z - The world Z of the point.
+     * @param {number} top - The world height to look down from.
+     * @returns {number|null} The height of the ground, or null where there is none.
+     * @private
+     */
+    _groundBelow(x, z, top) {
+        tmpRayStart.set(x, top, z);
+        tmpRayEnd.set(x, this._currentGroundY - MAX_DROP, z);
+        const hit = this.castRay(tmpRayStart, tmpRayEnd);
+        return hit ? hit.y : null;
     }
 
     /**
@@ -949,8 +1246,14 @@ class XrNavigation extends Script {
      * @private
      */
     _handleSnapVertical(inputSource) {
-        // Get vertical input from right thumbstick Y axis (negative = up on stick)
-        const vertical = -inputSource.gamepad.axes[3];
+        // Get vertical input from right thumbstick Y axis (negative = up on stick). A push more
+        // sideways than up or down turns, so it's held to the threshold: it doesn't snap up or
+        // down by accident, nor re-arm a snap, wobbling across the diagonal
+        const axes = inputSource.gamepad.axes;
+        let vertical = -axes[3];
+        if (Math.abs(axes[3]) <= Math.abs(axes[2])) {
+            vertical = Math.max(-this.snapVerticalThreshold, Math.min(vertical, this.snapVerticalThreshold));
+        }
 
         const dir = this._snapTrigger(this._verticalSnap, vertical, this.snapVerticalThreshold, this.snapVerticalResetThreshold);
         if (dir) {
