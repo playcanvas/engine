@@ -47,8 +47,6 @@ import { UniformBuffer } from './uniform-buffer.js';
  */
 
 const _tempSet = new Set();
-const _tempBlendState = new BlendState();
-const _tempDepthState = new DepthState();
 
 /**
  * The graphics device manages the underlying graphics context. It is responsible for submitting
@@ -1249,15 +1247,6 @@ class GraphicsDevice extends EventHandler {
     }
 
     /**
-     * @deprecated Use GraphicsDevice#isWebGL2 instead.
-     * @ignore
-     */
-    get webgl2() {
-        Debug.deprecated('GraphicsDevice#webgl2 is deprecated, use GraphicsDevice#isWebGL2 instead.');
-        return this.isWebGL2;
-    }
-
-    /**
      * @deprecated Always returns true.
      * @ignore
      */
@@ -1356,136 +1345,8 @@ class GraphicsDevice extends EventHandler {
         return true;
     }
 
-    /**
-     * @deprecated Use GraphicsDevice.setBlendState instead.
-     * @param {number} blendSrc - The blend mode. Can be any of the BLENDMODE_* constants.
-     * @param {number} blendDst - The blend mode. Can be any of the BLENDMODE_* constants.
-     * @ignore
-     */
-    setBlendFunction(blendSrc, blendDst) {
-        Debug.deprecated('GraphicsDevice#setBlendFunction is deprecated, use GraphicsDevice.setBlendState instead.');
-        const currentBlendState = this.blendState;
-        _tempBlendState.copy(currentBlendState);
-        _tempBlendState.setColorBlend(currentBlendState.colorOp, blendSrc, blendDst);
-        _tempBlendState.setAlphaBlend(currentBlendState.alphaOp, blendSrc, blendDst);
-        this.setBlendState(_tempBlendState);
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setBlendState instead.
-     * @param {number} blendSrc - The blend mode. Can be any of the BLENDMODE_* constants.
-     * @param {number} blendDst - The blend mode. Can be any of the BLENDMODE_* constants.
-     * @param {number} blendSrcAlpha - The blend mode. Can be any of the BLENDMODE_* constants.
-     * @param {number} blendDstAlpha - The blend mode. Can be any of the BLENDMODE_* constants.
-     * @ignore
-     */
-    setBlendFunctionSeparate(blendSrc, blendDst, blendSrcAlpha, blendDstAlpha) {
-        Debug.deprecated('GraphicsDevice#setBlendFunctionSeparate is deprecated, use GraphicsDevice.setBlendState instead.');
-        const currentBlendState = this.blendState;
-        _tempBlendState.copy(currentBlendState);
-        _tempBlendState.setColorBlend(currentBlendState.colorOp, blendSrc, blendDst);
-        _tempBlendState.setAlphaBlend(currentBlendState.alphaOp, blendSrcAlpha, blendDstAlpha);
-        this.setBlendState(_tempBlendState);
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setBlendState instead.
-     * @param {number} blendEquation - The blend equation. Can be any of the BLENDEQUATION_*
-     * constants.
-     * @ignore
-     */
-    setBlendEquation(blendEquation) {
-        Debug.deprecated('GraphicsDevice#setBlendEquation is deprecated, use GraphicsDevice.setBlendState instead.');
-        const currentBlendState = this.blendState;
-        _tempBlendState.copy(currentBlendState);
-        _tempBlendState.setColorBlend(blendEquation, currentBlendState.colorSrcFactor, currentBlendState.colorDstFactor);
-        _tempBlendState.setAlphaBlend(blendEquation, currentBlendState.alphaSrcFactor, currentBlendState.alphaDstFactor);
-        this.setBlendState(_tempBlendState);
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setBlendState instead.
-     * @param {number} blendEquation - The blend equation. Can be any of the BLENDEQUATION_*
-     * constants.
-     * @param {number} blendAlphaEquation - The blend equation. Can be any of the BLENDEQUATION_*
-     * constants.
-     * @ignore
-     */
-    setBlendEquationSeparate(blendEquation, blendAlphaEquation) {
-        Debug.deprecated('GraphicsDevice#setBlendEquationSeparate is deprecated, use GraphicsDevice.setBlendState instead.');
-        const currentBlendState = this.blendState;
-        _tempBlendState.copy(currentBlendState);
-        _tempBlendState.setColorBlend(blendEquation, currentBlendState.colorSrcFactor, currentBlendState.colorDstFactor);
-        _tempBlendState.setAlphaBlend(blendAlphaEquation, currentBlendState.alphaSrcFactor, currentBlendState.alphaDstFactor);
-        this.setBlendState(_tempBlendState);
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setBlendState instead.
-     * @param {boolean} redWrite - True to enable writing of the red channel and false otherwise.
-     * @param {boolean} greenWrite - True to enable writing of the green channel and false otherwise.
-     * @param {boolean} blueWrite - True to enable writing of the blue channel and false otherwise.
-     * @param {boolean} alphaWrite - True to enable writing of the alpha channel and false otherwise.
-     * @ignore
-     */
-    setColorWrite(redWrite, greenWrite, blueWrite, alphaWrite) {
-        Debug.deprecated('GraphicsDevice#setColorWrite is deprecated, use GraphicsDevice.setBlendState instead.');
-        const currentBlendState = this.blendState;
-        _tempBlendState.copy(currentBlendState);
-        _tempBlendState.setColorWrite(redWrite, greenWrite, blueWrite, alphaWrite);
-        this.setBlendState(_tempBlendState);
-    }
-
     getBlending() {
         return this.blendState.blend;
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setBlendState instead.
-     * @param {boolean} blending - True to enable blending and false to disable it.
-     * @ignore
-     */
-    setBlending(blending) {
-        Debug.deprecated('GraphicsDevice#setBlending is deprecated, use GraphicsDevice.setBlendState instead.');
-        _tempBlendState.copy(this.blendState);
-        _tempBlendState.blend = blending;
-        this.setBlendState(_tempBlendState);
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setDepthState instead.
-     * @param {boolean} write - True to enable depth writing and false otherwise.
-     * @ignore
-     */
-    setDepthWrite(write) {
-        Debug.deprecated('GraphicsDevice#setDepthWrite is deprecated, use GraphicsDevice.setDepthState instead.');
-        _tempDepthState.copy(this.depthState);
-        _tempDepthState.write = write;
-        this.setDepthState(_tempDepthState);
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setDepthState instead.
-     * @param {number} func - The depth testing function. Can be any of the FUNC_* constants.
-     * @ignore
-     */
-    setDepthFunc(func) {
-        Debug.deprecated('GraphicsDevice#setDepthFunc is deprecated, use GraphicsDevice.setDepthState instead.');
-        _tempDepthState.copy(this.depthState);
-        _tempDepthState.func = func;
-        this.setDepthState(_tempDepthState);
-    }
-
-    /**
-     * @deprecated Use GraphicsDevice.setDepthState instead.
-     * @param {boolean} test - True to enable depth testing and false otherwise.
-     * @ignore
-     */
-    setDepthTest(test) {
-        Debug.deprecated('GraphicsDevice#setDepthTest is deprecated, use GraphicsDevice.setDepthState instead.');
-        _tempDepthState.copy(this.depthState);
-        _tempDepthState.test = test;
-        this.setDepthState(_tempDepthState);
     }
 
     getCullMode() {

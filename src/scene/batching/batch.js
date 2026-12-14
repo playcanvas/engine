@@ -1,4 +1,3 @@
-import { Debug } from '../../core/debug.js';
 import { BoundingBox } from '../../core/shape/bounding-box.js';
 
 /**
@@ -98,16 +97,6 @@ class Batch {
         }
         this.meshInstance.aabb = this._aabb;
         this.meshInstance._aabbVer = 0;
-    }
-
-    /**
-     * @type {undefined}
-     * @deprecated
-     * @ignore
-     */
-    get model() {
-        Debug.removed('Batch#model was removed. Use Batch#meshInstance to access batched mesh instead.');
-        return undefined;
     }
 }
 

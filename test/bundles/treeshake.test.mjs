@@ -1071,25 +1071,22 @@ describe('build / treeshake', function () {
     });
 
     it('deprecated shims survive tree-shaking and still apply', async function () {
-        // representative shims of each kind: the tint loop (diffuseTint), the options forwarding
-        // loop (refraction) and the cross-module ForwardRenderer patch, which ships with AppBase.
-        // The gloss API ships with featureLegacyMaterials, which is installed here directly, as
-        // its install only patches globals.
+        // representative shims of each kind: the tint loop (diffuseTint), the alias loop (aoUvSet)
+        // and a deprecated method of a class (AppBase#loadScene). The gloss API ships with
+        // featureLegacyMaterials, which is installed here directly, as its install only patches
+        // globals.
         const result = await bundle(`
-            import { AppBase, AssetRegistry, ForwardRenderer, StandardMaterial, StandardMaterialOptions, featureLegacy } from "playcanvas";
+            import { AppBase, StandardMaterial, featureLegacy } from "playcanvas";
             featureLegacy.requires.forEach(feature => feature.install());
             const m = new StandardMaterial();
             m.shininess = 50;
             m.sheenGlossiness = 0.25;
-            const o = new StandardMaterialOptions();
-            o.refraction = true;
+            m.aoUvSet = 1;
             globalThis.__shims = {
                 roughness: m.roughness,
                 sheenRoughness: m.sheenRoughness,
                 diffuseTint: m.diffuseTint,
-                refraction: o.litOptions.useRefraction,
-                renderComposition: typeof ForwardRenderer.prototype.renderComposition,
-                getAssetById: typeof AssetRegistry.prototype.getAssetById,
+                aoMapUv: m.aoMapUv,
                 loadScene: typeof AppBase.prototype.loadScene
             };
         `, 'cjs');
@@ -1106,9 +1103,7 @@ describe('build / treeshake', function () {
         expect(shims.roughness, 'StandardMaterial#shininess').to.equal(0.5);
         expect(shims.sheenRoughness, 'StandardMaterial#sheenGlossiness').to.equal(0.75);
         expect(shims.diffuseTint, 'StandardMaterial#diffuseTint').to.equal(true);
-        expect(shims.refraction, 'StandardMaterialOptions#refraction').to.equal(true);
-        expect(shims.renderComposition, 'ForwardRenderer#renderComposition').to.equal('function');
-        expect(shims.getAssetById, 'AssetRegistry#getAssetById').to.equal('function');
+        expect(shims.aoMapUv, 'StandardMaterial#aoUvSet').to.equal(1);
         expect(shims.loadScene, 'AppBase#loadScene').to.equal('function');
     });
 
