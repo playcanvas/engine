@@ -86,7 +86,8 @@ export const exampleRedirects = {
     'misc/spineboy': 'integrations/spine',
     'render-targets/render-pass': 'render-targets/render-pass-camera',
     'shaders/integer-textures': 'render-targets/integer-textures',
-    'shaders/paint-mesh': 'render-targets/paint-mesh'
+    'shaders/paint-mesh': 'render-targets/paint-mesh',
+    'xr/vr-controllers': 'xr/xr-controllers'
 };
 
 /**
