@@ -134,8 +134,8 @@ class AppOptionsBase {
      * {@link AppBase#i18n} with localization assets needs {@link featureI18n}.
      *
      * The features form a tree, and listing a feature brings the features below it.
-     * {@link featureAll} brings every feature, to start with everything and list the individual
-     * features later:
+     * {@link featureAll} brings every feature but the deprecated APIs, to start with everything
+     * and list the individual features later. {@link featureLegacy} brings the deprecated APIs:
      *
      * ```text
      * featureAll
@@ -178,6 +178,9 @@ class AppOptionsBase {
      * ├─ featurePhysicsAmmo
      * │  └─ featurePhysics
      * └─ featureI18n
+     *
+     * featureLegacy
+     * └─ featureLegacyMaterials
      * ```
      *
      * To bundle less, list the features below a feature that the application uses instead of the
@@ -188,6 +191,10 @@ class AppOptionsBase {
      * {@link featureGltfBasic} instead of {@link featureGltfAssets} for glTF files without
      * compressed meshes. The asserts of debug builds name the feature to add when a part of the
      * engine is used without its feature.
+     *
+     * List {@link featureLegacy} next to the other features while an application moves to the
+     * current APIs, for example `[featureAll, featureLegacy]`, or only the deprecated APIs it
+     * uses, such as {@link featureLegacyMaterials} for the gloss API of {@link StandardMaterial}.
      *
      * @type {Feature[]}
      * @example

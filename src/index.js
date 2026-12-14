@@ -389,6 +389,8 @@ export { featureGltfAssets } from './framework/features/feature-gltf-assets.js';
 export { featureGltfBasic } from './framework/features/feature-gltf-basic.js';
 export { featureGltfDraco } from './framework/features/feature-gltf-draco.js';
 export { featureGltfMeshopt } from './framework/features/feature-gltf-meshopt.js';
+export { featureLegacy } from './framework/features/feature-legacy.js';
+export { featureLegacyMaterials } from './framework/features/feature-legacy-materials.js';
 
 // FRAMEWORK / GRAPHICS
 export { Picker } from './framework/graphics/picker.js';

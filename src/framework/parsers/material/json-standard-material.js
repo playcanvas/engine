@@ -1,3 +1,4 @@
+import { Debug } from '../../../core/debug.js';
 import { Color } from '../../../core/math/color.js';
 import { Vec2 } from '../../../core/math/vec2.js';
 import { Vec3 } from '../../../core/math/vec3.js';
@@ -10,13 +11,7 @@ import { BoundingBox } from '../../../core/shape/bounding-box.js';
 import { StandardMaterial } from '../../../scene/materials/standard-material.js';
 import { StandardMaterialValidator } from '../../../scene/materials/standard-material-validator.js';
 import { standardMaterialParameterTypes } from '../../../scene/materials/standard-material-parameters.js';
-
-// the gloss properties replaced by roughness, with the default of the gloss
-const GLOSS_FAMILIES = [
-    ['gloss', 'roughness', 0.25],
-    ['clearCoatGloss', 'clearCoatRoughness', 1],
-    ['sheenGloss', 'sheenRoughness', 0]
-];
+import { legacyMaterialMigrations } from './legacy-material-migrations.js';
 
 /**
  * Convert incoming JSON data into a {@link StandardMaterial}.
@@ -159,13 +154,9 @@ class JsonStandardMaterialParser {
             ['specularMapVertexColor', 'specularVertexColor'],
             ['metalnessMapVertexColor', 'metalnessVertexColor'],
             ['opacityMapVertexColor', 'opacityVertexColor'],
-            ['glossMapVertexColor', 'glossVertexColor'],
             ['lightMapVertexColor', 'lightVertexColor'],
 
-            ['metalnessMapTint', 'metalnessTint'],
-
-            ['clearCoatGlossiness', 'clearCoatGloss'],
-            ['sheenGlossiness', 'sheenGloss']
+            ['metalnessMapTint', 'metalnessTint']
         ];
 
         // if an old property name exists without a new one,
@@ -182,7 +173,19 @@ class JsonStandardMaterialParser {
             }
         }
 
-        this._migrateGloss(data);
+        // the gloss properties, converted by featureLegacyMaterials
+        const migrateGloss = legacyMaterialMigrations.gloss;
+        if (migrateGloss) {
+            migrateGloss(data);
+        } else {
+            Debug.call(() => {
+                // the properties of data saved with the gloss API
+                const name = Object.keys(data).find(key => /^(?:gloss|clearCoatGloss|sheenGloss|shininess)/.test(key));
+                if (name) {
+                    Debug.errorOnce(`Material data has the deprecated gloss property ${name}, which is ignored. Save the material with the roughness properties instead, or add featureLegacyMaterials to AppOptions#features to convert the gloss properties on load.`);
+                }
+            });
+        }
 
         // Properties that may exist in input data, but are now ignored
         const DEPRECATED_PROPERTIES = [
@@ -198,57 +201,6 @@ class JsonStandardMaterialParser {
         }
 
         return data;
-    }
-
-    /**
-     * Converts the gloss properties of material data saved before the material used roughness.
-     * The conversion is exact: without the deprecated invert flag, a gloss g with a map or vertex
-     * colors is a roughness of 2 - g reading them as gloss, and without them a roughness of 1 - g.
-     * With the flag, the gloss properties hold roughness. See {@link StandardMaterial#roughness}.
-     *
-     * @param {object} data - The material data, converted in place.
-     * @private
-     */
-    _migrateGloss(data) {
-        // data saved with only the shininess holds the gloss in the range 0 to 100
-        if (data.shininess !== undefined) {
-            if (data.gloss === undefined) {
-                data.gloss = data.shininess * 0.01;
-            }
-            delete data.shininess;
-        }
-
-        for (const [gloss, roughness, glossDefault] of GLOSS_FAMILIES) {
-            const keys = Object.keys(data).filter(key => key.startsWith(gloss));
-            if (keys.length === 0) {
-                continue;
-            }
-
-            // data with the roughness properties already only drops the gloss ones
-            if (data[roughness] === undefined) {
-                const value = data[gloss] ?? glossDefault;
-                const map = data[`${gloss}Map`];
-                const hasSource = (map !== undefined && map !== null) || !!data[`${gloss}VertexColor`];
-
-                if (data[`${gloss}Invert`]) {
-                    data[roughness] = value;
-                    data[`${roughness}FromGloss`] = false;
-                } else {
-                    data[roughness] = hasSource ? 2 - value : 1 - value;
-                    data[`${roughness}FromGloss`] = hasSource;
-                }
-
-                // the map, its settings and the vertex colors are renamed
-                for (const key of keys) {
-                    const suffix = key.slice(gloss.length);
-                    if (suffix.startsWith('Map') || suffix.startsWith('VertexColor')) {
-                        data[`${roughness}${suffix}`] = data[key];
-                    }
-                }
-            }
-
-            keys.forEach(key => delete data[key]);
-        }
     }
 
     // check for invalid properties

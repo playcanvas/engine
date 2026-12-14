@@ -1,5 +1,7 @@
 import { expect } from 'chai';
+import { stub } from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import { Color } from '../../../src/core/math/color.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Vec2 } from '../../../src/core/math/vec2.js';
@@ -19,6 +21,7 @@ import { StandardMaterialValidator } from '../../../src/scene/materials/standard
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { standard } from '../../../src/scene/shader-lib/programs/standard.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
+import { useLegacyMaterials } from '../../legacy-materials.mjs';
 
 describe('StandardMaterial', function () {
 
@@ -1229,7 +1232,27 @@ describe('StandardMaterial', function () {
             expect(material._dirtyShader).to.equal(true);
         });
 
+        describe('deprecated gloss without featureLegacyMaterials', function () {
+
+            it('ignores the gloss, and points at the roughness and at the feature', function () {
+                Debug._loggedMessages.clear();
+                const errorStub = stub(console, 'error');
+                const material = new StandardMaterial();
+                material.gloss = 0.6;
+                const gloss = material.sheenGlossInvert;
+                errorStub.restore();
+
+                expect(material.roughness).to.equal(0.75);
+                expect(gloss).to.equal(undefined);
+                expect(errorStub.callCount).to.equal(2);
+                expect(errorStub.firstCall.args[0]).to.equal('StandardMaterial#gloss is deprecated and ignored. Use StandardMaterial#roughness instead, or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.');
+                expect(errorStub.secondCall.args[0]).to.contain('Use StandardMaterial#sheenRoughnessFromGloss instead');
+            });
+        });
+
         describe('deprecated gloss', function () {
+
+            useLegacyMaterials();
 
             const map = () => ({ type: 0, format: 0 });
 
@@ -1319,6 +1342,16 @@ describe('StandardMaterial', function () {
                 expect(material.roughness).to.be.closeTo(0.6, 1e-6);
                 expect(material.shininess).to.be.closeTo(40, 1e-6);
             });
+
+            it('converts the old gloss names', function () {
+                const material = new StandardMaterial();
+                material.clearCoatGlossiness = 0.8;
+                material.sheenGlossiness = 0.2;
+                material.glossMapVertexColor = true;
+                expect(material.clearCoatRoughness).to.be.closeTo(0.2, 1e-6);
+                expect(material.sheenRoughness).to.be.closeTo(0.8, 1e-6);
+                expect(material.roughnessVertexColor).to.equal(true);
+            });
         });
     });
 
@@ -1380,7 +1413,23 @@ describe('StandardMaterial', function () {
             expect(material.diffuseTransmissionColorMapUv).to.equal(1);
         });
 
+        describe('gloss data without featureLegacyMaterials', function () {
+
+            it('keeps the gloss properties, and points at the roughness and at the feature', function () {
+                Debug._loggedMessages.clear();
+                const errorStub = stub(console, 'error');
+                const data = new JsonStandardMaterialParser().migrate({ gloss: 0.6, glossMap: 12 });
+                errorStub.restore();
+
+                expect(data).to.deep.equal({ gloss: 0.6, glossMap: 12 });
+                expect(errorStub.calledOnce).to.equal(true);
+                expect(errorStub.firstCall.args[0]).to.equal('Material data has the deprecated gloss property gloss, which is ignored. Save the material with the roughness properties instead, or add featureLegacyMaterials to AppOptions#features to convert the gloss properties on load.');
+            });
+        });
+
         describe('gloss migration', function () {
+
+            useLegacyMaterials();
 
             const migrate = data => new JsonStandardMaterialParser().migrate(data);
 

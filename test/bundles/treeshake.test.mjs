@@ -1071,11 +1071,13 @@ describe('build / treeshake', function () {
     });
 
     it('deprecated shims survive tree-shaking and still apply', async function () {
-        // representative shims of each kind: class members (shininess), the computed-name alias
-        // and tint loops (sheenGlossiness, diffuseTint), the options forwarding loop (refraction)
-        // and the cross-module ForwardRenderer patch, which ships with AppBase.
+        // representative shims of each kind: the tint loop (diffuseTint), the options forwarding
+        // loop (refraction) and the cross-module ForwardRenderer patch, which ships with AppBase.
+        // The gloss API ships with featureLegacyMaterials, which is installed here directly, as
+        // its install only patches globals.
         const result = await bundle(`
-            import { AppBase, AssetRegistry, ForwardRenderer, StandardMaterial, StandardMaterialOptions } from "playcanvas";
+            import { AppBase, AssetRegistry, ForwardRenderer, StandardMaterial, StandardMaterialOptions, featureLegacy } from "playcanvas";
+            featureLegacy.requires.forEach(feature => feature.install());
             const m = new StandardMaterial();
             m.shininess = 50;
             m.sheenGlossiness = 0.25;
@@ -1108,5 +1110,15 @@ describe('build / treeshake', function () {
         expect(shims.renderComposition, 'ForwardRenderer#renderComposition').to.equal('function');
         expect(shims.getAssetById, 'AssetRegistry#getAssetById').to.equal('function');
         expect(shims.loadScene, 'AppBase#loadScene').to.equal('function');
+    });
+
+    it('the gloss API of the material is dropped without featureLegacyMaterials', async function () {
+        // featureAll does not bring the deprecated APIs either
+        const result = await bundle(`
+            import { StandardMaterial, JsonStandardMaterialParser, featureAll } from "playcanvas";
+            globalThis.__gloss = [new StandardMaterial(), new JsonStandardMaterialParser(), featureAll];
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(inputs.filter(path => path.includes('standard-material-legacy') || path.includes('legacy-gloss-migration')), 'retained gloss API').to.deep.equal([]);
     });
 });

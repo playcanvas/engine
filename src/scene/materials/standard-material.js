@@ -85,44 +85,6 @@ const convertBoxMax = (box, storage, offset) => {
     storage[offset + 2] = max.z;
 };
 
-// The deprecated gloss API of the three roughness families. The gloss properties keep their old
-// meaning: the gloss constant scales the gloss of the map and the vertex colors, and the product
-// is inverted to roughness, unless the deprecated invert flag is set, and they hold roughness.
-// Both convert exactly to the roughness properties. A gloss g without a map or vertex colors is a
-// roughness of 1 - g. With them it is a roughness of 2 - g reading them as gloss, since
-// 1 - g * source = mix(1 - source, 1, 1 - g), which is what a roughness above 1 evaluates.
-const _legacyFamilies = [
-    { gloss: 'gloss', roughness: 'roughness', bit: 1 },
-    { gloss: 'clearCoatGloss', roughness: 'clearCoatRoughness', bit: 2 },
-    { gloss: 'sheenGloss', roughness: 'sheenRoughness', bit: 4 }
-];
-
-const _hasRoughnessSource = (material, family) => {
-    return !!material[`${family.roughness}Map`] || !!material[`${family.roughness}VertexColor`];
-};
-
-// the gloss of a family as the deprecated API sees it
-const _getLegacyGloss = (material, family) => {
-    const roughness = material[family.roughness];
-    if (material._legacyGlossInvert & family.bit) {
-        return roughness;
-    }
-    return material[`${family.roughness}FromGloss`] ? 2 - roughness : 1 - roughness;
-};
-
-// sets the gloss of a family as the deprecated API defines it
-const _setLegacyGloss = (material, family, gloss) => {
-    const fromGloss = `${family.roughness}FromGloss`;
-    if (material._legacyGlossInvert & family.bit) {
-        material[fromGloss] = false;
-        material[family.roughness] = gloss;
-    } else {
-        const hasSource = _hasRoughnessSource(material, family);
-        material[fromGloss] = hasSource;
-        material[family.roughness] = hasSource ? 2 - gloss : 1 - gloss;
-    }
-};
-
 // typed properties, stored in the material uniform buffer rather than published as parameters,
 // keyed by name so that each accessor references its descriptor directly
 const _properties = {
@@ -823,7 +785,8 @@ class StandardMaterial extends Material {
             this[`_${name}`] = _props[name].value();
         });
 
-        // the deprecated gloss invert flags, one bit per roughness family, see _legacyFamilies
+        // the invert flags of the deprecated gloss API, one bit per roughness family, which
+        // featureLegacyMaterials uses, see standard-material-legacy.js
         this._legacyGlossInvert = 0;
 
         // typed properties are written to the uniform buffer again; the snapshots of exposed
@@ -2147,28 +2110,6 @@ class StandardMaterial extends Material {
     }
 
     /**
-     * Sets the shininess in the range 0 to 100, which is the gloss in the range 0 to 1.
-     *
-     * @type {number}
-     * @ignore
-     * @deprecated Use {@link StandardMaterial#roughness} instead.
-     */
-    set shininess(value) {
-        _setLegacyGloss(this, _legacyFamilies[0], value * 0.01);
-    }
-
-    /**
-     * Gets the shininess.
-     *
-     * @type {number}
-     * @ignore
-     * @deprecated Use {@link StandardMaterial#roughness} instead.
-     */
-    get shininess() {
-        return _getLegacyGloss(this, _legacyFamilies[0]) * 100;
-    }
-
-    /**
      * Sets whether tonemapping is applied. Note: no deprecation warning is logged, to keep
      * existing code working without warnings.
      *
@@ -2578,63 +2519,6 @@ _defineMaterialProps();
 
 export { StandardMaterial };
 
-// defines the deprecated gloss properties of a roughness family, see _legacyFamilies
-function _defineLegacyGloss(family) {
-    const { gloss, roughness } = family;
-
-    const deprecated = name => Debug.deprecated(`StandardMaterial#${name} is deprecated. ${
-        name.endsWith('Invert') ? `Use StandardMaterial#${roughness}FromGloss, which applies to the map and vertex colors only,` : `Use StandardMaterial#${name.replace(gloss, roughness)}`
-    } instead.`);
-
-    // the gloss constant
-    Object.defineProperty(StandardMaterial.prototype, gloss, {
-        get: function () {
-            deprecated(gloss);
-            return _getLegacyGloss(this, family);
-        },
-        set: function (value) {
-            deprecated(gloss);
-            _setLegacyGloss(this, family, value);
-        }
-    });
-
-    // the invert flag reinterprets the gloss value, which is kept
-    Object.defineProperty(StandardMaterial.prototype, `${gloss}Invert`, {
-        get: function () {
-            deprecated(`${gloss}Invert`);
-            return !!(this._legacyGlossInvert & family.bit);
-        },
-        set: function (value) {
-            deprecated(`${gloss}Invert`);
-            const glossValue = _getLegacyGloss(this, family);
-            this._legacyGlossInvert = value ? (this._legacyGlossInvert | family.bit) : (this._legacyGlossInvert & ~family.bit);
-            _setLegacyGloss(this, family, glossValue);
-        }
-    });
-
-    // the map and the vertex colors change how the gloss value converts
-    [`${gloss}Map`, `${gloss}VertexColor`].forEach((name) => {
-        const newName = name.replace(gloss, roughness);
-        Object.defineProperty(StandardMaterial.prototype, name, {
-            get: function () {
-                deprecated(name);
-                return this[newName];
-            },
-            set: function (value) {
-                deprecated(name);
-                const glossValue = _getLegacyGloss(this, family);
-                this[newName] = value;
-                _setLegacyGloss(this, family, glossValue);
-            }
-        });
-    });
-
-    // the rest are plain renames
-    ['MapUv', 'MapChannel', 'MapTiling', 'MapOffset', 'MapRotation', 'VertexColorChannel'].forEach((suffix) => {
-        _defineDeprecatedAlias(`${roughness}${suffix}`, `${gloss}${suffix}`);
-    });
-}
-
 function _defineDeprecatedAlias(newName, oldName) {
     Object.defineProperty(StandardMaterial.prototype, oldName, {
         get: function () {
@@ -2672,15 +2556,42 @@ _defineDeprecatedAlias('diffuseVertexColor', 'diffuseMapVertexColor');
 _defineDeprecatedAlias('specularVertexColor', 'specularMapVertexColor');
 _defineDeprecatedAlias('emissiveVertexColor', 'emissiveMapVertexColor');
 _defineDeprecatedAlias('metalnessVertexColor', 'metalnessMapVertexColor');
-_defineDeprecatedAlias('glossVertexColor', 'glossMapVertexColor');
 _defineDeprecatedAlias('opacityVertexColor', 'opacityMapVertexColor');
 _defineDeprecatedAlias('lightVertexColor', 'lightMapVertexColor');
 _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
 
-_defineDeprecatedAlias('sheenGloss', 'sheenGlossiness');
-_defineDeprecatedAlias('clearCoatGloss', 'clearCoatGlossiness');
+// #if _DEBUG
+// The deprecated gloss API is only defined by featureLegacyMaterials. Without it, debug builds
+// define these stubs, which point at the roughness API and at the feature. The feature replaces
+// them, so they are configurable.
+(() => {
+    const replacements = {
+        shininess: 'roughness',
+        sheenGlossiness: 'sheenRoughness',
+        clearCoatGlossiness: 'clearCoatRoughness',
+        glossMapVertexColor: 'roughnessVertexColor'
+    };
+    [['gloss', 'roughness'], ['clearCoatGloss', 'clearCoatRoughness'], ['sheenGloss', 'sheenRoughness']].forEach(([gloss, roughness]) => {
+        ['', 'Invert', 'Map', 'MapUv', 'MapChannel', 'MapTiling', 'MapOffset', 'MapRotation', 'VertexColor', 'VertexColorChannel'].forEach((suffix) => {
+            replacements[`${gloss}${suffix}`] = suffix === 'Invert' ? `${roughness}FromGloss` : `${roughness}${suffix}`;
+        });
+    });
 
-_legacyFamilies.forEach(_defineLegacyGloss);
+    Object.entries(replacements).forEach(([name, replacement]) => {
+        const message = `StandardMaterial#${name} is deprecated and ignored. Use StandardMaterial#${replacement} instead, or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.`;
+        Object.defineProperty(StandardMaterial.prototype, name, {
+            get: function () {
+                Debug.errorOnce(message);
+                return undefined;
+            },
+            set: function (value) {
+                Debug.errorOnce(message);
+            },
+            configurable: true
+        });
+    });
+})();
+// #endif
 
 Object.defineProperty(StandardMaterial.prototype, 'fresnelModel', {
     get: function () {
