@@ -88,6 +88,7 @@ export const exampleRedirects = {
     'shaders/integer-textures': 'render-targets/integer-textures',
     'shaders/paint-mesh': 'render-targets/paint-mesh',
     'xr/vr-controllers': 'xr/xr-controllers',
+    'xr/vr-movement': 'xr/vr-locomotion',
     'xr/xr-picking': 'xr/xr-grab'
 };
 

@@ -615,6 +615,8 @@ def render_panorama(path, location, samples=256, size=(1024, 512)):
     cam_data = bpy.data.cameras.new('Panorama')
     cam_data.type = 'PANO'
     cam_data.panorama_type = 'EQUIRECTANGULAR'
+    # it sees all the way to the horizon, where a landscape can be kilometers away
+    cam_data.clip_end = 100000
     cam = link(bpy.data.objects.new('Panorama', cam_data))
     cam.location = location
     # looking along -y, which is the engine's +z: the engine maps the middle of an
