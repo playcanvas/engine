@@ -7,13 +7,15 @@ import { AppOptions } from '../../../src/framework/app-options.js';
 import { GSplatComponentSystem } from '../../../src/framework/components/gsplat/system.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { FEATURE_GSPLAT } from '../../../src/framework/features/constants.js';
-import {
-    featureGsplat, featureGsplatWebgl, featureGsplatWebgpu
-} from '../../../src/framework/features/feature-gsplat.js';
+import { featureGsplat } from '../../../src/framework/features/feature-gsplat.js';
+import { textureImageCore } from '../../../src/framework/features/feature-texture-image.js';
+import { gsplatPlatform as gsplatWebgl } from '../../../src/framework/features/platform/gsplat-webgl.js';
+import { gsplatPlatform as gsplatWebgpu } from '../../../src/framework/features/platform/gsplat-webgpu.js';
 import { GSplatHandler } from '../../../src/framework/handlers/gsplat.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { GSPLAT_RENDERER_RASTER_CPU_SORT, GSPLAT_RENDERER_RASTER_GPU_SORT } from '../../../src/scene/constants.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
+import { Feature } from '../../../src/scene/features/feature.js';
 import { gsplatGpuSort } from '../../../src/scene/gsplat-unified/gsplat-gpu-sort.js';
 import { gsplatChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/gsplat-chunks-glsl.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
@@ -72,30 +74,16 @@ describe('Gsplat feature', function () {
         expect(entity.gsplat).to.exist;
     });
 
-    it('installs the chunks of WebGL only with the WebGL feature', function () {
-        app = createMinimalApp({ features: [featureGsplatWebgl] });
-
-        expect(app.systems.gsplat).to.be.an.instanceof(GSplatComponentSystem);
-        expect(app.loader.getHandler('gsplat')).to.be.an.instanceof(GSplatHandler);
-        expect(glslChunk()).to.equal(gsplatChunksGLSL[chunkName]);
-        expect(wgslChunk()).to.be.undefined;
-    });
-
-    it('installs the chunks of WebGPU only with the WebGPU feature', function () {
-        app = createMinimalApp({ features: [featureGsplatWebgpu] }, SHADERLANGUAGE_WGSL);
-
-        expect(app.systems.gsplat).to.be.an.instanceof(GSplatComponentSystem);
-        expect(app.loader.getHandler('gsplat')).to.be.an.instanceof(GSplatHandler);
-        expect(glslChunk()).to.be.undefined;
-        expect(wgslChunk()).to.equal(gsplatChunksWGSL[chunkName]);
-    });
-
-    it('adds the component system and the handler once when several variants are installed', function () {
-        app = createMinimalApp({ features: [featureGsplatWebgl, featureGsplat, featureGsplatWebgpu] });
-
-        expect(app.systems.list.filter(system => system instanceof GSplatComponentSystem)).to.have.lengthOf(1);
-        expect(glslChunk()).to.equal(gsplatChunksGLSL[chunkName]);
-        expect(wgslChunk()).to.equal(gsplatChunksWGSL[chunkName]);
+    // featureGsplat as bundled under the playcanvas-webgl package condition, where
+    // '#features/gsplat' resolves to the part of WebGL, without GPU-side sorting
+    const featureGsplatCpuSort = new Feature({
+        // #if _DEBUG
+        name: 'gsplat-cpu-sort-test',
+        // #endif
+        chunks: featureGsplat.chunks,
+        componentSystems: featureGsplat.componentSystems,
+        requires: [textureImageCore, gsplatWebgl],
+        install: featureGsplat.install
     });
 
     describe('GPU-side sorting', function () {
@@ -114,12 +102,14 @@ describe('Gsplat feature', function () {
             return webgpuApp;
         };
 
-        it('is installed by the gsplat feature for WebGPU, and not by the one for WebGL', function () {
-            app = createMinimalApp({ features: [featureGsplatWebgpu] }, SHADERLANGUAGE_WGSL);
+        // '#features/gsplat' resolves to the part of the platform package condition, and to the
+        // part of WebGPU without one
+        it('is installed by the platform part of WebGPU, and not by the one of WebGL', function () {
+            app = createMinimalApp({ features: [gsplatWebgpu] }, SHADERLANGUAGE_WGSL);
             expect(app.renderer.gsplatGpuSort).to.equal(gsplatGpuSort);
             app.destroy();
 
-            app = createMinimalApp({ features: [featureGsplatWebgl] });
+            app = createMinimalApp({ features: [gsplatWebgl] });
             expect(app.renderer.gsplatGpuSort).to.equal(null);
             app.destroy();
 
@@ -135,7 +125,7 @@ describe('Gsplat feature', function () {
         });
 
         it('falls back to CPU-side sorting on a WebGPU device when not installed', function () {
-            app = createWebgpuApp([featureGsplatWebgl]);
+            app = createWebgpuApp([featureGsplatCpuSort]);
             const params = app.scene.gsplat;
 
             expect(params.gpuSortSupported).to.equal(false);

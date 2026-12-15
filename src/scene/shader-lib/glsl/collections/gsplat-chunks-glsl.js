@@ -1,3 +1,4 @@
+import { SHADERLANGUAGE_GLSL } from '../../../../platform/graphics/constants.js';
 import gsplatCenterVS from '../chunks/gsplat/vert/gsplatCenter.js';
 import gsplatCommonVS from '../chunks/gsplat/vert/gsplatCommon.js';
 import gsplatSplatVS from '../chunks/gsplat/vert/gsplatSplat.js';
@@ -43,6 +44,10 @@ import gsplatVaryingDeclVS from '../chunks/gsplat/varyings/gsplatVaryingDeclVS.j
 import gsplatVaryingDeclPS from '../chunks/gsplat/varyings/gsplatVaryingDeclPS.js';
 import gsplatSogBlindFieldVS from '../chunks/gsplat/vert/formats/sogBlindField.js';
 
+/**
+ * @import { ShaderChunkCollection } from '../../../../platform/graphics/shader-chunk-collection.js'
+ */
+
 export const gsplatChunksGLSL = {
     gsplatCenterVS,
     gsplatCornerVS,
@@ -85,3 +90,16 @@ export const gsplatChunksGLSL = {
     gsplatVaryingDeclPS,
     gsplatSogBlindFieldVS
 };
+
+/**
+ * The Gaussian splat chunks that `#chunks/gsplat` resolves to under the `playcanvas-webgl`
+ * package condition: GLSL only. Each target of `#chunks/gsplat` exports `gsplatChunks`, so the
+ * module that imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const gsplatChunks = [{
+    language: SHADERLANGUAGE_GLSL,
+    chunks: gsplatChunksGLSL
+}];
