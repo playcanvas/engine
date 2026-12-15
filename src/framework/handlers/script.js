@@ -30,7 +30,7 @@ class ScriptHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'script');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SCRIPTS), 'The script handler needs featureScripts, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_SCRIPTS), 'The script handler needs featureScripts, listed in AppOptions#features.');
 
         this._scripts = { };
         this._cache = { };

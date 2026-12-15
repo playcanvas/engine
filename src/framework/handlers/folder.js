@@ -13,7 +13,7 @@ class FolderHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'folder');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The folder handler needs featureProjectAssets, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_PROJECT_ASSETS), 'The folder handler needs featureProjectAssets, listed in AppOptions#features.');
     }
 
     load(url, callback) {

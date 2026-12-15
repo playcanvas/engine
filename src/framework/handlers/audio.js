@@ -24,7 +24,7 @@ class AudioHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'audio');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SOUND), 'The audio handler needs featureSound, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_SOUND), 'The audio handler needs featureSound, listed in AppOptions#features.');
 
         // read by AudioParser via this.handler
         this.manager = app.soundManager;

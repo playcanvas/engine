@@ -23,7 +23,7 @@ class TemplateHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'template');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The template handler needs featureProjectAssets, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_PROJECT_ASSETS), 'The template handler needs featureProjectAssets, listed in AppOptions#features.');
 
         this.addParser(new TemplateParser());
     }

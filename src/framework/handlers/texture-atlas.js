@@ -102,7 +102,7 @@ class TextureAtlasHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'textureatlas');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ATLAS_ASSETS), 'The texture atlas handler needs featureTextureAtlasAssets, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_TEXTURE_ATLAS_ASSETS), 'The texture atlas handler needs featureTextureAtlasAssets, listed in AppOptions#features.');
 
         this._loader = app.loader;
     }

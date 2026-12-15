@@ -66,7 +66,7 @@ class ScrollViewComponentSystem extends ComponentSystem {
 
         this.id = 'scrollview';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The scroll view component system needs featureUi, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_UI), 'The scroll view component system needs featureUi, listed in AppOptions#features.');
 
         this.ComponentType = ScrollViewComponent;
 

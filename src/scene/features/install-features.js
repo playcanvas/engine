@@ -57,7 +57,8 @@ const installFeatures = (host, features, componentSystems = []) => {
         // marked before its requirements are installed, so that a cycle cannot recurse forever
         installed.add(feature);
 
-        // debug checks ask for features by name
+        // debug checks ask for features by name: of the host, and of the device for scene level code
+        // that only has the device
         Debug.call(() => {
             const name = feature.name;
             Debug.assert(name, 'A feature is installed without a name, given by the name of its definition', feature);
@@ -74,6 +75,9 @@ const installFeatures = (host, features, componentSystems = []) => {
             Debug.assert(!existing || existing === feature, `Two different features are named ${name}`);
             byName.set(name, feature);
             device.featureNames.add(name);
+
+            host.featureNames ??= new Set();
+            host.featureNames.add(name);
         });
 
         installFeatures(host, feature.requires, componentSystems);

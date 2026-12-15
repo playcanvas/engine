@@ -31,7 +31,7 @@ class AudioListenerComponentSystem extends ComponentSystem {
 
         this.id = 'audiolistener';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SOUND), 'The audio listener component system needs featureSound, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_SOUND), 'The audio listener component system needs featureSound, listed in AppOptions#features.');
 
         this.ComponentType = AudioListenerComponent;
 

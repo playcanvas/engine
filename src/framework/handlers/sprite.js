@@ -40,7 +40,7 @@ class SpriteHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'sprite');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_TEXTURE_ATLAS_ASSETS), 'The sprite handler needs featureTextureAtlasAssets, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_TEXTURE_ATLAS_ASSETS), 'The sprite handler needs featureTextureAtlasAssets, listed in AppOptions#features.');
 
         this._assets = app.assets;
         this._device = app.graphicsDevice;

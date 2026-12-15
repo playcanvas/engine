@@ -12,6 +12,8 @@
  * @property {GraphicsDevice} graphicsDevice - The graphics device the feature's shader chunks are
  * registered with.
  * @property {Renderer} [renderer] - The renderer.
+ * @property {Set<string>} [featureNames] - The names of the features installed into the host,
+ * recorded in debug builds only.
  * @ignore
  */
 
