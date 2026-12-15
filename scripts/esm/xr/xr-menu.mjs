@@ -147,14 +147,16 @@ class XrMenu extends Script {
     fontAsset = null;
 
     /**
-     * Offset from the anchor point where the menu appears.
-     * For hand tracking: Z is distance from palm center along the palm normal.
-     * For controllers: Applied in controller-local space.
+     * Where the menu appears, in meters, from what holds it. On a tracked hand, Z is how far it is
+     * from the middle of the palm, along the palm's normal, and X and Y are not used. On a
+     * controller, it is from the controller's grip, in a frame turned across the floor to face
+     * the camera: X is to the right, Y up and Z toward the camera. Either way, the menu faces the
+     * camera.
      *
      * @type {Vec3}
      * @attribute
      */
-    menuOffset = new Vec3(0, 0, 0.06);
+    menuOffset = new Vec3(0, 0.1, 0.06);
 
     /**
      * Vertical spacing between menu buttons in meters.
@@ -1288,28 +1290,33 @@ class XrMenu extends Script {
         tmpVec3A.copy(palmNormal).mulScalar(this.menuOffset.z);
         this._targetPosition.add(tmpVec3A);
 
-        // Menu should face the camera (full look-at, not just Y rotation)
-        if (this._cameraEntity) {
-            const cameraPos = this._cameraEntity.getPosition();
-            tmpVec3A.sub2(cameraPos, this._targetPosition);
-
-            if (tmpVec3A.lengthSq() > 0.001) {
-                tmpVec3A.normalize();
-
-                // Calculate yaw (Y rotation)
-                const yaw = Math.atan2(tmpVec3A.x, tmpVec3A.z) * (180 / Math.PI);
-
-                // Calculate pitch (X rotation) - tilt to face camera
-                const pitch = -Math.asin(tmpVec3A.y) * (180 / Math.PI);
-
-                this._targetRotation.setFromEulerAngles(pitch, yaw, 0);
-            }
-        }
+        this._faceCamera(this._targetPosition, this._targetRotation);
 
         return {
             position: this._targetPosition,
             rotation: this._targetRotation
         };
+    }
+
+    /**
+     * Turns the menu to face the camera from where it is, upright: turned and tilted toward the
+     * camera, with no roll.
+     *
+     * @param {Vec3} position - The menu's world position.
+     * @param {Quat} rotation - Receives its world rotation. It is left as it is without a camera,
+     * or with the camera at the position.
+     * @private
+     */
+    _faceCamera(position, rotation) {
+        if (!this._cameraEntity) return;
+
+        tmpVec3A.sub2(this._cameraEntity.getPosition(), position);
+        if (tmpVec3A.lengthSq() <= 0.001) return;
+        tmpVec3A.normalize();
+
+        const yaw = Math.atan2(tmpVec3A.x, tmpVec3A.z) * (180 / Math.PI);
+        const pitch = -Math.asin(tmpVec3A.y) * (180 / Math.PI);
+        rotation.setFromEulerAngles(pitch, yaw, 0);
     }
 
     /**
@@ -1326,18 +1333,31 @@ class XrMenu extends Script {
         if (!inputSource.grip) return null;
 
         const position = inputSource.getPosition();
-        const rotation = inputSource.getRotation();
+        if (!position) return null;
 
-        if (!position || !rotation) return null;
+        // The offset is in a frame at the grip, turned across the floor to face the camera. It is
+        // not in the grip's own space, whose Z axis runs down the handle: there, the menu would sit
+        // at the base of the controller, facing the floor
+        let towardX = 0;
+        let towardZ = 1;
+        if (this._cameraEntity) {
+            const camera = this._cameraEntity.getPosition();
+            const dx = camera.x - position.x;
+            const dz = camera.z - position.z;
+            const across = Math.sqrt(dx * dx + dz * dz);
+            if (across > 1e-6) {
+                towardX = dx / across;
+                towardZ = dz / across;
+            }
+        }
+        const offset = this.menuOffset;
+        this._targetPosition.set(
+            position.x + offset.x * towardZ + offset.z * towardX,
+            position.y + offset.y,
+            position.z - offset.x * towardX + offset.z * towardZ
+        );
 
-        // Apply offset in controller-local space
-        this._targetPosition.copy(position);
-        tmpVec3A.copy(this.menuOffset);
-        rotation.transformVector(tmpVec3A, tmpVec3A);
-        this._targetPosition.add(tmpVec3A);
-
-        // Menu faces outward from controller
-        this._targetRotation.copy(rotation);
+        this._faceCamera(this._targetPosition, this._targetRotation);
 
         return {
             position: this._targetPosition,
