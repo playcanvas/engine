@@ -53,9 +53,10 @@ class Feature {
 
     /**
      * The shader chunks of the feature, registered with the graphics device in the language of
-     * the collection.
+     * each collection. A list holds one collection per language, for a feature whose chunks are
+     * chosen by package condition, which may resolve to one language or to both.
      *
-     * @type {ShaderChunkCollection|null}
+     * @type {ShaderChunkCollection|ShaderChunkCollection[]|null}
      * @ignore
      */
     chunks;
@@ -94,7 +95,8 @@ class Feature {
      * @param {object} definition - The definition of the feature.
      * @param {string} [definition.name] - The name of the feature, given in a debug only block, so
      * that release builds strip it.
-     * @param {ShaderChunkCollection} [definition.chunks] - The shader chunks of the feature.
+     * @param {ShaderChunkCollection|ShaderChunkCollection[]} [definition.chunks] - The shader
+     * chunks of the feature, one collection or a list of them in different languages.
      * @param {(host: FeatureHost) => void} [definition.install] - Creates the engine objects of
      * the feature.
      * @param {Feature[]} [definition.requires] - The features this feature needs.

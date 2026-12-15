@@ -32,6 +32,38 @@
   "main": "build/playcanvas.js",
   "module": "build/playcanvas/src/index.js",
   "types": "build/playcanvas.d.ts",
+  "imports": {
+    "#chunks/*": {
+      "playcanvas-webgl": "./src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
+      "playcanvas-webgpu": "./src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
+      "default": "./src/scene/shader-lib/collections/*-chunks.js"
+    },
+    "#platform-condition": {
+      "playcanvas-webgl": "./src/platform/graphics/webgl/platform-condition-webgl.js",
+      "playcanvas-webgpu": "./src/platform/graphics/webgpu/platform-condition-webgpu.js",
+      "default": "./src/platform/graphics/platform-condition.js"
+    },
+    "#playcanvas/chunks/*": {
+      "playcanvas-webgl": "./build/playcanvas/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
+      "playcanvas-webgpu": "./build/playcanvas/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
+      "default": "./build/playcanvas/src/scene/shader-lib/collections/*-chunks.js"
+    },
+    "#playcanvas/platform-condition": {
+      "playcanvas-webgl": "./build/playcanvas/src/platform/graphics/webgl/platform-condition-webgl.js",
+      "playcanvas-webgpu": "./build/playcanvas/src/platform/graphics/webgpu/platform-condition-webgpu.js",
+      "default": "./build/playcanvas/src/platform/graphics/platform-condition.js"
+    },
+    "#playcanvas.dbg/chunks/*": {
+      "playcanvas-webgl": "./build/playcanvas.dbg/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
+      "playcanvas-webgpu": "./build/playcanvas.dbg/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
+      "default": "./build/playcanvas.dbg/src/scene/shader-lib/collections/*-chunks.js"
+    },
+    "#playcanvas.dbg/platform-condition": {
+      "playcanvas-webgl": "./build/playcanvas.dbg/src/platform/graphics/webgl/platform-condition-webgl.js",
+      "playcanvas-webgpu": "./build/playcanvas.dbg/src/platform/graphics/webgpu/platform-condition-webgpu.js",
+      "default": "./build/playcanvas.dbg/src/platform/graphics/platform-condition.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./build/playcanvas.d.ts",

@@ -185,6 +185,56 @@ export const stampedUrl = (url, stamp) => {
 };
 
 /**
+ * The import map entries of the engine's internal '#...' imports, such as '#chunks/particle',
+ * which a bundler resolves through the package imports of the engine. The examples load the
+ * unbundled engine in the browser, which reads no package.json, so the import map points each of
+ * them at its default target: the one with both platforms, as an example picks its device at run
+ * time. A pattern ('#chunks/*') has an entry for each file its default target matches, as an
+ * import map has no patterns. The specifier of each unbundled tree ('#playcanvas/...',
+ * '#playcanvas.dbg/...') maps to the same file next to the entry point, so this serves the engine
+ * source and either tree.
+ *
+ * @param {string} url - The url of the root entry point.
+ * @param {boolean} unpacked - Whether the engine is unbundled. A single file engine bundle has no
+ * internal imports left.
+ * @param {string} stamp - The cache stamp.
+ * @returns {string} The import map entries, each followed by a comma, or an empty string.
+ */
+export const engineImports = (url, unpacked, stamp) => {
+    if (!unpacked) {
+        return '';
+    }
+    const imports = JSON.parse(fs.readFileSync('../package.json', 'utf8')).imports ?? {};
+    const base = url.replace(/index\.js$/, '');
+    const entries = [];
+    const add = (specifier, target) => {
+        const file = target.replace(/^\.\/(?:build\/[^/]+\/)?src\//, '');
+        entries.push(`${JSON.stringify(specifier)}: ${JSON.stringify(stampedUrl(`${base}${file}`, stamp))},`);
+    };
+    for (const [key, value] of Object.entries(imports)) {
+        const target = typeof value === 'string' ? value : value.default;
+        const star = key.indexOf('*');
+        if (star < 0) {
+            add(key, target);
+            continue;
+        }
+
+        // the files the default target's pattern matches, found in the engine source
+        const source = target.replace(/^\.\/(?:build\/[^/]+\/)?src\//, '../src/');
+        const [prefix, suffix] = [source.slice(0, source.indexOf('*')), source.slice(source.indexOf('*') + 1)];
+        const dir = prefix.slice(0, prefix.lastIndexOf('/'));
+        const filePrefix = prefix.slice(prefix.lastIndexOf('/') + 1);
+        for (const name of fs.readdirSync(dir)) {
+            if (name.startsWith(filePrefix) && name.endsWith(suffix) && name.length > filePrefix.length + suffix.length) {
+                const match = name.slice(filePrefix.length, name.length - suffix.length);
+                add(key.replace('*', match), target.replaceAll('*', match));
+            }
+        }
+    }
+    return entries.join('\n                    ');
+};
+
+/**
  * @param {Pick<ExampleMetadata, 'categoryKebab' | 'exampleNameKebab'>} item - example metadata.
  * @returns {string} target name.
  */
@@ -284,7 +334,8 @@ export const createExampleHtml = async (item, files, {
     .replace(/'@CONFIG'/g, JSON.stringify(config))
     .replace(/'@ENGINE_WEBGL'/g, JSON.stringify(stampedUrl(deviceEngineUrl(url, 'webgl', unpacked), engineStamp)))
     .replace(/'@ENGINE_WEBGPU'/g, JSON.stringify(stampedUrl(deviceEngineUrl(url, 'webgpu', unpacked), engineStamp)))
-    .replace(/'@ENGINE'/g, JSON.stringify(stampedUrl(url, engineStamp)));
+    .replace(/'@ENGINE'/g, JSON.stringify(stampedUrl(url, engineStamp)))
+    .replace(/'@ENGINE_IMPORTS',?/g, engineImports(url, unpacked, engineStamp));
     if (/'@[A-Z0-9_]+'/.test(html)) {
         throw new Error('HTML file still has unreplaced values');
     }

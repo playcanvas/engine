@@ -65,8 +65,10 @@ const installFeatures = (host, features, componentSystems = []) => {
 
         const chunks = feature.chunks;
         if (chunks) {
-            Debug.assert(chunks.language, `The shader chunk collection of feature ${feature.name} has no language`);
-            ShaderChunks.get(device, chunks.language).add(chunks.chunks);
+            for (const collection of Array.isArray(chunks) ? chunks : [chunks]) {
+                Debug.assert(collection.language, `The shader chunk collection of feature ${feature.name} has no language`);
+                ShaderChunks.get(device, collection.language).add(collection.chunks);
+            }
         }
 
         componentSystems.push(...feature.componentSystems);

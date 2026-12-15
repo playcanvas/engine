@@ -46,6 +46,17 @@ export default [
         }
     },
     {
+        // '#...' specifiers are the package's internal imports, resolved through package.json by
+        // condition, such as '#chunks/particle', so they name no file and take no extension
+        files: ['src/**/*.js'],
+        rules: {
+            'import/extensions': ['error', 'ignorePackages', {
+                pattern: { ts: 'never', tsx: 'never' },
+                pathGroupOverrides: [{ pattern: '#*/**', action: 'ignore' }]
+            }]
+        }
+    },
+    {
         files: ['test/**/*.mjs'],
         rules: {
             'import/order': 'error'

@@ -17,6 +17,81 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
+// The package's internal imports: '#' specifiers that engine source imports, such as
+// '#chunks/particle', which the consumer's bundler resolves by platform package condition. The
+// engine source resolves the plain specifier against src/. An unbundled tree rewrites it to the
+// specifier of its own tree, '#playcanvas/chunks/particle' or '#playcanvas.dbg/chunks/particle',
+// whose targets are the same files under that tree, so each tree resolves to its own copy of them.
+const PACKAGE_IMPORTS = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')).imports ?? {};
+const SOURCE_IMPORT_SPECIFIER = /(from\s*)(['"])(#[^'"]+)\2/g;
+
+/**
+ * The entry of the package imports a specifier resolves through: its own key, or else the pattern
+ * key ('#chunks/*') with the longest prefix matching it, as Node resolves them.
+ *
+ * @param {string} specifier - A '#' specifier.
+ * @returns {{ entry: any, match: string|null }} The entry, and the part of the specifier the
+ * pattern's '*' matched, or null for an exact key.
+ */
+const getImportEntry = (specifier) => {
+    if (Object.hasOwn(PACKAGE_IMPORTS, specifier) && !specifier.includes('*')) {
+        return { entry: PACKAGE_IMPORTS[specifier], match: null };
+    }
+    let best = null;
+    for (const key of Object.keys(PACKAGE_IMPORTS)) {
+        const star = key.indexOf('*');
+        if (star < 0) {
+            continue;
+        }
+        const prefix = key.slice(0, star);
+        const suffix = key.slice(star + 1);
+        if (specifier.length >= key.length && specifier.startsWith(prefix) && specifier.endsWith(suffix) &&
+            (!best || prefix.length > best.prefix.length)) {
+            best = { key, prefix, match: specifier.slice(prefix.length, specifier.length - suffix.length) };
+        }
+    }
+    if (!best) {
+        throw new Error(`The package imports have no entry for '${specifier}'`);
+    }
+    return { entry: PACKAGE_IMPORTS[best.key], match: best.match };
+};
+
+/**
+ * @param {string} specifier - A '#' specifier of the package imports.
+ * @returns {string[]} The target of each condition of the specifier, relative to the package.
+ */
+const getImportTargets = (specifier) => {
+    const { entry, match } = getImportEntry(specifier);
+    const targets = [];
+    const collect = (value) => {
+        if (typeof value === 'string') {
+            targets.push(match === null ? value : value.replaceAll('*', match));
+        } else if (value && typeof value === 'object') {
+            Object.values(value).forEach(collect);
+        }
+    };
+    collect(entry);
+    return targets;
+};
+
+/**
+ * The specifier of an unbundled tree for a '#' specifier of the engine source, checked to map to
+ * the same files as the source one, moved into the tree, so the two cannot drift apart.
+ *
+ * @param {string} specifier - The specifier in the engine source.
+ * @param {string} output - The output directory of the tree, relative to the package.
+ * @returns {string} The specifier of the tree.
+ */
+const getTreeImport = (specifier, output) => {
+    const treeSpecifier = `#${path.basename(output)}/${specifier.slice(1)}`;
+    const expected = getImportTargets(specifier).map(target => target.replace(/^\.\/src\//, `./${output}/src/`));
+    const actual = getImportTargets(treeSpecifier);
+    if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+        throw new Error(`The package imports '${treeSpecifier}' must map to ${expected.join(', ')}`);
+    }
+    return treeSpecifier;
+};
+
 const STRIP_FUNCTIONS = [
     'Debug.assert',
     'Debug.assertDeprecated',
@@ -77,7 +152,8 @@ const PRUNABLE_IMPORTS = new Set([
     'DebugHelper',
     'WebgpuDebug',
     'WorldClustersDebug',
-    'validateUserChunks'
+    'validateUserChunks',
+    'checkPlatformCondition'
 ]);
 
 const compactIndent = code => code.replace(/^ +/gm, spaces => spaces.replace(/ {2}/g, '\t'));
@@ -365,6 +441,11 @@ const collectImports = (source, file) => {
         if (name.startsWith('.')) {
             const resolved = path.resolve(path.dirname(file), name);
             imports.push(path.extname(resolved) ? resolved : `${resolved}.js`);
+        } else if (name.startsWith('#')) {
+            // every condition's target, as the tree must hold whichever one an application picks
+            for (const target of getImportTargets(name)) {
+                imports.push(path.resolve(rootDir, target));
+            }
         }
     }
 
@@ -446,6 +527,9 @@ const transformFile = async (file, ctx) => {
     source = pruneUnusedImports(source);
     const imports = collectImports(source, file);
     source = rewriteFflate(source, file, ctx.input);
+    source = source.replace(SOURCE_IMPORT_SPECIFIER, (match, from, quote, specifier) => {
+        return `${from}${quote}${getTreeImport(specifier, ctx.output)}${quote}`;
+    });
 
     const result = await esbuild.transform(source, {
         loader: 'js',

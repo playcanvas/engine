@@ -1,3 +1,4 @@
+import { checkPlatformCondition } from '#platform-condition';
 import { TRACEID_RENDER_QUEUE } from '../../../core/constants.js';
 import { Debug, DebugHelper } from '../../../core/debug.js';
 import { warnInsecureContext } from '../../../core/secure-context-warning.js';
@@ -437,6 +438,9 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     limits;
 
     constructor(canvas, options = {}) {
+        // a bundle built for the other platform has none of this device's shaders
+        Debug.call(() => checkPlatformCondition('webgpu'));
+
         super(canvas, options);
         options = this.initOptions;
 

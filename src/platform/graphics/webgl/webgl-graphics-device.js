@@ -1,3 +1,4 @@
+import { checkPlatformCondition } from '#platform-condition';
 import { math } from '../../../core/math/math.js';
 import { Debug } from '../../../core/debug.js';
 import { platform } from '../../../core/platform.js';
@@ -421,6 +422,9 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * to use. If not specified, a new context will be created.
      */
     constructor(canvas, options = {}) {
+        // a bundle built for the other platform has none of this device's shaders
+        Debug.call(() => checkPlatformCondition('webgl'));
+
         super(canvas, options);
         options = this.initOptions;
 

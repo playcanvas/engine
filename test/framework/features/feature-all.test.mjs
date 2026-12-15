@@ -18,8 +18,9 @@ const allFeatures = [
     FEATURE_AREA_LIGHTS
 ];
 
-// the names of the features with shader chunks of one device
-const deviceFeatures = device => [`fontAssets-${device}`, `particles-${device}`, `gsplat-${device}`, `areaLights-${device}`];
+// the names of the features with shader chunks of one device. Particles are one feature for both
+// devices, whose chunks the package condition of the shader language picks, so it is in allFeatures
+const deviceFeatures = device => [`fontAssets-${device}`, `gsplat-${device}`, `areaLights-${device}`];
 
 describe('All feature', function () {
     let app;

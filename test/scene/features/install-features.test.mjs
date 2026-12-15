@@ -7,7 +7,7 @@ import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../..
 import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../../../src/framework/features/feature-directional-shadows.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from '../../../src/framework/features/feature-gsplat.js';
 import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../src/framework/features/feature-local-shadows.js';
-import { featureParticlesWebgl, featureParticlesWebgpu } from '../../../src/framework/features/feature-particles.js';
+import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../../src/scene/features/feature-core-chunks.js';
@@ -120,7 +120,7 @@ describe('installFeatures', function () {
             featureLocalShadowsWebgl, featureLocalShadowsWebgpu,
             featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu,
             featureAreaLightsWebgl, featureAreaLightsWebgpu,
-            featureParticlesWebgl, featureParticlesWebgpu,
+            featureParticles,
             featureGsplatWebgl, featureGsplatWebgpu
         ];
 
@@ -134,10 +134,12 @@ describe('installFeatures', function () {
 
         const owners = { [SHADERLANGUAGE_GLSL]: new Map(), [SHADERLANGUAGE_WGSL]: new Map() };
         for (const feature of withChunks) {
-            const byName = owners[feature.chunks.language];
-            for (const name of Object.keys(feature.chunks.chunks)) {
-                expect(byName.get(name), `${name} in ${feature.name}`).to.equal(undefined);
-                byName.set(name, feature.name);
+            for (const collection of [feature.chunks].flat()) {
+                const byName = owners[collection.language];
+                for (const name of Object.keys(collection.chunks)) {
+                    expect(byName.get(name), `${name} in ${feature.name}`).to.equal(undefined);
+                    byName.set(name, feature.name);
+                }
             }
         }
     });
