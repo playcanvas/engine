@@ -7,7 +7,7 @@ import { createWebgpuDevice } from './webgpu/device-config-webgpu.js';
  */
 
 /**
- * The device types the root createGraphicsDevice creates when no platform package condition is
+ * The device types createGraphicsDevice creates when no platform package condition is
  * set, which `#device/config` resolves to this module: WebGPU first, and WebGL 2 as the fallback.
  * Under `playcanvas-webgl` or `playcanvas-webgpu`, `#device/config` resolves to the config of that
  * platform instead, and the device of the other one is left out of the bundle.

@@ -31,25 +31,23 @@ import { DEVICETYPE_NULL, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE, DEVICETYPE_
  * @ignore
  */
 
-// device types created by createGraphicsDevice imported from the root entry point
-const rootDeviceTypes = [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE];
+// device types createGraphicsDevice creates without a platform package condition
+const allDeviceTypes = [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE];
 
 /**
  * Creates a graphics device, attempting the requested device types in order, and resolving with
- * the first one created. Shared by the createGraphicsDevice of each entry point, which passes the
- * device types it creates, so that the device classes of other device types are not bundled.
+ * the first one created. createGraphicsDevice passes the device types of the platform package
+ * condition, so that the device classes of other device types are not bundled.
  *
  * @param {HTMLCanvasElement} canvas - The canvas element.
  * @param {object} options - Graphics device options, see createGraphicsDevice.
- * @param {string} entry - The entry point the function is imported from, such as
- * 'playcanvas/webgl', used in messages.
  * @param {GraphicsDeviceCreateConfig} config - The device types the function creates.
  * @returns {Promise<GraphicsDevice>} The created device. It is rejected if none of the device
  * types can be created, with an `AggregateError` whose `errors` contain the error of each device
  * type that failed.
  * @ignore
  */
-function createGraphicsDeviceFrom(canvas, options, entry, config) {
+function createGraphicsDeviceFrom(canvas, options, config) {
     const { creators, defaultDeviceTypes, fallbackDeviceType } = config;
 
     // a copy, so that the fallback added below does not modify the array passed in
@@ -60,12 +58,10 @@ function createGraphicsDeviceFrom(canvas, options, entry, config) {
                 let hint = '';
                 if (deviceType === DEVICETYPE_NULL) {
                     hint = ' To create a null device, use new NullGraphicsDevice() instead.';
-                } else if (rootDeviceTypes.includes(deviceType)) {
-                    hint = entry === 'playcanvas' ?
-                        ` The engine was bundled with the 'playcanvas-${config.platform}' package condition; bundle with no platform condition to create both WebGPU and WebGL 2 devices.` :
-                        ' Import createGraphicsDevice from \'playcanvas\' to create both WebGPU and WebGL 2 devices.';
+                } else if (allDeviceTypes.includes(deviceType)) {
+                    hint = ` The engine was bundled with the 'playcanvas-${config.platform}' package condition; bundle with no platform condition to create both WebGPU and WebGL 2 devices.`;
                 }
-                Debug.warnOnce(`createGraphicsDevice from '${entry}' does not create a device of type '${deviceType}', which is ignored.${hint}`);
+                Debug.warnOnce(`createGraphicsDevice does not create a device of type '${deviceType}', which is ignored.${hint}`);
             }
         });
         return accepted;

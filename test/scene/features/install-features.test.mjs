@@ -12,7 +12,7 @@ import { featureLocalShadows } from '../../../src/framework/features/feature-loc
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
-import { featureCoreChunks, featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../../src/scene/features/feature-core-chunks.js';
+import { featureCoreChunks } from '../../../src/scene/features/feature-core-chunks.js';
 import { Feature } from '../../../src/scene/features/feature.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
@@ -117,7 +117,7 @@ describe('installFeatures', function () {
     // depending on the order they are installed in
     it('the engine features do not share chunk names', function () {
         const features = [
-            featureCoreChunksWebgl, featureCoreChunksWebgpu,
+            featureCoreChunks,
             featureLights, featureAreaLights, featureLightmapper, featureFontAssets,
             featureParticles,
             featureGsplat

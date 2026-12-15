@@ -87,7 +87,7 @@ import { createGraphicsDeviceFrom } from './graphics-device-create-core.js';
  * @category Graphics
  */
 function createGraphicsDevice(canvas, options = {}) {
-    return createGraphicsDeviceFrom(canvas, options, 'playcanvas', deviceConfig);
+    return createGraphicsDeviceFrom(canvas, options, deviceConfig);
 }
 
 export { createGraphicsDevice };

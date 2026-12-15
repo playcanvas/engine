@@ -19,10 +19,6 @@ const TYPES_OUTPUT = 'build/playcanvas.d.ts';
 const TYPES_BANNER = '/// <reference types="webxr" />';
 const TYPES_FOOTER = 'export as namespace pc;\nexport as namespace pcx;';
 
-// the types of the 'playcanvas/webgl' and 'playcanvas/webgpu' entry points. They export the same
-// names, with the same types, as the root entry point, so their declarations re-export its bundle
-const DEVICE_ENTRY_TYPES = ['playcanvas-webgl.d.ts', 'playcanvas-webgpu.d.ts'];
-const DEVICE_ENTRY_SOURCE = 'export * from \'./playcanvas.js\';\n';
 const REQUIRED_TYPES = [
     TYPES_ENTRY,
     'build/playcanvas/src/scene/materials/standard-material.d.ts',
@@ -96,10 +92,6 @@ const bundleTypes = async (root, dir) => {
     const bundle = await rollup(opts);
     await bundle.write(opts.output[0]);
     await bundle.close();
-
-    await Promise.all(DEVICE_ENTRY_TYPES.map((file) => {
-        return fs.promises.writeFile(path.join(dir, file), DEVICE_ENTRY_SOURCE);
-    }));
 };
 
 const buildTypes = async ({

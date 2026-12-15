@@ -11,8 +11,8 @@ name: PR Report
 #   swings gzip by hundreds of bytes. Brotli deltas are not reported at all - quality 11 moves by
 #   hundreds of bytes on a one-line change even without renaming.
 #   The same comment reports a minimal application: an empty AppBase with no features, bundled by
-#   esbuild from the rel esm tree of each entry point ('playcanvas/webgl', 'playcanvas/webgpu' and
-#   the root 'playcanvas'), so it is the engine code every application pays for. It lists the
+#   esbuild from the rel esm tree with each platform package condition ('playcanvas-webgl',
+#   'playcanvas-webgpu', and none), so it is the engine code every application pays for. It lists the
 #   engine modules the PR adds to or removes from that application. See utils/app-size.mjs.
 # There is no stored baseline: the base commit is rebuilt fresh in the same run, so the comparison is
 # always "this PR vs the branch it targets". Informative only; never fails the build.
@@ -85,7 +85,7 @@ jobs:
             ENGINE_BUILD_NO_MANGLE=1 npm run build:min:esm
             node utils/build-size.mjs > sizes-code.json
           fi
-          # minimal application, bundled from the rel esm tree. Failed entry points are recorded in the
+          # minimal application, bundled from the rel esm tree. Failed applications are recorded in the
           # file; no file at all means n/a for the base, and a "failed to measure" note for the PR
           npm run build:rel:esm
           node utils/app-size.mjs > app-sizes.json || rm -f app-sizes.json
@@ -205,7 +205,7 @@ jobs:
               + '_Measured on a min build with identifier mangling off. In the shipped build esbuild '
               + 'renames identifiers by use count across the whole bundle, so any change reshuffles names '
               + 'file-wide and moves gzip/brotli by hundreds of bytes regardless of the actual change._\n\n';
-            // minimal application: an empty AppBase per entry point (utils/app-size.mjs)
+            // minimal application: an empty AppBase per platform package condition (utils/app-size.mjs)
             const appBase = read('base/app-sizes.json');
             const appPr = read('pr/app-sizes.json');
             const ok = (sizes, entry) => sizes[entry] && !sizes[entry].error;
@@ -233,9 +233,9 @@ jobs:
                 .map(entry => errorBlock(`❌ \`${entry}\` failed to bundle on the base commit:`, appBase[entry].error))
             ];
 
-            // modules the PR adds, removes or resizes: path -> delta -> the entry points with that delta.
-            // Each entry point tree-shakes a module to the exports it uses, so the same module can
-            // change by a different amount in each; entry points are merged only on an equal delta.
+            // modules the PR adds, removes or resizes: path -> delta -> the applications with that delta.
+            // Each application tree-shakes a module to the exports it uses, so the same module can
+            // change by a different amount in each; applications are merged only on an equal delta.
             const moduleChanges = { added: new Map(), removed: new Map(), resized: new Map() };
             const note = (kind, path, delta, entry) => {
               const deltas = moduleChanges[kind].get(path) || new Map();
@@ -253,8 +253,8 @@ jobs:
                 if (!(path in p)) note('removed', path, -b[path], entry);
               }
             }
-            // largest first, capped. A module that changed by the same amount in every entry point is
-            // shown with that amount alone; otherwise each amount is labelled with its entry points.
+            // largest first, capped. A module that changed by the same amount in every application is
+            // shown with that amount alone; otherwise each amount is labelled with its applications.
             const MODULE_LIMIT = 20;
             const largest = deltas => Math.max(...[...deltas.keys()].map(Math.abs));
             const moduleLine = (path, deltas) => {
@@ -277,12 +277,12 @@ jobs:
             const { added, removed, resized } = moduleChanges;
             const appHasBase = Object.keys(appBase).length > 0;
             const appSection = `#### Minimal application\n\n`
-              + 'An empty `AppBase` with no features, bundled from each entry point: the engine code '
+              + 'An empty `AppBase` with no features, bundled with each platform package condition: the engine code '
               + 'every application pays for.\n\n'
               + (!entries.length
                 ? '❌ **Failed to measure the minimal application with this PR** — see the log of the Build PR step.\n\n'
                 : (appHasBase ? '' : '_The base commit has no minimal application size to compare with._\n\n')
-                  + `| Entry point | Minified | Gzip |\n| --- | --- | --- |\n${appRows.join('\n')}\n\n`)
+                  + `| Condition | Minified | Gzip |\n| --- | --- | --- |\n${appRows.join('\n')}\n\n`)
               + (appErrors.length ? `${appErrors.join('\n')}\n` : '')
               + (added.size ? `**Modules added:**\n${moduleLines(added)}\n\n` : '')
               + (removed.size ? `**Modules removed:**\n${moduleLines(removed)}\n\n` : '')

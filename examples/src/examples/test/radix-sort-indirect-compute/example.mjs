@@ -29,7 +29,7 @@ import {
     UniformBufferFormat,
     UniformFormat,
     createGraphicsDevice
-} from 'playcanvas/webgpu';
+} from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
 

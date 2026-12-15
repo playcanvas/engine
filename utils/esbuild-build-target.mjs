@@ -133,10 +133,6 @@ const OUT_PREFIX = {
     min: 'playcanvas.min'
 };
 
-// entry points next to the input of the unbundled build, published as 'playcanvas/webgl' and
-// 'playcanvas/webgpu', and walked with it so that the modules only they import are built too
-const DEVICE_ENTRIES = ['index-webgl.js', 'index-webgpu.js'];
-
 const EXTERNALS = ['node:worker_threads', 'url'];
 const FFLATE = 'fflate';
 const TARGET = 'es2020';
@@ -494,13 +490,8 @@ const getUnbundledContext = ({
     const isDebug = buildType === 'dbg';
     const prefix = OUT_PREFIX[buildType];
     const jscc = getJSCCOptions(buildType);
-    const deviceEntries = DEVICE_ENTRIES
-    .map(name => path.join(path.dirname(input), name))
-    .filter(file => fs.existsSync(file));
-
     return {
         input,
-        deviceEntries,
         output: `${dir}/${prefix}`,
         outDir: path.resolve(`${dir}/${prefix}`),
         sourcemaps,
@@ -577,7 +568,7 @@ const buildGraph = async (ctx) => {
         return promise;
     };
 
-    await Promise.all([ctx.input, ...ctx.deviceEntries].map(walk));
+    await walk(ctx.input);
 
     return graph;
 };

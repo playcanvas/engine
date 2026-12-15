@@ -35,7 +35,7 @@ import {
     featureGsplat,
     featureRender,
     featureScripts
-} from 'playcanvas/webgpu';
+} from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { data, deviceType } from 'examples/context';

@@ -42,7 +42,7 @@ import {
     featureRender,
     featureScripts,
     featureTextureAssets
-} from 'playcanvas/webgl';
+} from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { data, deviceType, win } from 'examples/context';

@@ -43,13 +43,6 @@ describe('build / treeshake', function () {
         expect(bytes, 'bundle size').to.be.lessThan(10240);
     });
 
-    // features are created at module scope, and a feature module holds the feature of each device.
-    // Without its pure annotation, a feature an application does not import would be kept, and with
-    // it the shader chunks of the language the application does not use.
-    const features = [
-        { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' }
-    ];
-
     // the modules of the GLSL and WGSL shader chunks a bundle retains
     const retainedLanguages = (result) => {
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
@@ -59,29 +52,10 @@ describe('build / treeshake', function () {
         };
     };
 
-    for (const feature of features) {
-        it(`${feature.module}: a feature for one device does not retain the shader chunks of the other device`, async function () {
-            const featureModule = fileURLToPath(new URL(`../../build/playcanvas/src/${feature.module}`, import.meta.url));
-            // with the language condition of the device, as an application built for it sets,
-            // which picks the chunks of the language neutral features it requires, such as particles
-            const retainedChunks = async (name, condition) => retainedLanguages(await bundle(`
-                import { ${name} } from ${JSON.stringify(featureModule)};
-                globalThis.__feature = ${name};
-            `, 'esm', [condition]));
-
-            const webgl = await retainedChunks(feature.webgl, 'playcanvas-webgl');
-            expect(webgl.glsl, 'GLSL chunks of the WebGL feature').to.not.be.empty;
-            expect(webgl.wgsl, 'retained WGSL chunks').to.deep.equal([]);
-
-            const webgpu = await retainedChunks(feature.webgpu, 'playcanvas-webgpu');
-            expect(webgpu.wgsl, 'WGSL chunks of the WebGPU feature').to.not.be.empty;
-            expect(webgpu.glsl, 'retained GLSL chunks').to.deep.equal([]);
-        });
-    }
-
     // the features that are one feature for both devices: the platform package condition picks
     // their shader chunks, through '#chunks/*', and their device code, through '#features/*'
     const sharedFeatures = [
+        { module: 'scene/features/feature-core-chunks.js', name: 'featureCoreChunks' },
         { module: 'scene/features/feature-shadows-core.js', name: 'shadowsCore' },
         { module: 'scene/features/feature-directional-shadows-core.js', name: 'directionalShadowsCore' },
         { module: 'scene/features/feature-vsm-core.js', name: 'vsmCore' },
@@ -671,8 +645,6 @@ describe('build / treeshake', function () {
 
         expect(await xrModules('index.js', ['featureLights'])).to.deep.equal({ manager: false, webgl: false, webgpu: false });
         // the XR presentation of each device follows the platform package condition
-        expect(await xrModules('index-webgl.js', ['featureXr'], ['playcanvas-webgl'])).to.deep.equal({ manager: true, webgl: true, webgpu: false });
-        expect(await xrModules('index-webgpu.js', ['featureXr'], ['playcanvas-webgpu'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
         expect(await xrModules('index.js', ['featureXr'], ['playcanvas-webgl'])).to.deep.equal({ manager: true, webgl: true, webgpu: false });
         expect(await xrModules('index.js', ['featureXr'], ['playcanvas-webgpu'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
     });
@@ -1064,7 +1036,7 @@ describe('build / treeshake', function () {
         expect(withNull.some(path => path.endsWith('/null/null-graphics-device.js')), 'bundled null device').to.equal(true);
     });
 
-    it('createGraphicsDevice for one device does not retain the device of the other', async function () {
+    it('createGraphicsDevice for the device of the platform condition does not retain the other device', async function () {
         const deviceModules = async (module, conditions = []) => {
             const createModule = fileURLToPath(new URL(`../../build/playcanvas/src/platform/graphics/${module}`, import.meta.url));
             const result = await bundle(`
@@ -1078,14 +1050,6 @@ describe('build / treeshake', function () {
                 webgpu: inputs.filter(path => path.includes('/platform/graphics/webgpu/'))
             };
         };
-
-        const webgl = await deviceModules('graphics-device-create-webgl.js');
-        expect(webgl.webgl, 'WebGL device modules').to.not.be.empty;
-        expect(webgl.webgpu, 'retained WebGPU device modules').to.deep.equal([]);
-
-        const webgpu = await deviceModules('graphics-device-create-webgpu.js');
-        expect(webgpu.webgpu, 'WebGPU device modules').to.not.be.empty;
-        expect(webgpu.webgl, 'retained WebGL device modules').to.deep.equal([]);
 
         const root = await deviceModules('graphics-device-create.js');
         expect(root.webgl, 'WebGL device modules of the root').to.not.be.empty;
@@ -1134,9 +1098,9 @@ describe('build / treeshake', function () {
         });
     });
 
-    // the modules an application built from an entry point of an ESM tree retains
-    const appModules = async (file, tree = 'playcanvas', conditions = []) => {
-        const entry = fileURLToPath(new URL(`../../build/${tree}/src/${file}`, import.meta.url));
+    // the modules an application built from an ESM tree retains
+    const appModules = async (tree = 'playcanvas', conditions = []) => {
+        const entry = fileURLToPath(new URL(`../../build/${tree}/src/index.js`, import.meta.url));
         const result = await bundle(`
             import { AppBase, AppOptions, createGraphicsDevice, featureGsplat, featureLights, featureParticles } from ${JSON.stringify(entry)};
             createGraphicsDevice(document.createElement('canvas')).then((device) => {
@@ -1159,22 +1123,16 @@ describe('build / treeshake', function () {
         };
     };
 
-    // an application built from the entry point of one device, whose AppOptions bring the core
-    // shader chunks of that device only, and with the language condition of that device, which
-    // picks the chunks of the language neutral features, such as particles
-    it('an application built from a device entry point does not retain the other device', async function () {
-
-        expect(await appModules('index-webgl.js', 'playcanvas', ['playcanvas-webgl'])).to.deep.equal({
+    // an application built with the platform condition of one device, which picks its device and
+    // the shader chunks of its language, and without a condition, which brings both
+    it('an application built with the condition of one device does not retain the other device', async function () {
+        expect(await appModules('playcanvas', ['playcanvas-webgl'])).to.deep.equal({
             webglDevice: true, webgpuDevice: false, coreGlsl: true, coreWgsl: false, glsl: true, wgsl: false
         });
-        expect(await appModules('index-webgpu.js', 'playcanvas', ['playcanvas-webgpu'])).to.deep.equal({
+        expect(await appModules('playcanvas', ['playcanvas-webgpu'])).to.deep.equal({
             webglDevice: false, webgpuDevice: true, coreGlsl: false, coreWgsl: true, glsl: false, wgsl: true
         });
-
-        // without the condition, the language neutral features bring both languages, which costs
-        // bytes but runs on the device
-        expect((await appModules('index-webgl.js')).wgsl, 'WGSL without the condition').to.equal(true);
-        expect(await appModules('index.js')).to.deep.equal({
+        expect(await appModules()).to.deep.equal({
             webglDevice: true, webgpuDevice: true, coreGlsl: true, coreWgsl: true, glsl: true, wgsl: true
         });
     });
@@ -1182,13 +1140,13 @@ describe('build / treeshake', function () {
     // the names of features are part of their definitions, in debug only blocks, rather than set by
     // a statement after them, which would keep every feature of a module in a debug bundle, with
     // the shader chunks of the other device
-    it('an application built from a device entry point of the debug build does not retain the other device', async function () {
+    it('an application built from the debug build with the condition of one device does not retain the other device', async function () {
         if (!fs.existsSync(fileURLToPath(new URL('../../build/playcanvas.dbg/src/index.js', import.meta.url)))) {
             this.skip();
         }
-        const webgl = await appModules('index-webgl.js', 'playcanvas.dbg', ['playcanvas-webgl']);
+        const webgl = await appModules('playcanvas.dbg', ['playcanvas-webgl']);
         expect({ webgpuDevice: webgl.webgpuDevice, wgsl: webgl.wgsl }).to.deep.equal({ webgpuDevice: false, wgsl: false });
-        const webgpu = await appModules('index-webgpu.js', 'playcanvas.dbg', ['playcanvas-webgpu']);
+        const webgpu = await appModules('playcanvas.dbg', ['playcanvas-webgpu']);
         expect({ webglDevice: webgpu.webglDevice, glsl: webgpu.glsl }).to.deep.equal({ webglDevice: false, glsl: false });
     });
 

@@ -63,7 +63,7 @@ describe('Feature docs', function () {
     });
 
     it('the index in AppOptions#features names every documented feature', function () {
-        const doc = docBefore(read('framework/app-options-base.js'), 'features = \\[\\];');
+        const doc = docBefore(read('framework/app-options.js'), 'features = \\[\\];');
         const missing = features.map(([name]) => name).filter(name => !names(doc).includes(name));
         expect(missing, 'features missing from the AppOptions#features docs').to.deep.equal([]);
     });
@@ -96,7 +96,7 @@ describe('Feature docs', function () {
     };
 
     it('the tree in AppOptions#features is the tree of the features', function () {
-        const doc = docBefore(read('framework/app-options-base.js'), 'features = \\[\\];');
+        const doc = docBefore(read('framework/app-options.js'), 'features = \\[\\];');
         const lines = doc.split('\n');
         const start = lines.findIndex(line => line.endsWith('```text'));
         const end = lines.findIndex((line, index) => index > start && line.endsWith('```'));

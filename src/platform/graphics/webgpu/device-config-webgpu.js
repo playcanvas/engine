@@ -28,9 +28,8 @@ const createWebgpuDevice = (canvas, options, deviceType) => {
 
 /**
  * The device types createGraphicsDevice creates on WebGPU: WebGPU only, without the WebGL device,
- * so with no fallback. Used by the createGraphicsDevice of the 'playcanvas/webgpu' entry point,
- * and by the root createGraphicsDevice under the `playcanvas-webgpu` package condition, which
- * `#device/config` resolves to this module.
+ * so with no fallback. `#device/config` resolves to this module under the `playcanvas-webgpu`
+ * package condition.
  *
  * @type {GraphicsDeviceCreateConfig}
  * @ignore

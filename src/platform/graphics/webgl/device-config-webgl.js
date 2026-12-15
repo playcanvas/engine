@@ -21,9 +21,8 @@ const createWebglDevice = (canvas, options, deviceType) => {
 
 /**
  * The device types createGraphicsDevice creates on WebGL: WebGL 2 only, without the WebGPU
- * device. Used by the createGraphicsDevice of the 'playcanvas/webgl' entry point, and by the root
- * createGraphicsDevice under the `playcanvas-webgl` package condition, which `#device/config`
- * resolves to this module.
+ * device. `#device/config` resolves to this module under the `playcanvas-webgl` package
+ * condition.
  *
  * @type {GraphicsDeviceCreateConfig}
  * @ignore
