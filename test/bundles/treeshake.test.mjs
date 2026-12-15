@@ -974,6 +974,26 @@ describe('build / treeshake', function () {
         expect(retained, 'retained gsplat resource modules').to.deep.equal([]);
     });
 
+    // the shaders of an effect are imported through '#glsl/*' and '#wgsl/*', so the platform
+    // condition of one device leaves the shaders of the other language out of the effect
+    it('the platform condition of one device leaves the shaders of the other language out of the SSAO effect', async function () {
+        const ssaoShaders = async (conditions) => {
+            const result = await bundle(`
+                import { SsaoEffect } from "playcanvas";
+                globalThis.__effect = SsaoEffect;
+            `, 'esm', conditions);
+            const output = Object.values(result.metafile.outputs)[0].inputs;
+            const kept = Object.keys(output).filter(path => output[path].bytesInOutput > 0);
+            return {
+                glsl: kept.filter(path => path.includes('/effects/ssao/glsl/')).length,
+                wgsl: kept.filter(path => path.includes('/effects/ssao/wgsl/')).length
+            };
+        };
+        expect(await ssaoShaders(['playcanvas-webgl'])).to.deep.equal({ glsl: 3, wgsl: 0 });
+        expect(await ssaoShaders(['playcanvas-webgpu'])).to.deep.equal({ glsl: 0, wgsl: 3 });
+        expect(await ssaoShaders([])).to.deep.equal({ glsl: 3, wgsl: 3 });
+    });
+
     it('CameraFrame does not retain the SMAA effect, which is only bundled when imported', async function () {
         const smaaModules = async (contents) => {
             const result = await bundle(contents);

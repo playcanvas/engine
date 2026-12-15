@@ -1,5 +1,5 @@
-import glslComposeSsaoPS from './glsl/compose-ps.js';
-import wgslComposeSsaoPS from './wgsl/compose-ps.js';
+import glslComposeSsaoPS from '#glsl/extras/effects/ssao/glsl/compose-ps.js';
+import wgslComposeSsaoPS from '#wgsl/extras/effects/ssao/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import {
     COMPOSESLOT_HDR, FRAMERESOURCE_DEPTH, FRAMERESOURCE_PREPASSDEPTH, SSAOTYPE_LIGHTING, SSAOTYPE_NONE
