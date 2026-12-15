@@ -379,7 +379,8 @@ class GraphicsDevice extends EventHandler {
     computeChunks = null;
 
     /**
-     * The features installed on the device, so that each is installed once.
+     * The features installed on the device by any application, so that the shader chunks of
+     * each are registered once.
      *
      * @type {Set<object>}
      * @ignore

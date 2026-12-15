@@ -16,9 +16,19 @@ import { Feature } from './feature.js';
 const debugFeatures = new WeakMap();
 
 /**
- * Installs features into a host, such as an application, and records them in the features of its
- * graphics device. The features each feature requires are installed before it, and a
- * feature is installed only once, however many times it is listed or required.
+ * The features installed into each host. Several hosts, such as applications, can share a graphics
+ * device, and each needs the objects and component systems the features create for it, so they
+ * are recorded per host.
+ *
+ * @type {WeakMap<FeatureHost, Set<Feature>>}
+ */
+const hostFeatures = new WeakMap();
+
+/**
+ * Installs features into a host, such as an application. The features each feature requires are
+ * installed before it, and a feature is installed into a host only once, however many times it is
+ * listed or required. The shader chunks of a feature are registered with the graphics device of
+ * the host, once for all hosts sharing the device, which records the feature in its features.
  *
  * @param {FeatureHost} host - The host the features are installed into.
  * @param {Feature[]} features - The features to install.
@@ -30,7 +40,12 @@ const debugFeatures = new WeakMap();
  */
 const installFeatures = (host, features, componentSystems = []) => {
     const device = host.graphicsDevice;
-    const installed = device.features;
+
+    let installed = hostFeatures.get(host);
+    if (!installed) {
+        installed = new Set();
+        hostFeatures.set(host, installed);
+    }
 
     for (const feature of features) {
         Debug.assert(feature instanceof Feature, 'Only features provided by the engine can be installed', feature);
@@ -63,11 +78,18 @@ const installFeatures = (host, features, componentSystems = []) => {
 
         installFeatures(host, feature.requires, componentSystems);
 
-        const chunks = feature.chunks;
-        if (chunks) {
-            for (const collection of Array.isArray(chunks) ? chunks : [chunks]) {
-                Debug.assert(collection.language, `The shader chunk collection of feature ${feature.name} has no language`);
-                ShaderChunks.get(device, collection.language).add(collection.chunks);
+        // the chunks belong to the device, so a host installing a feature another host on the
+        // device already installed does not add them again, which would replace chunks the
+        // application has overridden since
+        if (!device.features.has(feature)) {
+            device.features.add(feature);
+
+            const chunks = feature.chunks;
+            if (chunks) {
+                for (const collection of Array.isArray(chunks) ? chunks : [chunks]) {
+                    Debug.assert(collection.language, `The shader chunk collection of feature ${feature.name} has no language`);
+                    ShaderChunks.get(device, collection.language).add(collection.chunks);
+                }
             }
         }
 

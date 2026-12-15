@@ -78,10 +78,12 @@ describe('Area lights feature', function () {
         it('creates the LUT textures once when installed again', function () {
             const setValue = sinon.spy(device.scope.resolve('areaLightsLutTex1'), 'setValue');
 
+            // two hosts sharing the device each install the feature, and share its textures
             installFeatures({ graphicsDevice: device }, [featureAreaLights]);
             installFeatures({ graphicsDevice: device }, [featureAreaLights]);
 
-            expect(setValue.calledOnce).to.equal(true);
+            expect(setValue.calledTwice).to.equal(true);
+            expect(setValue.secondCall.args[0]).to.equal(setValue.firstCall.args[0]);
             sinon.restore();
         });
     });
