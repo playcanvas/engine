@@ -89,9 +89,9 @@ const message = (msg) => {
 WasmModule.setConfig(WASMMODULE_MESHOPT, { url: './assets/wasm/meshopt/meshopt_decoder.mjs' });
 
 const device =
-    deviceType === DEVICETYPE_NULL ?
-        new NullGraphicsDevice(canvas) :
-        await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+    deviceType === DEVICETYPE_NULL
+        ? new NullGraphicsDevice(canvas)
+        : await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
 device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 // The element input lets the mouse, touch, and the rays of the controllers and hands use the panel.
