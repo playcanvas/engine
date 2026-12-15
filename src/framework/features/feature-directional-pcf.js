@@ -1,32 +1,6 @@
 import { Feature } from '../../scene/features/feature.js';
-import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from '../../scene/features/feature-directional-shadows-core.js';
-import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
-
-/**
- * {@link featureDirectionalPcf} on a WebGL device, with the shader chunks of WebGL only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureDirectionalPcfWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'directionalPcf-webgl',
-    // #endif
-    requires: [lightsCoreWebgl, directionalShadowsCoreWebgl]
-});
-
-/**
- * {@link featureDirectionalPcf} on a WebGPU device, with the shader chunks of WebGPU only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureDirectionalPcfWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'directionalPcf-webgpu',
-    // #endif
-    requires: [lightsCoreWebgpu, directionalShadowsCoreWebgpu]
-});
+import { directionalShadowsCore } from '../../scene/features/feature-directional-shadows-core.js';
+import { lightsCore } from './feature-lights-core.js';
 
 /**
  * PCF shadows of directional lights: the shadow rendering of directional lights with cascades, and
@@ -44,5 +18,5 @@ export const featureDirectionalPcf = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: 'directionalPcf-all',
     // #endif
-    requires: [featureDirectionalPcfWebgl, featureDirectionalPcfWebgpu]
+    requires: [lightsCore, directionalShadowsCore]
 });

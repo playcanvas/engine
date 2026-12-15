@@ -4,7 +4,8 @@ import sinon from 'sinon';
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { FEATURE_XR } from '../../../src/framework/features/constants.js';
-import { featureXrWebgl, featureXrWebgpu } from '../../../src/framework/features/feature-xr.js';
+import { xrPlatform as xrWebgl } from '../../../src/framework/features/platform/xr-webgl.js';
+import { xrPlatform as xrWebgpu } from '../../../src/framework/features/platform/xr-webgpu.js';
 import { XRSPACE_LOCAL, XRTYPE_VR } from '../../../src/framework/xr/constants.js';
 import { XrManager } from '../../../src/framework/xr/xr-manager.js';
 import { WebglXrBridge } from '../../../src/platform/graphics/webgl/webgl-xr-bridge.js';
@@ -51,14 +52,15 @@ describe('XR feature', function () {
         expect(app.graphicsDevice.xrBridgeImpl).to.equal(null);
     });
 
-    it('the feature of a device gives a device of its type the XR presentation of that type', function () {
+    it('the platform part of each device gives a device of its type the XR presentation of that type', function () {
         const webgl = { isWebGL2: true, isWebGPU: false, xrBridgeImpl: null };
         const webgpu = { isWebGL2: false, isWebGPU: true, xrBridgeImpl: null };
 
-        // the feature of both devices installs both, so each sets only a device of its type
+        // without a package condition, '#features/xr' brings both, so each sets only a device of
+        // its type
         for (const device of [webgl, webgpu]) {
-            featureXrWebgl.install({ graphicsDevice: device });
-            featureXrWebgpu.install({ graphicsDevice: device });
+            xrWebgl.install({ graphicsDevice: device });
+            xrWebgpu.install({ graphicsDevice: device });
         }
 
         expect(webgl.xrBridgeImpl).to.equal(WebglXrBridge);

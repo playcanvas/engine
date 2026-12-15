@@ -20,3 +20,13 @@ export const areaLightChunksWGSL = {
         ltcPS
     }
 };
+
+/**
+ * The area light chunks that `#chunks/area-light` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/area-light` exports `areaLightChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const areaLightChunks = [areaLightChunksWGSL];

@@ -1,6 +1,5 @@
+import { msdfChunks } from '#chunks/msdf';
 import { Feature } from '../../scene/features/feature.js';
-import { msdfChunksGLSL } from '../../scene/shader-lib/glsl/collections/msdf-chunks-glsl.js';
-import { msdfChunksWGSL } from '../../scene/shader-lib/wgsl/collections/msdf-chunks-wgsl.js';
 import { FontHandler } from '../handlers/font.js';
 import { FEATURE_FONT_ASSETS } from './constants.js';
 import { textureImageCore } from './feature-texture-image.js';
@@ -9,55 +8,13 @@ import { textureImageCore } from './feature-texture-image.js';
  * @import { AppBase } from '../app-base.js'
  */
 
-// The device independent part of font assets, shared by the feature for each device, so that the
-// font handler is registered once however many of them an application installs.
-const fontAssetsCore = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: FEATURE_FONT_ASSETS,
-    // #endif
-    requires: [textureImageCore],
-    // registers the handler of font assets
-    install: (host) => {
-        const app = /** @type {AppBase} */ (host);
-        app.loader.addHandler('font', new FontHandler(app));
-    }
-});
-
-/**
- * Font assets on a WebGL device: {@link featureFontAssets} with the shader chunks of WebGL only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureFontAssetsWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'fontAssets-webgl',
-    // #endif
-    chunks: msdfChunksGLSL,
-    requires: [fontAssetsCore]
-});
-
-/**
- * Font assets on a WebGPU device: {@link featureFontAssets} with the shader chunks of WebGPU only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureFontAssetsWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'fontAssets-webgpu',
-    // #endif
-    chunks: msdfChunksWGSL,
-    requires: [fontAssetsCore]
-});
-
 /**
  * Font assets: the loading of `font` assets, the bitmap and multi-channel signed distance field
  * (MSDF) fonts of text elements, with the {@link FontHandler}, and the shader chunks that render
- * the text of MSDF fonts, for both WebGL and WebGPU devices. Add it to {@link AppOptions#features}
- * to load font assets and render the text of MSDF fonts. Canvas fonts, which render their glyphs
- * into textures at runtime, do not need it. It loads the texture pages of the fonts itself, so it
- * does not need {@link featureTextureImage}.
+ * the text of MSDF fonts. Add it to {@link AppOptions#features} to load font assets and render the
+ * text of MSDF fonts. Canvas fonts, which render their glyphs into textures at runtime, do not
+ * need it. It loads the texture pages of the fonts itself, so it does not need
+ * {@link featureTextureImage}.
  *
  * @type {Feature}
  * @category Asset
@@ -67,7 +24,13 @@ export const featureFontAssetsWebgpu = /* #__PURE__ */ new Feature({
  */
 export const featureFontAssets = /* #__PURE__ */ new Feature({
     // #if _DEBUG
-    name: 'fontAssets-all',
+    name: FEATURE_FONT_ASSETS,
     // #endif
-    requires: [featureFontAssetsWebgl, featureFontAssetsWebgpu]
+    chunks: msdfChunks,
+    requires: [textureImageCore],
+    // registers the handler of font assets
+    install: (host) => {
+        const app = /** @type {AppBase} */ (host);
+        app.loader.addHandler('font', new FontHandler(app));
+    }
 });

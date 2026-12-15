@@ -1,10 +1,10 @@
 import { Feature } from '../../scene/features/feature.js';
 import { featureAnim } from './feature-anim.js';
-import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from './feature-area-lights.js';
+import { featureAreaLights } from './feature-area-lights.js';
 import { featureBatching } from './feature-batching.js';
 import { featureBundles } from './feature-bundles.js';
 import { featureCubemapAssets } from './feature-cubemap-assets.js';
-import { featureFontAssetsWebgl, featureFontAssetsWebgpu } from './feature-font-assets.js';
+import { featureFontAssets } from './feature-font-assets.js';
 import { featureGltfAssets } from './feature-gltf-assets.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from './feature-gsplat.js';
 import { featureI18n } from './feature-i18n.js';
@@ -19,13 +19,14 @@ import { featureTextureAssets } from './feature-texture-assets.js';
 import { featureTextureAtlasAssets } from './feature-texture-atlas-assets.js';
 import { featureUi } from './feature-ui.js';
 import { featureZone } from './feature-zone.js';
-import { featureLightmapperWebgl, featureLightmapperWebgpu } from './feature-lightmapper.js';
-import { featureLightsWebgl, featureLightsWebgpu } from './feature-lights.js';
+import { featureLightmapper } from './feature-lightmapper.js';
+import { featureLights } from './feature-lights.js';
 import { featureModel } from './feature-model.js';
-import { featureXrWebgl, featureXrWebgpu } from './feature-xr.js';
+import { featureXr } from './feature-xr.js';
 
-// The features that do not depend on the device, shared by the feature of each device, so that
-// they are installed once when a host installs both.
+// The features that are the same on both devices, whose shader chunks and device code follow the
+// platform package condition, shared by the feature of each device, so that they are installed
+// once when a host installs both. Only gsplat is still split per device.
 const allCore = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: 'all-core',
@@ -47,12 +48,19 @@ const allCore = /* #__PURE__ */ new Feature({
         featureRender,
         featureZone,
         featureProjectAssets,
-        featureCubemapAssets
+        featureCubemapAssets,
+        featureFontAssets,
+        featureParticles,
+        featureLights,
+        featureAreaLights,
+        featureLightmapper,
+        featureXr
     ]
 });
 
 /**
- * Every feature on a WebGL device: {@link featureAll} with the shader chunks of WebGL only.
+ * Every feature on a WebGL device: {@link featureAll} with the gsplat feature of WebGL only. The
+ * other features follow the platform package condition.
  *
  * @type {Feature}
  * @ignore
@@ -61,14 +69,12 @@ export const featureAllWebgl = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: 'all-webgl',
     // #endif
-    requires: [
-        allCore, featureFontAssetsWebgl, featureParticles, featureGsplatWebgl,
-        featureLightsWebgl, featureAreaLightsWebgl, featureLightmapperWebgl, featureXrWebgl
-    ]
+    requires: [allCore, featureGsplatWebgl]
 });
 
 /**
- * Every feature on a WebGPU device: {@link featureAll} with the shader chunks of WebGPU only.
+ * Every feature on a WebGPU device: {@link featureAll} with the gsplat feature of WebGPU only. The
+ * other features follow the platform package condition.
  *
  * @type {Feature}
  * @ignore
@@ -77,10 +83,7 @@ export const featureAllWebgpu = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: 'all-webgpu',
     // #endif
-    requires: [
-        allCore, featureFontAssetsWebgpu, featureParticles, featureGsplatWebgpu,
-        featureLightsWebgpu, featureAreaLightsWebgpu, featureLightmapperWebgpu, featureXrWebgpu
-    ]
+    requires: [allCore, featureGsplatWebgpu]
 });
 
 /**

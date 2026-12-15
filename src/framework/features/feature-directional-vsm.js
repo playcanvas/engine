@@ -1,42 +1,8 @@
 import { FEATURE_DIRECTIONAL_VSM } from '../../scene/features/constants.js';
 import { Feature } from '../../scene/features/feature.js';
-import { directionalShadowsCoreWebgl, directionalShadowsCoreWebgpu } from '../../scene/features/feature-directional-shadows-core.js';
-import { vsmCoreWebgl, vsmCoreWebgpu } from '../../scene/features/feature-vsm-core.js';
-import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
-
-// The device independent part of the VSM shadows of directional lights, shared by the feature of
-// each device, which carries the name the asserts ask for.
-const directionalVsmCode = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: FEATURE_DIRECTIONAL_VSM
-    // #endif
-});
-
-/**
- * {@link featureDirectionalVsm} on a WebGL device, with the shader chunks of WebGL only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureDirectionalVsmWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'directionalVsm-webgl',
-    // #endif
-    requires: [lightsCoreWebgl, directionalShadowsCoreWebgl, vsmCoreWebgl, directionalVsmCode]
-});
-
-/**
- * {@link featureDirectionalVsm} on a WebGPU device, with the shader chunks of WebGPU only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureDirectionalVsmWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'directionalVsm-webgpu',
-    // #endif
-    requires: [lightsCoreWebgpu, directionalShadowsCoreWebgpu, vsmCoreWebgpu, directionalVsmCode]
-});
+import { directionalShadowsCore } from '../../scene/features/feature-directional-shadows-core.js';
+import { vsmCore } from '../../scene/features/feature-vsm-core.js';
+import { lightsCore } from './feature-lights-core.js';
 
 /**
  * VSM shadows of directional lights: shadows with soft, blurred edges, the `SHADOW_VSM_16F` and
@@ -52,7 +18,7 @@ export const featureDirectionalVsmWebgpu = /* #__PURE__ */ new Feature({
  */
 export const featureDirectionalVsm = /* #__PURE__ */ new Feature({
     // #if _DEBUG
-    name: 'directionalVsm-all',
+    name: FEATURE_DIRECTIONAL_VSM,
     // #endif
-    requires: [featureDirectionalVsmWebgl, featureDirectionalVsmWebgpu]
+    requires: [lightsCore, directionalShadowsCore, vsmCore]
 });

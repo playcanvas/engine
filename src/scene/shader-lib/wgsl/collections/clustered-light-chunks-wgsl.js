@@ -28,3 +28,13 @@ export const clusteredLightChunksWGSL = {
         cookieBlitVS
     }
 };
+
+/**
+ * The clustered light chunks that `#chunks/clustered-light` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/clustered-light` exports `clusteredLightChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const clusteredLightChunks = [clusteredLightChunksWGSL];

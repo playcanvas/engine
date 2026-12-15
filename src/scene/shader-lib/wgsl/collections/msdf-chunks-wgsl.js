@@ -21,3 +21,13 @@ export const msdfChunksWGSL = {
         msdfVS
     }
 };
+
+/**
+ * The MSDF text chunks that `#chunks/msdf` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/msdf` exports `msdfChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const msdfChunks = [msdfChunksWGSL];

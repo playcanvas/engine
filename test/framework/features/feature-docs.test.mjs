@@ -23,7 +23,7 @@ describe('Feature docs', function () {
     };
 
     // the documented features, and the features each brings with the features it requires
-    const featureFiles = fs.readdirSync(path.join(src, 'framework/features')).map(file => read(`framework/features/${file}`));
+    const featureFiles = fs.readdirSync(path.join(src, 'framework/features')).filter(file => file.endsWith('.js')).map(file => read(`framework/features/${file}`));
     const isDocumented = (name) => {
         const doc = featureFiles.map(source => docBefore(source, `export const ${name} = `)).find(Boolean);
         return !!doc && !doc.includes('@ignore');

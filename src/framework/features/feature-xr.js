@@ -1,5 +1,4 @@
-import { WebglXrBridge } from '../../platform/graphics/webgl/webgl-xr-bridge.js';
-import { WebgpuXrBridge } from '../../platform/graphics/webgpu/webgpu-xr-bridge.js';
+import { xrPlatform } from '#features/xr';
 import { Feature } from '../../scene/features/feature.js';
 import { XrManager } from '../xr/xr-manager.js';
 import { FEATURE_XR } from './constants.js';
@@ -7,58 +6,6 @@ import { FEATURE_XR } from './constants.js';
 /**
  * @import { AppBase } from '../app-base.js'
  */
-
-// The engine code of XR, installed once when a host installs the features of both devices.
-const xrCode = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: FEATURE_XR,
-    // #endif
-    // creates the XR manager of the application
-    install: (host) => {
-        const app = /** @type {AppBase} */ (host);
-        app.xr = new XrManager(app);
-    }
-});
-
-/**
- * {@link featureXr} on a WebGL device, with the XR presentation of WebGL only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureXrWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'xr-webgl',
-    // #endif
-    // the XR presentation of a WebGL device
-    install: (host) => {
-        const device = host.graphicsDevice;
-        if (device.isWebGL2) {
-            device.xrBridgeImpl = WebglXrBridge;
-        }
-    },
-    requires: [xrCode]
-});
-
-/**
- * {@link featureXr} on a WebGPU device, with the XR presentation of WebGPU only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureXrWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'xr-webgpu',
-    // #endif
-    // the XR presentation of a WebGPU device
-    install: (host) => {
-        const device = host.graphicsDevice;
-        if (device.isWebGPU) {
-            device.xrBridgeImpl = WebgpuXrBridge;
-        }
-    },
-    requires: [xrCode]
-});
 
 /**
  * WebXR: {@link AppBase#xr}, which starts immersive VR and AR sessions, with
@@ -74,7 +21,14 @@ export const featureXrWebgpu = /* #__PURE__ */ new Feature({
  */
 export const featureXr = /* #__PURE__ */ new Feature({
     // #if _DEBUG
-    name: 'xr-all',
+    name: FEATURE_XR,
     // #endif
-    requires: [featureXrWebgl, featureXrWebgpu]
+    // the XR presentation of the device, of the platform package condition, or of both devices
+    // without one
+    requires: [xrPlatform],
+    // creates the XR manager of the application
+    install: (host) => {
+        const app = /** @type {AppBase} */ (host);
+        app.xr = new XrManager(app);
+    }
 });

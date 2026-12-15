@@ -47,42 +47,29 @@ describe('build / treeshake', function () {
     // Without its pure annotation, a feature an application does not import would be kept, and with
     // it the shader chunks of the language the application does not use.
     const features = [
-        { module: 'scene/features/feature-directional-shadows-core.js', webgl: 'directionalShadowsCoreWebgl', webgpu: 'directionalShadowsCoreWebgpu' },
-        { module: 'framework/features/feature-lights-core.js', webgl: 'lightsCoreWebgl', webgpu: 'lightsCoreWebgpu' },
-        { module: 'framework/features/feature-lights-basic.js', webgl: 'featureLightsBasicWebgl', webgpu: 'featureLightsBasicWebgpu' },
-        { module: 'framework/features/feature-lights.js', webgl: 'featureLightsWebgl', webgpu: 'featureLightsWebgpu' },
-        { module: 'framework/features/feature-lightmapper.js', webgl: 'featureLightmapperWebgl', webgpu: 'featureLightmapperWebgpu' },
-        { module: 'framework/features/feature-clustered-lights.js', webgl: 'featureClusteredLightsWebgl', webgpu: 'featureClusteredLightsWebgpu' },
-        { module: 'framework/features/feature-directional-pcf.js', webgl: 'featureDirectionalPcfWebgl', webgpu: 'featureDirectionalPcfWebgpu' },
-        { module: 'framework/features/feature-directional-shadows.js', webgl: 'featureDirectionalShadowsWebgl', webgpu: 'featureDirectionalShadowsWebgpu' },
-        { module: 'framework/features/feature-local-shadows.js', webgl: 'featureLocalShadowsWebgl', webgpu: 'featureLocalShadowsWebgpu' },
-        { module: 'framework/features/feature-area-lights.js', webgl: 'featureAreaLightsWebgl', webgpu: 'featureAreaLightsWebgpu' },
-        { module: 'framework/features/feature-directional-pcss.js', webgl: 'featureDirectionalPcssWebgl', webgpu: 'featureDirectionalPcssWebgpu' },
-        { module: 'framework/features/feature-directional-vsm.js', webgl: 'featureDirectionalVsmWebgl', webgpu: 'featureDirectionalVsmWebgpu' },
-        { module: 'scene/features/feature-vsm-core.js', webgl: 'vsmCoreWebgl', webgpu: 'vsmCoreWebgpu' },
         { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' },
         { module: 'framework/features/feature-gsplat.js', webgl: 'featureGsplatWebgl', webgpu: 'featureGsplatWebgpu' },
-        { module: 'framework/features/feature-font-assets.js', webgl: 'featureFontAssetsWebgl', webgpu: 'featureFontAssetsWebgpu' },
         { module: 'framework/features/feature-all.js', webgl: 'featureAllWebgl', webgpu: 'featureAllWebgpu' }
     ];
+
+    // the modules of the GLSL and WGSL shader chunks a bundle retains
+    const retainedLanguages = (result) => {
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        return {
+            glsl: inputs.filter(path => path.includes('/shader-lib/glsl/')),
+            wgsl: inputs.filter(path => path.includes('/shader-lib/wgsl/'))
+        };
+    };
 
     for (const feature of features) {
         it(`${feature.module}: a feature for one device does not retain the shader chunks of the other device`, async function () {
             const featureModule = fileURLToPath(new URL(`../../build/playcanvas/src/${feature.module}`, import.meta.url));
             // with the language condition of the device, as an application built for it sets,
             // which picks the chunks of the language neutral features it requires, such as particles
-            const retainedChunks = async (name, condition) => {
-                const result = await bundle(`
-                    import { ${name} } from ${JSON.stringify(featureModule)};
-                    globalThis.__feature = ${name};
-                `, 'esm', [condition]);
-                const output = Object.values(result.metafile.outputs)[0];
-                const inputs = Object.keys(output.inputs);
-                return {
-                    glsl: inputs.filter(path => path.includes('/shader-lib/glsl/')),
-                    wgsl: inputs.filter(path => path.includes('/shader-lib/wgsl/'))
-                };
-            };
+            const retainedChunks = async (name, condition) => retainedLanguages(await bundle(`
+                import { ${name} } from ${JSON.stringify(featureModule)};
+                globalThis.__feature = ${name};
+            `, 'esm', [condition]));
 
             const webgl = await retainedChunks(feature.webgl, 'playcanvas-webgl');
             expect(webgl.glsl, 'GLSL chunks of the WebGL feature').to.not.be.empty;
@@ -93,6 +80,67 @@ describe('build / treeshake', function () {
             expect(webgpu.glsl, 'retained GLSL chunks').to.deep.equal([]);
         });
     }
+
+    // the features that are one feature for both devices: the platform package condition picks
+    // their shader chunks, through '#chunks/*', and their device code, through '#features/*'
+    const sharedFeatures = [
+        { module: 'scene/features/feature-shadows-core.js', name: 'shadowsCore' },
+        { module: 'scene/features/feature-directional-shadows-core.js', name: 'directionalShadowsCore' },
+        { module: 'scene/features/feature-vsm-core.js', name: 'vsmCore' },
+        { module: 'framework/features/feature-lights-core.js', name: 'lightsCore' },
+        { module: 'framework/features/feature-lights-basic.js', name: 'featureLightsBasic' },
+        { module: 'framework/features/feature-lights.js', name: 'featureLights' },
+        { module: 'framework/features/feature-lightmapper.js', name: 'featureLightmapper' },
+        { module: 'framework/features/feature-clustered-lights.js', name: 'featureClusteredLights' },
+        { module: 'framework/features/feature-directional-pcf.js', name: 'featureDirectionalPcf' },
+        { module: 'framework/features/feature-directional-shadows.js', name: 'featureDirectionalShadows' },
+        { module: 'framework/features/feature-local-shadows.js', name: 'featureLocalShadows' },
+        { module: 'framework/features/feature-area-lights.js', name: 'featureAreaLights' },
+        { module: 'framework/features/feature-directional-pcss.js', name: 'featureDirectionalPcss' },
+        { module: 'framework/features/feature-directional-vsm.js', name: 'featureDirectionalVsm' },
+        { module: 'framework/features/feature-font-assets.js', name: 'featureFontAssets' }
+    ];
+
+    for (const feature of sharedFeatures) {
+        it(`${feature.module}: the platform condition of one device leaves out the shader chunks of the other`, async function () {
+            const featureModule = fileURLToPath(new URL(`../../build/playcanvas/src/${feature.module}`, import.meta.url));
+            const retainedChunks = async conditions => retainedLanguages(await bundle(`
+                import { ${feature.name} } from ${JSON.stringify(featureModule)};
+                globalThis.__feature = ${feature.name};
+            `, 'esm', conditions));
+
+            const webgl = await retainedChunks(['playcanvas-webgl']);
+            expect(webgl.glsl, 'GLSL chunks under playcanvas-webgl').to.not.be.empty;
+            expect(webgl.wgsl, 'retained WGSL chunks under playcanvas-webgl').to.deep.equal([]);
+
+            const webgpu = await retainedChunks(['playcanvas-webgpu']);
+            expect(webgpu.wgsl, 'WGSL chunks under playcanvas-webgpu').to.not.be.empty;
+            expect(webgpu.glsl, 'retained GLSL chunks under playcanvas-webgpu').to.deep.equal([]);
+
+            const both = await retainedChunks([]);
+            expect(both.glsl, 'GLSL chunks without a condition').to.not.be.empty;
+            expect(both.wgsl, 'WGSL chunks without a condition').to.not.be.empty;
+        });
+    }
+
+    // the XR presentation of each device is device code, picked by the platform condition through
+    // '#features/xr'
+    it('the platform condition of one device leaves the XR bridge of the other out of featureXr', async function () {
+        const bridges = async (conditions) => {
+            const result = await bundle(`
+                import { featureXr } from "playcanvas";
+                globalThis.__feature = featureXr;
+            `, 'esm', conditions);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            return {
+                webgl: inputs.some(path => path.endsWith('/webgl-xr-bridge.js')),
+                webgpu: inputs.some(path => path.endsWith('/webgpu-xr-bridge.js'))
+            };
+        };
+        expect(await bridges(['playcanvas-webgl'])).to.deep.equal({ webgl: true, webgpu: false });
+        expect(await bridges(['playcanvas-webgpu'])).to.deep.equal({ webgl: false, webgpu: true });
+        expect(await bridges([])).to.deep.equal({ webgl: true, webgpu: true });
+    });
 
     // shadow rendering is created by the shadows feature, so the renderer alone does not bring it
     it('the renderer does not retain shadow rendering, which the shadows feature brings', async function () {
@@ -150,18 +198,20 @@ describe('build / treeshake', function () {
         `);
         expect(retainedVsm(Object.keys(Object.values(result.metafile.outputs)[0].inputs)), 'retained VSM modules').to.deep.equal([]);
 
-        const featureModule = fileURLToPath(new URL('../../build/playcanvas/src/framework/features/feature-local-shadows.js', import.meta.url));
-        const webgpu = await bundle(`
-            import { featureLocalShadowsWebgpu } from ${JSON.stringify(featureModule)};
-            globalThis.__feature = featureLocalShadowsWebgpu;
-        `);
-        expect(retainedVsm(Object.keys(Object.values(webgpu.metafile.outputs)[0].inputs)), 'retained VSM modules of WebGPU local shadows').to.deep.equal([]);
+        // local shadows bring VSM through their platform part, '#features/local-shadows': not on
+        // WebGPU, whose local lights are clustered, and on WebGL or without a condition
+        const localShadows = conditions => bundle(`
+            import { featureLocalShadows } from "playcanvas";
+            globalThis.__feature = featureLocalShadows;
+        `, 'esm', conditions);
+        const webgpu = await localShadows(['playcanvas-webgpu']);
+        expect(retainedVsm(Object.keys(Object.values(webgpu.metafile.outputs)[0].inputs)), 'retained VSM modules of local shadows under playcanvas-webgpu').to.deep.equal([]);
 
-        const webgl = await bundle(`
-            import { featureLocalShadowsWebgl } from ${JSON.stringify(featureModule)};
-            globalThis.__feature = featureLocalShadowsWebgl;
-        `);
-        expect(Object.keys(Object.values(webgl.metafile.outputs)[0].inputs).some(path => path.endsWith('/vsm-chunks-glsl.js')), 'VSM chunks of WebGL local shadows').to.equal(true);
+        const webgl = await localShadows(['playcanvas-webgl']);
+        expect(Object.keys(Object.values(webgl.metafile.outputs)[0].inputs).some(path => path.endsWith('/vsm-chunks-glsl.js')), 'VSM chunks of local shadows under playcanvas-webgl').to.equal(true);
+
+        const both = await localShadows([]);
+        expect(Object.keys(Object.values(both.metafile.outputs)[0].inputs).some(path => path.endsWith('/feature-vsm-core.js')), 'VSM of local shadows without a condition').to.equal(true);
     });
 
     // area lights are brought by the area lights feature, so the core shader chunks and the
@@ -599,7 +649,7 @@ describe('build / treeshake', function () {
     // XR is brought by its feature: the application does not retain the XR manager, and a device
     // does not retain its XR presentation, which the XR feature of the device brings
     it('AppBase and the devices do not retain XR, which featureXr brings', async function () {
-        const xrModules = async (file, features) => {
+        const xrModules = async (file, features, conditions = []) => {
             const entry = fileURLToPath(new URL(`../../build/playcanvas/src/${file}`, import.meta.url));
             const result = await bundle(`
                 import { AppBase, AppOptions, createGraphicsDevice, ${features.join(', ')} } from ${JSON.stringify(entry)};
@@ -609,7 +659,7 @@ describe('build / treeshake', function () {
                     options.features = [${features.join(', ')}];
                     new AppBase(document.createElement('canvas')).init(options);
                 });
-            `);
+            `, 'esm', conditions);
             const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
             const has = name => inputs.some(path => path.includes(name));
             return {
@@ -620,8 +670,11 @@ describe('build / treeshake', function () {
         };
 
         expect(await xrModules('index.js', ['featureLights'])).to.deep.equal({ manager: false, webgl: false, webgpu: false });
-        expect(await xrModules('index-webgl.js', ['featureXr'])).to.deep.equal({ manager: true, webgl: true, webgpu: false });
-        expect(await xrModules('index-webgpu.js', ['featureXr'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
+        // the XR presentation of each device follows the platform package condition
+        expect(await xrModules('index-webgl.js', ['featureXr'], ['playcanvas-webgl'])).to.deep.equal({ manager: true, webgl: true, webgpu: false });
+        expect(await xrModules('index-webgpu.js', ['featureXr'], ['playcanvas-webgpu'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
+        expect(await xrModules('index.js', ['featureXr'], ['playcanvas-webgl'])).to.deep.equal({ manager: true, webgl: true, webgpu: false });
+        expect(await xrModules('index.js', ['featureXr'], ['playcanvas-webgpu'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
     });
 
     // the UI components are brought by their feature, so the application does not retain them

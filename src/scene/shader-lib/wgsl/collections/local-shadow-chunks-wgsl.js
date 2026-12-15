@@ -17,3 +17,13 @@ export const localShadowChunksWGSL = {
         clusteredLightShadowsPS
     }
 };
+
+/**
+ * The local shadow chunks that `#chunks/local-shadow` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/local-shadow` exports `localShadowChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const localShadowChunks = [localShadowChunksWGSL];

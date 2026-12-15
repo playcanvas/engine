@@ -32,3 +32,13 @@ export const shadowChunksWGSL = {
         // non-clustered lights
     }
 };
+
+/**
+ * The shadow chunks that `#chunks/shadow` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/shadow` exports `shadowChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const shadowChunks = [shadowChunksWGSL];

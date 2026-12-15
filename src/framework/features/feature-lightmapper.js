@@ -1,55 +1,12 @@
+import { lightmapperChunks } from '#chunks/lightmapper';
 import { Feature } from '../../scene/features/feature.js';
-import { lightmapperChunksGLSL } from '../../scene/shader-lib/glsl/collections/lightmapper-chunks-glsl.js';
-import { lightmapperChunksWGSL } from '../../scene/shader-lib/wgsl/collections/lightmapper-chunks-wgsl.js';
 import { Lightmapper } from '../lightmapper/lightmapper.js';
 import { FEATURE_LIGHTMAPPER } from './constants.js';
-import { lightsCoreWebgl, lightsCoreWebgpu } from './feature-lights-core.js';
+import { lightsCore } from './feature-lights-core.js';
 
 /**
  * @import { AppBase } from '../app-base.js'
  */
-
-// The engine code of the lightmapper, installed once when a host installs the features of both
-// devices.
-const lightmapperCode = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: FEATURE_LIGHTMAPPER,
-    // #endif
-    // creates the lightmapper of the application, which bakes the lightmaps on the first frame
-    install: (host) => {
-        const app = /** @type {AppBase} */ (host);
-        app.lightmapper = new Lightmapper(app.graphicsDevice, app.root, app.scene, app.renderer, app.assets);
-        app.once('prerender', () => app.lightmapper?.bake(null, app.scene.lightmapMode));
-    }
-});
-
-/**
- * {@link featureLightmapper} on a WebGL device, with the shader chunks of WebGL only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureLightmapperWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'lightmapper-webgl',
-    // #endif
-    chunks: lightmapperChunksGLSL,
-    requires: [lightsCoreWebgl, lightmapperCode]
-});
-
-/**
- * {@link featureLightmapper} on a WebGPU device, with the shader chunks of WebGPU only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureLightmapperWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'lightmapper-webgpu',
-    // #endif
-    chunks: lightmapperChunksWGSL,
-    requires: [lightsCoreWebgpu, lightmapperCode]
-});
 
 /**
  * The runtime lightmapper: {@link AppBase#lightmapper}, which bakes the lights of the scene, and
@@ -67,7 +24,15 @@ export const featureLightmapperWebgpu = /* #__PURE__ */ new Feature({
  */
 export const featureLightmapper = /* #__PURE__ */ new Feature({
     // #if _DEBUG
-    name: 'lightmapper-all',
+    name: FEATURE_LIGHTMAPPER,
     // #endif
-    requires: [featureLightmapperWebgl, featureLightmapperWebgpu]
+    chunks: lightmapperChunks,
+    // the lights, installed before the code that builds on them
+    requires: [lightsCore],
+    // creates the lightmapper of the application, which bakes the lightmaps on the first frame
+    install: (host) => {
+        const app = /** @type {AppBase} */ (host);
+        app.lightmapper = new Lightmapper(app.graphicsDevice, app.root, app.scene, app.renderer, app.assets);
+        app.once('prerender', () => app.lightmapper?.bake(null, app.scene.lightmapMode));
+    }
 });

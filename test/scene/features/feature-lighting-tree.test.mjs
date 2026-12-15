@@ -1,11 +1,13 @@
 import { expect } from 'chai';
 
 import { featureAreaLights } from '../../../src/framework/features/feature-area-lights.js';
-import { featureDirectionalPcf, featureDirectionalPcfWebgl } from '../../../src/framework/features/feature-directional-pcf.js';
-import { featureDirectionalPcss, featureDirectionalPcssWebgl } from '../../../src/framework/features/feature-directional-pcss.js';
+import { featureDirectionalPcf } from '../../../src/framework/features/feature-directional-pcf.js';
+import { featureDirectionalPcss } from '../../../src/framework/features/feature-directional-pcss.js';
 import { featureDirectionalShadows } from '../../../src/framework/features/feature-directional-shadows.js';
 import { featureDirectionalVsm } from '../../../src/framework/features/feature-directional-vsm.js';
-import { featureLocalShadows, featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../src/framework/features/feature-local-shadows.js';
+import { featureLocalShadows } from '../../../src/framework/features/feature-local-shadows.js';
+import { localShadowsPlatform as localShadowsWebgl } from '../../../src/framework/features/platform/local-shadows-webgl.js';
+import { localShadowsPlatform as localShadowsWebgpu } from '../../../src/framework/features/platform/local-shadows-webgpu.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import {
     FEATURE_AREA_LIGHTS, FEATURE_DIRECTIONAL_PCSS, FEATURE_DIRECTIONAL_SHADOWS, FEATURE_DIRECTIONAL_VSM, FEATURE_LIGHTS,
@@ -19,8 +21,8 @@ import { Scene } from '../../../src/scene/scene.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
 import { createGraphicsDevice } from '../../device.mjs';
 
-// the public lighting features, each with a feature for each device, and the debug names they
-// install
+// the public lighting features, whose shader chunks follow the platform package condition, both
+// languages without one as in these tests, and the debug names they install
 describe('Lighting features', function () {
     let device;
     let scene;
@@ -41,14 +43,13 @@ describe('Lighting features', function () {
         device.destroy();
     });
 
-    it('directional shadows bring the PCF, PCSS and VSM shadow types, for both devices', function () {
+    it('directional shadows bring the PCF, PCSS and VSM shadow types', function () {
         install([featureDirectionalShadows]);
 
         expect(hasFeature(device, FEATURE_DIRECTIONAL_SHADOWS)).to.equal(true);
         expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(true);
         expect(names()).to.include.members([
-            'directionalPcf-webgl', 'directionalPcf-webgpu', 'directionalPcss-webgl', 'directionalPcss-webgpu',
-            'directionalVsm-webgl', 'directionalVsm-webgpu', 'directionalShadows-webgl', 'directionalShadows-webgpu', 'directionalShadows-all'
+            'directionalPcf-all', FEATURE_DIRECTIONAL_PCSS, FEATURE_DIRECTIONAL_VSM, 'directionalShadows-all'
         ]);
         expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
     });
@@ -76,15 +77,20 @@ describe('Lighting features', function () {
         expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowEVSMPS')).to.equal(true);
     });
 
-    it('local shadows bring the VSM of spot lights on WebGL only, which only non-clustered lighting supports', function () {
-        install([featureLocalShadowsWebgpu]);
+    // '#features/local-shadows' resolves to the part of the platform package condition, and to the
+    // part of WebGL without one
+    it('the platform part of local shadows brings the VSM of spot lights on WebGL only, which only non-clustered lighting supports', function () {
+        install([localShadowsWebgpu]);
         expect(hasFeature(device, FEATURE_VSM)).to.equal(false);
-        expect(renderer.shadowRenderer.vsmBlur).to.equal(null);
 
-        install([featureLocalShadowsWebgl]);
+        install([localShadowsWebgl]);
         expect(hasFeature(device, FEATURE_VSM)).to.equal(true);
         expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowEVSMPS')).to.equal(true);
-        expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowEVSMPS')).to.equal(false);
+    });
+
+    it('local shadows bring the VSM of spot lights without a package condition', function () {
+        install([featureLocalShadows]);
+        expect(hasFeature(device, FEATURE_VSM)).to.equal(true);
         expect(renderer.shadowRenderer.vsmBlur).to.be.an.instanceof(ShadowVsmBlur);
     });
 
@@ -107,14 +113,6 @@ describe('Lighting features', function () {
         expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowPCF3PS')).to.equal(true);
     });
 
-    it('the feature of a device brings the shader chunks of its language only', function () {
-        install([featureDirectionalPcfWebgl, featureDirectionalPcssWebgl]);
-
-        expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).has('shadowSoftPS')).to.equal(true);
-        expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).has('shadowSoftPS')).to.equal(false);
-        expect(names()).to.not.include('directionalPcf-webgpu');
-    });
-
     it('every lighting feature brings the lights it builds on', function () {
         const leaves = { featureDirectionalPcf, featureDirectionalPcss, featureDirectionalVsm, featureLocalShadows, featureAreaLights };
         for (const [name, feature] of Object.entries(leaves)) {
@@ -132,14 +130,14 @@ describe('Lighting features', function () {
         }
     });
 
-    it('local shadows and area lights install the features of both devices', function () {
+    it('local shadows and area lights install the chunks of both languages without a package condition', function () {
         install([featureLocalShadows, featureAreaLights]);
 
         expect(hasFeature(device, FEATURE_LOCAL_SHADOWS)).to.equal(true);
         expect(hasFeature(device, FEATURE_AREA_LIGHTS)).to.equal(true);
-        expect(names()).to.include.members([
-            'localShadows-webgl', 'localShadows-webgpu', 'localShadows-all',
-            'areaLights-webgl', 'areaLights-webgpu', 'areaLights-all'
-        ]);
+        expect(names()).to.include.members([FEATURE_LOCAL_SHADOWS, 'localShadows-webgl', FEATURE_AREA_LIGHTS]);
+        for (const language of [SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL]) {
+            expect(ShaderChunks.get(device, language).has('shadowEVSMPS'), language).to.equal(true);
+        }
     });
 });

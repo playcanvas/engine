@@ -9,7 +9,7 @@ import { Entity } from '../../../src/framework/entity.js';
 import { featureAreaLights } from '../../../src/framework/features/feature-area-lights.js';
 import { featureClusteredLights } from '../../../src/framework/features/feature-clustered-lights.js';
 import { featureLightsBasic } from '../../../src/framework/features/feature-lights-basic.js';
-import { featureLights, featureLightsWebgl } from '../../../src/framework/features/feature-lights.js';
+import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { featureRender } from '../../../src/framework/features/feature-render.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { LIGHTSHAPE_DISK, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE } from '../../../src/scene/constants.js';
@@ -181,8 +181,7 @@ describe('Lights feature', function () {
 
         expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
         expect([...app.graphicsDevice.featureNames]).to.include.members([
-            'lights', 'lights-all', 'lightsBasic-all', 'directionalShadows-webgpu', 'localShadows-webgl',
-            'clusteredLights-webgl', 'clusteredLights-webgpu'
+            'lights', 'lights-all', 'lightsBasic-all', 'directionalShadows-all', 'localShadows', 'clusteredLights'
         ]);
         expect(app.scene.clusteredLightingEnabled).to.equal(true);
         expect(clusteredOptions().clusteredLightingShadowsEnabled).to.equal(true);
@@ -243,13 +242,5 @@ describe('Lights feature', function () {
 
         expect(app.renderer.localLights).to.deep.equal([]);
         expect(warn.calledWithMatch('need featureClusteredLights')).to.equal(true);
-    });
-
-    it('the feature of a device brings the light chunks of its language only', function () {
-        app = createMinimalApp({ features: [featureLightsWebgl] });
-
-        expect(chunks(SHADERLANGUAGE_GLSL).has('lightDiffuseLambertPS')).to.equal(true);
-        expect(chunks(SHADERLANGUAGE_WGSL).has('lightDiffuseLambertPS')).to.equal(false);
-        expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
     });
 });

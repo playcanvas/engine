@@ -20,3 +20,13 @@ export const localShadowChunksGLSL = {
         shadowPCSSPS
     }
 };
+
+/**
+ * The local shadow chunks that `#chunks/local-shadow` resolves to under the `playcanvas-webgl` package
+ * condition: GLSL only. Each target of `#chunks/local-shadow` exports `localShadowChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const localShadowChunks = [localShadowChunksGLSL];

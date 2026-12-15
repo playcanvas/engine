@@ -42,3 +42,13 @@ export const lightChunksWGSL = {
         // cookiePS
     }
 };
+
+/**
+ * The light chunks that `#chunks/light` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/light` exports `lightChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const lightChunks = [lightChunksWGSL];

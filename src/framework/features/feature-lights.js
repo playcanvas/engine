@@ -1,38 +1,8 @@
 import { Feature } from '../../scene/features/feature.js';
-import { featureClusteredLightsWebgl, featureClusteredLightsWebgpu } from './feature-clustered-lights.js';
-import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from './feature-directional-shadows.js';
-import { featureLightsBasicWebgl, featureLightsBasicWebgpu } from './feature-lights-basic.js';
-import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from './feature-local-shadows.js';
-
-/**
- * {@link featureLights} on a WebGL device, with the shader chunks of WebGL only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureLightsWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'lights-webgl',
-    // #endif
-    requires: [
-        featureLightsBasicWebgl, featureDirectionalShadowsWebgl, featureLocalShadowsWebgl, featureClusteredLightsWebgl
-    ]
-});
-
-/**
- * {@link featureLights} on a WebGPU device, with the shader chunks of WebGPU only.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureLightsWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'lights-webgpu',
-    // #endif
-    requires: [
-        featureLightsBasicWebgpu, featureDirectionalShadowsWebgpu, featureLocalShadowsWebgpu, featureClusteredLightsWebgpu
-    ]
-});
+import { featureClusteredLights } from './feature-clustered-lights.js';
+import { featureDirectionalShadows } from './feature-directional-shadows.js';
+import { featureLightsBasic } from './feature-lights-basic.js';
+import { featureLocalShadows } from './feature-local-shadows.js';
 
 /**
  * Every feature of directional, omni and spot lights of the {@link LightComponent}, with their
@@ -54,5 +24,5 @@ export const featureLights = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: 'lights-all',
     // #endif
-    requires: [featureLightsWebgl, featureLightsWebgpu]
+    requires: [featureLightsBasic, featureDirectionalShadows, featureLocalShadows, featureClusteredLights]
 });
