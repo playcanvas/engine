@@ -72,7 +72,7 @@ class RenderComponentSystem extends ComponentSystem {
 
         this.id = 'render';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_RENDER), 'The render component system needs featureRender, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_RENDER), 'The render component system needs featureRender, listed in AppOptions#features.');
 
         this.ComponentType = RenderComponent;
 

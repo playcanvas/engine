@@ -59,7 +59,7 @@ class LightComponentSystem extends ComponentSystem {
         // 'enable' is a deprecated alias for 'enabled', handled in initializeComponentData
         this.extraDataProperties = ['enable'];
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_LIGHTS), 'The light component system needs featureLights, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_LIGHTS), 'The light component system needs featureLights, listed in AppOptions#features.');
 
         this.on('beforeremove', this.onBeforeRemove, this);
     }

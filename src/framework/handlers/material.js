@@ -39,7 +39,7 @@ class MaterialHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'material');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The material handler needs featureProjectAssets, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_PROJECT_ASSETS), 'The material handler needs featureProjectAssets, listed in AppOptions#features.');
 
         this._assets = app.assets;
 

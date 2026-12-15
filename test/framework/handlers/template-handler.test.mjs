@@ -28,7 +28,7 @@ function createFakeTemplateData(name) {
 }
 
 // a fake application, on a device with the project assets feature, which creates the handler
-const fakeApp = { graphicsDevice: { featureNames: new Set(['projectAssets']) } };
+const fakeApp = { featureNames: new Set(['projectAssets']) };
 
 describe('TemplateHandler', function () {
     let app;

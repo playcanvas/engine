@@ -379,7 +379,8 @@ class GraphicsDevice extends EventHandler {
     computeChunks = null;
 
     /**
-     * The features installed on the device, so that each is installed once.
+     * The features installed on the device by any application, so that the shader chunks of
+     * each are registered once.
      *
      * @type {Set<object>}
      * @ignore
@@ -387,8 +388,9 @@ class GraphicsDevice extends EventHandler {
     features = new Set();
 
     /**
-     * The names of the features installed on the device, recorded in debug builds only. Debug
-     * checks ask for a feature by name, so that they do not import, and bundle, the feature itself.
+     * The names of the features installed on the device by any application, recorded in debug
+     * builds only. Debug checks of scene level code, which only has the device, ask for a feature
+     * by name, so that they do not import, and bundle, the feature itself.
      *
      * @type {Set<string>}
      * @ignore

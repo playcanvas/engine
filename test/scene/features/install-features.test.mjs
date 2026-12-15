@@ -12,6 +12,7 @@ import { featureLocalShadows } from '../../../src/framework/features/feature-loc
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
+import { hasFeature } from '../../../src/scene/features/constants.js';
 import { featureCoreChunks } from '../../../src/scene/features/feature-core-chunks.js';
 import { Feature } from '../../../src/scene/features/feature.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
@@ -157,6 +158,65 @@ describe('installFeatures', function () {
             'lights', 'shadows', 'directionalShadows', 'directionalPcf-all', 'directionalPcss', 'vsm',
             'directionalVsm', 'directionalShadows-all', 'localShadows', 'localShadows-webgl'
         ]);
+    });
+
+    it('installs a feature into every host sharing a device, and registers its chunks once', function () {
+        // a stand-in for a component system class, which each host creates
+        const System = class {};
+        const installedInto = [];
+        const feature = named('perHost', {
+            chunks: { language: SHADERLANGUAGE_WGSL, chunks: { perHostPS: 'fn engine() {}' } },
+            componentSystems: [System],
+            install: h => installedInto.push(h)
+        });
+        const other = { graphicsDevice: device };
+
+        expect(installFeatures(host, [feature])).to.deep.equal([System]);
+
+        // a chunk the application overrides, which a second host must not replace
+        ShaderChunks.get(device, SHADERLANGUAGE_WGSL).set('perHostPS', 'fn custom() {}');
+
+        expect(installFeatures(other, [feature])).to.deep.equal([System]);
+        expect(installFeatures(other, [feature])).to.deep.equal([]);
+
+        expect(installedInto).to.deep.equal([host, other]);
+        expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('perHostPS')).to.equal('fn custom() {}');
+    });
+
+    it('records the feature names of each host, and of the device for all of its hosts', function () {
+        const other = { graphicsDevice: device };
+
+        installFeatures(host, [named('onlyFirst')]);
+        installFeatures(other, [named('onlySecond')]);
+
+        // debug checks with the host see only its own features
+        expect(hasFeature(host, 'onlyFirst')).to.equal(true);
+        expect(hasFeature(host, 'onlySecond')).to.equal(false);
+        expect(hasFeature(other, 'onlyFirst')).to.equal(false);
+        expect(hasFeature(other, 'onlySecond')).to.equal(true);
+
+        // scene level debug checks, which only have the device, see the features of every host
+        expect(hasFeature(device, 'onlyFirst')).to.equal(true);
+        expect(hasFeature(device, 'onlySecond')).to.equal(true);
+    });
+
+    it('creates the shadow renderers of every renderer sharing a device', function () {
+        const scenes = [new Scene(device), new Scene(device)];
+        const renderers = scenes.map(scene => new Renderer(device, scene));
+
+        for (const renderer of renderers) {
+            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadows, featureLocalShadows]);
+        }
+
+        for (const renderer of renderers) {
+            expect(renderer.shadowRenderer).to.be.ok;
+            expect(renderer._shadowRendererDirectional).to.be.ok;
+            expect(renderer._shadowRendererLocal).to.be.ok;
+        }
+        expect(renderers[1].shadowRenderer).to.not.equal(renderers[0].shadowRenderer);
+
+        renderers.forEach(renderer => renderer.destroy());
+        scenes.forEach(scene => scene.destroy());
     });
 });
 

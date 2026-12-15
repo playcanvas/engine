@@ -30,7 +30,7 @@ class ZoneComponentSystem extends ComponentSystem {
 
         this.id = 'zone';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_ZONE), 'The zone component system needs featureZone, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_ZONE), 'The zone component system needs featureZone, listed in AppOptions#features.');
 
         this.ComponentType = ZoneComponent;
 

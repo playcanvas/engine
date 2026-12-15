@@ -59,7 +59,7 @@ class ScriptComponentSystem extends ComponentSystem {
 
         this.id = 'script';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_SCRIPTS), 'The script component system needs featureScripts, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_SCRIPTS), 'The script component system needs featureScripts, listed in AppOptions#features.');
 
         this.ComponentType = ScriptComponent;
 

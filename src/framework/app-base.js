@@ -187,6 +187,16 @@ class AppBase extends EventHandler {
      */
     _librariesLoaded = false;
 
+    /**
+     * The names of the features installed into the application, recorded in debug builds only.
+     * Debug checks ask for a feature by name, so that they do not import, and bundle, the feature
+     * itself.
+     *
+     * @type {Set<string>}
+     * @ignore
+     */
+    featureNames = new Set();
+
     /** @private */
     _fillMode = FILLMODE_KEEP_ASPECT;
 
@@ -1141,7 +1151,7 @@ class AppBase extends EventHandler {
         // then add bundles
         for (const id in assets) {
             if (assets[id].type === 'bundle') {
-                Debug.assert(hasFeature(this.graphicsDevice, FEATURE_BUNDLES), `Bundle asset [${assets[id].name}] needs featureBundles, listed in AppOptions#features.`);
+                Debug.assert(hasFeature(this, FEATURE_BUNDLES), `Bundle asset [${assets[id].name}] needs featureBundles, listed in AppOptions#features.`);
                 bundlesIndex[id] = true;
                 list.push(assets[id]);
             }

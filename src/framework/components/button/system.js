@@ -61,7 +61,7 @@ class ButtonComponentSystem extends ComponentSystem {
 
         this.id = 'button';
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_UI), 'The button component system needs featureUi, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_UI), 'The button component system needs featureUi, listed in AppOptions#features.');
 
         this.ComponentType = ButtonComponent;
 

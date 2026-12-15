@@ -23,7 +23,7 @@ class HierarchyHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'hierarchy');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_PROJECT_ASSETS), 'The hierarchy handler needs featureProjectAssets, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_PROJECT_ASSETS), 'The hierarchy handler needs featureProjectAssets, listed in AppOptions#features.');
     }
 
     load(url, callback) {

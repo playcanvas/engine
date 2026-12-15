@@ -10,7 +10,7 @@ const fakeAudioBuffer = { duration: 1 };
 
 // a fake application with the given sound manager, on a device with the sound feature, which
 // creates the handler
-const fakeApp = soundManager => ({ soundManager, graphicsDevice: { featureNames: new Set(['sound']) } });
+const fakeApp = soundManager => ({ soundManager, featureNames: new Set(['sound']) });
 
 function createHandler() {
     const manager = {

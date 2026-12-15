@@ -1653,7 +1653,7 @@ class TextElement {
 
         this._i18nKey = str;
         if (str) {
-            Debug.assert(hasFeature(this._system.app.graphicsDevice, FEATURE_I18N), 'A localized text element needs the i18n feature to be installed.');
+            Debug.assert(hasFeature(this._system.app, FEATURE_I18N), 'A localized text element needs the i18n feature to be installed.');
             this._fontAsset.disableLocalization = false;
             this._resetLocalizedText();
         } else {

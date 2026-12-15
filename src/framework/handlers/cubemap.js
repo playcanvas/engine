@@ -44,7 +44,7 @@ class CubemapHandler extends ResourceHandler {
     constructor(app) {
         super(app, 'cubemap');
 
-        Debug.assert(hasFeature(app.graphicsDevice, FEATURE_CUBEMAP_ASSETS), 'The cubemap handler needs featureCubemapAssets, listed in AppOptions#features.');
+        Debug.assert(hasFeature(app, FEATURE_CUBEMAP_ASSETS), 'The cubemap handler needs featureCubemapAssets, listed in AppOptions#features.');
 
         this._device = app.graphicsDevice;
         this._registry = app.assets;
