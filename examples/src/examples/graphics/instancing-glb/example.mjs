@@ -122,7 +122,7 @@ light.addComponent('light', {
     shadowDistance: 100,
     shadowResolution: 2048
 });
-light.setLocalEulerAngles(60, 30, 0);
+light.setLocalEulerAngles(-30, 30, 0);
 app.root.addChild(light);
 
 // Create an Entity for the ground

@@ -247,8 +247,9 @@ const stripBounds = /** @type {Entity} */ (room.findByName('LightStrips')).rende
         falloffMode: LIGHTFALLOFF_INVERSESQUARED
     });
 
-    // the rectangle is in the XZ plane of the light, which shines down
-    light.setLocalScale(0.07, 1, stripBounds.halfExtents.z * 2);
+    // the rectangle is in the XY plane of the light, turned to face down
+    light.setLocalEulerAngles(-90, 0, 0);
+    light.setLocalScale(0.07, stripBounds.halfExtents.z * 2, 1);
     light.setPosition(x, stripBounds.getMin().y, stripBounds.center.z);
     app.root.addChild(light);
 });
@@ -427,9 +428,10 @@ const headlights = [-1, 1].map((side) => {
         headlightBounds.center.z + headlightBounds.halfExtents.z
     );
 
-    // spot lights shine down their negative Y axis
-    light.setEulerAngles(-84, 0, 0);
-    light.setPosition(light.up.clone().mulScalar(HEADLIGHT_SETBACK).add(light.getPosition()));
+    // spot lights shine down their negative Z axis, here forward and slightly down, and are set
+    // back behind the headlights
+    light.setEulerAngles(-174, 0, 0);
+    light.setPosition(light.light.direction.clone().mulScalar(-HEADLIGHT_SETBACK).add(light.getPosition()));
     return light;
 });
 

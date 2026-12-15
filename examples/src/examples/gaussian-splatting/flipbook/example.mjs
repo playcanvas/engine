@@ -203,7 +203,7 @@ directionalLight.addComponent('light', {
     shadowResolution: 2048,
     shadowType: SHADOW_PCF5_16F
 });
-directionalLight.setEulerAngles(55, 70, 0);
+directionalLight.setEulerAngles(-35, 70, 0);
 app.root.addChild(directionalLight);
 
 export { miniStats };

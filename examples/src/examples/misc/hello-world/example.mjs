@@ -66,7 +66,7 @@ camera.setPosition(0, 0, 3);
 const light = new Entity('light');
 light.addComponent('light');
 app.root.addChild(light);
-light.setEulerAngles(45, 0, 0);
+light.setEulerAngles(-45, 0, 0);
 
 // Rotate the box according to the delta time since the last frame
 app.on('update', (/** @type {number} */ dt) => box.rotate(10 * dt, 20 * dt, 30 * dt));

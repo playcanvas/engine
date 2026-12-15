@@ -198,7 +198,7 @@ light.addComponent('light', {
     shadowResolution: 2048,
     shadowIntensity: 0.65
 });
-light.setLocalEulerAngles(60, -20, 0);
+light.setLocalEulerAngles(-30, -20, 0);
 app.root.addChild(light);
 
 // Shadow catcher: a transparent plane that receives the character's shadow

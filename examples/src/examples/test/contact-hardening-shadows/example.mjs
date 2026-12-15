@@ -194,8 +194,8 @@ areaLight.addComponent('light', {
     innerConeAngle: 45,
     outerConeAngle: 50
 });
-areaLight.setLocalScale(3, 1, 3);
-areaLight.setEulerAngles(45, 90, 0);
+areaLight.setLocalScale(3, 3, 1);
+areaLight.setEulerAngles(-45, 90, 0);
 areaLight.setLocalPosition(4, 7, 0);
 
 // Emissive material that is the light source color
@@ -213,6 +213,8 @@ brightShape.addComponent('render', {
     material: brightMaterial,
     castShadows: false
 });
+// the plane turned to the XY plane of the light
+brightShape.setLocalEulerAngles(90, 0, 0);
 areaLight.addChild(brightShape);
 app.root.addChild(areaLight);
 
@@ -228,7 +230,7 @@ directionalLight.addComponent('light', {
     shadowDistance: 50,
     shadowResolution: 8192
 });
-directionalLight.setEulerAngles(65, 35, 0);
+directionalLight.setEulerAngles(-25, 35, 0);
 app.root.addChild(directionalLight);
 
 const lightOmni = new Entity('Omni');
@@ -366,8 +368,8 @@ app.on('update', (dt) => {
         const x = Math.sin(time * 0.2);
         const z = Math.cos(time * 0.2);
         lightOmni.setLocalPosition(x * 4, 5, z * 4);
-        directionalLight.setEulerAngles(65, 35 + time * 2, 0);
-        areaLight.setEulerAngles(45, 180 + (time * 0.2 * 180.0) / Math.PI, 0);
+        directionalLight.setEulerAngles(-25, 35 + time * 2, 0);
+        areaLight.setEulerAngles(-45, 180 + (time * 0.2 * 180.0) / Math.PI, 0);
         areaLight.setLocalPosition(-x * 4, 7, -z * 4);
     }
 

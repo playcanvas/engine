@@ -144,7 +144,7 @@ light.addComponent('light', {
     shadowResolution: 2048
 });
 // the key light shines down into the cut from the front left
-light.setEulerAngles(45, -50, 0);
+light.setEulerAngles(-45, -50, 0);
 app.root.addChild(light);
 
 const camera = new Entity('camera');

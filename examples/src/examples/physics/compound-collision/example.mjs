@@ -343,7 +343,7 @@ const scene = [
     },
     {
         name: 'Directional Light',
-        rot: [45, 130, 0],
+        rot: [-45, 130, 0],
         components: [
             {
                 type: 'light',

@@ -184,7 +184,7 @@ dirLight.addComponent('light', {
     ...lightSettings
 });
 app.root.addChild(dirLight);
-dirLight.setLocalEulerAngles(45, 350, 20);
+dirLight.setLocalEulerAngles(-45, 350, 20);
 
 // Update mode of cascades
 let updateEveryFrame = everyFrame;

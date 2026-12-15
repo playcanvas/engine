@@ -197,12 +197,12 @@ function createLight(color, intensity, angles) {
 // The lights are attached to the camera, so the lighting looks the same from every side: a warm key
 // light from the upper left, its soft shadows fitted to the ball of objects, and a cool rim light from
 // behind the objects, which outlines them against the background
-const keyLight = createLight('#ffe0bd', 2.2, [50, -40, 0]);
+const keyLight = createLight('#ffe0bd', 2.2, [-40, -40, 0]);
 keyLight.light.castShadows = true;
 keyLight.light.shadowType = SHADOW_PCF5_32F;
 keyLight.light.shadowResolution = 2048;
 keyLight.light.shadowBounds = new BoundingBox(Vec3.ZERO, new Vec3(18, 18, 18));
-createLight('#7fa8ff', 1.6, [-50, -30, 0]);
+createLight('#7fa8ff', 1.6, [-140, -30, 0]);
 
 // Auto-rotation is active until the first right-click; at that point we create CameraControls
 // (which attaches at the camera's current pose, so there's no jump) and hand control to the

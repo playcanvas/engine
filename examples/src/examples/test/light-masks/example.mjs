@@ -180,7 +180,7 @@ lightDynamicOnly.addComponent('light', {
     bake: false,
     castShadows: false
 });
-lightDynamicOnly.setEulerAngles(35, 30, 0);
+lightDynamicOnly.setEulerAngles(-55, 30, 0);
 app.root.addChild(lightDynamicOnly);
 
 // 2. lightmapped only (mask MASK_AFFECT_LIGHTMAPPED): a real-time light that reaches the baked row
@@ -195,7 +195,7 @@ lightLightmappedOnly.addComponent('light', {
     bake: false,
     castShadows: false
 });
-lightLightmappedOnly.setEulerAngles(35, -60, 0);
+lightLightmappedOnly.setEulerAngles(-55, -60, 0);
 app.root.addChild(lightLightmappedOnly);
 
 // 3. affect all (mask MASK_AFFECT_DYNAMIC | MASK_AFFECT_LIGHTMAPPED): reaches both rows. This one
@@ -213,7 +213,7 @@ lightAll.addComponent('light', {
     shadowResolution: 2048,
     shadowDistance: 40
 });
-lightAll.setEulerAngles(42, 22, 0);
+lightAll.setEulerAngles(-48, 22, 0);
 app.root.addChild(lightAll);
 
 // 4. bake only (mask MASK_BAKE): contributes to the lightmap and nothing else. It holds no runtime

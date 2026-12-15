@@ -191,7 +191,7 @@ dirLight.addComponent('light', {
     ...lightSettings
 });
 app.root.addChild(dirLight);
-dirLight.setLocalEulerAngles(75, 120, 20);
+dirLight.setLocalEulerAngles(-15, 120, 20);
 
 // Handle HUD changes - update properties on the light
 data.on('*:set', (/** @type {string} */ path, value) => {

@@ -276,7 +276,7 @@ dirLight.addComponent('light', {
     shadowResolution: 2048
 });
 app.root.addChild(dirLight);
-dirLight.setLocalEulerAngles(75, 120, 20);
+dirLight.setLocalEulerAngles(-15, 120, 20);
 
 // Handle HUD changes
 data.on('*:set', (path, value) => {

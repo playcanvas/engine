@@ -221,7 +221,7 @@ directionalLight.addComponent('light', {
     intensity: 1,
     shadowResolution: 2048
 });
-directionalLight.setEulerAngles(45, 180, 0);
+directionalLight.setEulerAngles(-45, 180, 0);
 app.root.addChild(directionalLight);
 
 // Set an update function on the app's update event

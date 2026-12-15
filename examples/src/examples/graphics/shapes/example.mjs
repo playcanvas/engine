@@ -269,7 +269,7 @@ light.addComponent('light', {
     shadowBlockerSamples: 16
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(40, -50, 0);
+light.setLocalEulerAngles(-50, -50, 0);
 
 // Catch the shadows on the ground of the dome
 const shadowCatcher = new Entity('shadow-catcher');

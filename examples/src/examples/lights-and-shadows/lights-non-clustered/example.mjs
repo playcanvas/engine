@@ -289,6 +289,9 @@ function createLight(type, index) {
                 castShadows: false,
                 material: createMaterial({ emissive: color })
             });
+
+            // the cone points up its y-axis, against the light, which shines along its negative z-axis
+            cone.setLocalEulerAngles(90, 0, 0);
             light.addChild(cone);
             break;
         }
@@ -402,7 +405,6 @@ app.on('update', (dt) => {
         lights.spot.forEach((spot, i) => {
             const angle = angleRad + (i / lights.spot.length) * turn;
             spot.lookAt(new Vec3(0, -5, 0));
-            spot.rotateLocal(90, 0, 0);
             spot.setLocalPosition(15 * Math.sin(angle), 25, 15 * Math.cos(angle));
         });
 
@@ -414,7 +416,7 @@ app.on('update', (dt) => {
 
         lights.directional.forEach((directional, i) => {
             const yaw = -60 * angleRad + (i / lights.directional.length) * 360;
-            directional.setLocalEulerAngles(45 + ((i % 3) - 1) * 12, yaw, 0);
+            directional.setLocalEulerAngles(-45 + ((i % 3) - 1) * 12, yaw, 0);
         });
 
         // Visualize the shape and extent of every enabled light, each drawn in the light's own

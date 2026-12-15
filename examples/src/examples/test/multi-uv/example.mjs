@@ -237,7 +237,7 @@ light.addComponent('light', {
     color: Color.WHITE,
     intensity: 1.5
 });
-light.setLocalEulerAngles(50, 30, 0);
+light.setLocalEulerAngles(-40, 30, 0);
 app.root.addChild(light);
 
 const camera = new Entity('Camera');

@@ -204,7 +204,7 @@ light.addComponent('light', {
     castShadows: true,
     shadowDistance: 10
 });
-light.setEulerAngles(45, 135, 0);
+light.setEulerAngles(-45, 135, 0);
 app.root.addChild(light);
 
 // Add VR gallery environment with physics

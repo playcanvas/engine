@@ -170,5 +170,5 @@ directionalLight.addComponent('light', {
     shadowSamples: 16,
     shadowBlockerSamples: 16
 });
-directionalLight.setEulerAngles(55, 90, 20);
+directionalLight.setEulerAngles(-35, 90, 20);
 app.root.addChild(directionalLight);

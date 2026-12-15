@@ -197,7 +197,7 @@ dirLight.addComponent('light', {
     shadowDistance: 1000
 });
 app.root.addChild(dirLight);
-dirLight.setLocalEulerAngles(75, 120, 20);
+dirLight.setLocalEulerAngles(-15, 120, 20);
 
 // Create an Entity with a camera component
 const camera = new Entity();

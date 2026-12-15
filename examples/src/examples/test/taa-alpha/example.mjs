@@ -201,7 +201,7 @@ light.addComponent('light', {
     layers: [rtLayer.id]
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(50, 30, 0);
+light.setLocalEulerAngles(-40, 30, 0);
 
 app.scene.ambientLight = new Color(0.25, 0.25, 0.28);
 

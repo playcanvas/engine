@@ -105,7 +105,7 @@ Object.assign(cc, {
 const light = new Entity('light');
 light.addComponent('light');
 app.root.addChild(light);
-light.setEulerAngles(0, 0, -60);
+light.setEulerAngles(-90, 0, -60);
 
 // Create gizmo in a layer that keeps the scene depth
 const layer = Gizmo.createLayer(app, 'Bounds', undefined, true);

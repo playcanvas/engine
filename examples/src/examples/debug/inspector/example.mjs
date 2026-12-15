@@ -184,7 +184,7 @@ sun.addComponent('light', {
     shadowDistance: 25,
     shadowResolution: 2048
 });
-sun.setEulerAngles(50, 30, 0);
+sun.setEulerAngles(-40, 30, 0);
 lights.addChild(sun);
 
 const pointLight = new Entity('point light');
@@ -208,7 +208,7 @@ spotLight.addComponent('light', {
     castShadows: true
 });
 spotLight.setPosition(3, 5, 2);
-spotLight.setEulerAngles(-70, 30, 0);
+spotLight.setEulerAngles(-160, 30, 0);
 lights.addChild(spotLight);
 
 // scenery

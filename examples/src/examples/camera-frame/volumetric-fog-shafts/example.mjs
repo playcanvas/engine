@@ -324,9 +324,8 @@ app.on('update', (/** @type {number} */ dt) => {
         lightPosition.set(spotOrbitRadius * Math.sin(angle), 0, spotOrbitRadius * Math.cos(angle));
         spot.setLocalPosition(lightPosition);
 
-        // spot lights shine down their negative Y axis, so the entity is rotated after aiming it
+        // spot lights shine down their negative Z axis, the axis lookAt aims
         spot.lookAt(Vec3.ZERO, Vec3.RIGHT);
-        spot.rotateLocal(90, 0, 0);
     });
 
     // upload the latest video frame to the cookie texture shared by the spot lights

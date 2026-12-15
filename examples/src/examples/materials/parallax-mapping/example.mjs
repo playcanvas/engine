@@ -187,9 +187,8 @@ sphere.setLocalScale(sphereSize, sphereSize, sphereSize);
 sphere.setLocalPosition(spherePosition);
 app.root.addChild(sphere);
 
-// A spot light above the sphere, casting shadows. A light shines along the negative y axis of its
-// entity, so lookAt - which orients the negative z axis - is followed by a quarter turn to bring
-// that axis onto the target.
+// A spot light above the sphere, casting shadows. A light shines along the negative z axis of its
+// entity, the axis lookAt aims at the target.
 const spot = new Entity('spot light');
 spot.addComponent('light', {
     type: 'spot',
@@ -203,7 +202,6 @@ spot.addComponent('light', {
 });
 spot.setLocalPosition(2.8, 4, 2.8);
 spot.lookAt(spherePosition);
-spot.rotateLocal(90, 0, 0);
 app.root.addChild(spot);
 
 // an omni light in the opposite corner, filling the shadows with a cooler color, and casting its

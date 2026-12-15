@@ -140,7 +140,7 @@ export function Controls({ observer }) {
                         dimensions={2}
                         binding={new BindingTwoWay()}
                         link={{ observer, path: 'settings.light.rotation' }}
-                        value={[78, 120]}
+                        value={[-12, 120]}
                         precision={0}
                     />
                 </LabelGroup>

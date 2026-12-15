@@ -345,7 +345,7 @@ app.root.addChild(cube);
 // Create directional light for the cube
 const light = new Entity('light');
 light.addComponent('light');
-light.setEulerAngles(45, 30, 0);
+light.setEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 // ==================== HELPER FUNCTIONS ====================

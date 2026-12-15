@@ -256,9 +256,9 @@ function createLight(color, intensity, angles) {
 
 // Seen from the starting camera position: a soft key light from the upper left, and two rim lights
 // from behind the knots
-createLight('#fff1e0', 1.2, [45, -35, 0]);
-createLight('#ffffff', 0.8, [-60, 120, 0]);
-createLight('#ffffff', 0.8, [-60, -120, 0]);
+createLight('#fff1e0', 1.2, [-45, -35, 0]);
+createLight('#ffffff', 0.8, [-150, 120, 0]);
+createLight('#ffffff', 0.8, [-150, -120, 0]);
 
 // Bloom makes the glowing lines of the texture glow. The neutral tone mapping keeps their colors.
 const cameraFrame = new CameraFrame(app, camera.camera);

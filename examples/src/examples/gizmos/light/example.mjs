@@ -110,11 +110,10 @@ light.addComponent('light', {
     outerConeAngle: 40
 });
 light.setPosition(-1.5, 2.5, 1.5);
-light.setLocalScale(1, 1, 0.5);
+light.setLocalScale(1, 0.5, 1);
 
-// aim the light at the box: lookAt points the forward axis, and a light shines along -y
+// aim the light at the box: lookAt points the forward axis, the axis a light shines along
 light.lookAt(Vec3.ZERO);
-light.rotateLocal(90, 0, 0);
 app.root.addChild(light);
 
 // Create gizmo in a layer that keeps the scene depth

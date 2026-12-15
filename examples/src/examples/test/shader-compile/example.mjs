@@ -212,6 +212,8 @@ for (let i = 0; i < count; i++) {
     });
     light.setLocalScale(0.5, 0.5, 0.5);
 
+    // a light shines along the negative z-axis of its entity, so it is turned to point down
+    light.setLocalEulerAngles(-90, 0, 0);
     app.root.addChild(light);
     lights.push(light);
 }

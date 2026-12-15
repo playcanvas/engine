@@ -170,7 +170,7 @@ light.addComponent('light', {
     shadowUpdateMode: SHADOWUPDATE_THISFRAME
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(35, 30, 0);
+light.setLocalEulerAngles(-55, 30, 0);
 
 // Create an Entity with a camera component
 const cameraEntity = new Entity();

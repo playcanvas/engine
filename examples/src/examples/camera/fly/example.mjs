@@ -91,7 +91,7 @@ app.scene.envAtlas = assets.helipad.resource;
 // Create a directional light
 const light = new Entity();
 light.addComponent('light');
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 const statue = assets.statue.resource.instantiateRenderEntity();

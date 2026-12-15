@@ -461,9 +461,8 @@ light.addComponent('light', {
 });
 app.root.addChild(light);
 
-// the light shines along its -Y axis, turned to the -Z axis, which looks down and to the right
+// the light shines along its -Z axis, which looks down and to the right
 light.lookAt(0.45, -0.6, -1);
-light.rotateLocal(90, 0, 0);
 
 const camera = new Entity('Camera');
 camera.addComponent('camera', {

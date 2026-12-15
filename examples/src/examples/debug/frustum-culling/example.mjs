@@ -81,7 +81,7 @@ light.addComponent('light', {
     type: 'directional',
     intensity: 1.5
 });
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 // A cloud of drifting objects, each keeping its own velocity

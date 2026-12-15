@@ -199,7 +199,7 @@ dirLight.addComponent('light', {
     shadowResolution: 2048,
     shadowDistance: 1000
 });
-dirLight.setLocalEulerAngles(65, 20, 0);
+dirLight.setLocalEulerAngles(-25, 20, 0);
 app.root.addChild(dirLight);
 
 // Sweeping spot lights. Those use a linear falloff, which keeps their beams bright over the whole
@@ -327,9 +327,8 @@ app.on('update', (/** @type {number} */ dt) => {
 
         lightTarget.set(140 * Math.sin(phase - lightTime * 0.4), 5, 140 * Math.cos(phase - lightTime * 0.4));
 
-        // spot lights shine down their negative Y axis, so the entity is rotated after aiming it
+        // spot lights shine down their negative Z axis, the axis lookAt aims
         spot.lookAt(lightTarget, Vec3.RIGHT);
-        spot.rotateLocal(90, 0, 0);
     });
 
     // Drift the omni lights above the terrain

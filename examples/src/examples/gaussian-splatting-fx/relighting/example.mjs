@@ -363,7 +363,7 @@ light.addComponent('light', {
     shadowBlockerSamples: 16
 });
 light.setLocalPosition(0, 1, 0);
-light.setEulerAngles(-20, 30, 0);
+light.setEulerAngles(-110, 30, 0);
 light.enabled = data.get('lightIntensity') > 0;
 app.root.addChild(light);
 

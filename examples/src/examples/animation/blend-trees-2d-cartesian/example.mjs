@@ -103,7 +103,7 @@ lightEntity.addComponent('light', {
     shadowResolution: 2048
 });
 app.root.addChild(lightEntity);
-lightEntity.setLocalEulerAngles(45, 30, 0);
+lightEntity.setLocalEulerAngles(-45, 30, 0);
 
 // Create an entity from the loaded model using the render component
 const modelEntity = assets.model.resource.instantiateRenderEntity({

@@ -234,7 +234,7 @@ const lights = lightBaseAzimuths.map((azimuth, i) => {
         penumbraSize: 0.04,
         penumbraFalloff: 5
     });
-    light.setEulerAngles(55, azimuth, 0);
+    light.setEulerAngles(-35, azimuth, 0);
     app.root.addChild(light);
     return light;
 });
@@ -264,7 +264,7 @@ let currentTime = 0;
 app.on('update', (/** @type {number} */ dt) => {
     lightAngle += dt * 20;
     lights.forEach((light, i) => {
-        light.setEulerAngles(55, lightBaseAzimuths[i] + lightAngle, 0);
+        light.setEulerAngles(-35, lightBaseAzimuths[i] + lightAngle, 0);
     });
 
     currentTime += dt;

@@ -90,7 +90,7 @@ for (let i = 0; i < 3; i++) {
         type: 'directional'
     });
     app.root.addChild(light);
-    light.rotateLocal(60 + 10 * i, 30 + 90 * i, 0);
+    light.rotateLocal(-30 + 10 * i, 30 + 90 * i, 0);
 }
 
 const NUM_SPHERES_X = 10;

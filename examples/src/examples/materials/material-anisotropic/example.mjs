@@ -91,7 +91,7 @@ light.addComponent('light', {
 });
 app.root.addChild(light);
 const e = light.getLocalEulerAngles();
-light.setLocalEulerAngles(e.x + 90, e.y - 75, e.z);
+light.setLocalEulerAngles(e.x, e.y - 75, e.z);
 
 const NUM_SPHERES_X = 11;
 const NUM_SPHERES_Z = 6;

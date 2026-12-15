@@ -334,7 +334,7 @@ sun.addComponent('light', {
     shadowResolution: 2048,
     shadowDistance: 30
 });
-sun.setLocalEulerAngles(50, 30, 0);
+sun.setLocalEulerAngles(-40, 30, 0);
 app.root.addChild(sun);
 
 const lamp = new Entity('lamp');

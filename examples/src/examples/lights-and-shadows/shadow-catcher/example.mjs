@@ -172,7 +172,7 @@ light1.addComponent('light', {
     shadowSamples: 10,
     shadowBlockerSamples: 10
 });
-light1.setLocalEulerAngles(55, -90, 0);
+light1.setLocalEulerAngles(-35, -90, 0);
 app.root.addChild(light1);
 
 const light2 = new Entity('Light2');
@@ -184,7 +184,7 @@ light2.addComponent('light', {
     shadowResolution: 1024,
     shadowIntensity: 0.5
 });
-light2.setLocalEulerAngles(45, -30, 0);
+light2.setLocalEulerAngles(-45, -30, 0);
 app.root.addChild(light2);
 
 // Create an entity with a shadow catcher script, and create a shadow catcher geometry plane

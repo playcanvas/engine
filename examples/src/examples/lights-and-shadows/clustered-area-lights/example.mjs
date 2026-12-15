@@ -182,7 +182,7 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const SHAPES = [
     { shape: LIGHTSHAPE_SPHERE, primitive: 'sphere', scale: new Vec3(0.9, 0.9, 0.9), intensity: 4 },
     { shape: LIGHTSHAPE_DISK, primitive: 'cylinder', scale: new Vec3(1.3, 1.3, 1.3), intensity: 4 },
-    { shape: LIGHTSHAPE_RECT, primitive: 'box', scale: new Vec3(1.6, 1, 0.9), intensity: 4 }
+    { shape: LIGHTSHAPE_RECT, primitive: 'box', scale: new Vec3(1.6, 0.9, 1), intensity: 4 }
 ];
 
 for (let i = 0; i < LIGHT_COUNT; i++) {
@@ -205,14 +205,17 @@ for (let i = 0; i < LIGHT_COUNT; i++) {
     entity.setLocalScale(scale);
     app.root.addChild(entity);
 
-    // the visible source, the rectangle and the disk in the XZ plane of the light
+    // the visible source, the rectangle and the disk turned to the XY plane of the light
     const material = new StandardMaterial();
     material.diffuse = Color.BLACK;
     material.emissive = color;
     material.useLighting = false;
     material.update();
     const flat = shape === LIGHTSHAPE_SPHERE ? 1 : 0.002;
-    createPrimitive(primitive, material, Vec3.ZERO, new Vec3(1, flat, 1), entity);
+    const source = createPrimitive(primitive, material, Vec3.ZERO, new Vec3(1, flat, 1), entity);
+    if (shape !== LIGHTSHAPE_SPHERE) {
+        source.setLocalEulerAngles(90, 0, 0);
+    }
 
     floatingLights.push({
         entity,
@@ -288,12 +291,12 @@ app.on('update', (/** @type {number} */ dt) => {
     }
 
     // the lights float in a wave rolling out from the center, and the disks and rectangles stand
-    // upright, their XZ plane turned to vertical, and spin slowly around the vertical axis
+    // upright in their XY plane, and spin slowly around the vertical axis
     floatingLights.forEach(({ entity, position, height, flat, phase }) => {
         const distance = position.length();
         entity.setLocalPosition(position.x, height + Math.sin(time * 1.5 - distance * 0.5) * 0.2, position.z);
         if (flat) {
-            entity.setLocalEulerAngles(90, ((phase * 180) / Math.PI + time * 15) % 360, 0);
+            entity.setLocalEulerAngles(0, ((phase * 180) / Math.PI + time * 15) % 360, 0);
         }
     });
 });

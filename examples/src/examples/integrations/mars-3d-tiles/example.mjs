@@ -283,7 +283,7 @@ app.on('update', () => {
     groundTiles.update();
     skyTiles.update();
 
-    sun.setLocalEulerAngles(data.get('data.sun.elevation') - 90, data.get('data.sun.azimuth'), 0);
+    sun.setLocalEulerAngles(data.get('data.sun.elevation') - 180, data.get('data.sun.azimuth'), 0);
     app.scene.fog.density = data.get('data.fog.density');
     rover.anim.speed = data.get('data.rover.speed');
 });

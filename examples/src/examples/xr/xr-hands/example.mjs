@@ -110,7 +110,7 @@ const l = new Entity();
 l.addComponent('light', {
     type: 'directional'
 });
-l.setEulerAngles(45, 135, 0);
+l.setEulerAngles(-45, 135, 0);
 app.root.addChild(l);
 
 /**

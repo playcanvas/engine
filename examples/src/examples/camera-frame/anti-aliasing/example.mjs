@@ -174,7 +174,7 @@ light.addComponent('light', {
     castShadows: true
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(40, 10, 0);
+light.setLocalEulerAngles(-50, 10, 0);
 
 const cubeEntity = assets.cube.resource.instantiateRenderEntity();
 cubeEntity.setLocalScale(30, 30, 30);

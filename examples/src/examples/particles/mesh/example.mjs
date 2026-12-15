@@ -212,7 +212,7 @@ keyLight.addComponent('light', {
     color: new Color(1, 0.85, 0.7),
     intensity: 1.4
 });
-keyLight.setLocalEulerAngles(45, -30, 30);
+keyLight.setLocalEulerAngles(-45, -30, 30);
 app.root.addChild(keyLight);
 
 const rimLight = new Entity('Rim Light');
@@ -221,7 +221,7 @@ rimLight.addComponent('light', {
     color: new Color(0.45, 0.55, 1),
     intensity: 1.2
 });
-rimLight.setLocalEulerAngles(-60, 150, 0);
+rimLight.setLocalEulerAngles(-150, 150, 0);
 app.root.addChild(rimLight);
 
 // A procedural texture with diagonal stripes, which shows how the particles are textured using

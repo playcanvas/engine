@@ -254,7 +254,7 @@ light.addComponent('light', {
     intensity: 1.5
 });
 app.root.addChild(light);
-light.setEulerAngles(45, 30, 0);
+light.setEulerAngles(-45, 30, 0);
 
 app.on('update', (/** @type {number} */ dt) => {
     box.rotate(3 * dt, 5 * dt, 6 * dt);

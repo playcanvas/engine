@@ -211,7 +211,7 @@ light.addComponent('light', {
     intensity: 3
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(45, 90, 0);
+light.setLocalEulerAngles(-45, 90, 0);
 
 // Update things each frame
 let time = 0;

@@ -104,7 +104,7 @@ light.addComponent('light', {
     intensity: 2
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(85, -100, 0);
+light.setLocalEulerAngles(-5, -100, 0);
 
 const createObject = (x, y, z, material, scale) => {
     const obj = new Entity();

@@ -523,7 +523,7 @@ light.addComponent('light', {
     castShadows: true,
     shadowResolution: 2048
 });
-light.setEulerAngles(45, 30, 0);
+light.setEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 // Click handling — the HTML panel receives real DOM click events in both

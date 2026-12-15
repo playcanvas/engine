@@ -290,7 +290,6 @@ app.on('update', (/** @type {number} */ dt) => {
         const angle = time * 0.6 + (i * Math.PI * 2) / 3;
         light.setLocalPosition(4 * Math.cos(angle), 5.5 + Math.sin(time * 0.9 + i * 2), 4 * Math.sin(angle));
         light.lookAt(0, 1.2, 0);
-        light.rotateLocal(90, 0, 0);
     });
 
     // slowly turn the knot

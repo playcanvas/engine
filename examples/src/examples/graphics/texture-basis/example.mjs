@@ -97,7 +97,7 @@ const light = new Entity();
 light.addComponent('light', {
     type: 'directional'
 });
-light.setLocalEulerAngles(45, 0, 45);
+light.setLocalEulerAngles(-45, 0, 45);
 
 // Construct material
 const material = new StandardMaterial();

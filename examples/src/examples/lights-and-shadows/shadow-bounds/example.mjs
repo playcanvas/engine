@@ -248,7 +248,7 @@ app.on('update', (/** @type {number} */ dt) => {
         -Math.sin(elevation),
         -Math.cos(elevation) * Math.cos(azimuth)
     );
-    sun.setRotation(sunRotation.setFromDirections(Vec3.DOWN, sunDirection));
+    sun.setRotation(sunRotation.setFromDirections(Vec3.FORWARD, sunDirection));
 
     // the shadow bounds follow the sphere, or the shadow is fitted to the camera frustum
     if (settings.shadow.mode === 'bounds') {

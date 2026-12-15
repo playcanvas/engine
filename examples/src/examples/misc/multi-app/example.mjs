@@ -108,7 +108,7 @@ async function createApp(deviceType) {
     const light = new Entity('light', app);
     light.addComponent('light');
     app.root.addChild(light);
-    light.setEulerAngles(45, 0, 0);
+    light.setEulerAngles(-45, 0, 0);
 
     // Create a 2D screen
     const screen = new Entity('screen', app);

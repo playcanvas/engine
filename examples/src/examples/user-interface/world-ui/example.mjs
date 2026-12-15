@@ -126,7 +126,7 @@ light.addComponent('light', {
     shadowType: SHADOW_PCF3_32F,
     shadowDistance: 20
 });
-light.setLocalEulerAngles(60, 30, 0);
+light.setLocalEulerAngles(-30, 30, 0);
 app.root.addChild(light);
 
 // A warm light in the room behind the door, which shows as the door opens

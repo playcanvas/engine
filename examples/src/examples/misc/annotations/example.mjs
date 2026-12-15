@@ -152,6 +152,8 @@ light.addComponent('light', {
     shadowResolution: 1024,
     shadowType: SHADOW_VSM_16F
 });
+// a light shines along the negative z-axis of its entity, so it is turned to point down
+light.setLocalEulerAngles(-90, 0, 0);
 app.root.addChild(light);
 
 // Create a wrapper entity for the jet fighter (like pc-model does in web-components)

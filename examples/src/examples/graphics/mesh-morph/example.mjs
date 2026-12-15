@@ -62,7 +62,7 @@ light.addComponent('light', {
     type: 'directional'
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 
 // Create an entity with a camera component
 const camera = new Entity();
