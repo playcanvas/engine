@@ -1,7 +1,5 @@
-import { DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE, DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE } from './constants.js';
+import { deviceConfig } from '#device/config';
 import { createGraphicsDeviceFrom } from './graphics-device-create-core.js';
-import { createWebglDevice } from './graphics-device-create-webgl.js';
-import { createWebgpuDevice } from './graphics-device-create-webgpu.js';
 
 /**
  * @import { GraphicsDevice } from './graphics-device.js'
@@ -10,6 +8,11 @@ import { createWebgpuDevice } from './graphics-device-create-webgpu.js';
 /**
  * Creates a WebGPU or WebGL 2 graphics device. To create a device that renders nothing, such as
  * for headless use, create a {@link NullGraphicsDevice} instead.
+ *
+ * When the engine is bundled with the `playcanvas-webgl` or `playcanvas-webgpu` package
+ * condition, only devices of that platform are created, and the other device is left out of the
+ * bundle. Under `playcanvas-webgpu` there is no WebGL 2 fallback, so the promise rejects where
+ * WebGPU is not available.
  *
  * @param {HTMLCanvasElement} canvas - The canvas element.
  * @param {object} [options] - Graphics device options.
@@ -84,17 +87,7 @@ import { createWebgpuDevice } from './graphics-device-create-webgpu.js';
  * @category Graphics
  */
 function createGraphicsDevice(canvas, options = {}) {
-    return createGraphicsDeviceFrom(canvas, options, {
-        entry: 'playcanvas',
-        creators: new Map([
-            [DEVICETYPE_WEBGPU, createWebgpuDevice],
-            [DEVICETYPE_WEBGPU_BARE, createWebgpuDevice],
-            [DEVICETYPE_WEBGL2, createWebglDevice],
-            [DEVICETYPE_WEBGL2_BARE, createWebglDevice]
-        ]),
-        defaultDeviceTypes: [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGL2],
-        fallbackDeviceType: DEVICETYPE_WEBGL2
-    });
+    return createGraphicsDeviceFrom(canvas, options, 'playcanvas', deviceConfig);
 }
 
 export { createGraphicsDevice };

@@ -20,10 +20,10 @@ import { DEVICETYPE_NULL, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE, DEVICETYPE_
 
 /**
  * @typedef {object} GraphicsDeviceCreateConfig
- * @property {string} entry - The entry point the function is imported from, such as
- * 'playcanvas/webgl', used in messages.
- * @property {Map<string, DeviceTypeCreator>} creators - The creator of each device type the entry
- * point creates. Other device types are ignored.
+ * @property {'webgl'|'webgpu'|null} [platform] - The platform the config creates devices of, or
+ * null for both, kept by debug builds only, for messages.
+ * @property {Map<string, DeviceTypeCreator>} creators - The creator of each device type the config
+ * creates. Other device types are ignored.
  * @property {string[]} defaultDeviceTypes - The device types attempted when none of the accepted
  * device types are passed.
  * @property {string} [fallbackDeviceType] - A device type added to the end of the list when it is
@@ -41,14 +41,16 @@ const rootDeviceTypes = [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGPU_BARE, DEVICETYPE_W
  *
  * @param {HTMLCanvasElement} canvas - The canvas element.
  * @param {object} options - Graphics device options, see createGraphicsDevice.
- * @param {GraphicsDeviceCreateConfig} config - The device types of the entry point.
+ * @param {string} entry - The entry point the function is imported from, such as
+ * 'playcanvas/webgl', used in messages.
+ * @param {GraphicsDeviceCreateConfig} config - The device types the function creates.
  * @returns {Promise<GraphicsDevice>} The created device. It is rejected if none of the device
  * types can be created, with an `AggregateError` whose `errors` contain the error of each device
  * type that failed.
  * @ignore
  */
-function createGraphicsDeviceFrom(canvas, options, config) {
-    const { entry, creators, defaultDeviceTypes, fallbackDeviceType } = config;
+function createGraphicsDeviceFrom(canvas, options, entry, config) {
+    const { creators, defaultDeviceTypes, fallbackDeviceType } = config;
 
     // a copy, so that the fallback added below does not modify the array passed in
     const deviceTypes = (options.deviceTypes ?? []).filter((deviceType) => {
@@ -59,7 +61,9 @@ function createGraphicsDeviceFrom(canvas, options, config) {
                 if (deviceType === DEVICETYPE_NULL) {
                     hint = ' To create a null device, use new NullGraphicsDevice() instead.';
                 } else if (rootDeviceTypes.includes(deviceType)) {
-                    hint = ' Import createGraphicsDevice from \'playcanvas\' to create both WebGPU and WebGL 2 devices.';
+                    hint = entry === 'playcanvas' ?
+                        ` The engine was bundled with the 'playcanvas-${config.platform}' package condition; bundle with no platform condition to create both WebGPU and WebGL 2 devices.` :
+                        ' Import createGraphicsDevice from \'playcanvas\' to create both WebGPU and WebGL 2 devices.';
                 }
                 Debug.warnOnce(`createGraphicsDevice from '${entry}' does not create a device of type '${deviceType}', which is ignored.${hint}`);
             }

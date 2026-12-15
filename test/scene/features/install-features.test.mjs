@@ -10,7 +10,7 @@ import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../sr
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
-import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../../src/scene/features/feature-core-chunks.js';
+import { featureCoreChunks, featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../../src/scene/features/feature-core-chunks.js';
 import { Feature } from '../../../src/scene/features/feature.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
@@ -207,8 +207,7 @@ describe('AppBase features', function () {
         for (const [name, code] of Object.entries(shaderChunksWGSL)) {
             expect(wgsl.get(name), name).to.equal(code);
         }
-        expect(app.graphicsDevice.features.has(featureCoreChunksWebgl)).to.equal(true);
-        expect(app.graphicsDevice.features.has(featureCoreChunksWebgpu)).to.equal(true);
+        expect(app.graphicsDevice.features.has(featureCoreChunks)).to.equal(true);
     });
 
     it('keeps the shadow chunks out of the core collections', function () {

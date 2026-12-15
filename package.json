@@ -43,6 +43,11 @@
       "playcanvas-webgpu": "./src/platform/graphics/webgpu/platform-condition-webgpu.js",
       "default": "./src/platform/graphics/platform-condition.js"
     },
+    "#device/config": {
+      "playcanvas-webgl": "./src/platform/graphics/webgl/device-config-webgl.js",
+      "playcanvas-webgpu": "./src/platform/graphics/webgpu/device-config-webgpu.js",
+      "default": "./src/platform/graphics/device-config.js"
+    },
     "#playcanvas/chunks/*": {
       "playcanvas-webgl": "./build/playcanvas/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
       "playcanvas-webgpu": "./build/playcanvas/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
@@ -53,6 +58,11 @@
       "playcanvas-webgpu": "./build/playcanvas/src/platform/graphics/webgpu/platform-condition-webgpu.js",
       "default": "./build/playcanvas/src/platform/graphics/platform-condition.js"
     },
+    "#playcanvas/device/config": {
+      "playcanvas-webgl": "./build/playcanvas/src/platform/graphics/webgl/device-config-webgl.js",
+      "playcanvas-webgpu": "./build/playcanvas/src/platform/graphics/webgpu/device-config-webgpu.js",
+      "default": "./build/playcanvas/src/platform/graphics/device-config.js"
+    },
     "#playcanvas.dbg/chunks/*": {
       "playcanvas-webgl": "./build/playcanvas.dbg/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
       "playcanvas-webgpu": "./build/playcanvas.dbg/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
@@ -62,6 +72,11 @@
       "playcanvas-webgl": "./build/playcanvas.dbg/src/platform/graphics/webgl/platform-condition-webgl.js",
       "playcanvas-webgpu": "./build/playcanvas.dbg/src/platform/graphics/webgpu/platform-condition-webgpu.js",
       "default": "./build/playcanvas.dbg/src/platform/graphics/platform-condition.js"
+    },
+    "#playcanvas.dbg/device/config": {
+      "playcanvas-webgl": "./build/playcanvas.dbg/src/platform/graphics/webgl/device-config-webgl.js",
+      "playcanvas-webgpu": "./build/playcanvas.dbg/src/platform/graphics/webgpu/device-config-webgpu.js",
+      "default": "./build/playcanvas.dbg/src/platform/graphics/device-config.js"
     }
   },
   "exports": {

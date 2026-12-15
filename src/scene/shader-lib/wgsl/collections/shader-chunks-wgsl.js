@@ -1,3 +1,4 @@
+import { SHADERLANGUAGE_WGSL } from '../../../../platform/graphics/constants.js';
 import alphaTestPS from '../chunks/standard/frag/alphaTest.js';
 import ambientPS from '../chunks/lit/frag/ambient.js';
 import ambientModifierPS from '../chunks/lit/frag/ambientModifier.js';
@@ -130,6 +131,10 @@ import uvSetVaryingVS from '../chunks/lit/vert/uvSetVarying.js';
 import uvTransformVS from '../chunks/lit/vert/uvTransform.js';
 import uvTransformUniformsPS from '../chunks/lit/vert/uvTransformUniforms.js';
 import viewDirPS from '../chunks/lit/frag/viewDir.js';
+
+/**
+ * @import { ShaderChunkCollection } from '../../../../platform/graphics/shader-chunk-collection.js'
+ */
 
 /**
  * Object containing all default WGSL shader chunks used by shader generators.
@@ -281,4 +286,17 @@ const shaderChunksWGSL = {
     viewDirPS
 };
 
-export { shaderChunksWGSL };
+/**
+ * The core shader chunks that `#chunks/shader` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/shader` exports `shaderChunks`, so the module
+ * that imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+const shaderChunks = [{
+    language: SHADERLANGUAGE_WGSL,
+    chunks: shaderChunksWGSL
+}];
+
+export { shaderChunksWGSL, shaderChunks };
