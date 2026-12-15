@@ -35,7 +35,7 @@ import {
     createGraphicsDevice,
     featureRender,
     featureTextureAssets
-} from 'playcanvas/webgpu';
+} from 'playcanvas';
 
 import { deviceType } from 'examples/context';
 

@@ -36,7 +36,7 @@ import {
     featureLights,
     featureRender,
     featureScripts
-} from 'playcanvas/webgl';
+} from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { deviceType } from 'examples/context';

@@ -42,7 +42,7 @@ import {
     featureRender,
     featureScripts,
     featureTextureAssets
-} from 'playcanvas/webgpu';
+} from 'playcanvas';
 
 import { deviceType } from 'examples/context';
 

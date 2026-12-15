@@ -27,7 +27,7 @@ import {
     createGraphicsDevice,
     featureLights,
     featureRender
-} from 'playcanvas/webgpu';
+} from 'playcanvas';
 
 import { data, deviceType } from 'examples/context';
 

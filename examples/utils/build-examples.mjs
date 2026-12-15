@@ -161,21 +161,6 @@ export const engineUrl = (type) => {
 };
 
 /**
- * The url of the 'playcanvas/webgl' or 'playcanvas/webgpu' entry point of the engine. The unbundled
- * engine, the engine source in development, has a module for each, which shares its modules with
- * the root entry point. A single file engine bundle has the root entry point only, which exports the
- * same names, so both entry points map to it, and an example loads one copy of the engine.
- *
- * @param {string} url - The url of the root entry point.
- * @param {'webgl'|'webgpu'} device - The device of the entry point.
- * @param {boolean} unpacked - Whether the engine is unbundled.
- * @returns {string} The url of the entry point.
- */
-export const deviceEngineUrl = (url, device, unpacked) => {
-    return unpacked ? url.replace(/index\.js$/, `index-${device}.js`) : url;
-};
-
-/**
  * @param {string} url - base url.
  * @param {string} stamp - cache stamp.
  * @returns {string} stamped url.
@@ -332,8 +317,6 @@ export const createExampleHtml = async (item, files, {
     .replace(/'@TITLE'/g, `${item.categoryKebab}: ${item.exampleNameKebab}`)
     .replace(/'@FILES'/g, JSON.stringify(files))
     .replace(/'@CONFIG'/g, JSON.stringify(config))
-    .replace(/'@ENGINE_WEBGL'/g, JSON.stringify(stampedUrl(deviceEngineUrl(url, 'webgl', unpacked), engineStamp)))
-    .replace(/'@ENGINE_WEBGPU'/g, JSON.stringify(stampedUrl(deviceEngineUrl(url, 'webgpu', unpacked), engineStamp)))
     .replace(/'@ENGINE'/g, JSON.stringify(stampedUrl(url, engineStamp)))
     .replace(/'@ENGINE_IMPORTS',?/g, engineImports(url, unpacked, engineStamp));
     if (/'@[A-Z0-9_]+'/.test(html)) {

@@ -7,8 +7,6 @@ import sinon from 'sinon';
 import { Debug } from '../../../src/core/debug.js';
 import { DEVICETYPE_NULL, DEVICETYPE_WEBGL2, DEVICETYPE_WEBGPU } from '../../../src/platform/graphics/constants.js';
 import { createGraphicsDeviceFrom } from '../../../src/platform/graphics/graphics-device-create-core.js';
-import { createGraphicsDevice as createWebglEntryDevice } from '../../../src/platform/graphics/graphics-device-create-webgl.js';
-import { createGraphicsDevice as createWebgpuEntryDevice } from '../../../src/platform/graphics/graphics-device-create-webgpu.js';
 import { createGraphicsDevice } from '../../../src/platform/graphics/graphics-device-create.js';
 import { deviceConfig as deviceConfigWebgl } from '../../../src/platform/graphics/webgl/device-config-webgl.js';
 import { deviceConfig as deviceConfigWebgpu } from '../../../src/platform/graphics/webgpu/device-config-webgpu.js';
@@ -222,20 +220,7 @@ describe('createGraphicsDevice', function () {
 
     });
 
-    describe('createGraphicsDevice of the root entry point under a platform package condition', function () {
-
-        const context = {};
-        let initWebGpu;
-        let warnOnce;
-
-        beforeEach(function () {
-            initWebGpu = exposeWebgpu(context);
-            warnOnce = sinon.stub(Debug, 'warnOnce');
-        });
-
-        afterEach(function () {
-            restoreWindow(context);
-        });
+    describe('the device config of the platform package condition', function () {
 
         it('resolves #device/config to the device types of the condition', function () {
             this.timeout(10000);
@@ -244,25 +229,14 @@ describe('createGraphicsDevice', function () {
             expect(resolvedDeviceTypes(['playcanvas-webgpu'])).to.equal('webgpu,webgpu:bare|');
         });
 
-        it('under playcanvas-webgl, ignores WebGPU with a warning naming the condition', async function () {
-            const result = await settle(createGraphicsDeviceFrom(canvas, {
-                deviceTypes: [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGL2]
-            }, 'playcanvas', deviceConfigWebgl));
-            expectFailure(result, ['WebGL not supported']);
-            expect(initWebGpu.called, 'WebGPU attempted').to.be.false;
-            expect(warnOnce.calledOnce).to.be.true;
-            expect(warnOnce.firstCall.args[0]).to.include('\'playcanvas-webgl\' package condition').and.include('webgpu');
-        });
-
-        it('under playcanvas-webgpu, does not fall back to WebGL', async function () {
-            initWebGpu.rejects(new Error('No WebGPU adapter'));
-            const result = await settle(createGraphicsDeviceFrom(canvas, {}, 'playcanvas', deviceConfigWebgpu));
-            expectFailure(result, ['No WebGPU adapter'], false);
-        });
-
     });
 
-    describe('createGraphicsDevice of the WebGL entry point', function () {
+    // createGraphicsDevice with the device config that '#device/config' resolves to under each
+    // platform package condition
+    const createWebglDevice = (canvas, options = {}) => createGraphicsDeviceFrom(canvas, options, deviceConfigWebgl);
+    const createWebgpuDevice = (canvas, options = {}) => createGraphicsDeviceFrom(canvas, options, deviceConfigWebgpu);
+
+    describe('createGraphicsDevice under the playcanvas-webgl package condition', function () {
 
         const context = {};
         let initWebGpu;
@@ -278,24 +252,24 @@ describe('createGraphicsDevice', function () {
         });
 
         it('creates WebGL by default, and not WebGPU, even where it is available', async function () {
-            const result = await settle(createWebglEntryDevice(canvas));
+            const result = await settle(createWebglDevice(canvas));
             expectFailure(result, ['WebGL not supported']);
             expect(initWebGpu.called, 'WebGPU attempted').to.be.false;
         });
 
         it('ignores WebGPU with a warning', async function () {
-            const result = await settle(createWebglEntryDevice(canvas, {
+            const result = await settle(createWebglDevice(canvas, {
                 deviceTypes: [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGL2]
             }));
             expectFailure(result, ['WebGL not supported']);
             expect(initWebGpu.called, 'WebGPU attempted').to.be.false;
             expect(warnOnce.calledOnce).to.be.true;
-            expect(warnOnce.firstCall.args[0]).to.include('playcanvas/webgl').and.include('webgpu');
+            expect(warnOnce.firstCall.args[0]).to.include('\'playcanvas-webgl\' package condition').and.include('webgpu');
         });
 
     });
 
-    describe('createGraphicsDevice of the WebGPU entry point', function () {
+    describe('createGraphicsDevice under the playcanvas-webgpu package condition', function () {
 
         const context = {};
         let initWebGpu;
@@ -313,32 +287,32 @@ describe('createGraphicsDevice', function () {
         it('resolves with the WebGPU device', async function () {
             const device = {};
             initWebGpu.resolves(device);
-            const result = await settle(createWebgpuEntryDevice(canvas));
+            const result = await settle(createWebgpuDevice(canvas));
             expect(result.status).to.equal('fulfilled');
             expect(result.value).to.equal(device);
         });
 
         it('does not fall back to WebGL when WebGPU fails', async function () {
             initWebGpu.rejects(new Error('No WebGPU adapter'));
-            const result = await settle(createWebgpuEntryDevice(canvas));
+            const result = await settle(createWebgpuDevice(canvas));
             expectFailure(result, ['No WebGPU adapter'], false);
         });
 
         it('rejects where WebGPU is not available', async function () {
             delete globalThis.window.navigator.gpu;
-            const result = await settle(createWebgpuEntryDevice(canvas));
+            const result = await settle(createWebgpuDevice(canvas));
             expectFailure(result, [], false);
             expect(initWebGpu.called, 'WebGPU attempted').to.be.false;
         });
 
         it('ignores WebGL with a warning', async function () {
             initWebGpu.rejects(new Error('No WebGPU adapter'));
-            const result = await settle(createWebgpuEntryDevice(canvas, {
+            const result = await settle(createWebgpuDevice(canvas, {
                 deviceTypes: [DEVICETYPE_WEBGL2]
             }));
             expectFailure(result, ['No WebGPU adapter'], false);
             expect(warnOnce.calledOnce).to.be.true;
-            expect(warnOnce.firstCall.args[0]).to.include('playcanvas/webgpu').and.include('webgl2');
+            expect(warnOnce.firstCall.args[0]).to.include('\'playcanvas-webgpu\' package condition').and.include('webgl2');
         });
 
     });

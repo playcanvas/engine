@@ -53,7 +53,7 @@ import {
     featureRender,
     featureScripts,
     featureTextureAssets
-} from 'playcanvas/webgpu';
+} from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { data, deviceType } from 'examples/context';
@@ -61,7 +61,7 @@ import { data, deviceType } from 'examples/context';
 import computeShaderWgsl from './compute-shader.wgsl';
 
 /**
- * @import { RenderComponent } from 'playcanvas/webgpu'
+ * @import { RenderComponent } from 'playcanvas'
  */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
