@@ -56,9 +56,9 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    apartment: new Asset('apartment', 'container', { url: './assets/models/apartment.glb' }),
-    love: new Asset('love', 'container', { url: './assets/models/love.glb' }),
-    cat: new Asset('cat', 'container', { url: './assets/models/cat.glb' }),
+    apartment: new Asset('apartment', 'gltf', { url: './assets/models/apartment.glb' }),
+    love: new Asset('love', 'gltf', { url: './assets/models/love.glb' }),
+    cat: new Asset('cat', 'gltf', { url: './assets/models/cat.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

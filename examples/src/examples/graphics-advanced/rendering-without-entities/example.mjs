@@ -68,7 +68,7 @@ const resize = () => app.resizeCanvas();
 window.addEventListener('resize', resize);
 app.on('destroy', () => window.removeEventListener('resize', resize));
 
-const treeAsset = new Asset('Tree', 'container', { url: './assets/models/low-poly-tree.glb' });
+const treeAsset = new Asset('Tree', 'gltf', { url: './assets/models/low-poly-tree.glb' });
 await new Promise((resolve, reject) => {
     new AssetListLoader([treeAsset], app.assets).load((err) => (err ? reject(err) : resolve()));
 });

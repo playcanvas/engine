@@ -58,7 +58,7 @@ function createMaterial(colors) {
 }
 
 const assets = {
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
     heart: new Asset('heart', 'texture', { url: './assets/textures/heart.png' }),
     xmas_negx: new Asset('xmas_negx', 'texture', {
         url: './assets/cubemaps/xmas_faces/xmas_negx.png'

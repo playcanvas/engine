@@ -4,8 +4,7 @@ import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
 import { featureGltfBasic } from '../../../src/framework/features/feature-gltf-basic.js';
 import { featureGsplat } from '../../../src/framework/features/feature-gsplat.js';
-import { ContainerHandler } from '../../../src/framework/handlers/container.js';
-import { GlbContainerParser } from '../../../src/framework/parsers/glb-container-parser.js';
+import { GltfHandler } from '../../../src/framework/handlers/gltf.js';
 import {
     getGlbResourceExtensions,
     registerGlbResourceExtension,
@@ -15,7 +14,7 @@ import { createApp } from '../../app.mjs';
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
-describe('ContainerHandler (parser selection)', function () {
+describe('GltfHandler', function () {
 
     let app;
 
@@ -30,19 +29,15 @@ describe('ContainerHandler (parser selection)', function () {
         jsdomTeardown();
     });
 
-    const select = (handler, url) => handler._selectParser(handler._makeContext({ load: url, original: url }));
-
-    it('registers the GLB container parser', function () {
-        const handler = app.loader.getHandler('container');
-        expect(handler.parsers).to.have.lengthOf(1);
-        expect(handler.parsers[0]).to.be.an.instanceof(GlbContainerParser);
+    it('is registered for the gltf type, and the container type, its older name', function () {
+        const handler = app.loader.getHandler('gltf');
+        expect(handler).to.be.an.instanceof(GltfHandler);
+        expect(handler.handlerType).to.equal('gltf');
+        expect(app.loader.getHandler('container')).to.equal(handler);
     });
 
-    it('routes any extension to the GLB container parser (catch-all)', function () {
-        const handler = app.loader.getHandler('container');
-        expect(select(handler, 'model.glb')).to.be.an.instanceof(GlbContainerParser);
-        expect(select(handler, 'model.gltf')).to.be.an.instanceof(GlbContainerParser);
-        expect(select(handler, 'model.anything')).to.be.an.instanceof(GlbContainerParser);
+    it('loads glTF files itself, without parsers', function () {
+        expect(app.loader.getHandler('gltf').parsers).to.have.lengthOf(0);
     });
 
     it('registers and unregisters glTF resource extensions with the resource loader', function () {
@@ -82,7 +77,7 @@ describe('ContainerHandler (parser selection)', function () {
         expect(getGlbResourceExtensions(loader)).to.be.empty;
     });
 
-    it('registers glTF resource extensions without the container handler, for one added later', function () {
+    it('registers glTF resource extensions without the glTF handler, for one added later', function () {
         const canvas = document.createElement('canvas');
         const options = new AppOptions();
         options.graphicsDevice = createGraphicsDevice(canvas);
@@ -92,12 +87,10 @@ describe('ContainerHandler (parser selection)', function () {
         appBase.init(options);
 
         try {
-            const handler = new ContainerHandler(appBase);
-            appBase.loader.addHandler('container', handler);
-            const parser = new GlbContainerParser(appBase.graphicsDevice, appBase.assets);
-            handler.addParser(parser);
+            const handler = new GltfHandler(appBase);
+            appBase.loader.addHandler('gltf', handler);
 
-            expect(getGlbResourceExtensions(parser.handler._loader).map(extension => extension.name)).to.include('KHR_gaussian_splatting');
+            expect(getGlbResourceExtensions(handler._loader).map(extension => extension.name)).to.include('KHR_gaussian_splatting');
         } finally {
             appBase.destroy();
         }

@@ -120,8 +120,8 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    character: new Asset('character', 'container', { url: './assets/models/bitmoji.glb' }),
-    idle: new Asset('idle', 'container', { url: './assets/animations/bitmoji/idle.glb' })
+    character: new Asset('character', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    idle: new Asset('idle', 'gltf', { url: './assets/animations/bitmoji/idle.glb' })
 };
 
 await new Promise((resolve) => {

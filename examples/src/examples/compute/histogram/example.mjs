@@ -63,7 +63,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    knot: new Asset('knot', 'container', { url: './assets/models/trefoil-knot.glb' }),
+    knot: new Asset('knot', 'gltf', { url: './assets/models/trefoil-knot.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',

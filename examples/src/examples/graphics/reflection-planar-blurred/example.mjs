@@ -36,7 +36,7 @@ const assets = {
         { url: './assets/cubemaps/morning-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    sunglasses: new Asset('sunglasses', 'container', { url: './assets/models/SunglassesKhronos.glb' })
+    sunglasses: new Asset('sunglasses', 'gltf', { url: './assets/models/SunglassesKhronos.glb' })
 };
 
 const gfxOptions = {

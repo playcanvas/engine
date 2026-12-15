@@ -25,7 +25,7 @@ import {
 import { applyAtmosphere } from './atmosphere.mjs';
 
 /**
- * @import { Asset, ContainerResource, GraphicsDevice } from 'playcanvas'
+ * @import { Asset, GltfResource, GraphicsDevice } from 'playcanvas'
  */
 
 const _p = new Vec3();
@@ -757,14 +757,14 @@ const findSurface = (root, name) => {
  * canards, flaps, elevons, ruddervators, air brake and nozzles as separate parts on their hinges, and
  * empty nodes marking where the nozzles, wingtips, pylons and lights are.
  *
- * @param {Asset} asset - The loaded container asset of the model.
+ * @param {Asset} asset - The loaded glTF asset of the model.
  * @param {ModelMaterials} materials - The shared materials.
  * @param {Mesh} missileMesh - The missile mesh, for the missiles on its pylons.
  * @param {boolean} castShadows - Whether it casts a shadow.
  * @returns {JetModel} The jet.
  */
 export const createPlayerJet = (asset, materials, missileMesh, castShadows) => {
-    const entity = /** @type {ContainerResource} */ (asset.resource).instantiateRenderEntity({ castShadows });
+    const entity = /** @type {GltfResource} */ (asset.resource).instantiateRenderEntity({ castShadows });
     entity.name = 'PlayerJet';
 
     // the haze over the distance applies to the model's own materials too
@@ -926,11 +926,11 @@ const hazed = new WeakSet();
  * a block of missile cells forward, and a hangar and a helicopter deck aft, built in Blender for this
  * example.
  *
- * @param {Asset} asset - The frigate's container asset.
+ * @param {Asset} asset - The frigate's glTF asset.
  * @returns {ShipModel} The frigate.
  */
 export const createFrigate = (asset) => {
-    const entity = /** @type {ContainerResource} */ (asset.resource).instantiateRenderEntity({ castShadows: false });
+    const entity = /** @type {GltfResource} */ (asset.resource).instantiateRenderEntity({ castShadows: false });
     entity.name = 'Frigate';
 
     // the haze over the distance applies to the model's own materials too - shared by every ship

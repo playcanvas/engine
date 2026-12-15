@@ -242,7 +242,34 @@ const STANDARD_MAT_INJECTED = /^(?:\r?\n(?: *\t[^\n]*)?)*(?=\r?\n)/;
 const ASSET_MAP_ALIAS = 'export type AssetMap = {';
 const ASSET_MAP_INTERFACE = 'export interface AssetMap {';
 
+// A deprecated alias of a class is a const holding the class, and a typedef naming its type, so
+// both `instanceof` checks and type annotations using the old name keep working. tsc emits the
+// typedef as a type alias without its JSDoc, and TypeScript only reports a name as deprecated when
+// all its declarations are, so the JSDoc of the const is copied onto the type alias.
+const DEPRECATED_TYPE_ALIAS = /^export type (\w+) = [^;\n]+;\r?$/gm;
+const DEPRECATED_TYPEDEF_COMMENT = /^\/\*\*(?:(?!\*\/)[\s\S])*@typedef(?:(?!\*\/)[\s\S])*\*\/\r?\n/gm;
+
 const REPLACEMENTS = [{
+    path: `${TYPES_PATH}/deprecated/deprecated.d.ts`,
+    replacement: {
+        transformer: (contents) => {
+            // the typedef comments, emitted apart from their type aliases
+            contents = contents.replace(DEPRECATED_TYPEDEF_COMMENT, '');
+
+            return contents.replace(DEPRECATED_TYPE_ALIAS, (alias, name, offset) => {
+                // already fixed up: the alias follows its comment
+                if (/\*\/\r?\n$/.test(contents.slice(0, offset))) {
+                    return alias;
+                }
+                const constMatch = contents.match(new RegExp(`(\\/\\*\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/)\\r?\\nexport const ${name}:`));
+                if (!constMatch || !constMatch[1].includes('@deprecated')) {
+                    throw new Error(`types-fixup: no deprecated const found for the type alias '${name}' in the deprecated declarations`);
+                }
+                return `${constMatch[1]}\n${alias}`;
+            });
+        }
+    }
+}, {
     path: `${TYPES_PATH}/scene/materials/standard-material.d.ts`,
     replacement: {
         transformer: (contents) => {

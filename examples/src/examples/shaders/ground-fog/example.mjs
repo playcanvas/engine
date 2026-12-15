@@ -54,7 +54,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    terrain: new Asset('terrain', 'container', { url: './assets/models/terrain.glb' }),
+    terrain: new Asset('terrain', 'gltf', { url: './assets/models/terrain.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

@@ -14,7 +14,7 @@ import { Asset } from './asset.js';
  *
  * @example
  * const assets = [
- *     new Asset('model', 'container', { url: 'http://example.com/asset.glb' }),
+ *     new Asset('model', 'gltf', { url: 'http://example.com/asset.glb' }),
  *     new Asset('styling', 'css', { url: 'http://example.com/asset.css' })
  * ];
  * const assetListLoader = new AssetListLoader(assets, app.assets);

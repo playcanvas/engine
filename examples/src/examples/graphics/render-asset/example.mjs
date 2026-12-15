@@ -30,8 +30,8 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
-    cube: new Asset('cube', 'container', { url: './assets/models/playcanvas-cube.glb' })
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
+    cube: new Asset('cube', 'gltf', { url: './assets/models/playcanvas-cube.glb' })
 };
 
 const gfxOptions = {

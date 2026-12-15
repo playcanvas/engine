@@ -80,7 +80,7 @@ class XrControllers extends Script {
      * returns to once tracking resumes). The asset is owned by the script and shared by every input
      * source that uses the same model.
      *
-     * @type {Map<XrInputSource, { entity: import('playcanvas').Entity, jointMap: Map, components: MovingComponent[], asset: import('playcanvas').Asset<'container'>, tracked: boolean, enabledWhenTracked: boolean }>}
+     * @type {Map<XrInputSource, { entity: import('playcanvas').Entity, jointMap: Map, components: MovingComponent[], asset: import('playcanvas').Asset<'gltf'>, tracked: boolean, enabledWhenTracked: boolean }>}
      */
     controllers = new Map();
 
@@ -98,7 +98,7 @@ class XrControllers extends Script {
      * destroyed: unloading it as one input source went away would take it from any other input
      * source using it, or still waiting for it to load.
      *
-     * @type {Map<string, { load: Promise<import('playcanvas').Asset<'container'>>, asset: import('playcanvas').Asset<'container'> | null }>}
+     * @type {Map<string, { load: Promise<import('playcanvas').Asset<'gltf'>>, asset: import('playcanvas').Asset<'gltf'> | null }>}
      * @private
      */
     _models = new Map();
@@ -219,7 +219,7 @@ class XrControllers extends Script {
      * @param {XrInputSource} inputSource - The input source.
      * @param {string[]} profiles - Array of profile IDs to try.
      * @param {number} [index=0] - Current index in the profiles array.
-     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'container'>, layout: object } | null>} The result or null.
+     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'gltf'>, layout: object } | null>} The result or null.
      * @private
      */
     async _tryLoadProfiles(inputSource, profiles, index = 0) {
@@ -269,7 +269,7 @@ class XrControllers extends Script {
         if (successfulResult) {
             const { asset, layout } = successfulResult;
             // loaded by _loadProfile, so the resource is present
-            const container = /** @type {import('playcanvas').ContainerResource} */ (asset.resource);
+            const container = /** @type {import('playcanvas').GltfResource} */ (asset.resource);
             const entity = container.instantiateRenderEntity();
             this.app.root.addChild(entity);
 
@@ -304,7 +304,7 @@ class XrControllers extends Script {
      *
      * @param {XrInputSource} inputSource - The input source.
      * @param {string} profileId - The profile ID to load.
-     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'container'>, layout: object } | null>} The result, with the
+     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'gltf'>, layout: object } | null>} The result, with the
      * profile's layout for the handedness of the input source, or null on failure.
      * @private
      */
@@ -339,7 +339,7 @@ class XrControllers extends Script {
      * Loads a model, or returns the load already made for its URL.
      *
      * @param {string} url - The model URL.
-     * @returns {Promise<import('playcanvas').Asset<'container'>>} The loaded model asset.
+     * @returns {Promise<import('playcanvas').Asset<'gltf'>>} The loaded model asset.
      * @private
      */
     _loadModel(url) {
@@ -348,7 +348,7 @@ class XrControllers extends Script {
 
         const model = {
             load: new Promise((resolve, reject) => {
-                this.app.assets.loadFromUrl(url, 'container', (err, asset) => {
+                this.app.assets.loadFromUrl(url, 'gltf', (err, asset) => {
                     if (err) reject(err);
                     else resolve(asset);
                 });
@@ -370,7 +370,7 @@ class XrControllers extends Script {
     /**
      * Removes a model from the asset registry and unloads it.
      *
-     * @param {import('playcanvas').Asset<'container'>} asset - The model asset.
+     * @param {import('playcanvas').Asset<'gltf'>} asset - The model asset.
      * @private
      */
     _releaseModel(asset) {

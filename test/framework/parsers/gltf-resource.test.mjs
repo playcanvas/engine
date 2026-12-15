@@ -6,7 +6,7 @@ import { Mat4 } from '../../../src/core/math/mat4.js';
 import { featureAll } from '../../../src/framework/features/feature-all.js';
 import { featureLegacyLightDirection } from '../../../src/framework/features/feature-legacy-light-direction.js';
 import { createLights } from '../../../src/framework/parsers/glb/extensions/khr-lights-punctual.js';
-import { GlbContainerResource } from '../../../src/framework/parsers/glb-container-resource.js';
+import { GltfResource } from '../../../src/framework/parsers/gltf-resource.js';
 import { BoxGeometry } from '../../../src/scene/geometry/box-geometry.js';
 import { GraphNode } from '../../../src/scene/graph-node.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
@@ -17,7 +17,7 @@ import { Skin } from '../../../src/scene/skin.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
-describe('GlbContainerResource', function () {
+describe('GltfResource', function () {
 
     let app;
 
@@ -76,7 +76,7 @@ describe('GlbContainerResource', function () {
             nodeInstancingMap: new Map()
         };
         const asset = { name: 'skinned.glb' };
-        return new GlbContainerResource(data, asset, app.assets, new StandardMaterial());
+        return new GltfResource(data, asset, app.assets, new StandardMaterial());
     };
 
     const cacheEntries = () => {
@@ -117,7 +117,7 @@ describe('GlbContainerResource', function () {
             expect(container.instantiateModelEntity()).to.equal(null);
             expect(container.model).to.equal(null);
             const failed = assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
-            expect(failed).to.include('The model of a container needs featureModel, listed in AppOptions#features.');
+            expect(failed).to.include('The model of a glTF resource needs featureModel, listed in AppOptions#features.');
         });
     });
 
@@ -350,7 +350,7 @@ describe('GlbContainerResource', function () {
                 lights: createLights(gltf, [node], {}, app),
                 nodeInstancingMap: new Map()
             };
-            return new GlbContainerResource(data, { name: 'lights.glb' }, app.assets, new StandardMaterial());
+            return new GltfResource(data, { name: 'lights.glb' }, app.assets, new StandardMaterial());
         };
 
         const expectForward = (light, entity) => {

@@ -453,8 +453,8 @@ const assets = {
     engineSound: new Asset('engine', 'audio', { url: './assets/sounds/splash-one-engine.mp3' }),
     launchSound: new Asset('launch', 'audio', { url: './assets/sounds/splash-one-launch.mp3' }),
     alarmSound: new Asset('alarm', 'audio', { url: './assets/sounds/splash-one-alarm.mp3' }),
-    playerJet: new Asset('experimental-fighter', 'container', { url: './assets/models/experimental-fighter.glb' }),
-    stealthFrigate: new Asset('stealth-frigate', 'container', { url: './assets/models/stealth-frigate.glb' })
+    playerJet: new Asset('experimental-fighter', 'gltf', { url: './assets/models/experimental-fighter.glb' }),
+    stealthFrigate: new Asset('stealth-frigate', 'gltf', { url: './assets/models/stealth-frigate.glb' })
 };
 
 // the scanned materials of the ground, an albedo and a normal map for each of its layers

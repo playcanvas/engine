@@ -126,15 +126,15 @@ const assets = {
     splat: new Asset('sunnyvale-splat', 'gsplat', {
         url: 'https://code.playcanvas.com/examples_data/example_sunnyvale/sunnyvale.sog'
     }),
-    collision: new Asset('sunnyvale-collision', 'container', {
+    collision: new Asset('sunnyvale-collision', 'gltf', {
         url: 'https://code.playcanvas.com/examples_data/example_sunnyvale/sunnyvale.glb'
     }),
-    character: new Asset('character', 'container', { url: './assets/models/bitmoji.glb' }),
-    idleAnim: new Asset('idleAnim', 'container', { url: './assets/animations/bitmoji/idle.glb' }),
-    walkAnim: new Asset('walkAnim', 'container', { url: './assets/animations/bitmoji/walk.glb' }),
-    jogAnim: new Asset('jogAnim', 'container', { url: './assets/animations/bitmoji/run.glb' }),
-    jumpAnim: new Asset('jumpAnim', 'container', { url: './assets/animations/bitmoji/jump-flip.glb' }),
-    danceAnim: new Asset('danceAnim', 'container', { url: './assets/animations/bitmoji/win-dance.glb' }),
+    character: new Asset('character', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    idleAnim: new Asset('idleAnim', 'gltf', { url: './assets/animations/bitmoji/idle.glb' }),
+    walkAnim: new Asset('walkAnim', 'gltf', { url: './assets/animations/bitmoji/walk.glb' }),
+    jogAnim: new Asset('jogAnim', 'gltf', { url: './assets/animations/bitmoji/run.glb' }),
+    jumpAnim: new Asset('jumpAnim', 'gltf', { url: './assets/animations/bitmoji/jump-flip.glb' }),
+    danceAnim: new Asset('danceAnim', 'gltf', { url: './assets/animations/bitmoji/win-dance.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',

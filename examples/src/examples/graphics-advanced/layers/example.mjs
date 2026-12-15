@@ -53,10 +53,10 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    apartment: new Asset('apartment', 'container', { url: './assets/models/apartment.glb' }),
-    bitmoji: new Asset('bitmoji', 'container', { url: './assets/models/bitmoji.glb' }),
-    walk: new Asset('walk', 'container', { url: './assets/animations/bitmoji/walk.glb' }),
-    cube: new Asset('cube', 'container', { url: './assets/models/playcanvas-cube.glb' }),
+    apartment: new Asset('apartment', 'gltf', { url: './assets/models/apartment.glb' }),
+    bitmoji: new Asset('bitmoji', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    walk: new Asset('walk', 'gltf', { url: './assets/animations/bitmoji/walk.glb' }),
+    cube: new Asset('cube', 'gltf', { url: './assets/models/playcanvas-cube.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

@@ -13,11 +13,11 @@ import { http } from '../../platform/net/http.js';
  * @import { AssetRegistry } from './asset-registry.js'
  * @import { Bundle } from '../bundle/bundle.js'
  * @import { CanvasFont } from '../font/canvas-font.js'
- * @import { ContainerResource } from '../handlers/container.js'
  * @import { Entity } from '../entity.js'
  * @import { Font } from '../font/font.js'
  * @import { GSplatOctreeResource } from '../../scene/gsplat-unified/gsplat-octree.resource.js'
  * @import { GSplatResourceBase } from '../../scene/gsplat/gsplat-resource-base.js'
+ * @import { GltfResource } from '../parsers/gltf-resource.js'
  * @import { Material } from '../../scene/materials/material.js'
  * @import { Model } from '../../scene/model.js'
  * @import { Render } from '../../scene/render.js'
@@ -68,8 +68,8 @@ const VARIANT_DEFAULT_PRIORITY = ['pvr', 'dxt', 'etc2', 'etc1', 'basis'];
  * @property {Sound} audio - A sound.
  * @property {ArrayBuffer} binary - The raw contents of the file.
  * @property {Bundle} bundle - A bundle: an archive whose files back other assets.
- * @property {ContainerResource} container - The renders, materials, textures, animations and
- * gsplats of a glTF or GLB file.
+ * @property {GltfResource} container - The renders, materials, textures, animations and gsplats
+ * of a glTF or GLB file. The older name of the `gltf` type, stored by projects.
  * @property {string} css - The CSS text.
  * @property {Texture | null} cubemap - The cube map, or null when the asset provides only prefiltered
  * levels. {@link Asset#resources} holds the cube map followed by its six prefiltered levels, with
@@ -78,13 +78,15 @@ const VARIANT_DEFAULT_PRIORITY = ['pvr', 'dxt', 'etc2', 'etc1', 'basis'];
  * @property {Font | CanvasFont} font - A {@link Font} loaded from a font file.
  * @property {GSplatResourceBase | GSplatOctreeResource} gsplat - A Gaussian splat resource, or the
  * octree resource of a level-of-detail splat scene.
+ * @property {GltfResource} gltf - The renders, materials, textures, animations and gsplats of a
+ * glTF or GLB file.
  * @property {Entity} hierarchy - The root entity of an instantiated scene hierarchy.
  * @property {string} html - The HTML text.
  * @property {unknown} json - The parsed JSON data.
  * @property {Material} material - A material, a {@link StandardMaterial} unless a custom parser
  * creates another kind.
  * @property {Model} model - A model.
- * @property {Render} render - The meshes of one glTF mesh, created when a container asset loads.
+ * @property {Render} render - The meshes of one glTF mesh, created when a gltf asset loads.
  * @property {Scene} scene - A scene.
  * @property {Record<string, typeof Script>} script - The script classes declared by a script file,
  * keyed by class name.
@@ -128,7 +130,7 @@ const VARIANT_DEFAULT_PRIORITY = ['pvr', 'dxt', 'etc2', 'etc1', 'basis'];
  */
 
 /**
- * An Asset is the engine's record of a single resource: a texture, a material, a glTF container, a
+ * An Asset is the engine's record of a single resource: a texture, a material, a glTF file, a
  * sound, a script and so on. Assets live in the application's {@link AssetRegistry} at
  * {@link AppBase#assets}, which loads them on demand.
  *
@@ -226,9 +228,9 @@ class Asset extends EventHandler {
     /**
      * Fired as the asset's file downloads, with the number of bytes received so far and the total
      * expected. Only asset types whose file is fetched as binary data report progress:
-     * `animation` (GLB only), `audio`, `binary`, `container`, `gsplat`, `model` and `texture`.
-     * Textures loaded through an image element have no download progress, so they fire once at 0
-     * and once at a fixed placeholder total, whether or not the file was downloaded.
+     * `animation` (GLB only), `audio`, `binary`, `container`, `gltf`, `gsplat`, `model` and
+     * `texture`. Textures loaded through an image element have no download progress, so they fire
+     * once at 0 and once at a fixed placeholder total, whether or not the file was downloaded.
      *
      * Please note:
      * - downloads are skipped when `asset.file.contents` is supplied, so no progress is reported
@@ -372,11 +374,12 @@ class Asset extends EventHandler {
      * - "animstategraph" - see {@link AnimStateGraph}, needs {@link featureAnim}
      * - "audio" - see {@link Sound}, needs {@link featureSound}
      * - "binary" - an `ArrayBuffer`, part of the core
-     * - "container" - see {@link ContainerResource}, needs {@link featureGltfAssets}
+     * - "container" - the older name of "gltf", stored by projects, needs {@link featureGltfAssets}
      * - "css" - a `string`, part of the core
      * - "cubemap" - see {@link Texture}, needs {@link featureCubemapAssets}; null when only
      * prefiltered levels are provided
      * - "font" - see {@link Font}, needs {@link featureFontAssets}
+     * - "gltf" - see {@link GltfResource}, needs {@link featureGltfAssets}
      * - "gsplat" - a Gaussian splat resource, needs {@link featureGsplat}
      * - "html" - a `string`, part of the core
      * - "json" - the parsed JSON, part of the core
@@ -407,12 +410,12 @@ class Asset extends EventHandler {
      * @param {string} [file.hash] - The MD5 hash of the resource file data and the Asset data
      * field or null if hash was set (e.g from using {@link AssetRegistry#loadFromUrl}).
      * @param {ArrayBuffer} [file.contents] - Optional file contents. This is faster than wrapping
-     * the data in a (base64 encoded) blob. Currently only used by container assets.
+     * the data in a (base64 encoded) blob. Currently only used by gltf assets.
      * @param {object|string} [data] - JSON object or string with additional data about the asset.
      * (e.g. for texture and model assets) or contains the asset data itself (e.g. in the case of
      * materials).
-     * @param {object} [options] - The asset handler options. For container options see
-     * {@link ContainerHandler}.
+     * @param {object} [options] - The asset handler options. For gltf options see
+     * {@link GltfHandler}.
      * @param {'anonymous'|'use-credentials'|null} [options.crossOrigin] - For use with texture assets
      * that are loaded using the browser. This setting overrides the default crossOrigin specifier.
      * For more details on crossOrigin and its use, see

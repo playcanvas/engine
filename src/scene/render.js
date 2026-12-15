@@ -6,7 +6,7 @@ import { EventHandler } from '../core/event-handler.js';
 
 /**
  * A `Render` contains an array of meshes that are referenced by a single hierarchy node in a GLB
- * scene, and are accessible using the {@link ContainerResource#renders} property. A `Render` is
+ * scene, and are accessible using the {@link GltfResource#renders} property. A `Render` is
  * the resource of a Render Asset. They are usually created by the GLB loader and not created by
  * hand.
  *

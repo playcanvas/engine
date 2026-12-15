@@ -28,7 +28,7 @@ window.focus();
 // lights and cameras, and switches between the cameras every 2 seconds.
 
 const assets = {
-    scene: new Asset('scene', 'container', { url: './assets/models/geometry-camera-light.glb' })
+    scene: new Asset('scene', 'gltf', { url: './assets/models/geometry-camera-light.glb' })
 };
 
 const gfxOptions = {

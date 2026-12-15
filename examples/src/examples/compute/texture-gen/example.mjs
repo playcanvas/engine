@@ -68,7 +68,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    knot: new Asset('knot', 'container', { url: './assets/models/trefoil-knot.glb' }),
+    knot: new Asset('knot', 'gltf', { url: './assets/models/trefoil-knot.glb' }),
     logo: new Asset('logo', 'texture', { url: './assets/textures/playcanvas-grey.png' }),
     envAtlas: new Asset(
         'env-atlas',

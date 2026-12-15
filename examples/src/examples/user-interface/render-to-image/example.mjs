@@ -49,7 +49,7 @@ const assets = {
     font: new Asset('font', 'font', { url: './assets/fonts/roboto-regular.json' }),
     bold: new Asset('bold', 'font', { url: './assets/fonts/roboto-bold.json' }),
     ui: new Asset('ui', 'textureatlas', { url: './assets/ui/ui-atlas.png' }, uiAtlasData),
-    knight: new Asset('knight', 'container', { url: './assets/models/knight.glb' })
+    knight: new Asset('knight', 'gltf', { url: './assets/models/knight.glb' })
 };
 
 const gfxOptions = {

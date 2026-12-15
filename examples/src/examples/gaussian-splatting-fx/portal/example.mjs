@@ -118,7 +118,7 @@ const INSIDE_URL = 'https://code.playcanvas.com/examples_data/example_skatepark_
 const assets = {
     outside: new Asset('outside', 'gsplat', { url: OUTSIDE_URL }),
     inside: new Asset('inside', 'gsplat', { url: INSIDE_URL }),
-    portal: new Asset('portal', 'container', { url: './assets/models/portal.glb' }),
+    portal: new Asset('portal', 'gltf', { url: './assets/models/portal.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',

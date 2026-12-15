@@ -47,7 +47,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    tree: new Asset('tree', 'container', { url: './assets/models/low-poly-tree.glb' }),
+    tree: new Asset('tree', 'gltf', { url: './assets/models/low-poly-tree.glb' }),
     clouds: new Asset('clouds', 'texture', { url: './assets/textures/clouds.jpg' }),
     envAtlas: new Asset(
         'env-atlas',

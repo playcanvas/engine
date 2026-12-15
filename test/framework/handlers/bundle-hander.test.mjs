@@ -4,7 +4,7 @@ import { restore, stub } from 'sinon';
 import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { Bundle } from '../../../src/framework/bundle/bundle.js';
-import { ContainerResource } from '../../../src/framework/handlers/container.js';
+import { GltfResource } from '../../../src/framework/parsers/gltf-resource.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { http, Http } from '../../../src/platform/net/http.js';
 import { createApp } from '../../app.mjs';
@@ -120,7 +120,7 @@ describe('BundleHandler', function () {
                     expect(Object.prototype.toString.call(resource)).to.equal('[object ArrayBuffer]');
                     break;
                 case 'container':
-                    expect(resource instanceof ContainerResource).to.equal(true);
+                    expect(resource instanceof GltfResource).to.equal(true);
                     break;
                 case 'texture':
                     expect(resource instanceof Texture).to.equal(true);

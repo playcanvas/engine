@@ -9,9 +9,9 @@ import { FEATURE_RENDER } from './constants.js';
 
 /**
  * Rendering meshes with the {@link RenderComponent}: its component system, and the loading of
- * `render` assets, each the meshes of one mesh of a glTF container. Add it to
+ * `render` assets, each the meshes of one mesh of a glTF file. Add it to
  * {@link AppOptions#features} to use render components, including the entities
- * {@link ContainerResource#instantiateRenderEntity} creates, and primitive shapes such as boxes
+ * {@link GltfResource#instantiateRenderEntity} creates, and primitive shapes such as boxes
  * and spheres. Applications that only draw user interfaces, sprites or gaussian splats do not
  * need it.
  *

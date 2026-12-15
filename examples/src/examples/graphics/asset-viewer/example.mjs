@@ -71,10 +71,10 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    dish: new Asset('dish', 'container', { url: './assets/models/IridescentDishWithOlives.glb' }),
-    mosquito: new Asset('mosquito', 'container', { url: './assets/models/MosquitoInAmber.glb' }),
-    sheen: new Asset('sheen', 'container', { url: './assets/models/SheenChair.glb' }),
-    lamp: new Asset('lamp', 'container', { url: './assets/models/StainedGlassLamp.glb' }),
+    dish: new Asset('dish', 'gltf', { url: './assets/models/IridescentDishWithOlives.glb' }),
+    mosquito: new Asset('mosquito', 'gltf', { url: './assets/models/MosquitoInAmber.glb' }),
+    sheen: new Asset('sheen', 'gltf', { url: './assets/models/SheenChair.glb' }),
+    lamp: new Asset('lamp', 'gltf', { url: './assets/models/StainedGlassLamp.glb' }),
     font: new Asset('font', 'font', { url: './assets/fonts/roboto-regular.json' }),
     checkerboard: new Asset('checkerboard', 'texture', { url: './assets/textures/checkboard.png' }, { srgb: true })
 };

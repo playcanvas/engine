@@ -35,7 +35,7 @@ await new Promise((resolve) => {
 });
 
 const assets = {
-    torus: new Asset('torus', 'container', { url: './assets/models/torus.glb' })
+    torus: new Asset('torus', 'gltf', { url: './assets/models/torus.glb' })
 };
 
 const gfxOptions = {

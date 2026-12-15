@@ -2,7 +2,7 @@ import { expect } from 'chai';
 
 import { FEATURE_GLTF_ASSETS, FEATURE_GLTF_DRACO } from '../../../src/framework/features/constants.js';
 import { featureGltfDraco } from '../../../src/framework/features/feature-gltf-draco.js';
-import { ContainerHandler } from '../../../src/framework/handlers/container.js';
+import { GltfHandler } from '../../../src/framework/handlers/gltf.js';
 import { khrDracoMeshCompression } from '../../../src/framework/parsers/glb/extensions/khr-draco-mesh-compression.js';
 import { getGlbResourceExtensions } from '../../../src/framework/parsers/glb-resource-extension.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
@@ -27,12 +27,12 @@ describe('glTF Draco feature', function () {
         expect(getGlbResourceExtensions(app.loader)).to.include(khrDracoMeshCompression);
     });
 
-    it('brings the container handler, which loads the glTF files', function () {
+    it('brings the glTF handler, which loads the glTF files', function () {
         app.destroy();
         app = createApp({ appOptions: { features: [featureGltfDraco] } });
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_DRACO)).to.equal(true);
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_ASSETS)).to.equal(true);
-        expect(app.loader.getHandler('container')).to.be.an.instanceof(ContainerHandler);
+        expect(app.loader.getHandler('gltf')).to.be.an.instanceof(GltfHandler);
     });
 
     it('is not installed when not listed', function () {

@@ -61,7 +61,7 @@ import { Asset } from './asset.js';
  *     material.diffuseMap = asset.resource;
  * });
  * @example
- * app.assets.loadFromUrl('models/robot.glb', 'container', (err, asset) => {
+ * app.assets.loadFromUrl('models/robot.glb', 'gltf', (err, asset) => {
  *     app.root.addChild(asset.resource.instantiateRenderEntity());
  * });
  * @category Asset

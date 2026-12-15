@@ -574,7 +574,7 @@ canvas.addEventListener('drop', async (e) => {
         let asset;
         try {
             asset = await new Promise((resolve, reject) => {
-                app.assets.loadFromUrlAndFilename(blobUrl, file.name, 'container', (err, loadedAsset) => {
+                app.assets.loadFromUrlAndFilename(blobUrl, file.name, 'gltf', (err, loadedAsset) => {
                     if (err) {
                         reject(err);
                     } else {

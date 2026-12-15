@@ -55,9 +55,9 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    room: new Asset('room', 'container', { url: './assets/models/area-lights-room.glb' }),
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
-    drone: new Asset('drone', 'container', { url: './assets/models/drone.glb' }),
+    room: new Asset('room', 'gltf', { url: './assets/models/area-lights-room.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
+    drone: new Asset('drone', 'gltf', { url: './assets/models/drone.glb' }),
     spark: new Asset('spark', 'texture', { url: './assets/textures/spark.png' }, { srgb: true }),
     helipad: new Asset(
         'helipad-env-atlas',

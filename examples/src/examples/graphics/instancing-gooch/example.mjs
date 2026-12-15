@@ -45,10 +45,10 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    tree: new Asset('cube', 'container', { url: './assets/models/low-poly-tree.glb' }),
+    tree: new Asset('cube', 'gltf', { url: './assets/models/low-poly-tree.glb' }),
 
-    bitmoji: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    danceAnim: new Asset('walkAnim', 'container', { url: './assets/animations/bitmoji/win-dance.glb' }),
+    bitmoji: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    danceAnim: new Asset('walkAnim', 'gltf', { url: './assets/animations/bitmoji/win-dance.glb' }),
 
     helipad: new Asset(
         'helipad-env-atlas',

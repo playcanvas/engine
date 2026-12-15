@@ -9,7 +9,7 @@ import {
 import { featureGltfAssets } from '../../../src/framework/features/feature-gltf-assets.js';
 import { featureGltfBasic } from '../../../src/framework/features/feature-gltf-basic.js';
 import { featureGltfMeshopt } from '../../../src/framework/features/feature-gltf-meshopt.js';
-import { ContainerHandler } from '../../../src/framework/handlers/container.js';
+import { GltfHandler } from '../../../src/framework/handlers/gltf.js';
 import { ResourceHandler } from '../../../src/framework/handlers/handler.js';
 import { khrDracoMeshCompression } from '../../../src/framework/parsers/glb/extensions/khr-draco-mesh-compression.js';
 import { meshoptCompression } from '../../../src/framework/parsers/glb/extensions/meshopt-compression.js';
@@ -38,10 +38,15 @@ describe('glTF assets feature', function () {
         jsdomTeardown();
     });
 
-    it('registers the container handler when listed in the features', function () {
+    it('registers the glTF handler when listed in the features', function () {
         createAppWith([featureGltfAssets]);
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_ASSETS)).to.equal(true);
-        expect(app.loader.getHandler('container')).to.be.an.instanceof(ContainerHandler);
+        expect(app.loader.getHandler('gltf')).to.be.an.instanceof(GltfHandler);
+    });
+
+    it('registers the glTF handler for the container type, the older name of the gltf type', function () {
+        createAppWith([featureGltfAssets]);
+        expect(app.loader.getHandler('container')).to.equal(app.loader.getHandler('gltf'));
     });
 
     it('brings the glTF features, with the decoding of Draco and meshopt compressed data', function () {
@@ -54,7 +59,7 @@ describe('glTF assets feature', function () {
 
     it('loads glTF files without compressed data decoding with the basic glTF feature', function () {
         createAppWith([featureGltfBasic]);
-        expect(app.loader.getHandler('container')).to.be.an.instanceof(ContainerHandler);
+        expect(app.loader.getHandler('gltf')).to.be.an.instanceof(GltfHandler);
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_DRACO)).to.equal(false);
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_MESHOPT)).to.equal(false);
         expect(getGlbResourceExtensions(app.loader)).to.not.include.members([khrDracoMeshCompression]);
@@ -63,7 +68,7 @@ describe('glTF assets feature', function () {
 
     it('brings the container handler and the meshopt extension with the glTF meshopt feature', function () {
         createAppWith([featureGltfMeshopt]);
-        expect(app.loader.getHandler('container')).to.be.an.instanceof(ContainerHandler);
+        expect(app.loader.getHandler('gltf')).to.be.an.instanceof(GltfHandler);
         expect(hasFeature(app.graphicsDevice, FEATURE_GLTF_BASIC)).to.equal(false);
         expect(getGlbResourceExtensions(app.loader)).to.include(meshoptCompression);
     });

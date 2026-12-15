@@ -80,10 +80,10 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    bench: new Asset('bench', 'container', { url: './assets/models/bench_wooden_01.glb' }),
-    model: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    board: new Asset('statue', 'container', { url: './assets/models/chess-board.glb' }),
-    boombox: new Asset('statue', 'container', { url: './assets/models/boom-box.glb' }),
+    bench: new Asset('bench', 'gltf', { url: './assets/models/bench_wooden_01.glb' }),
+    model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    board: new Asset('statue', 'gltf', { url: './assets/models/chess-board.glb' }),
+    boombox: new Asset('statue', 'gltf', { url: './assets/models/boom-box.glb' }),
     color: new Asset('color', 'texture', { url: './assets/textures/seaside-rocks01-color.basis' }, { srgb: true })
 };
 

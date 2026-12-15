@@ -122,8 +122,8 @@ class AppOptionsBase {
      * direction of engine V2.
      * - Asset types: "texture" needs {@link featureTextureAssets}, which brings the feature of each
      * format, {@link featureTextureImage}, {@link featureTextureBasis}, {@link featureTextureDds},
-     * {@link featureTextureKtx} and {@link featureTextureHdr}; "container" (glTF) needs
-     * {@link featureGltfAssets}, which brings {@link featureGltfBasic}, {@link featureGltfDraco}
+     * {@link featureTextureKtx} and {@link featureTextureHdr}; "gltf" and "container", its older
+     * name, need {@link featureGltfAssets}, which brings {@link featureGltfBasic}, {@link featureGltfDraco}
      * and {@link featureGltfMeshopt}; "font" needs {@link featureFontAssets}; "animation",
      * "animclip" and "animstategraph" need {@link featureAnim}; "audio" needs {@link featureSound};
      * "script" needs {@link featureScripts}; "gsplat" needs {@link featureGsplat}; "model" needs

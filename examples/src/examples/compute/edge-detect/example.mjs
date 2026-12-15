@@ -63,7 +63,7 @@ await new Promise((resolve) => {
 });
 
 const assets = {
-    board: new Asset('board', 'container', { url: './assets/models/chess-board.glb' }),
+    board: new Asset('board', 'gltf', { url: './assets/models/chess-board.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

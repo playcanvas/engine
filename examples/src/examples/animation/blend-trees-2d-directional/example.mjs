@@ -29,11 +29,11 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    model: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    idleAnim: new Asset('idleAnim', 'container', { url: './assets/animations/bitmoji/idle.glb' }),
-    walkAnim: new Asset('idleAnim', 'container', { url: './assets/animations/bitmoji/walk.glb' }),
-    jogAnim: new Asset('idleAnim', 'container', { url: './assets/animations/bitmoji/run.glb' }),
-    danceAnim: new Asset('danceAnim', 'container', {
+    model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    idleAnim: new Asset('idleAnim', 'gltf', { url: './assets/animations/bitmoji/idle.glb' }),
+    walkAnim: new Asset('idleAnim', 'gltf', { url: './assets/animations/bitmoji/walk.glb' }),
+    jogAnim: new Asset('idleAnim', 'gltf', { url: './assets/animations/bitmoji/run.glb' }),
+    danceAnim: new Asset('danceAnim', 'gltf', {
         url: './assets/animations/bitmoji/win-dance.glb'
     }),
     helipad: new Asset(

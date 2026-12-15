@@ -60,11 +60,11 @@ const assets = {
         },
         { srgb: true }
     ),
-    model: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    idleAnim: new Asset('idleAnim', 'container', { url: './assets/animations/bitmoji/idle.glb' }),
-    walkAnim: new Asset('walkAnim', 'container', { url: './assets/animations/bitmoji/walk.glb' }),
-    jogAnim: new Asset('jogAnim', 'container', { url: './assets/animations/bitmoji/run.glb' }),
-    jumpAnim: new Asset('jumpAnim', 'container', {
+    model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    idleAnim: new Asset('idleAnim', 'gltf', { url: './assets/animations/bitmoji/idle.glb' }),
+    walkAnim: new Asset('walkAnim', 'gltf', { url: './assets/animations/bitmoji/walk.glb' }),
+    jogAnim: new Asset('jogAnim', 'gltf', { url: './assets/animations/bitmoji/run.glb' }),
+    jumpAnim: new Asset('jumpAnim', 'gltf', {
         url: './assets/animations/bitmoji/jump-flip.glb'
     }),
     helipad: new Asset(

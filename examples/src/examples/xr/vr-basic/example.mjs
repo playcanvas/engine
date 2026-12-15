@@ -85,7 +85,7 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    studio: new Asset('studio', 'container', { url: './assets/models/xr-studio.glb' })
+    studio: new Asset('studio', 'gltf', { url: './assets/models/xr-studio.glb' })
 };
 
 await new Promise((resolve) => {

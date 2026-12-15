@@ -56,7 +56,7 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    sheen: new Asset('sheen', 'container', { url: './assets/models/SheenChair.glb' })
+    sheen: new Asset('sheen', 'gltf', { url: './assets/models/SheenChair.glb' })
 };
 
 const gfxOptions = {

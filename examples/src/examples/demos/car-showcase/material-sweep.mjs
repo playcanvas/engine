@@ -134,7 +134,7 @@ class MaterialSweep {
 
     /**
      * @param {object} options - The options.
-     * @param {Asset<'container'>} options.asset - The container asset of the car.
+     * @param {Asset<'gltf'>} options.asset - The glTF asset of the car.
      * @param {Entity} options.entity - The car instantiated from the asset.
      * @param {Layer} options.layer - The layer the car renders in.
      * @param {string[]} options.slots - The slots of the materials.

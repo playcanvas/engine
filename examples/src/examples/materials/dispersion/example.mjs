@@ -31,7 +31,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    model: new Asset('cube', 'container', { url: './assets/models/dispersion-test.glb' }),
+    model: new Asset('cube', 'gltf', { url: './assets/models/dispersion-test.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

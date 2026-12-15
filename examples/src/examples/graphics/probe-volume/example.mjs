@@ -71,9 +71,9 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    pavilion: new Asset('concrete-pavilion', 'container', { url: './assets/models/concrete-pavilion.glb' }),
-    bitmoji: new Asset('bitmoji', 'container', { url: './assets/models/bitmoji.glb' }),
-    walk: new Asset('walk', 'container', { url: './assets/animations/bitmoji/walk.glb' })
+    pavilion: new Asset('concrete-pavilion', 'gltf', { url: './assets/models/concrete-pavilion.glb' }),
+    bitmoji: new Asset('bitmoji', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    walk: new Asset('walk', 'gltf', { url: './assets/animations/bitmoji/walk.glb' })
 };
 
 // the probes of the presets, baked with the Baking panel and saved with its Download button

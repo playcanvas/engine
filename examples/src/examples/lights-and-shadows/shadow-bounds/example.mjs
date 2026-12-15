@@ -64,7 +64,7 @@ const assets = {
         { url: './assets/cubemaps/morning-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    sphere: new Asset('carbon-sphere', 'container', { url: './assets/models/carbon-sphere.glb' }),
+    sphere: new Asset('carbon-sphere', 'gltf', { url: './assets/models/carbon-sphere.glb' }),
     color: new Asset('color', 'texture', { url: `${groundPath}/color.webp` }, { srgb: true }),
     normal: new Asset('normal', 'texture', { url: `${groundPath}/normal.webp` }),
     roughness: new Asset('roughness', 'texture', { url: `${groundPath}/roughness.webp` }),

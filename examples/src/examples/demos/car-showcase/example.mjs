@@ -112,8 +112,8 @@ WasmModule.setConfig('DracoDecoderModule', {
 // from its center, without the ceiling strips, which are lights here, prefiltered into the sharp and
 // blurred reflections and the ambient lighting.
 const assets = {
-    car: new Asset('car', 'container', { url: './assets/models/car-concept.glb' }),
-    room: new Asset('room', 'container', { url: './assets/models/car-showroom.glb' }),
+    car: new Asset('car', 'gltf', { url: './assets/models/car-concept.glb' }),
+    room: new Asset('room', 'gltf', { url: './assets/models/car-showroom.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',
@@ -128,9 +128,9 @@ await new Promise((resolve) => {
 app.start();
 
 /**
- * Finds a material of a glTF container by its name.
+ * Finds a material of a glTF resource by its name.
  *
- * @param {Asset<'container'>} asset - The container asset.
+ * @param {Asset<'gltf'>} asset - The glTF asset.
  * @param {string} name - The name of the material.
  * @returns {StandardMaterial} The material.
  */

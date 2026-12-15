@@ -59,7 +59,7 @@ await new Promise((resolve) => {
 });
 
 const assets = {
-    map: new Asset('map', 'container', { url: './assets/models/fps-map.glb' }),
+    map: new Asset('map', 'gltf', { url: './assets/models/fps-map.glb' }),
     morning: new Asset(
         'morning-env-atlas',
         'texture',

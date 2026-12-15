@@ -54,7 +54,7 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    laboratory: new Asset('statue', 'container', { url: './assets/models/laboratory.glb' }),
+    laboratory: new Asset('statue', 'gltf', { url: './assets/models/laboratory.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

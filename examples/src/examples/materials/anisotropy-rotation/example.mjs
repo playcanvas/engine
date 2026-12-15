@@ -43,7 +43,7 @@ const assets = {
         { url: './assets/cubemaps/morning-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    model: new Asset('model', 'container', { url: './assets/models/AnisotropyRotationTest.glb' })
+    model: new Asset('model', 'gltf', { url: './assets/models/AnisotropyRotationTest.glb' })
 };
 
 const gfxOptions = {

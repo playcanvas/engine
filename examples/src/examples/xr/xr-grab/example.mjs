@@ -129,8 +129,8 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    studio: new Asset('studio', 'container', { url: './assets/models/xr-studio.glb' }),
-    props: new Asset('props', 'container', { url: './assets/models/xr-props.glb' }),
+    studio: new Asset('studio', 'gltf', { url: './assets/models/xr-studio.glb' }),
+    props: new Asset('props', 'gltf', { url: './assets/models/xr-props.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',

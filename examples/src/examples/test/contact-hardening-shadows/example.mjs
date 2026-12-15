@@ -67,8 +67,8 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    cube: new Asset('cube', 'container', { url: './assets/models/playcanvas-cube.glb' }),
-    asset: new Asset('asset', 'container', { url: './assets/models/robot-arm.glb' })
+    cube: new Asset('cube', 'gltf', { url: './assets/models/playcanvas-cube.glb' }),
+    asset: new Asset('asset', 'gltf', { url: './assets/models/robot-arm.glb' })
 };
 
 const gfxOptions = {

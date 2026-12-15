@@ -41,7 +41,7 @@ class ModelHandler extends ResourceHandler {
     }
 
     /**
-     * Creates a {@link Model} from parsed glTF data, for the model of a glTF container, so that
+     * Creates a {@link Model} from parsed glTF data, for the model of a glTF resource, so that
      * loading glTF does not bundle the model.
      *
      * @param {object} glb - The parsed glTF data.

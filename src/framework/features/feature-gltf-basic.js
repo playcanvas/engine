@@ -3,8 +3,8 @@ import { FEATURE_GLTF_BASIC } from './constants.js';
 import { gltfAssetsCore } from './feature-gltf-assets-core.js';
 
 /**
- * Basic glTF assets: the loading of `container` assets, glTF and GLB files, into a
- * {@link ContainerResource}, with the {@link ContainerHandler}, without the decoding of compressed
+ * Basic glTF assets: the loading of `gltf` (and `container`) assets, glTF and GLB files, into a
+ * {@link GltfResource}, with the {@link GltfHandler}, without the decoding of compressed
  * meshes. Add it to {@link AppOptions#features} to load glTF files, or add
  * {@link featureGltfAssets}, which also brings the decoding of compressed meshes.
  *

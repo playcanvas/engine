@@ -1,10 +1,9 @@
 // Consumer-side type tests for Asset<Type, Resource>, AssetRegistry#find, AssetRegistry#findAll,
 // AssetRegistry#loadFromUrl and the AssetMap augmentation. Compiled by `npm run test:types` against
 // build/playcanvas.d.ts, so they exercise exactly what an application sees.
-import { Asset, Material } from '../../build/playcanvas.js';
+import { Asset, ContainerHandler, ContainerResource, GltfHandler, GltfResource, Material } from '../../build/playcanvas.js';
 import type {
-    AnimTrack, AssetMap, AssetRegistry, AssetResource, AssetType, Bundle, CanvasFont,
-    ContainerResource, Font, Texture
+    AnimTrack, AssetMap, AssetRegistry, AssetResource, AssetType, Bundle, CanvasFont, Font, Texture
 } from '../../build/playcanvas.js';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -37,7 +36,7 @@ declare module '../../build/playcanvas.js' {
 }
 
 declare const assets: AssetRegistry;
-declare const container: ContainerResource;
+declare const container: GltfResource;
 const name: string = 'texture';
 
 // ---- constructor: the type string types the asset, its resource and its type field
@@ -113,11 +112,11 @@ container.animations[0].ready((asset) => {
 });
 
 // ---- loadFromUrl, loadFromUrlAndFilename and ready: the callback's asset follows the type
-assets.loadFromUrl('statue.glb', 'container', (err, asset) => {
+assets.loadFromUrl('statue.glb', 'gltf', (err, asset) => {
     type L1 = Expect<Equal<typeof err, string | null>>;
-    type L2 = Expect<Equal<typeof asset, Asset<'container'> | undefined>>;
+    type L2 = Expect<Equal<typeof asset, Asset<'gltf'> | undefined>>;
     if (asset) {
-        type L3 = Expect<Equal<typeof asset.resource, ContainerResource | undefined>>;
+        type L3 = Expect<Equal<typeof asset.resource, GltfResource | undefined>>;
         // the resource is undefined until loaded, so reads narrow it first
         const resource = asset.resource;
         if (resource) {
@@ -130,6 +129,19 @@ assets.loadFromUrl('statue.glb', 'container', (err, asset) => {
     }
     return null;
 });
+// the container type, the older name of the gltf type, loads the same resource
+assets.loadFromUrl('statue.glb', 'container', (err, asset) => {
+    type L8 = Expect<Equal<typeof asset, Asset<'container'> | undefined>>;
+    type L9 = Expect<Equal<AssetResource<'container'>, GltfResource>>;
+    return null as [L8?, L9?] | null;
+});
+
+// the deprecated names of the glTF classes are the classes themselves, as values and as types
+type D1 = Expect<Equal<ContainerResource, GltfResource>>;
+type D2 = Expect<Equal<ContainerHandler, GltfHandler>>;
+const deprecatedResource: typeof GltfResource = ContainerResource;
+const deprecatedHandler: typeof GltfHandler = ContainerHandler;
+
 assets.loadFromUrlAndFilename('blob:x', 'a.png', 'texture', (err, asset) => {
     type L6 = Expect<Equal<typeof asset, Asset<'texture'> | undefined>>;
     return null as L6 | null;
@@ -187,10 +199,10 @@ assets.loadFromUrl('a.png', 'texture', (err, asset) => {
 export { concatenateShaders, concatenateTextAssets };
 export {
     assetType, literalArgument, stringArgument, myType, wrongResource, narrowed, notAnAssetType,
-    wrongRenders, containerAnimation, containerAsset
+    wrongRenders, containerAnimation, containerAsset, deprecatedResource, deprecatedHandler
 };
 export type Checks = [
     T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20,
     T21, T22, T23, T24, T25, T26, T27, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38, T39,
-    T40, T41
+    T40, T41, D1, D2
 ];

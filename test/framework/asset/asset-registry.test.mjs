@@ -4,7 +4,7 @@ import { restore, spy, stub } from 'sinon';
 import { AssetRegistry } from '../../../src/framework/asset/asset-registry.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { ResourceLoader } from '../../../src/framework/handlers/loader.js';
-import { GlbContainerResource } from '../../../src/framework/parsers/glb-container-resource.js';
+import { GltfResource } from '../../../src/framework/parsers/gltf-resource.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { http, Http } from '../../../src/platform/net/http.js';
 import { createApp } from '../../app.mjs';
@@ -255,11 +255,20 @@ describe('AssetRegistry', function () {
             });
         });
 
-        it('loads container assets', (done) => {
+        it('loads gltf assets', (done) => {
+            app.assets.loadFromUrl(`${assetPath}test.glb`, 'gltf', (err, asset) => {
+                expect(err).to.be.null;
+                expect(asset).to.be.instanceof(Asset);
+                expect(asset.resource).to.be.instanceof(GltfResource);
+                done();
+            });
+        });
+
+        it('loads container assets, the older name of gltf assets', (done) => {
             app.assets.loadFromUrl(`${assetPath}test.glb`, 'container', (err, asset) => {
                 expect(err).to.be.null;
                 expect(asset).to.be.instanceof(Asset);
-                expect(asset.resource).to.be.instanceof(GlbContainerResource);
+                expect(asset.resource).to.be.instanceof(GltfResource);
                 done();
             });
         });
