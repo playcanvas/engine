@@ -195,7 +195,12 @@ export const engineImports = (url, unpacked, stamp) => {
     const entries = [];
     const add = (specifier, target) => {
         const file = target.replace(/^\.\/(?:build\/[^/]+\/)?src\//, '');
-        entries.push(`${JSON.stringify(specifier)}: ${JSON.stringify(stampedUrl(`${base}${file}`, stamp))},`);
+        const address = `${base}${file}`;
+
+        // a prefix address must end in a slash, so it takes no stamp. Its modules are the files
+        // the relative imports of the engine reach too, which are never stamped either: the dev
+        // server serves them with no-cache, and stamping them here would load a second copy
+        entries.push(`${JSON.stringify(specifier)}: ${JSON.stringify(specifier.endsWith('/') ? address : stampedUrl(address, stamp))},`);
     };
     for (const [key, value] of Object.entries(imports)) {
         const target = typeof value === 'string' ? value : value.default;
