@@ -17,9 +17,8 @@ import {
     MeshInstance,
     Mouse,
     NullGraphicsDevice,
-    PRIMITIVE_LINELOOP,
+    PRIMITIVE_LINES,
     PRIMITIVE_TRIANGLES,
-    RENDERSTYLE_WIREFRAME,
     RESOLUTION_AUTO,
     StandardMaterial,
     TouchDevice,
@@ -221,12 +220,13 @@ if (app.xr.supported) {
 
         const vertices = new Float32Array((xrPlane.points.length + 1) * 3);
         const verticesWireframe = new Float32Array(xrPlane.points.length * 3);
+        const normalsWireframe = new Float32Array(xrPlane.points.length * 3);
         vertices[0] = 0;
         vertices[1] = 0;
         vertices[2] = 0;
 
         const indices = new Uint32Array(xrPlane.points.length * 3);
-        const indicesWireframe = new Uint32Array(xrPlane.points.length);
+        const indicesWireframe = new Uint32Array(xrPlane.points.length * 2);
 
         for (let i = 0; i < xrPlane.points.length; i++) {
             vertices[i * 3 + 3 + 0] = xrPlane.points[i].x;
@@ -235,10 +235,15 @@ if (app.xr.supported) {
             verticesWireframe[i * 3 + 0] = xrPlane.points[i].x;
             verticesWireframe[i * 3 + 1] = xrPlane.points[i].y;
             verticesWireframe[i * 3 + 2] = xrPlane.points[i].z;
+            // The outline lies in the plane, whose normal is +Y in plane space. The lit material
+            // needs normals.
+            normalsWireframe[i * 3 + 1] = 1;
             indices[i * 3 + 0] = 0;
             indices[i * 3 + 1] = i + 1;
             indices[i * 3 + 2] = ((i + 1) % xrPlane.points.length) + 1;
-            indicesWireframe[i] = i;
+            // One line per polygon edge, closing back to the first point
+            indicesWireframe[i * 2 + 0] = i;
+            indicesWireframe[i * 2 + 1] = (i + 1) % xrPlane.points.length;
         }
 
         mesh.setPositions(vertices);
@@ -246,9 +251,11 @@ if (app.xr.supported) {
         mesh.setIndices(indices);
         mesh.update(PRIMITIVE_TRIANGLES);
 
+        // A line list rather than a line loop, which WebGPU can't draw
         meshWireframe.setPositions(verticesWireframe);
+        meshWireframe.setNormals(normalsWireframe);
         meshWireframe.setIndices(indicesWireframe);
-        meshWireframe.update(PRIMITIVE_LINELOOP);
+        meshWireframe.update(PRIMITIVE_LINES);
 
         let meshInstance = entity.render.meshInstances[0];
         if (created) {
@@ -258,7 +265,6 @@ if (app.xr.supported) {
         let meshInstanceWireframe = entity.render.meshInstances[1];
         if (created) {
             meshInstanceWireframe = new MeshInstance(meshWireframe, materialWireframe);
-            meshInstanceWireframe.renderStyle = RENDERSTYLE_WIREFRAME;
         }
 
         if (created) entity.render.meshInstances = [meshInstance, meshInstanceWireframe];

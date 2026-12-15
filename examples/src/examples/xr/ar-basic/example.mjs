@@ -1,53 +1,70 @@
 import {
     AppBase,
     AppOptions,
+    Asset,
+    AssetListLoader,
     Color,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
     Keyboard,
+    LAYERID_SKYBOX,
     Mouse,
     NullGraphicsDevice,
+    Quat,
     RESOLUTION_AUTO,
+    TEXTURETYPE_RGBP,
+    TONEMAP_NEUTRAL,
     TouchDevice,
+    Vec2,
+    Vec3,
+    WASMMODULE_MESHOPT,
+    WasmModule,
     XRSPACE_LOCALFLOOR,
     XRTYPE_AR,
     createGraphicsDevice,
     featureGltfAssets,
-    featureLights,
     featureRender,
+    featureScripts,
     featureTextureAssets,
     featureXr
 } from 'playcanvas';
+import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { deviceType } from 'examples/context';
 
+import uiCss from './ui.css';
+import uiHtml from './ui.html';
+
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
+
+// The Enter AR button and a line of status
+const ui = document.createElement('div');
+ui.innerHTML = uiHtml;
+document.body.appendChild(ui);
+const css = document.createElement('style');
+css.innerHTML = uiCss;
+document.head.appendChild(css);
+
+const button = /** @type {HTMLButtonElement} */ (document.querySelector('.xr-enter'));
 
 /**
  * @param {string} msg - The message.
  */
 const message = (msg) => {
-    /** @type {HTMLDivElement} */
-    let el = document.querySelector('.message');
-    if (!el) {
-        el = document.createElement('div');
-        el.classList.add('message');
-        document.body.append(el);
-    }
-    el.textContent = msg;
+    /** @type {HTMLElement} */ (document.querySelector('.xr-message')).textContent = msg;
 };
 
-const gfxOptions = {
-    deviceTypes: [deviceType],
-    alpha: true
-};
+// The meshes of the chair are meshopt compressed: the decoder loads with them
+WasmModule.setConfig(WASMMODULE_MESHOPT, { url: './assets/wasm/meshopt/meshopt_decoder.mjs' });
 
 const device =
-    deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
-device.maxPixelRatio = window.devicePixelRatio;
+    deviceType === DEVICETYPE_NULL
+        ? new NullGraphicsDevice(canvas)
+        : await createGraphicsDevice(canvas, { deviceTypes: [deviceType] });
+device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
@@ -55,7 +72,7 @@ createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureXr, featureRender];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureXr, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -68,103 +85,107 @@ const resize = () => app.resizeCanvas();
 window.addEventListener('resize', resize);
 app.on('destroy', () => {
     window.removeEventListener('resize', resize);
+    ui.remove();
+    css.remove();
+});
+
+const assets = {
+    chair: new Asset('chair', 'container', { url: './assets/models/lounge-chair.glb' }),
+    envAtlas: new Asset(
+        'env-atlas',
+        'texture',
+        { url: './assets/cubemaps/xr-studio-env-atlas.png' },
+        { type: TEXTURETYPE_RGBP, mipmaps: false }
+    )
+};
+
+await new Promise((resolve) => {
+    new AssetListLoader(Object.values(assets), app.assets).load(resolve);
 });
 
 app.start();
 
-// Create camera
-const c = new Entity();
-c.addComponent('camera', {
-    clearColor: new Color(0, 0, 0, 0),
-    farClip: 10000
+// The daylight of the Studio lights the chair from all around, turned so that its window wall is
+// behind your left shoulder, lighting the front of the chair
+app.scene.envAtlas = assets.envAtlas.resource;
+app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 150, 0);
+
+// The chair stands on the floor 1.5 m in front of where you start, facing you. A soft contact
+// shadow comes with it: a transparent square that darkens whatever floor is under it, the real
+// one in AR included.
+const chair = assets.chair.resource.instantiateRenderEntity();
+chair.setPosition(0, 0, -1.5);
+app.root.addChild(chair);
+
+// On the desktop, the chair stands in front of a plain backdrop. In AR, the real world shows
+// through wherever the clear color is transparent.
+const backdrop = new Color(0.9, 0.89, 0.87);
+const transparent = new Color(0, 0, 0, 0);
+
+// In AR, the camera follows your head, relative to its parent: the root here. With the local-floor
+// reference space, the origin is the floor under where you stood when the session started.
+const camera = new Entity('Camera');
+camera.addComponent('camera', {
+    clearColor: backdrop,
+    nearClip: 0.05,
+    farClip: 30,
+    toneMapping: TONEMAP_NEUTRAL
 });
-app.root.addChild(c);
 
-const l = new Entity();
-l.addComponent('light', {
-    type: 'spot',
-    range: 30
-});
-l.translate(0, 10, 0);
-// a light shines along the negative z-axis of its entity, so it is turned to point down
-l.setLocalEulerAngles(-90, 0, 0);
-app.root.addChild(l);
+// the environment lights the chair, but neither view shows it as a sky
+camera.camera.layers = camera.camera.layers.filter((id) => id !== LAYERID_SKYBOX);
+app.root.addChild(camera);
 
-/**
- * @param {number} x - The x coordinate.
- * @param {number} y - The y coordinate.
- * @param {number} z - The z coordinate.
- */
-const createCube = (x, y, z) => {
-    const cube = new Entity();
-    cube.addComponent('render', {
-        type: 'box'
-    });
-    cube.setLocalScale(0.5, 0.5, 0.5);
-    cube.translate(x * 0.5, y, z * 0.5);
-    app.root.addChild(cube);
-};
-
-// Create a grid of cubes
-const SIZE = 4;
-for (let x = 0; x < SIZE; x++) {
-    for (let y = 0; y < SIZE; y++) {
-        createCube(2 * x - SIZE, 0.25, 2 * y - SIZE);
+// On the desktop, drag to orbit around the chair. The script leaves the camera alone in AR.
+camera.setPosition(0.95, 1.08, -0.15);
+camera.addComponent('script');
+camera.script.create(CameraControls, {
+    properties: {
+        focusPoint: new Vec3(0, 0.38, -1.5),
+        enableFly: false,
+        enablePan: false,
+        pitchRange: new Vec2(-70, -3),
+        zoomRange: new Vec2(1.2, 4)
     }
-}
+});
 
 if (app.xr.supported) {
-    const activate = () => {
-        if (app.xr.isAvailable(XRTYPE_AR)) {
-            c.camera.startXr(XRTYPE_AR, XRSPACE_LOCALFLOOR, {
-                callback: (err) => {
-                    if (err) message(`WebXR Immersive AR failed to start: ${err.message}`);
-                }
-            });
-        } else {
-            message('Immersive AR is not available');
-        }
+    const available = () => app.xr.isAvailable(XRTYPE_AR);
+    const update = () => {
+        button.disabled = !available();
+        message(
+            available() ? '' : 'Immersive AR is not available. Open this page in the browser of an AR headset or phone.'
+        );
     };
 
-    app.mouse.on('mousedown', () => {
-        if (!app.xr.active) activate();
+    // a browser can find out that AR is available after the page loads, or later stop offering it
+    app.xr.on(`available:${XRTYPE_AR}`, update);
+    update();
+
+    button.addEventListener('click', () => {
+        if (!available()) return;
+        camera.camera.startXr(XRTYPE_AR, XRSPACE_LOCALFLOOR, {
+            callback: (err) => {
+                if (err) message(`Immersive AR failed to start: ${err.message}`);
+            }
+        });
     });
 
-    if (app.touch) {
-        app.touch.on('touchend', (evt) => {
-            if (!app.xr.active) {
-                // If not in VR, activate
-                activate();
-            } else {
-                // Otherwise reset camera
-                c.camera.endXr();
-            }
+    app.xr.on('start', () => {
+        button.hidden = true;
+        camera.camera.clearColor = transparent;
+    });
+    app.xr.on('end', () => {
+        button.hidden = false;
+        camera.camera.clearColor = backdrop;
+    });
 
-            evt.event.preventDefault();
-            evt.event.stopPropagation();
-        });
-    }
-
-    // End session by keyboard ESC
+    // Escape ends the session, where the browser lets the page see the key
     app.keyboard.on('keydown', (evt) => {
         if (evt.key === KEY_ESCAPE && app.xr.active) {
             app.xr.end();
         }
     });
-
-    app.xr.on('start', () => {
-        message('Immersive AR session has started');
-    });
-    app.xr.on('end', () => {
-        message('Immersive AR session has ended');
-    });
-    app.xr.on(`available:${XRTYPE_AR}`, (available) => {
-        message(`Immersive AR is ${available ? 'available' : 'unavailable'}`);
-    });
-
-    if (!app.xr.isAvailable(XRTYPE_AR)) {
-        message('Immersive AR is not available');
-    }
 } else {
-    message('WebXR is not supported');
+    message('This browser does not support WebXR.');
 }

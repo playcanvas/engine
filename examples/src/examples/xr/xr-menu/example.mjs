@@ -12,7 +12,6 @@ import {
     Asset,
     AssetListLoader,
     DEVICETYPE_NULL,
-    ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
     KEY_B,
@@ -121,7 +120,6 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
-createOptions.elementInput = new ElementInput(canvas);
 
 createOptions.features = [
     featureTextureAssets,

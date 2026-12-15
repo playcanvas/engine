@@ -1,4 +1,4 @@
-import { BUTTON_TRANSITION_MODE_TINT, Color, Entity, Quat, Script, Vec2, Vec3, Vec4, XRTARGETRAY_POINTER } from 'playcanvas';
+import { Color, Entity, Mat4, Quat, Script, Vec2, Vec3, Vec4, XRTARGETRAY_POINTER } from 'playcanvas';
 
 /** @import { Asset, XrInputSource } from 'playcanvas' */
 
@@ -8,6 +8,16 @@ const tmpVec3B = new Vec3();
 const tmpVec3C = new Vec3();
 const tmpVec3D = new Vec3();
 const tmpQuat = new Quat();
+const tmpMat4 = new Mat4();
+const tmpColor = new Color();
+
+// How far a fingertip must come back out in front of a button it has pressed, in meters, before it
+// can press again
+const POKE_RELEASE = 0.01;
+
+// How far beyond a button's edges, in its plane, a fingertip still presses it, in meters: enough to
+// cover the gaps between buttons
+const POKE_EDGE = 0.005;
 
 // Finger joint IDs for extension detection (pre-allocated to avoid GC pressure)
 const FINGER_JOINTS = [
@@ -34,8 +44,8 @@ const isHand = inputSource => !!inputSource.hand &&
  * menu automatically picks the right input mode and switches between hand-anchored,
  * controller-anchored, and camera-anchored positioning.
  *
- * This script uses PlayCanvas' UI system (Screen, Element, Button components) for rendering
- * the menu, providing proper text rendering and familiar button interaction patterns.
+ * This script uses PlayCanvas' UI system (Screen and Element components) for rendering the menu,
+ * providing proper text rendering. It picks the buttons itself, with pointer rays and fingertips.
  *
  * This script should be attached to an entity in your scene. It creates menu buttons dynamically
  * based on the `menuItems` configuration. When an interactive item is activated, it fires the
@@ -58,17 +68,25 @@ const isHand = inputSource => !!inputSource.hand &&
  * - **Always-visible mode** ({@link XrMenu#alwaysVisible}) — bypasses palm/button toggling,
  *   keeps the menu visible for the full XR session, and follows the camera at a configurable
  *   offset ({@link XrMenu#followDistance}, {@link XrMenu#followOffset}). Useful for debug HUDs.
- * - **XR ray picking** — controller pointer rays drive hover via ray-vs-`worldCorners`
- *   intersection, and the trigger (gamepad button 0) fires clicks. Self-contained, does not
- *   rely on ElementInput's XR hover events.
- * - **Finger touch** — hand-tracking index-fingertip pokes are also supported on interactive
- *   buttons.
+ * - **XR ray picking** — pointer rays, of controllers and hands other than the one holding the
+ *   menu, drive hover via ray-vs-`worldCorners` intersection in every mode, and a select (trigger
+ *   press or pinch) on a hovered button clicks it. Self-contained: the buttons take no input from
+ *   ElementInput, which the application doesn't need to create.
+ * - **Finger pokes** — the index fingertip of a tracked hand presses a button when it reaches the
+ *   button's surface from the front, anywhere on it, and presses again once it has come back out.
+ *   The button it hovers lightens as it nears the surface, to show the one it is about to press.
+ *   While a hand reaches for the buttons, its pointer ray is ignored.
  * - **Runtime label updates** — {@link XrMenu#setItemLabel} changes the displayed text of any
  *   item (interactive or label-only) after the menu has been built. The new text is persisted
  *   into `menuItems` so it survives a future regeneration.
- * - Smooth following with configurable dampening.
+ * - Smooth following with configurable dampening, in the space of the camera's parent (the XR
+ *   rig): moving the rig, as teleporting or turning does, moves the menu with it at once.
+ * - Labels too long for their buttons shrink to fit them.
  * - Fires `'xr:menu:active'` app event when menu visibility changes (for coordination with
  *   other scripts).
+ * - Fires `'xr:menu:select'` app event, with the input source, when a select (trigger press or
+ *   pinch) starts on one of its buttons, so that other scripts leave that select to the menu:
+ *   `XrNavigation` neither aims nor teleports with it.
  *
  * @example
  * // Configure menu items via script attributes — mix interactive buttons with read-only labels:
@@ -226,7 +244,9 @@ class XrMenu extends Script {
     preferredHand = 'left';
 
     /**
-     * Distance threshold for finger touch hover in meters.
+     * How far in front of a button a fingertip hovers it, in meters. The fingertip presses the
+     * button when it reaches its surface. A hand whose fingertip is within twice this distance of
+     * the buttons is reaching for them, and its pointer ray is ignored.
      *
      * @type {number}
      * @attribute
@@ -255,7 +275,9 @@ class XrMenu extends Script {
 
     /**
      * Color of menu buttons when hovered. Default matches the typical XR pointer-ray cyan so
-     * "ray on button" reads as a single visual feedback loop.
+     * "ray on button" reads as a single visual feedback loop. A button a fingertip hovers turns
+     * from this toward {@link XrMenu#pressColor} as the fingertip nears its surface, to show the
+     * button the fingertip is about to press.
      *
      * @type {Color}
      * @attribute
@@ -383,9 +405,6 @@ class XrMenu extends Script {
     /** @type {Entity|null} */
     _hoveredButton = null;
 
-    /** @type {Entity|null} */
-    _pressedButton = null;
-
     /** @type {number} */
     _lastPressTime = 0;
 
@@ -408,6 +427,46 @@ class XrMenu extends Script {
     _followInitialized = false;
 
     /**
+     * The position the menu follows its anchor at, in the space of the camera's parent: the XR
+     * rig, which the session's reference space moves with. Teleporting or turning moves the rig,
+     * and the menu with it at once; only how the anchor moves within the rig is smoothed.
+     *
+     * @type {Vec3}
+     */
+    _followPosition = new Vec3();
+
+    /**
+     * The rotation the menu follows its anchor at, in the space of the camera's parent.
+     *
+     * @type {Quat}
+     */
+    _followRotation = new Quat();
+
+    /**
+     * The interactive button a fingertip hovers this frame, if any. It is hovered rather than the
+     * one a pointer ray is on.
+     *
+     * @type {Entity|null}
+     */
+    _touchedButton = null;
+
+    /**
+     * How far the skin of the fingertip hovering {@link XrMenu#_touchedButton} is in front of its
+     * surface, in meters.
+     *
+     * @type {number}
+     */
+    _touchedDepth = Infinity;
+
+    /**
+     * The state of each hand that pokes the buttons: whether its fingertip can press one, as it has
+     * been in front of the buttons since its last press, and whether it is near them.
+     *
+     * @type {Map<XrInputSource, {armed: boolean, near: boolean}>}
+     */
+    _pokes = new Map();
+
+    /**
      * Per-input-source previous gamepad trigger (button 0) state, used to edge-detect "trigger pull"
      * during XR ray picking. WeakMap so entries clean up when the input source goes away.
      *
@@ -415,6 +474,17 @@ class XrMenu extends Script {
      * @private
      */
     _triggerWasPressed = new WeakMap();
+
+    /**
+     * The input sources whose trigger or pinch has clicked a button, until their select starts or
+     * the trigger goes up. Quest reports a pinch on the gamepad before its select starts, and the ray
+     * of a hand turns as it pinches, so the ray can have left the button by the time the select
+     * starts.
+     *
+     * @type {WeakSet<XrInputSource>}
+     * @private
+     */
+    _triggerClicks = new WeakSet();
 
     initialize() {
         if (!this.app.xr) {
@@ -485,6 +555,7 @@ class XrMenu extends Script {
         this._rows = [];
         this._itemTargets = [];
         this._inputSources.clear();
+        this._pokes.clear();
     }
 
     _onXrEnd() {
@@ -513,7 +584,7 @@ class XrMenu extends Script {
         this._targetOpacity = 0;
         this._updateMenuOpacity(0);
         this._setHovered(null);
-        this._pressedButton = null;
+        this._pokes.clear();
         if (this._menuContainer) this._menuContainer.enabled = false;
     }
 
@@ -522,15 +593,24 @@ class XrMenu extends Script {
      * hovered button. This is the click path for platforms where the pinch arrives as a separate
      * 'transient-pointer' select source (e.g. Apple Vision Pro) that the per-frame gamepad-button
      * pick loop can't see; the hovered button is already tracked via the 'tracked-pointer' ray.
-     * The {@link _onButtonClick} debounce prevents a double-fire on platforms (e.g. Quest) where the
-     * gamepad-button path also fires for the same press.
+     * On platforms (e.g. Quest) where the gamepad-button path has already clicked for the same
+     * press, the select is the menu's without a second click, even if the ray has left the button.
      *
+     * @param {XrInputSource} inputSource - The input source whose select started.
      * @private
      */
-    _onSelectStart() {
+    _onSelectStart(inputSource) {
+        // the trigger or pinch that started this select has already clicked a button
+        if (this._triggerClicks.delete(inputSource) && this._menuVisible) {
+            this.app.fire('xr:menu:select', inputSource);
+            return;
+        }
+
         // _hoveredButton is only ever an interactive button (labels are skipped during picking), and
         // it reflects whatever the pointer ray is currently on.
         if (this._hoveredButton) {
+            // the select is the menu's, even when the click is debounced
+            this.app.fire('xr:menu:select', inputSource);
             this._onButtonClick(this._hoveredButton);
         }
     }
@@ -633,6 +713,7 @@ class XrMenu extends Script {
      */
     _onInputSourceRemove(inputSource) {
         this._inputSources.delete(inputSource);
+        this._pokes.delete(inputSource);
         if (this._activeInputSource === inputSource) {
             this._activeInputSource = null;
             this._setMenuVisible(false);
@@ -745,23 +826,11 @@ class XrMenu extends Script {
         const useTexture = !isLabel && !!this.buttonTexture?.resource;
         const baseColor = useTexture ? new Color(1, 1, 1, this.buttonColor.a) : this.buttonColor;
 
-        // Add button component for interactivity (interactive items only). We keep TINT mode
-        // (the only auto-color mode the engine ships) but set all three tints equal to the
-        // button's base color, so the component's auto-tint is effectively a no-op — including
-        // when ElementInput's XR ray hover (selectenter/selectleave) drives it. Visuals are
-        // driven manually by _setHovered / _setButtonPress, which works reliably for both
-        // XR ray picking and finger touch even when ElementInput's XR hover events don't fire.
-        if (!isLabel) {
-            button.addComponent('button', {
-                active: true,
-                transitionMode: BUTTON_TRANSITION_MODE_TINT,
-                hoverTint: baseColor,
-                pressedTint: baseColor,
-                inactiveTint: baseColor
-            });
-        }
-
-        // Add element component for visual appearance (image type for button background)
+        // Add element component for visual appearance (image type for button background). It
+        // takes no input from ElementInput: its XR hover events are unreliable, and it clicks when
+        // a select ends, after other scripts (such as XrNavigation) have acted on the select. This
+        // script picks its buttons itself, with pointer rays and fingertips, and drives their
+        // visuals with _setHovered / _setButtonPress.
         /** @type {Object} */
         const elementConfig = {
             type: 'image',
@@ -771,7 +840,6 @@ class XrMenu extends Script {
             height: heightPx,
             color: baseColor,
             opacity: this.buttonColor.a,
-            useInput: !isLabel,
             layers: [this.app.scene.layers.getLayerByName('UI')?.id ?? 0]
         };
 
@@ -793,22 +861,8 @@ class XrMenu extends Script {
             textElement: null // populated after the text child is created below
         };
 
-        // Handle button click (interactive items only). We keep the click event as a fallback
-        // for input paths that still work through ElementInput (e.g. desktop mouse during
-        // pre-XR debugging). _onButtonClick has a cooldown guard, so double-firing with our
-        // own ray-picking click is harmless.
-        //
-        // We deliberately do NOT subscribe to hoverstart/hoverend here: ElementInput's XR hover
-        // events are unreliable in practice, and if they fire they'd update _hoveredButton
-        // without applying any visual — fighting the ray-picking path that drives both. Hover
-        // state in this script is owned entirely by _updateRayInteraction and _checkFingerTouch.
-        if (!isLabel && button.button) {
-            button.button.on('click', () => {
-                this._onButtonClick(button);
-            });
-        }
-
-        // Create text label as child
+        // Create text label as child. A label too long for its button shrinks to fit it, rather
+        // than running past its edges.
         const textEntity = new Entity('ButtonText');
         textEntity.addComponent('element', {
             type: 'text',
@@ -817,6 +871,9 @@ class XrMenu extends Script {
             pivot: new Vec2(0.5, 0.5),
             margin: new Vec4(4, 4, 4, 4),
             fontSize: this.fontSize,
+            maxFontSize: this.fontSize,
+            minFontSize: 1,
+            autoFitWidth: true,
             color: this.textColor,
             fontAsset: this.fontAsset?.id ?? this._getDefaultFontAsset()?.id,
             autoWidth: false,
@@ -904,8 +961,8 @@ class XrMenu extends Script {
         const menuData = button.menuData;
         if (!menuData) return;
 
-        // Debounce: avoid double-firing if multiple input paths (ray picking + ElementInput
-        // click + finger touch) all detect the same press within pressCooldown.
+        // Debounce: avoid double-firing if multiple input paths (a select, the trigger seen by
+        // ray picking, a fingertip) all detect the same press within pressCooldown.
         if (!this._cooldownElapsed()) return;
         this._lastPressTime = Date.now() / 1000;
 
@@ -922,9 +979,11 @@ class XrMenu extends Script {
             this._setButtonPress(button, false);
         }, 150);
 
-        // Fire the event
+        // Fire the event. It can move the rig, as going back to the start does, after the menu has
+        // been placed this frame: place it again, so that it moves with the rig at once.
         if (menuData.eventName) {
             this.app.fire(menuData.eventName);
+            this._placeMenu();
         }
     }
 
@@ -944,7 +1003,13 @@ class XrMenu extends Script {
             button.element.color = this.pressColor;
             button.setLocalScale(0.95, 0.95, 1);
         } else if (this._hoveredButton === button) {
-            button.element.color = this.hoverColor;
+            if (button === this._touchedButton) {
+                // a fingertip is on its way to pressing it: lighter the nearer it is
+                const near = Math.min(1, Math.max(0, 1 - this._touchedDepth / this.touchDistance));
+                button.element.color = tmpColor.lerp(this.hoverColor, this.pressColor, near);
+            } else {
+                button.element.color = this.hoverColor;
+            }
             button.setLocalScale(1.05, 1.05, 1);
         } else {
             // @ts-ignore - menuData is a custom property attached in _createButton
@@ -1028,8 +1093,7 @@ class XrMenu extends Script {
             if (this._activeInputSource) {
                 const anchor = this._getAnchor(this._activeInputSource);
                 if (anchor) {
-                    this._menuContainer.setPosition(anchor.position);
-                    this._menuContainer.setRotation(anchor.rotation);
+                    this._snapFollow(anchor.position, anchor.rotation);
                 }
             }
         }
@@ -1040,7 +1104,7 @@ class XrMenu extends Script {
         // Reset hover state when hiding
         if (!visible) {
             this._setHovered(null);
-            this._pressedButton = null;
+            this._pokes.clear();
         }
     }
 
@@ -1300,7 +1364,8 @@ class XrMenu extends Script {
 
     /**
      * Smoothly moves the menu container toward a target transform at
-     * {@link XrMenu#followSpeed}.
+     * {@link XrMenu#followSpeed}. It is smoothed in the space of the camera's parent, the XR rig,
+     * so that moving the rig moves the menu with it at once.
      *
      * @param {Vec3} position - Target world position.
      * @param {Quat} rotation - Target world rotation.
@@ -1308,14 +1373,65 @@ class XrMenu extends Script {
      * @private
      */
     _smoothFollow(position, rotation, dt) {
-        const container = this._menuContainer;
         const t = Math.min(1, this.followSpeed * dt);
+        this._toFollowSpace(position, rotation);
+        this._followPosition.lerp(this._followPosition, tmpVec3B, t);
+        this._followRotation.slerp(this._followRotation, tmpQuat, t);
+        this._placeMenu();
+    }
 
-        tmpVec3B.lerp(container.getPosition(), position, t);
-        container.setPosition(tmpVec3B);
+    /**
+     * Moves the menu container to a target transform at once.
+     *
+     * @param {Vec3} position - Target world position.
+     * @param {Quat} rotation - Target world rotation.
+     * @private
+     */
+    _snapFollow(position, rotation) {
+        this._toFollowSpace(position, rotation);
+        this._followPosition.copy(tmpVec3B);
+        this._followRotation.copy(tmpQuat);
+        this._placeMenu();
+    }
 
-        tmpQuat.slerp(container.getRotation(), rotation, t);
-        container.setRotation(tmpQuat);
+    /**
+     * Converts a world transform to the space the menu follows its anchor in: that of the
+     * camera's parent, or world space for a camera without one. The result goes in tmpVec3B and
+     * tmpQuat.
+     *
+     * @param {Vec3} position - World position.
+     * @param {Quat} rotation - World rotation.
+     * @private
+     */
+    _toFollowSpace(position, rotation) {
+        const rig = this._cameraEntity?.parent;
+        if (rig) {
+            tmpMat4.copy(rig.getWorldTransform()).invert().transformPoint(position, tmpVec3B);
+            tmpQuat.copy(rig.getRotation()).invert().mul(rotation);
+        } else {
+            tmpVec3B.copy(position);
+            tmpQuat.copy(rotation);
+        }
+    }
+
+    /**
+     * Places the menu container at its follow transform.
+     *
+     * @private
+     */
+    _placeMenu() {
+        const container = this._menuContainer;
+        if (!container) return;
+        const rig = this._cameraEntity?.parent;
+        if (rig) {
+            rig.getWorldTransform().transformPoint(this._followPosition, tmpVec3B);
+            tmpQuat.mul2(rig.getRotation(), this._followRotation);
+            container.setPosition(tmpVec3B);
+            container.setRotation(tmpQuat);
+        } else {
+            container.setPosition(this._followPosition);
+            container.setRotation(this._followRotation);
+        }
     }
 
     /**
@@ -1336,69 +1452,115 @@ class XrMenu extends Script {
     }
 
     /**
-     * Checks for finger touch interaction with buttons.
+     * Presses buttons with the index fingertips of tracked hands, other than the one holding the
+     * menu. A fingertip over a button, and in front of it within {@link XrMenu#touchDistance},
+     * hovers it. It presses the button when it reaches the button's surface from the front,
+     * anywhere on it, and can press again once it has come back out by 1 centimeter. A hand whose
+     * fingertip is within twice touchDistance of the buttons is reaching for them, and
+     * {@link XrMenu#_updateRayInteraction} ignores its pointer ray.
      *
-     * @param {XrInputSource} inputSource - The hand input source.
+     * @param {XrInputSource|null} menuSource - The input source holding the menu, if any.
      * @private
      */
-    _checkFingerTouch(inputSource) {
-        const hand = inputSource.hand;
-        if (!hand || !hand.tracking) return;
+    _updatePokes(menuSource) {
+        this._touchedButton = null;
+        this._touchedDepth = Infinity;
 
-        // Get index finger tip position (using the opposite hand for interaction)
-        // Find the other hand to use for touching
-        let touchHand = null;
+        // a menu that is hiding takes no input
+        if (!this._menuContainer || !this._menuVisible || this._currentOpacity <= 0) {
+            this._pokes.clear();
+            return;
+        }
+
+        const camera = this._cameraEntity?.getPosition();
+        const nearDistance = 2 * this.touchDistance;
+
         for (const source of this._inputSources) {
-            if (source !== inputSource && isHand(source) && source.hand.tracking) {
-                touchHand = source.hand;
-                break;
+            if (source === menuSource || !isHand(source) || !source.hand.tracking) continue;
+
+            let poke = this._pokes.get(source);
+            if (!poke) {
+                poke = { armed: false, near: false };
+                this._pokes.set(source, poke);
             }
-        }
 
-        if (!touchHand) return;
-
-        const indexTip = touchHand.getJointById('index-finger-tip');
-        if (!indexTip) return;
-
-        const fingerPos = indexTip.getPosition();
-
-        let closestButton = null;
-        let closestDist = this.touchDistance;
-
-        for (const button of this._buttons) {
-            // @ts-ignore - menuData is a custom property attached in _createButton
-            if (button.menuData?.isLabel) continue;
-            const buttonPos = button.getPosition();
-            const dist = fingerPos.distance(buttonPos);
-
-            if (dist < closestDist) {
-                closestDist = dist;
-                closestButton = button;
+            const tip = source.hand.getJointById('index-finger-tip');
+            if (!tip) {
+                poke.armed = false;
+                poke.near = false;
+                continue;
             }
-        }
+            const position = tip.getPosition();
+            const radius = tip.radius ?? 0;
 
-        const pressDist = this.touchDistance * 0.6; // Press threshold
+            // The button the fingertip is over, if any, and how far the skin of the fingertip is
+            // in front of the buttons' surface (negative once it has gone through it)
+            let target = null;
+            let targetOff = POKE_EDGE;
+            let depth = 0;
+            let nearest = Infinity;
 
-        if (closestButton) {
-            this._setHovered(closestButton);
+            for (const button of this._buttons) {
+                // @ts-ignore - menuData is a custom property attached in _createButton
+                if (button.menuData?.isLabel || !button.element) continue;
 
-            // Check for press (finger moving into button)
-            // Only allow press if: within press distance, not already pressed, and cooldown elapsed
-            if (closestDist < pressDist) {
-                if (!this._pressedButton && this._cooldownElapsed()) {
-                    this._pressedButton = closestButton;
-                    // Note: _lastPressTime is owned by _onButtonClick — setting it here would
-                    // trip _onButtonClick's own debounce guard and swallow the click entirely.
-                    this._onButtonClick(closestButton);
+                // The button's rectangle, from its world corners (BL, BR, TR, TL). Syncing its
+                // transform first brings them to where the menu is now.
+                button.getWorldTransform();
+                const corners = button.element.worldCorners;
+                const bl = corners[0];
+                tmpVec3A.sub2(corners[1], bl);
+                tmpVec3B.sub2(corners[3], bl);
+                const width = tmpVec3A.length();
+                const height = tmpVec3B.length();
+                if (width === 0 || height === 0) continue;
+                tmpVec3A.mulScalar(1 / width);
+                tmpVec3B.mulScalar(1 / height);
+                tmpVec3C.cross(tmpVec3A, tmpVec3B);
+
+                // Its front faces the camera
+                tmpVec3D.sub2(position, bl);
+                let d = tmpVec3D.dot(tmpVec3C);
+                if (camera && camera.dot(tmpVec3C) < bl.dot(tmpVec3C)) d = -d;
+                d -= radius;
+
+                // How far outside the rectangle the fingertip is, in its plane
+                const x = tmpVec3D.dot(tmpVec3A);
+                const y = tmpVec3D.dot(tmpVec3B);
+                const dx = Math.max(0, -x, x - width);
+                const dy = Math.max(0, -y, y - height);
+                const off = Math.sqrt(dx * dx + dy * dy);
+
+                const front = Math.max(0, d);
+                nearest = Math.min(nearest, Math.sqrt(off * off + front * front));
+
+                if (off <= targetOff && Math.abs(d) <= this.touchDistance) {
+                    target = button;
+                    targetOff = off;
+                    depth = d;
                 }
-            } else if (this._pressedButton === closestButton && closestDist >= pressDist) {
-                // Finger moved out of press threshold but is still hovering - clear pressed state
-                this._pressedButton = null;
             }
-        } else {
-            // Finger fully exited hover zone - clear states and allow re-press
-            this._setHovered(null);
-            this._pressedButton = null;
+
+            poke.near = nearest < nearDistance;
+
+            if (!target) {
+                poke.armed = false;
+                continue;
+            }
+
+            if (depth > POKE_RELEASE) {
+                // In front of the button: the next time it reaches the surface, it presses
+                poke.armed = true;
+            } else if (depth <= 0 && poke.armed) {
+                poke.armed = false;
+                this._onButtonClick(target);
+            }
+
+            // Hover the button of the fingertip nearest the surface
+            if (depth < this._touchedDepth) {
+                this._touchedDepth = depth;
+                this._touchedButton = target;
+            }
         }
     }
 
@@ -1411,14 +1573,7 @@ class XrMenu extends Script {
      */
     _updateHandMode(inputSource, dt) {
         // Palm-up gesture shows the menu; dropping the gesture hides it
-        const palmFacing = this._isPalmFacingCamera(inputSource);
-        this._setMenuVisible(palmFacing);
-
-        // Check for finger touch interaction
-        if (palmFacing) {
-            this._checkFingerTouch(inputSource);
-        }
-
+        this._setMenuVisible(this._isPalmFacingCamera(inputSource));
         this._followAnchor(inputSource, dt);
     }
 
@@ -1471,17 +1626,12 @@ class XrMenu extends Script {
         }
 
         // Always-visible mode: pin to the camera and skip the palm-up / toggle-button gating.
-        // Hand-tracking finger touch and custom controller ray picking still work.
+        // Fingertips of either hand, and pointer rays, still pick the buttons.
         if (this.alwaysVisible) {
             if (!this._menuVisible) this._setMenuVisible(true);
             this._followCamera(dt);
-            for (const source of this._inputSources) {
-                if (isHand(source) && source.hand.tracking) {
-                    this._checkFingerTouch(source);
-                    break;
-                }
-            }
-            this._updateRayInteraction();
+            this._updatePokes(null);
+            this._updateRayInteraction(null);
             return;
         }
 
@@ -1501,6 +1651,10 @@ class XrMenu extends Script {
         } else if (inputSource.grip) {
             this._updateControllerMode(inputSource, dt);
         }
+
+        // Fingertips and pointer rays pick the buttons where the menu now is
+        this._updatePokes(inputSource);
+        this._updateRayInteraction(inputSource);
     }
 
     /**
@@ -1539,8 +1693,7 @@ class XrMenu extends Script {
 
         // Snap on the first frame so the menu doesn't fly in from the world origin
         if (!this._followInitialized) {
-            container.setPosition(tmpVec3A);
-            container.setRotation(camRot);
+            this._snapFollow(tmpVec3A, camRot);
             this._followInitialized = true;
             return;
         }
@@ -1552,12 +1705,15 @@ class XrMenu extends Script {
      * Picks interactive buttons by raycasting each tracked-pointer XR input source against the
      * menu's plane and bounds. Drives hover visuals via {@link XrMenu#_setHovered}, and edge-detects
      * the gamepad trigger (button 0) to fire {@link _onButtonClick}. Self-contained — does not
-     * depend on ElementInput's XR support.
+     * depend on ElementInput's XR support. A button a fingertip hovers
+     * ({@link XrMenu#_updatePokes}) is hovered rather than the one a ray is on.
      *
+     * @param {XrInputSource|null} menuSource - The input source holding the menu, if any.
      * @private
      */
-    _updateRayInteraction() {
-        if (!this._menuContainer || this._currentOpacity <= 0) return;
+    _updateRayInteraction(menuSource) {
+        // a menu that is hiding takes no input
+        if (!this._menuContainer || !this._menuVisible || this._currentOpacity <= 0) return;
 
         let bestButton = null;
         let bestDist = Infinity;
@@ -1565,6 +1721,9 @@ class XrMenu extends Script {
 
         for (const source of this._inputSources) {
             if (source.targetRayMode !== XRTARGETRAY_POINTER) continue;
+            // the menu moves with the source holding it, and a hand reaching for the buttons pokes
+            // them: neither points at them
+            if (source === menuSource || this._pokes.get(source)?.near) continue;
             const origin = source.getOrigin();
             const direction = source.getDirection();
             if (!origin || !direction) continue;
@@ -1576,7 +1735,9 @@ class XrMenu extends Script {
 
                 // Use the element's actual world corners (BL, BR, TR, TL). This accounts for
                 // the screen's internal Y-flip on world-space screens and any anchor/pivot
-                // offset between the entity origin and the visual rectangle.
+                // offset between the entity origin and the visual rectangle. Syncing its
+                // transform first brings them to where the menu is now.
+                button.getWorldTransform();
                 const corners = button.element.worldCorners;
                 const bl = corners[0];
                 const br = corners[1];
@@ -1614,8 +1775,11 @@ class XrMenu extends Script {
             }
         }
 
-        // Hover transition
-        this._setHovered(bestButton);
+        // Hover transition: the button a fingertip is on, otherwise the nearest a ray is on
+        this._setHovered(this._touchedButton ?? bestButton);
+
+        // The button a fingertip hovers lightens as the fingertip nears it
+        if (this._touchedButton) this._applyButtonVisual(this._touchedButton);
 
         // Edge-detect trigger pull per source; fire click only for the source currently pointing.
         for (const source of this._inputSources) {
@@ -1624,7 +1788,11 @@ class XrMenu extends Script {
             const triggerPrev = this._triggerWasPressed.get(source) ?? false;
             if (source === pickingSource && bestButton && triggerNow && !triggerPrev) {
                 this._onButtonClick(bestButton);
+
+                // the select of this press is the menu's, should it start after the click
+                this._triggerClicks.add(source);
             }
+            if (!triggerNow) this._triggerClicks.delete(source);
             this._triggerWasPressed.set(source, triggerNow);
         }
     }

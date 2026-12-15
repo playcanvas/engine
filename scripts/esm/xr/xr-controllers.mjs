@@ -1,6 +1,37 @@
-import { Script } from 'playcanvas';
+import { math, Quat, Script, Vec3 } from 'playcanvas';
 
-/** @import { XrInputSource } from 'playcanvas' */
+/** @import { Entity, GraphNode, XrInputSource } from 'playcanvas' */
+
+// The values past which the WebXR Input Profiles count a button or a thumbstick as touched
+const BUTTON_TOUCH_THRESHOLD = 0.05;
+const AXIS_TOUCH_THRESHOLD = 0.1;
+
+const tmpPosition = new Vec3();
+const tmpRotation = new Quat();
+
+/**
+ * A part of a controller model that moves, or shows, as one of its buttons, its trigger or its
+ * thumbstick is used: a visual response of the profile.
+ *
+ * @typedef {object} MovingPart
+ * @property {'button'|'xAxis'|'yAxis'|'state'} property - The value of the component that drives
+ * the part.
+ * @property {string[]} states - The states of the component in which the part follows that value.
+ * In the others it rests.
+ * @property {GraphNode} node - The part.
+ * @property {{ minPosition: Vec3, minRotation: Quat, maxPosition: Vec3, maxRotation: Quat }|null} poses -
+ * The local transforms of the part at a value of 0 and of 1, which it moves between. Null for a
+ * part that shows by the value instead.
+ */
+
+/**
+ * A button, trigger or thumbstick of a controller, with the parts of its model it moves.
+ *
+ * @typedef {object} MovingComponent
+ * @property {{ button?: number, xAxis?: number, yAxis?: number }} indices - Where the component
+ * reads its values in the gamepad.
+ * @property {MovingPart[]} parts - The parts it moves.
+ */
 
 /**
  * Automatically loads and displays WebXR controller models (hands or gamepads) based on the
@@ -11,6 +42,8 @@ import { Script } from 'playcanvas';
  * Features:
  * - Automatic controller model loading from WebXR Input Profiles repository
  * - Support for both hand tracking and gamepad controllers
+ * - Buttons, triggers and thumbsticks that move on the controller models as they are used, as
+ *   their profiles describe
  * - Automatic cleanup on input source removal or XR session end, with each model loaded once and
  *   kept for later input sources and sessions until the script is destroyed
  * - Models hidden while their pose is not tracked, such as behind the system menu
@@ -42,11 +75,12 @@ class XrControllers extends Script {
     basePath = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets/dist/profiles';
 
     /**
-     * Map of input sources to their controller data (entity, joint mappings, asset, whether its
-     * pose is tracked, and the enabled state its entity returns to once tracking resumes). The asset
-     * is owned by the script and shared by every input source that uses the same model.
+     * Map of input sources to their controller data (entity, joint mappings, the components that
+     * move parts of the model, asset, whether its pose is tracked, and the enabled state its entity
+     * returns to once tracking resumes). The asset is owned by the script and shared by every input
+     * source that uses the same model.
      *
-     * @type {Map<XrInputSource, { entity: import('playcanvas').Entity, jointMap: Map, asset: import('playcanvas').Asset<'container'>, tracked: boolean, enabledWhenTracked: boolean }>}
+     * @type {Map<XrInputSource, { entity: import('playcanvas').Entity, jointMap: Map, components: MovingComponent[], asset: import('playcanvas').Asset<'container'>, tracked: boolean, enabledWhenTracked: boolean }>}
      */
     controllers = new Map();
 
@@ -185,7 +219,7 @@ class XrControllers extends Script {
      * @param {XrInputSource} inputSource - The input source.
      * @param {string[]} profiles - Array of profile IDs to try.
      * @param {number} [index=0] - Current index in the profiles array.
-     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'container'> } | null>} The result or null.
+     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'container'>, layout: object } | null>} The result or null.
      * @private
      */
     async _tryLoadProfiles(inputSource, profiles, index = 0) {
@@ -233,7 +267,7 @@ class XrControllers extends Script {
         this._pendingInputSources.delete(inputSource);
 
         if (successfulResult) {
-            const { asset } = successfulResult;
+            const { asset, layout } = successfulResult;
             // loaded by _loadProfile, so the resource is present
             const container = /** @type {import('playcanvas').ContainerResource} */ (asset.resource);
             const entity = container.instantiateRenderEntity();
@@ -253,7 +287,10 @@ class XrControllers extends Script {
                 }
             }
 
-            this.controllers.set(inputSource, { entity, jointMap, asset, tracked: true, enabledWhenTracked: true });
+            // a hand model is posed by its joints, a controller's moves its buttons
+            const components = jointMap.size > 0 ? [] : this._findMovingParts(entity, layout);
+
+            this.controllers.set(inputSource, { entity, jointMap, components, asset, tracked: true, enabledWhenTracked: true });
 
             // Fire event for other scripts to coordinate
             this.app.fire('xr:controller:add', inputSource, entity);
@@ -267,7 +304,8 @@ class XrControllers extends Script {
      *
      * @param {XrInputSource} inputSource - The input source.
      * @param {string} profileId - The profile ID to load.
-     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'container'> } | null>} The result or null on failure.
+     * @returns {Promise<{ profileId: string, asset: import('playcanvas').Asset<'container'>, layout: object } | null>} The result, with the
+     * profile's layout for the handedness of the input source, or null on failure.
      * @private
      */
     async _loadProfile(inputSource, profileId) {
@@ -280,7 +318,8 @@ class XrControllers extends Script {
             }
 
             const profile = await response.json();
-            const layoutPath = profile.layouts[inputSource.handedness]?.assetPath || '';
+            const layout = profile.layouts[inputSource.handedness];
+            const layoutPath = layout?.assetPath || '';
             // the layout's file is named for its handedness ('left.glb', 'none.glb'), which leads
             // the path once
             const assetPath = `${this.basePath}/${profile.profileId}/${inputSource.handedness}${layoutPath.replace(/^\/?(left|right|none)/, '')}`;
@@ -289,7 +328,7 @@ class XrControllers extends Script {
             if (!this._pendingInputSources.has(inputSource)) return null;
 
             const asset = await this._loadModel(assetPath);
-            return { profileId, asset };
+            return { profileId, asset, layout };
         } catch (error) {
             // Silently fail for individual profiles - we'll try the next one
             return null;
@@ -341,6 +380,133 @@ class XrControllers extends Script {
 
         assets.remove(asset);
         asset.unload();
+    }
+
+    /**
+     * Finds the parts of a controller model that move, or show, as its buttons, its trigger and
+     * its thumbstick are used: the visual responses its profile lists for its components. Parts the
+     * model lacks are left out.
+     *
+     * @param {Entity} entity - The controller model.
+     * @param {object} [layout] - The profile's layout for the handedness of the controller.
+     * @returns {MovingComponent[]} The components with parts to move.
+     * @private
+     */
+    _findMovingParts(entity, layout) {
+        const components = [];
+        for (const component of Object.values(layout?.components ?? {})) {
+            const parts = [];
+            for (const response of Object.values(component.visualResponses ?? {})) {
+                const node = entity.findByName(response.valueNodeName);
+                if (!node) continue;
+
+                // a part that moves does so between the local transforms of two of its siblings
+                let poses = null;
+                if (response.valueNodeProperty !== 'visibility') {
+                    const min = entity.findByName(response.minNodeName);
+                    const max = entity.findByName(response.maxNodeName);
+                    if (!min || !max) continue;
+
+                    poses = {
+                        minPosition: min.getLocalPosition().clone(),
+                        minRotation: min.getLocalRotation().clone(),
+                        maxPosition: max.getLocalPosition().clone(),
+                        maxRotation: max.getLocalRotation().clone()
+                    };
+                }
+
+                /** @type {MovingPart} */
+                const part = { property: response.componentProperty, states: response.states, node, poses };
+                parts.push(part);
+            }
+
+            if (parts.length) {
+                components.push({ indices: component.gamepadIndices ?? {}, parts });
+            }
+        }
+        return components;
+    }
+
+    /**
+     * Moves the parts of a controller model to match its gamepad, the way the WebXR Input Profiles
+     * define: each part follows the value of its component while the component is in one of the
+     * part's states, and rests otherwise.
+     *
+     * @param {MovingComponent[]} components - The components with parts to move.
+     * @param {Gamepad} gamepad - The gamepad of the controller.
+     * @private
+     */
+    _moveParts(components, gamepad) {
+        const { buttons, axes } = gamepad;
+
+        for (let i = 0; i < components.length; i++) {
+            const { indices, parts } = components[i];
+
+            // the state of the component, and its values
+            let state = 'default';
+            let button = 0;
+            let x = 0;
+            let y = 0;
+
+            if (indices.button !== undefined && indices.button < buttons.length) {
+                const { pressed, touched, value } = buttons[indices.button];
+                button = math.clamp(value, 0, 1);
+                if (pressed || button === 1) {
+                    state = 'pressed';
+                } else if (touched || button > BUTTON_TOUCH_THRESHOLD) {
+                    state = 'touched';
+                }
+            }
+            if (indices.xAxis !== undefined && indices.xAxis < axes.length) {
+                x = math.clamp(axes[indices.xAxis], -1, 1);
+                if (state === 'default' && Math.abs(x) > AXIS_TOUCH_THRESHOLD) {
+                    state = 'touched';
+                }
+            }
+            if (indices.yAxis !== undefined && indices.yAxis < axes.length) {
+                y = math.clamp(axes[indices.yAxis], -1, 1);
+                if (state === 'default' && Math.abs(y) > AXIS_TOUCH_THRESHOLD) {
+                    state = 'touched';
+                }
+            }
+
+            // a thumbstick pushed into a corner can report more than 1 along its diagonal: keep it
+            // on the rim
+            const length = Math.sqrt(x * x + y * y);
+            if (length > 1) {
+                x /= length;
+                y /= length;
+            }
+
+            for (let j = 0; j < parts.length; j++) {
+                const part = parts[j];
+                const active = part.states.includes(state);
+
+                // from 0 to 1. The thumbstick's -1 to 1 maps onto it, so a resting stick is centred
+                let value;
+                switch (part.property) {
+                    case 'xAxis':
+                        value = active ? x * 0.5 + 0.5 : 0.5;
+                        break;
+                    case 'yAxis':
+                        value = active ? y * 0.5 + 0.5 : 0.5;
+                        break;
+                    case 'button':
+                        value = active ? button : 0;
+                        break;
+                    default:
+                        value = active ? 1 : 0;
+                }
+
+                const { node, poses } = part;
+                if (poses) {
+                    node.setLocalPosition(tmpPosition.lerp(poses.minPosition, poses.maxPosition, value));
+                    node.setLocalRotation(tmpRotation.slerp(poses.minRotation, poses.maxRotation, value));
+                } else {
+                    node.enabled = value > 0;
+                }
+            }
+        }
     }
 
     /**
@@ -425,6 +591,12 @@ class XrControllers extends Script {
                 const rotation = inputSource.getRotation();
                 if (position) entity.setPosition(position);
                 if (rotation) entity.setRotation(rotation);
+
+                // and move its buttons, trigger and thumbstick
+                const gamepad = inputSource.gamepad;
+                if (gamepad && controller.components.length) {
+                    this._moveParts(controller.components, gamepad);
+                }
             }
         }
     }

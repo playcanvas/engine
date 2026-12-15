@@ -12,8 +12,7 @@ import {
     RESOLUTION_AUTO,
     TouchDevice,
     Vec3,
-    XRDEPTHSENSINGFORMAT_F32,
-    XRDEPTHSENSINGUSAGE_GPU,
+    XRDEPTHSENSINGUSAGE_CPU,
     XRSPACE_LOCALFLOOR,
     XRTYPE_AR,
     createGraphicsDevice,
@@ -116,9 +115,8 @@ if (app.xr.supported) {
         if (app.xr.isAvailable(XRTYPE_AR)) {
             camera.camera.startXr(XRTYPE_AR, XRSPACE_LOCALFLOOR, {
                 depthSensing: {
-                    // Request access to camera depth
-                    usagePreference: XRDEPTHSENSINGUSAGE_GPU,
-                    dataFormatPreference: XRDEPTHSENSINGFORMAT_F32
+                    // getDepth reads depth on the CPU, so ask for CPU-optimized depth first
+                    usagePreference: XRDEPTHSENSINGUSAGE_CPU
                 },
                 callback: (err) => {
                     if (err) message(`WebXR Immersive AR failed to start: ${err.message}`);
@@ -155,13 +153,27 @@ if (app.xr.supported) {
         }
     });
 
+    // Why cones can't be placed in this session. The page isn't visible during an immersive
+    // session, so the reason is shown again when it ends.
+    let depthIssue = '';
+
     app.xr.on('start', () => {
-        message('Immersive AR session has started');
+        if (!app.xr.views.availableDepth) {
+            depthIssue = 'camera depth was not granted';
+        } else if (app.xr.views.depthGpuOptimized) {
+            // getDepth returns null for GPU-optimized depth
+            depthIssue = 'this device only offers GPU-optimized depth, which getDepth cannot read';
+        } else {
+            depthIssue = '';
+        }
+        message(
+            depthIssue ? `Immersive AR session has started, but ${depthIssue}` : 'Immersive AR session has started'
+        );
         console.log('depth gpu optimized', app.xr.views.depthGpuOptimized);
         console.log('depth texture format', app.xr.views.depthPixelFormat);
     });
     app.xr.on('end', () => {
-        message('Immersive AR session has ended');
+        message(depthIssue ? `Immersive AR session has ended: ${depthIssue}` : 'Immersive AR session has ended');
     });
     app.xr.on(`available:${XRTYPE_AR}`, (available) => {
         if (available) {
@@ -185,27 +197,24 @@ if (app.xr.supported) {
     });
 
     app.on('update', () => {
-        // If camera depth is available
-        if (app.xr.views.availableDepth) {
-            const view = app.xr.views.list[0];
-            const depth = view.getDepth(0.5, 0.5);
+        // The views are filled in on the first XR frame, so the list can still be empty just
+        // after the session starts
+        const view = app.xr.views.availableDepth ? app.xr.views.list[0] : undefined;
+        const depth = view?.getDepth(0.5, 0.5);
 
-            if (depth) {
-                tmpVec3A.copy(camera.forward);
-                tmpVec3A.mulScalar(depth);
-                tmpVec3A.add(camera.getPosition());
-                tmpVec3A.y += 0.05; // Offset based on cone scale
+        if (depth) {
+            tmpVec3A.copy(camera.forward);
+            tmpVec3A.mulScalar(depth);
+            tmpVec3A.add(camera.getPosition());
+            tmpVec3A.y += 0.05; // Offset based on cone scale
 
-                cone.enabled = true;
-                cone.setLocalPosition(tmpVec3A);
+            cone.enabled = true;
+            cone.setLocalPosition(tmpVec3A);
 
-                if (selecting && Date.now() - selectingTime < selectingDelay) {
-                    selecting = false;
-                    const obj = cone.clone();
-                    app.root.addChild(obj);
-                }
-            } else {
-                cone.enabled = false;
+            if (selecting && Date.now() - selectingTime < selectingDelay) {
+                selecting = false;
+                const obj = cone.clone();
+                app.root.addChild(obj);
             }
         } else {
             cone.enabled = false;

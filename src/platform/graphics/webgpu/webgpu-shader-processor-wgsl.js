@@ -7,8 +7,6 @@ import {
     TEXTUREDIMENSION_1D, TEXTUREDIMENSION_CUBE_ARRAY,
     SAMPLETYPE_INT, SAMPLETYPE_UINT, SAMPLETYPE_DEPTH, SAMPLETYPE_UNFILTERABLE_FLOAT,
     BINDGROUP_MESH_UB, BINDGROUP_VIEW,
-    uniformTypeToNameWGSL,
-    uniformTypeToNameMapWGSL,
     bindGroupNames,
     UNIFORMTYPE_FLOAT,
     UNUSED_UNIFORM_NAME,
@@ -17,7 +15,7 @@ import {
 import { UniformFormat, UniformBufferFormat } from '../uniform-buffer-format.js';
 import { BindGroupFormat, BindStorageBufferFormat, BindStorageTextureFormat, BindTextureFormat, BindUniformBufferFormat } from '../bind-group-format.js';
 import { getViewBindGroupFormat } from '../view-bind-group-format.js';
-import { gpuTextureFormats } from './constants.js';
+import { gpuTextureFormats, uniformTypeToNameWGSL, uniformTypeToNameMapWGSL } from './constants.js';
 
 /**
  * @import { GraphicsDevice } from '../graphics-device.js'

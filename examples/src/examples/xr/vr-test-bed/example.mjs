@@ -13,7 +13,6 @@ import {
     AssetListLoader,
     Color,
     DEVICETYPE_NULL,
-    ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
@@ -78,7 +77,6 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
-createOptions.elementInput = new ElementInput(canvas);
 
 createOptions.features = [
     featureTextureAssets,
@@ -228,8 +226,8 @@ app.on('fov:toggle', () => setFov(fov > 0 ? 0 : lastNonZeroFov));
 app.on('xr:end', () => app.xr.end());
 
 // Draw a debug aim ray from each tracked-pointer XR input source (controllers, hand pointers)
-// Every frame so the user can see where they're pointing at the menu buttons. Interaction
-// itself is wired through ElementInput on the canvas — these lines are purely visual.
+// Every frame so the user can see where they're pointing at the menu buttons. The menu picks its
+// buttons with the same rays itself — these lines are purely visual.
 const rayColor = new Color(0.4, 0.8, 1, 1);
 const rayEnd = new Vec3();
 const rayLength = 2.0;
