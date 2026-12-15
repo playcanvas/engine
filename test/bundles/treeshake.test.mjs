@@ -1007,6 +1007,25 @@ describe('build / treeshake', function () {
         expect(both, 'the shaders of both languages without a condition').to.deep.equal({ glsl: webgl.glsl, wgsl: webgpu.wgsl });
     });
 
+    // the scene depth reader imports its shader through '#glsl/*' and '#wgsl/*'
+    it('the platform condition of one device leaves the shader of the other language out of SceneDepthReader', async function () {
+        const depthReadShaders = async (conditions) => {
+            const result = await bundle(`
+                import { SceneDepthReader } from "playcanvas";
+                globalThis.__reader = SceneDepthReader;
+            `, 'esm', conditions);
+            const output = Object.values(result.metafile.outputs)[0].inputs;
+            const kept = Object.keys(output).filter(path => output[path].bytesInOutput > 0);
+            return {
+                glsl: kept.some(path => path.endsWith('/glsl/chunks/render-pass/frag/scene-depth-read.js')),
+                wgsl: kept.some(path => path.endsWith('/wgsl/chunks/render-pass/frag/scene-depth-read.js'))
+            };
+        };
+        expect(await depthReadShaders(['playcanvas-webgl'])).to.deep.equal({ glsl: true, wgsl: false });
+        expect(await depthReadShaders(['playcanvas-webgpu'])).to.deep.equal({ glsl: false, wgsl: true });
+        expect(await depthReadShaders([])).to.deep.equal({ glsl: true, wgsl: true });
+    });
+
     it('CameraFrame does not retain the SMAA effect, which is only bundled when imported', async function () {
         const smaaModules = async (contents) => {
             const result = await bundle(contents);
