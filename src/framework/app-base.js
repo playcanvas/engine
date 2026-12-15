@@ -1765,7 +1765,7 @@ class AppBase extends EventHandler {
      * @param {number|null} [settings.render.skybox] - The asset ID of the cube map texture to be
      * used as the scene's skybox. Defaults to null.
      * @param {number} [settings.render.skyboxIntensity] - Multiplier for skybox intensity. Defaults to 1.
-     * @param {number} [settings.render.skyboxLuminance] - Lux (lm/m^2) value for skybox intensity when physical light units are enabled. Defaults to 20000.
+     * @param {number} [settings.render.skyboxLuminance] - Brightness of the skybox and of the environment lighting in lux (lm/m^2) when physical light units are enabled. Defaults to 20000.
      * @param {number} [settings.render.skyboxMip] - The mip level of the skybox to be displayed. Defaults to 0.
      * A level above 0 displays a blurry skybox from the environment atlas.
      * @param {number[]} [settings.render.skyboxRotation] - Rotation of skybox. Defaults to [0, 0, 0].
@@ -1775,6 +1775,7 @@ class AppBase extends EventHandler {
      * @param {number[]} [settings.render.skyMeshRotation] - The rotation of sky mesh. Ignored for {@link SKYTYPE_INFINITE}. Defaults to [0, 0, 0].
      * @param {number[]} [settings.render.skyMeshScale] - The scale of sky mesh. Ignored for {@link SKYTYPE_INFINITE}. Defaults to [1, 1, 1].
      * @param {number[]} [settings.render.skyCenter] - The center of the sky. Ignored for {@link SKYTYPE_INFINITE}. Defaults to [0, 1, 0].
+     * @param {boolean} [settings.render.skyDepthWrite] - Whether the sky writes depth. Ignored for {@link SKYTYPE_INFINITE}. Defaults to false.
      *
      * @param {number} settings.render.lightmapSizeMultiplier - The lightmap resolution multiplier.
      * @param {number} settings.render.lightmapMaxResolution - The maximum lightmap resolution.
@@ -1792,7 +1793,7 @@ class AppBase extends EventHandler {
      * @param {number} [settings.render.ambientBakeSpherePart] - How much of the sphere to include when baking ambient light. Defaults to 0.4.
      * @param {number} [settings.render.ambientBakeOcclusionBrightness] - Brightness of the baked ambient occlusion. Defaults to 0.
      * @param {number} [settings.render.ambientBakeOcclusionContrast] - Contrast of the baked ambient occlusion. Defaults to 0.
-     * @param {number} settings.render.ambientLuminance - Lux (lm/m^2) value for ambient light intensity.
+     * @param {number} [settings.render.ambientLuminance] - Lux (lm/m^2) value for ambient light intensity when physical light units are enabled. Defaults to 0.
      *
      * @param {boolean} [settings.render.lightingShadowsEnabled] - If set to true, the clustered lighting will support shadows. Defaults to true.
      * @param {boolean} [settings.render.lightingCookiesEnabled] - If set to true, the clustered lighting will support cookie textures. Defaults to false.
@@ -1914,6 +1915,7 @@ class AppBase extends EventHandler {
                 this.assets.off(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.off(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.off('change', this._onSkyboxChanged, this);
+                this.scene.off('set:skyboxMip', this._onSkyboxMipChanged, this);
             }
 
             // set new asset
@@ -1922,15 +1924,30 @@ class AppBase extends EventHandler {
                 this.assets.on(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.once(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.on('change', this._onSkyboxChanged, this);
+                this.scene.on('set:skyboxMip', this._onSkyboxMipChanged, this);
 
-                if (this.scene.skyboxMip === 0 && !this._skyboxAsset.loadFaces) {
-                    this._skyboxAsset.loadFaces = true;
-                }
+                this._onSkyboxMipChanged();
 
                 this.assets.load(this._skyboxAsset);
             }
 
             this._onSkyboxChanged();
+        }
+    }
+
+    /**
+     * The faces of the skybox asset are loaded only for its display at mip level 0, which a scene
+     * displaying a blurrier level does not need. Loads them when the scene changes to level 0,
+     * which patches the loaded asset and updates the skybox of the scene once they load. While the
+     * asset loads, setting the flag is enough: the registry patches the asset once it has loaded,
+     * which loads the faces then.
+     *
+     * @private
+     */
+    _onSkyboxMipChanged() {
+        const asset = this._skyboxAsset;
+        if (asset && this.scene.skyboxMip === 0 && !asset.loadFaces) {
+            asset.loadFaces = true;
         }
     }
 

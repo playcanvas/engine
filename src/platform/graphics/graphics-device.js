@@ -742,6 +742,23 @@ class GraphicsDevice extends EventHandler {
     supportsShaderF16 = false;
 
     /**
+     * True if the device supports 64-bit unsigned atomic minimum and maximum operations on
+     * `atomic<vec2u>` values in storage buffers (WebGPU only). Component 0 holds the least
+     * significant 32 bits and component 1 the most significant 32 bits, and the values are
+     * compared as a single 64-bit unsigned integer. Shaders use the `atomicStoreMin` and
+     * `atomicStoreMax` built-in functions, which do not return a value; `atomicLoad` is not
+     * available, so read the results in a later pass by binding the buffer as `array<vec2u>`. A
+     * typical use is a visibility buffer for software rasterization, with the depth in the most
+     * significant bits and an ID in the least significant bits. The
+     * `enable atomic_vec2u_min_max;` directive is automatically injected into WGSL shaders, and
+     * the shader define `CAPS_ATOMIC_VEC2U_MIN_MAX` is set, when this feature is available.
+     *
+     * @type {boolean}
+     * @readonly
+     */
+    supportsAtomicVec2uMinMax = false;
+
+    /**
      * True if HTML elements (e.g. `<div>`) can be used as texture sources via the HTML-in-Canvas
      * API. When supported, an HTML element with the `drawable` attribute, appended to a canvas with
      * the `content="drawable"` attribute, can be passed to {@link Texture#setSource} and rendered as
@@ -952,7 +969,18 @@ class GraphicsDevice extends EventHandler {
             vb: 0,
             ib: 0,
             ub: 0,
-            sb: 0
+            sb: 0,
+
+            // the totals, read by AppStats#vram of every application on this device
+            get totalUsed() {
+                return this.tex + this.vb + this.ib + this.ub + this.sb;
+            },
+            get geom() {
+                return this.vb + this.ib;
+            },
+            get buffers() {
+                return this.ub + this.sb;
+            }
         };
 
         this._shaderStats = {
@@ -1024,6 +1052,7 @@ class GraphicsDevice extends EventHandler {
         if (this.supportsDualSourceBlending) capsDefines.set('CAPS_DUAL_SOURCE_BLENDING', '');
         if (this.supportsPrimitiveIndex) capsDefines.set('CAPS_PRIMITIVE_INDEX', '');
         if (this.supportsShaderF16) capsDefines.set('CAPS_SHADER_F16', '');
+        if (this.supportsAtomicVec2uMinMax) capsDefines.set('CAPS_ATOMIC_VEC2U_MIN_MAX', '');
         if (this.supportsSubgroups) capsDefines.set('CAPS_SUBGROUPS', '');
         if (this.supportsSubgroupSizeControl) capsDefines.set('CAPS_SUBGROUP_SIZE_CONTROL', '');
         if (this.supportsSubgroupId) capsDefines.set('CAPS_SUBGROUP_ID', '');

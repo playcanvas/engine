@@ -773,6 +773,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         this.supportsPrimitiveIndex = has('primitive-index');
         this.supportsSubgroups = has('subgroups');
         this.supportsSubgroupSizeControl = has('subgroup-size-control');
+        this.supportsAtomicVec2uMinMax = has('atomic-vec2u-min-max');
         return supported;
     }
 

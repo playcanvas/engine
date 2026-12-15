@@ -2,7 +2,7 @@ import { expect } from 'chai';
 
 import { Entity } from '../../../src/framework/entity.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
-import { LAYERID_SKYBOX } from '../../../src/scene/constants.js';
+import { LAYERID_SKYBOX, SKYTYPE_DOME } from '../../../src/scene/constants.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -63,8 +63,8 @@ describe('SkyMesh', function () {
         app.render();
         const { meshInstance } = app.scene.sky.skyMesh;
 
-        // changing the sky settings rebuilds the sky mesh
-        app.scene.skyboxMip = 1;
+        // changing the sky type rebuilds the sky mesh
+        app.scene.sky.type = SKYTYPE_DOME;
         app.render();
         expect(app.scene.sky.skyMesh.meshInstance).to.not.equal(meshInstance);
         expect(skyRendered(first)).to.equal(true);

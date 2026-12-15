@@ -1,0 +1,7 @@
+Point at the panel with a controller and pull the trigger, or point with your hand and pinch. Drag the sliders, and this text, in the same way.
+
+On the desktop, use the mouse, or touch. A drag that starts off the panel orbits the camera.
+
+The panel is a screen in world space: a flat interface in the scene, sized in units that the scale of its entity turns into meters. Its widgets are elements, as in a 2D interface. The shapes, the colors and the switch are buttons, the sliders are scrollbars, and this text is in a scroll view.
+
+The element input that the mouse and touch use takes the rays of the controllers and hands too. A ray hovers what it points at, and a select presses it, or drags it.

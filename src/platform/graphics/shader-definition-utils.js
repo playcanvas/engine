@@ -251,6 +251,9 @@ class ShaderDefinitionUtils {
         if (device.supportsSubgroupId) {
             code += 'requires subgroup_id;\n';
         }
+        if (device.supportsAtomicVec2uMinMax) {
+            code += 'enable atomic_vec2u_min_max;\n';
+        }
         if (shaderType === 'compute' && device.supportsLinearIndexing) {
             code += 'requires linear_indexing;\n';
         }

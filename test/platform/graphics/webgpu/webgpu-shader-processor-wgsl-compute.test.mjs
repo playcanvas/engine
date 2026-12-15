@@ -50,6 +50,20 @@ describe('WebgpuShaderProcessorWGSL - compute reflection', function () {
         expect(result.cshader).to.not.match(/^\s*var<storage, read_write> outBuf: array<u32>;/m);
     });
 
+    it('reflects a read_write storage buffer of atomic<vec2u> unchanged', function () {
+        const src = `
+            var<storage, read_write> vis: array<atomic<vec2u>>;
+            @compute @workgroup_size(1) fn main() { atomicStoreMax(&vis[0], vec2u(1u, 2u)); }
+        `;
+        const { result, shader } = run(src);
+        expect(shader.failed).to.equal(false);
+
+        const sb = result.computeBindGroupFormat.storageBufferFormats[0];
+        expect(sb.name).to.equal('vis');
+        expect(sb.readOnly).to.equal(false);
+        expect(result.cshader).to.contain('@group(1) @binding(0) var<storage, read_write> vis : array<atomic<vec2u>>;');
+    });
+
     it('reflects a read-only storage buffer', function () {
         const src = `
             var<storage, read> inBuf: array<u32>;

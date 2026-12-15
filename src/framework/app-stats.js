@@ -143,24 +143,6 @@ class AppStats {
         this.shaders = device._shaderStats;
         this.vram = device._vram;
         this.gpu = device.gpuProfiler?.passTimings ?? new Map();
-
-        Object.defineProperty(this.vram, 'totalUsed', {
-            get: function () {
-                return this.tex + this.vb + this.ib + this.ub + this.sb;
-            }
-        });
-
-        Object.defineProperty(this.vram, 'geom', {
-            get: function () {
-                return this.vb + this.ib;
-            }
-        });
-
-        Object.defineProperty(this.vram, 'buffers', {
-            get: function () {
-                return this.ub + this.sb;
-            }
-        });
     }
 
     /**
@@ -345,8 +327,7 @@ class AppStats {
      * @type {number}
      */
     get vramTotalBytes() {
-        const vram = this.vram;
-        return vram.tex + vram.vb + vram.ib + vram.ub + vram.sb;
+        return this.vram.totalUsed;
     }
 
     /**

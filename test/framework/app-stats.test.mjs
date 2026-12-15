@@ -120,6 +120,17 @@ describe('AppStats', function () {
         expect(stats.vramTotalBytes).to.equal(total);
     });
 
+    it('can be created again on the same graphics device, reading the same memory totals', function () {
+        // a second application on the device creates its own stats, which must not patch the
+        // memory counters the device shares between them
+        const other = new AppStats(app);
+        expect(other.vram).to.equal(app.stats.vram);
+        expect(other.vramTotalBytes).to.equal(app.stats.vramTotalBytes);
+        expect(other.vram.totalUsed).to.equal(app.stats.vram.totalUsed);
+        expect(other.vram.geom).to.equal(app.stats.vram.geom);
+        expect(other.vram.buffers).to.equal(app.stats.vram.buffers);
+    });
+
     it('returns undefined for GPU timing with the null device', function () {
         expect(app.stats.gpuFrameTime).to.equal(undefined);
     });

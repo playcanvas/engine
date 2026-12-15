@@ -79,14 +79,15 @@ class Scene extends EventHandler {
     static EVENT_SETLAYERS = 'set:layers';
 
     /**
-     * Fired when the skybox is set. The handler is passed the {@link Texture} that is the
-     * previously used skybox cubemap texture. The new skybox cubemap texture is in the
-     * {@link skybox} property.
+     * Fired when the sky is created to display a texture, which happens before it is rendered
+     * after the texture it displays or the type of the sky changes, or after the sky is enabled.
+     * The handler is passed the {@link Texture} the sky displays: the {@link skybox} or, when
+     * {@link skyboxMip} is above 0 or there is no skybox, a texture of the environment lighting.
      *
      * @event
      * @example
-     * app.scene.on('set:skybox', (oldSkybox) => {
-     *     console.log(`Skybox changed from ${oldSkybox.name} to ${app.scene.skybox.name}`);
+     * app.scene.on('set:skybox', (texture) => {
+     *     console.log(`The sky displays ${texture.name}`);
      * });
      */
     static EVENT_SETSKYBOX = 'set:skybox';
@@ -325,7 +326,7 @@ class Scene extends EventHandler {
         this._layers = null;
 
         this._skyboxIntensity = 1;
-        this._skyboxLuminance = 0;
+        this._skyboxLuminance = 20000;
         this._skyboxMip = 0;
         this._skyboxHighlightMultiplier = 1;
 
@@ -651,10 +652,9 @@ class Scene extends EventHandler {
      * @type {number}
      */
     set skyboxIntensity(value) {
-        if (value !== this._skyboxIntensity) {
-            this._skyboxIntensity = value;
-            this._resetSkyMesh();
-        }
+        // a uniform set every frame, which neither the sky nor the shaders of the materials
+        // need to be rebuilt for
+        this._skyboxIntensity = value;
     }
 
     /**
@@ -667,19 +667,20 @@ class Scene extends EventHandler {
     }
 
     /**
-     * Sets the luminance (in lm/m^2) of the skybox. Defaults to 0. Only used if physical units are used.
+     * Sets the brightness of the skybox and of the environment lighting in lux (lm/m^2), used
+     * instead of {@link skyboxIntensity} when {@link physicalUnits} is true: the scale applied to
+     * the environment so that the lighting it gives the scene is in lux. Defaults to 20000, a
+     * sunny day, which suits the default aperture, shutter and sensitivity of a camera.
      *
      * @type {number}
      */
     set skyboxLuminance(value) {
-        if (value !== this._skyboxLuminance) {
-            this._skyboxLuminance = value;
-            this._resetSkyMesh();
-        }
+        // a uniform set every frame, like skyboxIntensity
+        this._skyboxLuminance = value;
     }
 
     /**
-     * Gets the luminance (in lm/m^2) of the skybox.
+     * Gets the brightness of the skybox and of the environment lighting in lux (lm/m^2).
      *
      * @type {number}
      */
@@ -696,7 +697,10 @@ class Scene extends EventHandler {
     set skyboxMip(value) {
         if (value !== this._skyboxMip) {
             this._skyboxMip = value;
-            this._resetSkyMesh();
+            this._sky.updateParameters();
+
+            // lets the application load the faces of its skybox asset, needed at mip level 0
+            this.fire('set:skyboxMip', value);
         }
     }
 
@@ -721,7 +725,7 @@ class Scene extends EventHandler {
     set skyboxHighlightMultiplier(value) {
         if (value !== this._skyboxHighlightMultiplier) {
             this._skyboxHighlightMultiplier = value;
-            this._resetSkyMesh();
+            this._sky.updateParameters();
         }
     }
 
@@ -797,7 +801,7 @@ class Scene extends EventHandler {
         // settings
         this._gravity.set(physics.gravity[0], physics.gravity[1], physics.gravity[2]);
         this.ambientLight.set(render.global_ambient[0], render.global_ambient[1], render.global_ambient[2]);
-        this.ambientLuminance = render.ambientLuminance;
+        this.ambientLuminance = render.ambientLuminance ?? 0;
         this.fog.type = render.fog;
         this.fog.color.set(render.fog_color[0], render.fog_color[1], render.fog_color[2]);
         this.fog.start = render.fog_start;
@@ -807,9 +811,9 @@ class Scene extends EventHandler {
         this.lightmapMaxResolution = render.lightmapMaxResolution;
         this.lightmapMode = render.lightmapMode;
         this.exposure = render.exposure;
-        this._skyboxIntensity = render.skyboxIntensity ?? 1;
-        this._skyboxLuminance = render.skyboxLuminance ?? 20000;
-        this._skyboxMip = render.skyboxMip ?? 0;
+        this.skyboxIntensity = render.skyboxIntensity ?? 1;
+        this.skyboxLuminance = render.skyboxLuminance ?? 20000;
+        this.skyboxMip = render.skyboxMip ?? 0;
 
         if (render.skyboxRotation) {
             this.skyboxRotation = (new Quat()).setFromEulerAngles(render.skyboxRotation[0], render.skyboxRotation[1], render.skyboxRotation[2]);
