@@ -3,8 +3,12 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
+import { featureClusteredLights } from '../../../src/framework/features/feature-clustered-lights.js';
+import { featureDirectionalPcf } from '../../../src/framework/features/feature-directional-pcf.js';
 import { featureDirectionalShadows } from '../../../src/framework/features/feature-directional-shadows.js';
+import { featureLightsBasic } from '../../../src/framework/features/feature-lights-basic.js';
 import { featureLocalShadows } from '../../../src/framework/features/feature-local-shadows.js';
+import { featureRender } from '../../../src/framework/features/feature-render.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../../src/scene/features/constants.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
@@ -111,6 +115,80 @@ describe('Shadows feature', function () {
                 expect(glsl.get(name), name).to.exist;
             }
             expect(glsl.get('shadowCascadesPS')).to.be.undefined;
+        });
+    });
+
+    // an application can install the shadows of one kind of light without the other
+    describe('with one kind of shadows', function () {
+        let app;
+
+        const createScene = (features, type) => {
+            app = createApp({ appOptions: { features: [featureRender, ...features] } });
+            app.scene.lighting.shadowAtlasResolution = 256;
+
+            const camera = new Entity('Camera');
+            camera.addComponent('camera');
+            camera.setPosition(0, 2, 5);
+            camera.lookAt(0, 0, 0);
+            app.root.addChild(camera);
+
+            const light = new Entity('Light');
+            light.addComponent('light', { type, castShadows: true, shadowResolution: 256 });
+            light.setPosition(0, 2, 0);
+            light.setEulerAngles(-90, 0, 0);
+            app.root.addChild(light);
+
+            const caster = new Entity('Caster');
+            caster.addComponent('render', { type: 'box' });
+            app.root.addChild(caster);
+
+            const shadowRenderer = type === 'directional' ? app.renderer._shadowRendererDirectional : app.renderer._shadowRendererLocal;
+            return sinon.spy(shadowRenderer, 'cull');
+        };
+
+        const render = (features, type) => {
+            const cull = createScene(features, type);
+            app.render();
+            app.render();
+            return cull;
+        };
+
+        beforeEach(function () {
+            jsdomSetup();
+        });
+
+        afterEach(function () {
+            sinon.restore();
+            app?.destroy();
+            app = null;
+            jsdomTeardown();
+        });
+
+        it('culls and renders directional shadows without local shadows', function () {
+            const cull = render([featureDirectionalPcf], 'directional');
+            expect(app.renderer._shadowRendererLocal).to.be.null;
+            expect(cull.callCount).to.equal(2);
+        });
+
+        it('culls and renders local shadows without directional shadows', function () {
+            const cull = createScene([featureLightsBasic, featureLocalShadows], 'spot');
+
+            // omni and spot lights on WebGPU need clustered lighting
+            if (app.graphicsDevice.isWebGPU) {
+                this.skip();
+            }
+
+            app.render();
+            app.render();
+            expect(app.renderer._shadowRendererDirectional).to.be.null;
+            expect(cull.callCount).to.equal(2);
+        });
+
+        it('culls and renders clustered local shadows without directional shadows', function () {
+            const cull = render([featureLocalShadows, featureClusteredLights], 'spot');
+            expect(app.scene.clusteredLightingEnabled).to.equal(true);
+            expect(app.renderer._shadowRendererDirectional).to.be.null;
+            expect(cull.callCount).to.equal(2);
         });
     });
 
