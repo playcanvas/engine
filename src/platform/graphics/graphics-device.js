@@ -947,7 +947,18 @@ class GraphicsDevice extends EventHandler {
             vb: 0,
             ib: 0,
             ub: 0,
-            sb: 0
+            sb: 0,
+
+            // the totals, read by AppStats#vram of every application on this device
+            get totalUsed() {
+                return this.tex + this.vb + this.ib + this.ub + this.sb;
+            },
+            get geom() {
+                return this.vb + this.ib;
+            },
+            get buffers() {
+                return this.ub + this.sb;
+            }
         };
 
         this._shaderStats = {
