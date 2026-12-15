@@ -339,7 +339,7 @@ app.scene.lighting.shadowAtlasResolution = 2048;
     softbox.setPosition(position);
     softbox.lookAt(0, position.y, 0);
 
-    // the light shines down its -Y axis, turned to the -Z axis of the softbox, its size scaled in X and Z
+    // the light shines down its -Z axis, the -Z axis of the softbox, its size scaled in X and Y
     const softboxLight = new Entity('SoftboxLight');
     softboxLight.addComponent('light', {
         type: 'spot',
@@ -358,8 +358,7 @@ app.scene.lighting.shadowAtlasResolution = 2048;
         // the reflection of the cube.
         castShadows: true
     });
-    softboxLight.setLocalEulerAngles(90, 0, 0);
-    softboxLight.setLocalScale(0.5, 1, 2);
+    softboxLight.setLocalScale(0.5, 2, 1);
     softbox.addChild(softboxLight);
 
     // the glowing rectangle, its +Y axis turned to the -Z axis of the softbox

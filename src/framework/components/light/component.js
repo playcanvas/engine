@@ -1,5 +1,6 @@
 import { Debug } from '../../../core/debug.js';
 import { math } from '../../../core/math/math.js';
+import { Vec3 } from '../../../core/math/vec3.js';
 import { Vec4 } from '../../../core/math/vec4.js';
 import { LAYERID_WORLD, MASK_AFFECT_LIGHTMAPPED, MASK_AFFECT_DYNAMIC, MASK_BAKE } from '../../../scene/constants.js';
 import { Light, lightTypes } from '../../../scene/light.js';
@@ -70,39 +71,43 @@ const _properties = [
 /**
  * The LightComponent enables an {@link Entity} to light the scene. There are three types of light:
  *
- * - `directional`: A global light that emits light in the direction of the negative y-axis of the
+ * - `directional`: A global light that emits light in the direction of the negative z-axis of the
  * owner entity. Emulates light sources that appear to be infinitely far away such as the sun. The
  * owner entity's position is effectively ignored.
  * - `omni`: A local light that emits light in all directions from the owner entity's position.
  * Emulates candles, lamps, bulbs, etc.
  * - `spot`: A local light that emits light similarly to an omni light but is bounded by a cone
- * centered on the owner entity's negative y-axis. Emulates flashlights, spotlights, etc.
+ * centered on the owner entity's negative z-axis. Emulates flashlights, spotlights, etc.
  *
  * Directional and spot lights are therefore aimed with the owner entity's rotation, and shine along
- * its negative y-axis - so an unrotated light shines straight down. Note that
- * {@link GraphNode#lookAt} orients an entity's negative z-axis, which aims a camera but not a
- * light:
+ * its negative z-axis, {@link GraphNode#forward} - the axis {@link GraphNode#lookAt} aims, as it
+ * aims a camera. An unrotated light shines horizontally, towards negative z:
  *
  * ```javascript
- * // an unrotated light shines straight down
- * light.setEulerAngles(0, 0, 0);
+ * // an unrotated light shines horizontally, towards negative z
+ * entity.setEulerAngles(0, 0, 0);
  *
- * // tilted 45 degrees, it shines down and towards negative z
- * light.setEulerAngles(45, 0, 0);
+ * // tilted down 45 degrees, it shines down and towards negative z
+ * entity.setEulerAngles(-45, 0, 0);
  *
- * // to aim it at a target, lookAt orients the negative z-axis and the extra rotation brings the
- * // negative y-axis onto it
- * light.lookAt(target.getPosition());
- * light.rotateLocal(90, 0, 0);
+ * // a light shining straight down
+ * entity.setEulerAngles(-90, 0, 0);
  *
- * // to aim it along a world space direction, rotate the negative y-axis onto that direction.
- * // Unlike lookAt, this is well defined even when the direction is straight up or down
+ * // to aim it at a target
+ * entity.lookAt(target.getPosition());
+ *
+ * // to aim it along a world space direction. Unlike lookAt, this is well defined even when the
+ * // direction is straight up or down
  * const dir = new Vec3(-0.5, -1, -0.3).normalize();
- * light.setRotation(new Quat().setFromDirections(Vec3.DOWN, dir));
+ * entity.setRotation(new Quat().setFromDirections(Vec3.FORWARD, dir));
  *
- * // the direction a light currently shines in is the negative of its world space up vector
- * const currentDir = light.up.clone().mulScalar(-1);
+ * // the direction a light currently shines in
+ * const currentDir = entity.light.direction;
  * ```
+ *
+ * In engine V2, lights shone along the negative y-axis of their entity.
+ * {@link featureLegacyLightDirection} keeps that direction, for applications whose light rotations
+ * are not converted yet.
  *
  * You should never need to use the LightComponent constructor directly. To add a LightComponent
  * to an {@link Entity}, use {@link Entity#addComponent}:
@@ -250,6 +255,12 @@ class LightComponent extends Component {
     _type = 'directional';
 
     /**
+     * @type {Vec3}
+     * @private
+     */
+    _direction = new Vec3();
+
+    /**
      * Create a new LightComponent instance.
      *
      * @param {LightComponentSystem} system - The ComponentSystem that created this Component.
@@ -258,7 +269,8 @@ class LightComponent extends Component {
     constructor(system, entity) {
         super(system, entity);
 
-        this._light = new Light(system.app.graphicsDevice, system.app.scene.clusteredLightingEnabled);
+        const scene = system.app.scene;
+        this._light = new Light(system.app.graphicsDevice, scene.clusteredLightingEnabled, scene._lightFrame);
         this._light._node = entity;
 
         // Light defaults to a sRGB color of (0.8, 0.8, 0.8); the LightComponent default is (1, 1, 1)
@@ -276,14 +288,29 @@ class LightComponent extends Component {
     }
 
     /**
+     * Gets the world space direction the light shines in: the negative z-axis of the owner entity,
+     * its {@link GraphNode#forward}, or its negative y-axis with
+     * {@link featureLegacyLightDirection}. Only directional and spot lights shine in a direction.
+     * The returned vector is reused by the component, so copy it to keep it.
+     *
+     * @type {Vec3}
+     * @example
+     * // place a sun disc far away, opposite the direction the sun shines in
+     * sunDisc.setPosition(sun.light.direction.clone().mulScalar(-1000));
+     */
+    get direction() {
+        return this._light.getDirection(this._direction);
+    }
+
+    /**
      * Sets the type of the light. Can be:
      *
-     * - `"directional"`: A global light that emits light in the direction of the negative y-axis
+     * - `"directional"`: A global light that emits light in the direction of the negative z-axis
      * of the owner entity.
      * - `"omni"`: A local light that emits light in all directions from the owner entity's
      * position.
      * - `"spot"`: A local light that emits light similarly to an omni light but is bounded by a
-     * cone centered on the owner entity's negative y-axis.
+     * cone centered on the owner entity's negative z-axis.
      *
      * Defaults to `"directional"`. See {@link LightComponent} for how a light is aimed.
      *

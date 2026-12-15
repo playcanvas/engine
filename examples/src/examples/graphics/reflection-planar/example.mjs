@@ -229,7 +229,7 @@ torus.setLocalEulerAngles(90, 0, 0);
     material.update();
     createPrimitive('box', material, new Vec3(x, 1.7, -9.45), new Vec3(1.7, 3.3, 0.02));
 
-    // the spot light shines down its -Y axis, so it is turned to face the room
+    // the spot light shines down its -Z axis, so it is turned to face the room
     const light = new Entity();
     light.addComponent('light', {
         type: 'spot',
@@ -241,7 +241,7 @@ torus.setLocalEulerAngles(90, 0, 0);
         outerConeAngle: 80
     });
     light.setLocalPosition(x, 1.7, -9.2);
-    light.setLocalEulerAngles(-90, 0, 0);
+    light.setLocalEulerAngles(-180, 0, 0);
     app.root.addChild(light);
 });
 

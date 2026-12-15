@@ -81,7 +81,7 @@ light.addComponent('light', {
     color: new Color(1, 0.8, 0.25),
     intensity: 2
 });
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 // the plane with its normal map, which is applied through a TBN matrix

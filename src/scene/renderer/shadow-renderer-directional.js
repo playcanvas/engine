@@ -2,6 +2,7 @@ import { Debug } from '../../core/debug.js';
 import { math } from '../../core/math/math.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import { Mat4 } from '../../core/math/mat4.js';
+import { Quat } from '../../core/math/quat.js';
 import { BoundingBox } from '../../core/shape/bounding-box.js';
 import {
     LIGHTTYPE_DIRECTIONAL, SHADOWUPDATE_NONE
@@ -28,6 +29,7 @@ const center = new Vec3();
 const shadowCamView = new Mat4();
 
 // Scratch state for fitting the shadow camera of a light to its shadow bounds.
+const _frameRotation = new Quat();
 const _boundsRight = new Vec3();
 const _boundsUp = new Vec3();
 const _boundsDir = new Vec3();
@@ -146,9 +148,8 @@ class ShadowRendererDirectional {
         const shadowCam = lightRenderData.shadowCamera;
         const shadowCamNode = shadowCam._node;
 
-        // Camera looks down the negative Z, and directional light points down the negative Y
-        shadowCamNode.setRotation(light._node.getRotation());
-        shadowCamNode.rotateLocal(-90, 0, 0);
+        // the camera looks down the negative z-axis of the light's frame, the way the light shines
+        shadowCamNode.setRotation(light._getFrameRotation(_frameRotation));
 
         // axis of light coordinate system
         const right = _boundsRight.copy(shadowCamNode.right);
@@ -264,9 +265,8 @@ class ShadowRendererDirectional {
 
             shadowCamNode.setPosition(lightNode.getPosition());
 
-            // Camera looks down the negative Z, and directional light points down the negative Y
-            shadowCamNode.setRotation(lightNode.getRotation());
-            shadowCamNode.rotateLocal(-90, 0, 0);
+            // the camera looks down the negative z-axis of the light's frame, the way the light shines
+            shadowCamNode.setRotation(light._getFrameRotation(_frameRotation));
 
             // get camera's frustum corners for the cascade, convert them to world space and find their center
             const frustumNearDist = cascade === 0 ? nearDist : splitDistances[cascade - 1];

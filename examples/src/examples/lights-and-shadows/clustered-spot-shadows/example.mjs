@@ -248,16 +248,20 @@ function createLight(index) {
         cookieIntensity: 0.5
     });
 
-    // Attach a render component with a small cone to each light
+    // Attach a small cone to each light, its base facing the way the light shines - along the
+    // negative z-axis of the light, so the cone is turned from its y-axis
     const material = new StandardMaterial();
     material.emissive = color;
     material.update();
 
-    lightSpot.addComponent('render', {
+    const cone = new Entity('Cone');
+    cone.addComponent('render', {
         type: 'cone',
         material: material,
         castShadows: false
     });
+    cone.setLocalEulerAngles(90, 0, 0);
+    lightSpot.addChild(cone);
     lightSpot.setLocalScale(5, 5, 5);
     app.root.addChild(lightSpot);
     spotLightList.push(lightSpot);
@@ -378,8 +382,6 @@ app.on('update', (/** @type {number} */ dt) => {
 
         lightPos.y = 0;
         spotlight.lookAt(lightPos, Vec3.RIGHT);
-
-        spotlight.rotateLocal(90, 0, 0);
     });
 
     // Display cookie texture (debug feature)

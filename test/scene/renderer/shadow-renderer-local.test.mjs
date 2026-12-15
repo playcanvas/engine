@@ -335,7 +335,9 @@ describe('ShadowRendererLocal', function () {
     describe('#cull - spot', function () {
 
         it('culls the single face against the spot frustum', function () {
+            // a spot light pointing down
             const light = createLight(new Vec3(0, 0, 0), 'spot');
+            light._node.setEulerAngles(-90, 0, 0);
             const inside = createCaster(new Vec3(0, -50, 0), 1);
             const outside = createCaster(new Vec3(0, RANGE * 3, 0), 1);
 

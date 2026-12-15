@@ -671,11 +671,10 @@ export class VatCharacters extends Script {
 
         if (light) {
 
-            // a directional light shines along the negative y-axis of its entity
-            this.light.getWorldTransform().getY(_pos).mulScalar(-1).normalize();
-            _lightDirection[0] = _pos.x;
-            _lightDirection[1] = _pos.y;
-            _lightDirection[2] = _pos.z;
+            const dir = light.direction;
+            _lightDirection[0] = dir.x;
+            _lightDirection[1] = dir.y;
+            _lightDirection[2] = dir.z;
             material.setParameter('uLightDirection', _lightDirection);
 
             _color.copy(light.color).linear();

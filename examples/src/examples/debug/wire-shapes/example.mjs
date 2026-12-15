@@ -316,9 +316,9 @@ const shapes = [
     {
         name: 'light',
         draw: (center, pulse, time) => {
-            // a light shines along the negative y-axis of its entity
+            // a light shines along the negative z-axis of its entity, turned down here
             spotLight.setLocalPosition(center.x, center.y + 1.3, center.z);
-            spotLight.setLocalEulerAngles(Math.sin(time * 0.8) * 25, 0, Math.cos(time * 0.6) * 25);
+            spotLight.setLocalEulerAngles(Math.sin(time * 0.8) * 25 - 90, 0, Math.cos(time * 0.6) * 25);
             spotLight.light.outerConeAngle = 12 + pulse * 28;
             spotLight.light.color = cellColor;
             wire.light(spotLight.light);

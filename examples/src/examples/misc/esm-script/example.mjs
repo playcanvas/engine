@@ -73,4 +73,4 @@ camera.setPosition(0, 0, 3);
 const light = new Entity('light');
 light.addComponent('light');
 app.root.addChild(light);
-light.setEulerAngles(45, 0, 0);
+light.setEulerAngles(-45, 0, 0);

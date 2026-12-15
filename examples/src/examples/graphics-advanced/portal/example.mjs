@@ -221,7 +221,7 @@ light.addComponent('light', {
     type: 'directional',
     color: new Color(1, 1, 1)
 });
-light.setEulerAngles(45, 35, 0);
+light.setEulerAngles(-45, 35, 0);
 app.root.addChild(light);
 
 // Create a root for the graphical scene

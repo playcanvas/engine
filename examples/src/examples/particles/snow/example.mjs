@@ -118,7 +118,7 @@ moon.addComponent('light', {
     shadowDistance: 40,
     shadowResolution: 2048
 });
-moon.setLocalEulerAngles(55, 150, 0);
+moon.setLocalEulerAngles(-35, 150, 0);
 
 app.root.addChild(cameraEntity);
 app.root.addChild(moon);

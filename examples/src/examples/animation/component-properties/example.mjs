@@ -88,10 +88,11 @@ const animClipStaticLightData = {
             components: 4,
             data: [0.0, 1.0, 0.0, 1.0]
         },
-        // A single quaternion keyframe value with no rotation
+        // A single euler angles keyframe value, pointing the lights down - a light shines along the
+        // negative z-axis of its entity
         {
             components: 4,
-            data: [0.0, 0.0, 0.0, 0.0]
+            data: [-90.0, 0.0, 0.0, 0.0]
         }
     ],
     // The curves contained in the clip, each with the path to the property they animation, the index of
@@ -143,12 +144,12 @@ const animClipFlashingLightData = {
         //  Keyframe outputs for a quaternion rotation
         {
             components: 4,
-            data: [4.0, 0.0, 0.0, 0.0, 4.0, 180.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0]
+            data: [-86.0, 0.0, 0.0, 0.0, -86.0, 180.0, 0.0, 0.0, -86.0, 0.0, 0.0, 0.0]
         },
         //  Keyframe outputs for a quaternion rotation
         {
             components: 4,
-            data: [-4.0, 0.0, 0.0, 0.0, -4.0, 180.0, 0.0, 0.0, -4.0, 0.0, 0.0, 0.0]
+            data: [-94.0, 0.0, 0.0, 0.0, -94.0, 180.0, 0.0, 0.0, -94.0, 0.0, 0.0, 0.0]
         }
     ],
     // The curves contained in the clip, each with the path to the property they animation, the index of

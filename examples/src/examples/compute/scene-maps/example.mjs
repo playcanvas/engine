@@ -176,7 +176,7 @@ sun.addComponent('light', {
     shadowResolution: 2048,
     shadowDistance: 600
 });
-sun.setLocalEulerAngles(35, 30, 0);
+sun.setLocalEulerAngles(-55, 30, 0);
 app.root.addChild(sun);
 
 // The pulse is emitted from the floor in the middle of the laboratory, and travels past its walls

@@ -132,6 +132,8 @@ l.addComponent('light', {
     range: 30
 });
 l.translate(0, 10, 0);
+// a light shines along the negative z-axis of its entity, so it is turned to point down
+l.setLocalEulerAngles(-90, 0, 0);
 camera.addChild(l);
 
 if (app.xr.supported) {

@@ -156,7 +156,7 @@ light.addComponent('light', {
     shadowResolution: 2048,
     shadowType: SHADOW_PCF3_32F
 });
-light.setEulerAngles(35, 0, 0);
+light.setEulerAngles(-55, 0, 0);
 app.root.addChild(light);
 
 app.scene.ambientLight = new Color(0.4, 0.4, 0.4);

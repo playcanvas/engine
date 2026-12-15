@@ -262,7 +262,7 @@ light.addComponent('light', {
     castShadows: true,
     shadowResolution: 2048
 });
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 // Setup CameraFrame

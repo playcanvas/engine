@@ -159,7 +159,7 @@ dirLight.addComponent('light', {
     shadowType: SHADOW_PCF3_32F
 });
 app.root.addChild(dirLight);
-dirLight.setLocalEulerAngles(45, 350, 20);
+dirLight.setLocalEulerAngles(-45, 350, 20);
 
 // Create a new material with a fog shader
 const material = new ShaderMaterial({

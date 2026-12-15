@@ -188,10 +188,10 @@ lightSpot.addComponent('light', {
     type: 'spot'
 });
 lightSpot.setLocalPosition(lightOffset, lightHeight, lightOffset);
-lightSpot.setLocalEulerAngles(0, 0, 0); // Point straight down (spotlight shines along -Y by default)
+lightSpot.setLocalEulerAngles(-90, 0, 0); // Point straight down (a light shines along its -Z axis)
 app.root.addChild(lightSpot);
 
-// Add visible cone as child entity, rotated to point down visually
+// Add visible cone as child entity, its tip pointing against the light, along its positive z-axis
 const spotCone = new Entity();
 spotCone.addComponent('render', {
     type: 'cone',
@@ -199,7 +199,7 @@ spotCone.addComponent('render', {
     castShadows: false,
     castShadowsLightmap: false
 });
-spotCone.setLocalEulerAngles(0, 0, 0); // Cone points up by default, same as light direction visualization
+spotCone.setLocalEulerAngles(90, 0, 0); // the cone points up its y-axis by default
 lightSpot.addChild(spotCone);
 
 // Create an entity with a directional light component that is configured as a baked light
@@ -218,9 +218,9 @@ lightDirectional.addComponent('light', {
 });
 app.root.addChild(lightDirectional);
 lightDirectional.setLocalPosition(0, lightHeight, 0);
-lightDirectional.setLocalEulerAngles(60, -45, 0); // Point straight down (light shines along -Y)
+lightDirectional.setLocalEulerAngles(-30, -45, 0); // a light shines along its -Z axis
 
-// Add visible slim cylinder as child entity for directional light
+// Add visible slim cylinder as child entity for directional light, along the direction it shines in
 const dirCylinder = new Entity();
 dirCylinder.addComponent('render', {
     type: 'cylinder',
@@ -228,6 +228,7 @@ dirCylinder.addComponent('render', {
     castShadows: false,
     castShadowsLightmap: false
 });
+dirCylinder.setLocalEulerAngles(90, 0, 0);
 dirCylinder.setLocalScale(0.2, 1, 0.2); // Slim cylinder
 lightDirectional.addChild(dirCylinder);
 

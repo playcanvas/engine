@@ -92,7 +92,7 @@ light.addComponent('light', {
     color: new Color(1, 0.95, 0.85),
     intensity: 2
 });
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 // the shared material - its diffuse color is stored in the material uniform buffer

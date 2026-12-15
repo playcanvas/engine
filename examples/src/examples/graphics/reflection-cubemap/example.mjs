@@ -245,6 +245,8 @@ light.addComponent('light', {
     shadowResolution: 1024,
     shadowDistance: 40
 });
+// a light shines along the negative z-axis of its entity, so it is turned to point down
+light.setLocalEulerAngles(-90, 0, 0);
 app.root.addChild(light);
 
 /**

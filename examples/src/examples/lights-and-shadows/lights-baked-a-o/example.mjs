@@ -137,7 +137,7 @@ lightDirectional.addComponent('light', {
     intensity: 2.8
 });
 app.root.addChild(lightDirectional);
-lightDirectional.setLocalEulerAngles(-55, 0, -30);
+lightDirectional.setLocalEulerAngles(-145, 0, -30);
 
 // Create an entity with a omni light component that is configured as a baked light
 const lightOmni = new Entity('Omni');
@@ -173,6 +173,8 @@ lightSpot.addComponent('light', {
     intensity: 2.5
 });
 lightSpot.setLocalPosition(-5, 10, -7.5);
+// a light shines along the negative z-axis of its entity, so it is turned to point down
+lightSpot.setLocalEulerAngles(-90, 0, 0);
 app.root.addChild(lightSpot);
 
 // Create an entity with a camera component

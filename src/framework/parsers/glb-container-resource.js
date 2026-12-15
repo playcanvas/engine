@@ -196,12 +196,19 @@ class GlbContainerResource {
                         }
                     }
 
-                    // light - clone (additional child) entity with the light component
-                    // cannot clone the component as additional entity has a rotation to handle different light direction
+                    // light - its component is cloned into the entity, as lights shine down the
+                    // negative z-axis of their entity, as glTF lights do. The entity is cloned as a
+                    // child instead when it is turned for featureLegacyLightDirection, or has no
+                    // light component, from a light process callback of the application
                     if (glb.lights) {
                         const lightEntity = glb.lights.get(gltfNode);
                         if (lightEntity) {
-                            entity.addChild(lightEntity.clone());
+                            const light = lightEntity.light;
+                            if (light && !light.light._frame) {
+                                light.system.cloneComponent(lightEntity, entity);
+                            } else {
+                                entity.addChild(lightEntity.clone());
+                            }
                         }
                     }
 

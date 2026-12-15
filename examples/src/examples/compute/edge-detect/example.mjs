@@ -144,7 +144,7 @@ light.addComponent('light', {
     color: new Color(1, 1, 1),
     intensity: 1
 });
-light.setEulerAngles(45, 45, 0);
+light.setEulerAngles(-45, 45, 0);
 app.root.addChild(light);
 
 // Create main camera (for final view)

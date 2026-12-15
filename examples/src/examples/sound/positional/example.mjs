@@ -140,7 +140,7 @@ light.addComponent('light', {
 app.root.addChild(light);
 
 // Low sun: an elevation of atan(1/3) makes shadows three times as long as the caster is tall
-const sunPitch = 90 - Math.atan(1 / 3) * math.RAD_TO_DEG;
+const sunPitch = -Math.atan(1 / 3) * math.RAD_TO_DEG;
 
 app.start();
 

@@ -104,7 +104,7 @@ app.on('gizmo:pointer', (/** @type {boolean} */ hasPointer) => {
 const light = new Entity('light');
 light.addComponent('light');
 app.root.addChild(light);
-light.setEulerAngles(0, 0, -60);
+light.setEulerAngles(-90, 0, -60);
 
 // Create gizmo
 const layer = Gizmo.createLayer(app);

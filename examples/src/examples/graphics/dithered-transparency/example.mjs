@@ -271,7 +271,7 @@ const buildDisplay = (position) => {
         shadowType: SHADOW_VSM_32F,
         vsmBlurSize: 20
     });
-    sun.setLocalEulerAngles(66, 200, 0);
+    sun.setLocalEulerAngles(-24, 200, 0);
     display.addChild(sun);
 
     // Colored fill lights from either side, spilling pools of light on the floor

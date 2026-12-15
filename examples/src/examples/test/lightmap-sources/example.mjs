@@ -195,7 +195,7 @@ lightBaked.addComponent('light', {
     intensity: 1.8,
     type: 'directional'
 });
-lightBaked.setEulerAngles(50, -62, 0);
+lightBaked.setEulerAngles(-40, -62, 0);
 app.root.addChild(lightBaked);
 
 const camera = new Entity('camera');

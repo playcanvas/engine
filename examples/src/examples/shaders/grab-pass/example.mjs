@@ -133,7 +133,7 @@ sun.addComponent('light', {
     shadowResolution: 2048,
     shadowType: SHADOW_VSM_16F
 });
-sun.setEulerAngles(50, 30, 0);
+sun.setEulerAngles(-40, 30, 0);
 app.root.addChild(sun);
 
 const shadowCatcher = new Entity('ShadowCatcher');

@@ -255,8 +255,8 @@ for (let row = 0; row < ROWS; row++) {
 }
 
 // The light of the wall: a rectangular area light the size of the wall, shining over the whole half
-// space in front of it. The spot light shines down its -Y axis, so it is turned to face the front,
-// its height along the Z axis.
+// space in front of it. The spot light shines down its -Z axis, so it is turned to face the front,
+// its height along the Y axis.
 const wallLight = new Entity('WallLight');
 wallLight.addComponent('light', {
     type: 'spot',
@@ -269,8 +269,8 @@ wallLight.addComponent('light', {
     outerConeAngle: 90
 });
 wallLight.setLocalPosition(0, 0, 0.05);
-wallLight.setLocalEulerAngles(-90, 0, 0);
-wallLight.setLocalScale(WALL_WIDTH, 1, WALL_HEIGHT);
+wallLight.setLocalEulerAngles(-180, 0, 0);
+wallLight.setLocalScale(WALL_WIDTH, WALL_HEIGHT, 1);
 wall.addChild(wallLight);
 
 // ----- Surface 2: the rounded cube -----

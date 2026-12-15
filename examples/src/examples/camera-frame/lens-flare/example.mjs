@@ -115,11 +115,10 @@ app.scene.exposure = 1;
 
 // ------ Scene ------
 
-// Lights shine along the negative y axis of their entity. Aims a light along a world direction.
+// Lights shine along the negative z axis of their entity. Aims a light along a world direction.
 const aimLight = (entity, direction) => {
     const target = entity.getPosition().clone().add(direction);
     entity.lookAt(target);
-    entity.rotateLocal(90, 0, 0);
 };
 
 // A material with the rock texture, tiled
@@ -238,14 +237,17 @@ const createSpot = (position, direction, color, outerAngle) => {
     pivot.addChild(spot);
     aimLight(spot, direction);
 
-    // the fixture: a short cylinder along the beam with an emissive face
+    // the fixture: a short cylinder along the beam, the negative z axis of the light, with an
+    // emissive face
     const fixture = new Entity('Fixture');
     fixture.addComponent('render', { type: 'cylinder', material: wallMaterial });
+    fixture.setLocalEulerAngles(90, 0, 0);
     fixture.setLocalScale(0.6, 0.6, 0.6);
     spot.addChild(fixture);
     const face = new Entity('Face');
     face.addComponent('render', { type: 'cylinder', material: createEmissiveMaterial(color, 8) });
-    face.setLocalPosition(0, -0.3, 0);
+    face.setLocalPosition(0, 0, -0.3);
+    face.setLocalEulerAngles(90, 0, 0);
     face.setLocalScale(0.5, 0.05, 0.5);
     spot.addChild(face);
 

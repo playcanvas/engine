@@ -94,7 +94,7 @@ data.set('settings', {
         softShadows: true
     },
     light: {
-        rotation: [78, 120]
+        rotation: [-12, 120]
     }
 });
 

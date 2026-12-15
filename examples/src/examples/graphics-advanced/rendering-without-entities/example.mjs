@@ -108,7 +108,7 @@ sun.addComponent('light', {
     shadowDistance: 100,
     numCascades: 2
 });
-sun.setLocalEulerAngles(48, 30, 0);
+sun.setLocalEulerAngles(-42, 30, 0);
 app.root.addChild(sun);
 
 const layer = app.scene.layers.getLayerById(LAYERID_WORLD);

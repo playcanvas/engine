@@ -146,7 +146,7 @@ app.root.addChild(character);
 
 const light = new Entity('light');
 light.addComponent('light', { type: 'directional', layers: [previewLayer.id], intensity: 1.2 });
-light.setLocalEulerAngles(40, 30, 0);
+light.setLocalEulerAngles(-50, 30, 0);
 app.root.addChild(light);
 app.scene.ambientLight = new Color(0.45, 0.47, 0.55);
 

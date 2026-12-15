@@ -97,7 +97,7 @@ lightDirEntity.addComponent('light', {
     color: new Color(1, 1, 1),
     intensity: 1
 });
-lightDirEntity.setLocalEulerAngles(45, 0, 0);
+lightDirEntity.setLocalEulerAngles(-45, 0, 0);
 
 // Create a screen to display the particle systems textures
 const screenEntity = new Entity();

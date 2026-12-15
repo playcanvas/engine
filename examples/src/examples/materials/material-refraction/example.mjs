@@ -98,7 +98,7 @@ light.addComponent('light', {
     color: new Color(1, 0.8, 0.25)
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(85, -100, 0);
+light.setLocalEulerAngles(-5, -100, 0);
 
 // Ground
 const groundMaterial = new StandardMaterial();

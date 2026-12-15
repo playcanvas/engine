@@ -102,7 +102,7 @@ light.addComponent('light', {
     shadowDistance: 35
 });
 app.root.addChild(light);
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 
 // Number of tree instances to render
 const instanceCount = 1000;

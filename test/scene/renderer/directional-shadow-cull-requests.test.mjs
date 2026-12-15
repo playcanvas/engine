@@ -32,6 +32,7 @@ describe('Directional shadow cull requests', function () {
 
         const entity = new Entity('Light');
         entity.addComponent('light', { type: 'directional', castShadows: true, numCascades: 2 });
+        entity.setEulerAngles(-90, 0, 0);
         app.root.addChild(entity);
         light = entity.light.light;
 

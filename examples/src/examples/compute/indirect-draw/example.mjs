@@ -213,9 +213,9 @@ function createLight(color, intensity, angles) {
 
 // Seen from the starting camera position: a warm key light from the upper left, and two colored
 // rim lights from behind the flower
-createLight('#fff1e0', 1.5, [45, -35, 0]);
-createLight('#ff3da8', 2, [-60, 120, 0]);
-createLight('#3d8bff', 2, [-60, -120, 0]);
+createLight('#fff1e0', 1.5, [-45, -35, 0]);
+createLight('#ff3da8', 2, [-150, 120, 0]);
+createLight('#3d8bff', 2, [-150, -120, 0]);
 
 // Bloom makes the highlights glow. The neutral tone mapping keeps the color of the gold.
 const cameraFrame = new CameraFrame(app, camera.camera);

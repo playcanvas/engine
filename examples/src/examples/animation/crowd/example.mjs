@@ -195,7 +195,7 @@ light.addComponent('light', {
     cascadeDistribution: 0.6,
     shadowResolution: 2048
 });
-light.setLocalEulerAngles(40, 35, 0);
+light.setLocalEulerAngles(-50, 35, 0);
 app.root.addChild(light);
 
 // trees around the park, thinning out with distance. They are static, so they add little

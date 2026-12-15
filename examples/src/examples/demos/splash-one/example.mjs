@@ -556,6 +556,7 @@ let sunAzimuth = 0;
 const skyLight = new Color();
 const groundLight = new Color();
 const sunLight = new Color();
+const toSun = new Vec3();
 const _skySample = new Color();
 const _nightLight = new Color();
 
@@ -4745,11 +4746,12 @@ app.on('update', (rawDt) => {
 
     // lighting for the smoke, from the sun and the sky
     sunLight.linear(sun.light.color).mulScalar(sun.light.intensity);
-    effects.setLighting(sun.up, sunLight, skyLight, groundLight);
+    toSun.copy(sun.light.direction).mulScalar(-1);
+    effects.setLighting(toSun, sunLight, skyLight, groundLight);
     device.scope.resolve('atmosphere_params').setValue(atmosphere);
 
     terrain.update(effects.time);
-    terrain.setLighting(sun.up, sunLight, skyLight);
+    terrain.setLighting(toSun, sunLight, skyLight);
     effects.update(dt, camera.camera);
     updateHud(realDt);
 

@@ -383,7 +383,7 @@ const doorLights = DOORS.map(({ x, color }, i) => {
     panel.setLocalScale(1.7, 3.3, 0.02);
     app.root.addChild(panel);
 
-    // the spot light shines down its -Y axis, so it is turned to face the room
+    // the spot light shines down its -Z axis, so it is turned to face the room
     const light = new Entity(`Door ${i}`);
     light.addComponent('light', {
         type: 'spot',
@@ -395,7 +395,7 @@ const doorLights = DOORS.map(({ x, color }, i) => {
         castShadows: true
     });
     light.setLocalPosition(x, 1.7, -9.2);
-    light.setLocalEulerAngles(-90, 0, 0);
+    light.setLocalEulerAngles(-180, 0, 0);
     app.root.addChild(light);
     return light;
 });
@@ -430,8 +430,8 @@ sun.addComponent('light', {
 });
 sun.light.shadowBounds = new BoundingBox(new Vec3(0, 3.4, 0), new Vec3(8.6, 3.4, 9.6));
 
-// the light shines down its -Y axis, turned to the direction of the sun
-sun.setRotation(new Quat().setFromDirections(Vec3.DOWN, new Vec3(0.13, -0.93, 0.35).normalize()));
+// the light shines down its -Z axis, turned to the direction of the sun
+sun.setRotation(new Quat().setFromDirections(Vec3.FORWARD, new Vec3(0.13, -0.93, 0.35).normalize()));
 app.root.addChild(sun);
 
 // The color of the sky showing through the skylight and the windows, scaled by the sky brightness.

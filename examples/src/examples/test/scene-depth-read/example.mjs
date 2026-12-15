@@ -86,7 +86,7 @@ DISTANCES.forEach((distance, i) => {
 
 const light = new Entity('light');
 light.addComponent('light', { type: 'directional' });
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 const camera = new Entity('camera');

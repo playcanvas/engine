@@ -116,5 +116,5 @@ directionalLight.addComponent('light', {
     castShadows: false,
     intensity: 1
 });
-directionalLight.setEulerAngles(45, 180, 0);
+directionalLight.setEulerAngles(-45, 180, 0);
 app.root.addChild(directionalLight);

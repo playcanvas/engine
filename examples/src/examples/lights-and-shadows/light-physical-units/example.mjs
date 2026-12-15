@@ -202,7 +202,7 @@ directionalLight.addComponent('light', {
     luminance: data.get('script.sun.luminance'),
     shadowResolution: 2048
 });
-directionalLight.setEulerAngles(45, 35, 0);
+directionalLight.setEulerAngles(-45, 35, 0);
 app.root.addChild(directionalLight);
 
 const omniLight = new Entity();
@@ -231,9 +231,8 @@ spotLight.addComponent('light', {
     innerConeAngle: 0
 });
 spotLight.setLocalPosition(10, 1.5, -5);
-// A spot light shines along its local -Y axis
+// A spot light shines along its local -Z axis
 spotLight.lookAt(new Vec3(9.5, 0, 0));
-spotLight.rotateLocal(90, 0, 0);
 app.root.addChild(spotLight);
 
 const areaLight = new Entity();
@@ -247,8 +246,8 @@ areaLight.addComponent('light', {
     innerConeAngle: 80,
     outerConeAngle: 85
 });
-areaLight.setLocalScale(4, 1, 5);
-areaLight.setEulerAngles(70, 180, 0);
+areaLight.setLocalScale(4, 5, 1);
+areaLight.setEulerAngles(-20, 180, 0);
 areaLight.setLocalPosition(5, 3, -5);
 
 // Emissive material that is the light source color
@@ -266,6 +265,8 @@ brightShape.addComponent('render', {
     material: brightMaterial,
     castShadows: false
 });
+// the plane turned to the XY plane of the light
+brightShape.setLocalEulerAngles(90, 0, 0);
 areaLight.addChild(brightShape);
 app.root.addChild(areaLight);
 

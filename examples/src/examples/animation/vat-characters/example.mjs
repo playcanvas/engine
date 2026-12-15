@@ -155,7 +155,7 @@ light.addComponent('light', {
     numCascades: 2,
     shadowResolution: 2048
 });
-light.setEulerAngles(45, 30, 0);
+light.setEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 const camera = new Entity('Camera');

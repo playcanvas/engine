@@ -93,6 +93,7 @@ export const featureAllWebgpu = /* #__PURE__ */ new Feature({
  * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the
  * device code of both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start with
  * everything, and list the individual features instead to bundle only what an application uses.
+ * It does not include the deprecated APIs, which {@link featureLegacy} brings.
  *
  * @type {Feature}
  * @category Framework

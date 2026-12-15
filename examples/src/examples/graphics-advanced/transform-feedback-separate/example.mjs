@@ -98,7 +98,7 @@ light.addComponent('light', {
     color: new Color(1, 0.9, 0.75),
     intensity: 2
 });
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 app.root.addChild(light);
 
 const agentCount = 4000;

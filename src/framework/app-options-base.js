@@ -117,7 +117,9 @@ class AppOptionsBase {
      * {@link featureDirectionalShadows} (with {@link featureDirectionalPcf},
      * {@link featureDirectionalPcss} and {@link featureDirectionalVsm}),
      * {@link featureLocalShadows} and {@link featureClusteredLights}, which can also be listed on
-     * their own. Area lights need {@link featureAreaLights}.
+     * their own. Area lights need {@link featureAreaLights}. Lights shine along the negative z-axis
+     * of their entity; the deprecated {@link featureLegacyLightDirection} keeps the negative y-axis
+     * direction of engine V2.
      * - Asset types: "texture" needs {@link featureTextureAssets}, which brings the feature of each
      * format, {@link featureTextureImage}, {@link featureTextureBasis}, {@link featureTextureDds},
      * {@link featureTextureKtx} and {@link featureTextureHdr}; "container" (glTF) needs
@@ -180,7 +182,8 @@ class AppOptionsBase {
      * └─ featureI18n
      *
      * featureLegacy
-     * └─ featureLegacyMaterials
+     * ├─ featureLegacyMaterials
+     * └─ featureLegacyLightDirection
      * ```
      *
      * To bundle less, list the features below a feature that the application uses instead of the
@@ -194,7 +197,9 @@ class AppOptionsBase {
      *
      * List {@link featureLegacy} next to the other features while an application moves to the
      * current APIs, for example `[featureAll, featureLegacy]`, or only the deprecated APIs it
-     * uses, such as {@link featureLegacyMaterials} for the gloss API of {@link StandardMaterial}.
+     * uses, such as {@link featureLegacyMaterials} for the gloss API of {@link StandardMaterial},
+     * or {@link featureLegacyLightDirection} for lights shining along the negative y-axis of their
+     * entity.
      *
      * @type {Feature[]}
      * @example

@@ -156,7 +156,7 @@ const light = new Entity();
 light.addComponent('light', {
     type: 'directional'
 });
-light.setLocalEulerAngles(45, 0, 45);
+light.setLocalEulerAngles(-45, 0, 45);
 
 const textureArrayOptions = {
     name: 'textureArrayImages',

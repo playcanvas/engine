@@ -190,10 +190,14 @@ for (let i = 0; i < count; i++) {
     material.emissiveIntensity = 10; // bright emissive to make it really bright on HDR displays
     material.update();
 
-    lightSpot.addComponent('render', {
+    // the cone points up its y-axis, against the light, which shines along its negative z-axis
+    const cone = new Entity('Cone');
+    cone.addComponent('render', {
         type: 'cone',
         material: material
     });
+    cone.setLocalEulerAngles(90, 0, 0);
+    lightSpot.addChild(cone);
     lightSpot.setLocalScale(5, 5, 5);
 
     lightSpot.setLocalPosition(100, 50, 70);
@@ -261,12 +265,11 @@ app.on('update', (/** @type {number} */ dt) => {
         const angle = (i / spotLightList.length) * Math.PI * 2;
         spotlight.setLocalPosition(40 * Math.sin(time + angle), 5, 40 * Math.cos(time + angle));
         spotlight.lookAt(Vec3.ZERO);
-        spotlight.rotateLocal(90, 0, 0);
     });
 
     // Rotate directional light
     if (dirLight) {
-        dirLight.setLocalEulerAngles(25, -30 * time, 0);
+        dirLight.setLocalEulerAngles(-65, -30 * time, 0);
     }
 
     // Visualize the shape and extent of every light, each drawn in the light's own color

@@ -149,7 +149,7 @@ light.addComponent('light', {
 });
 
 // Set the direction for our light
-light.setLocalEulerAngles(45, 30, 0);
+light.setLocalEulerAngles(-45, 30, 0);
 
 // Add the light to the hierarchy
 app.root.addChild(light);

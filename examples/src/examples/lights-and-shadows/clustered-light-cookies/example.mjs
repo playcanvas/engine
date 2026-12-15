@@ -234,7 +234,6 @@ quadrants.forEach((q, i) => {
     const z = q.z * quadrantOffset;
     spot.setLocalPosition(x, lightHeight, z);
     spot.lookAt(new Vec3(x, 0, z), Vec3.RIGHT);
-    spot.rotateLocal(90, 0, 0);
     app.root.addChild(spot);
 });
 

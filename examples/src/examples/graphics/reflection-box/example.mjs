@@ -262,7 +262,7 @@ const DOORS = [
 DOORS.forEach(({ x, color }, i) => {
     createPrimitive('box', createEmissiveMaterial(color, 4), new Vec3(x, 1.7, -9.45), new Vec3(1.7, 3.3, 0.02));
 
-    // the spot light shines down its -Y axis, so it is turned to face the room
+    // the spot light shines down its -Z axis, so it is turned to face the room
     const light = new Entity(`Door ${i}`);
     light.addComponent('light', {
         type: 'spot',
@@ -275,7 +275,7 @@ DOORS.forEach(({ x, color }, i) => {
         castShadows: true
     });
     light.setLocalPosition(x, 1.7, -9.2);
-    light.setLocalEulerAngles(-90, 0, 0);
+    light.setLocalEulerAngles(-180, 0, 0);
     app.root.addChild(light);
 });
 

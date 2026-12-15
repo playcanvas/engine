@@ -126,6 +126,17 @@ describe('build / treeshake', function () {
         expect(inputs.filter(path => path.includes('/directional-pcss-chunks-') || path.endsWith('/features/feature-directional-pcss.js')), 'retained PCSS modules').to.deep.equal([]);
     });
 
+    // the light direction of engine V2 is a compatibility feature outside featureAll, so an
+    // application with every feature does not retain it
+    it('featureAll does not retain featureLegacyLightDirection', async function () {
+        const result = await bundle(`
+            import { featureAll } from "playcanvas";
+            globalThis.__feature = featureAll;
+        `);
+        const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+        expect(inputs.filter(path => path.endsWith('/features/feature-legacy-light-direction.js')), 'retained legacy light direction').to.deep.equal([]);
+    });
+
     // VSM shadows are brought by the directional VSM feature, and for spot lights by the local
     // shadows of WebGL, so PCF shadows, and the local shadows of WebGPU, do not retain them
     it('featureDirectionalPcf and the local shadows of WebGPU do not retain VSM shadows', async function () {
@@ -1102,8 +1113,8 @@ describe('build / treeshake', function () {
         // only exist in debug builds, so the release build has none of them (diffuseTint,
         // fresnelModel).
         const result = await bundle(`
-            import { AppBase, StandardMaterial, featureLegacy } from "playcanvas";
-            featureLegacy.requires.forEach(feature => feature.install());
+            import { AppBase, StandardMaterial, featureLegacyMaterials } from "playcanvas";
+            featureLegacyMaterials.install();
             const m = new StandardMaterial();
             m.shininess = 50;
             m.sheenGlossiness = 0.25;

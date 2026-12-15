@@ -114,7 +114,7 @@ keyLight.addComponent('light', {
     color: new Color(0.55, 0.72, 1),
     intensity: 1.15
 });
-keyLight.setLocalEulerAngles(35, 135, 0);
+keyLight.setLocalEulerAngles(-55, 135, 0);
 app.root.addChild(keyLight);
 
 const rimLight = new Entity('Rim Light');
@@ -123,7 +123,7 @@ rimLight.addComponent('light', {
     color: new Color(1, 0.25, 0.5),
     intensity: 0.39
 });
-rimLight.setLocalEulerAngles(-25, -55, 0);
+rimLight.setLocalEulerAngles(-115, -55, 0);
 app.root.addChild(rimLight);
 
 const camera = new Entity('Camera');

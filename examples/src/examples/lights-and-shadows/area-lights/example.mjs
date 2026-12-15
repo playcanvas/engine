@@ -237,6 +237,7 @@ const createSources = (parent, material) => {
      * @param {number} shape - The light shape.
      * @param {RenderComponent['type']} type - The primitive of the source.
      * @param {Vec3} scale - The scale of the source.
+     * @returns {Entity} The source.
      */
     const addSource = (shape, type, scale) => {
         // the source is not a shadow caster, or it would block its own light
@@ -246,11 +247,12 @@ const createSources = (parent, material) => {
         source.enabled = false;
         parent.addChild(source);
         sources.set(shape, source);
+        return source;
     };
 
-    // the rectangle and the disk lie in the XZ plane of the light, the sphere is centered on it
-    addSource(LIGHTSHAPE_RECT, 'box', new Vec3(1, 0.002, 1));
-    addSource(LIGHTSHAPE_DISK, 'cylinder', new Vec3(1, 0.002, 1));
+    // the rectangle and the disk lie in the XY plane of the light, the sphere is centered on it
+    addSource(LIGHTSHAPE_RECT, 'box', new Vec3(1, 1, 0.002));
+    addSource(LIGHTSHAPE_DISK, 'cylinder', new Vec3(1, 0.002, 1)).setLocalEulerAngles(90, 0, 0);
     addSource(LIGHTSHAPE_SPHERE, 'sphere', new Vec3(1, 1, 1));
     addSource(LIGHTSHAPE_PUNCTUAL, 'sphere', new Vec3(0.1, 0.1, 0.1));
 
@@ -298,7 +300,7 @@ const createLightRig = (name, options, separateSources = false) => {
 };
 
 // The glowing doors: spot lights filling the door recesses, shining into the room. The spot light
-// shines down its -Y axis, turned to face the room, its height along the Z axis.
+// shines down its -Z axis, turned to face the room, its height along the Y axis.
 const DOOR_POSITIONS = [-4.5, 0, 4.5];
 const doors = DOOR_POSITIONS.map((x, i) => {
     const rig = createLightRig(`Door ${i}`, {
@@ -308,7 +310,7 @@ const doors = DOOR_POSITIONS.map((x, i) => {
         outerConeAngle: 80
     });
     rig.entity.setLocalPosition(x, 1.7, -9.45);
-    rig.entity.setLocalEulerAngles(-90, 0, 0);
+    rig.entity.setLocalEulerAngles(-180, 0, 0);
     return rig;
 });
 
@@ -375,7 +377,7 @@ const applyLightSettings = (rig, settings, color, emissiveIntensity) => {
 
 /**
  * Scales a light to the size of its area light. The rectangle and the disk are sized along the
- * X and Z axes of the light, the sphere by the X axis.
+ * X and Y axes of the light, the sphere by the X axis.
  *
  * @param {Entity} entity - The entity of the light.
  * @param {number} shape - The light shape.
@@ -388,7 +390,7 @@ const setLightSize = (entity, shape, width, height) => {
     } else if (shape === LIGHTSHAPE_SPHERE) {
         entity.setLocalScale(width, width, width);
     } else {
-        entity.setLocalScale(width, 1, height);
+        entity.setLocalScale(width, height, 1);
     }
 };
 
@@ -448,7 +450,7 @@ app.on('update', (/** @type {number} */ dt) => {
         -Math.sin(elevation),
         -Math.cos(elevation) * Math.cos(azimuth)
     );
-    sunRotation.setFromDirections(Vec3.DOWN, sunDirection);
+    sunRotation.setFromDirections(Vec3.FORWARD, sunDirection);
     sun.entity.setRotation(sunRotation);
 
     // the visible sun, in front of the far clip plane, keeps the same angular size as its light

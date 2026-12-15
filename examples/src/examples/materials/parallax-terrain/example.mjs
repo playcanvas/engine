@@ -275,11 +275,11 @@ light.addComponent('light', {
     penumbraSize: 0.02
 });
 
-// A light shines along the negative y axis of its entity, so this pitch rakes it across the ground.
+// A light shines along the negative z axis of its entity, so this pitch rakes it across the ground.
 // The rotation around y is driven by the control panel, so the relief can be lit from any side - the
 // self shadowing only appears where the light rakes across the grain of the height map, so which way
 // it comes from matters as much as how low it is.
-const lightPitch = 62;
+const lightPitch = -28;
 
 // degrees per second the animation turns the light, slow enough to watch the shadows travel
 const lightSpin = 6;

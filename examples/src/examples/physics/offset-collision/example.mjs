@@ -116,7 +116,7 @@ lightEntity.addComponent('light', {
     shadowResolution: 4096
 });
 app.root.addChild(lightEntity);
-lightEntity.setLocalEulerAngles(45, 30, 0);
+lightEntity.setLocalEulerAngles(-45, 30, 0);
 
 // Set the gravity for our rigid bodies
 app.systems.rigidbody.gravity.set(0, -9.81, 0);

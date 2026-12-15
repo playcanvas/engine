@@ -368,7 +368,7 @@ light.addComponent('light', {
     shadowResolution: 2048,
     shadowDistance: 12
 });
-light.setLocalEulerAngles(50, 30, 0);
+light.setLocalEulerAngles(-40, 30, 0);
 app.root.addChild(light);
 
 // the camera, orbiting the objects, staying above the ground

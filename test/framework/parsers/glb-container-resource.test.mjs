@@ -3,6 +3,9 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
+import { featureAll } from '../../../src/framework/features/feature-all.js';
+import { featureLegacyLightDirection } from '../../../src/framework/features/feature-legacy-light-direction.js';
+import { createLights } from '../../../src/framework/parsers/glb/extensions/khr-lights-punctual.js';
 import { GlbContainerResource } from '../../../src/framework/parsers/glb-container-resource.js';
 import { BoxGeometry } from '../../../src/scene/geometry/box-geometry.js';
 import { GraphNode } from '../../../src/scene/graph-node.js';
@@ -321,6 +324,62 @@ describe('GlbContainerResource', function () {
             clone.destroy();
             cloneOfClone.destroy();
             expect(cacheEntries()).to.equal(entriesBefore);
+        });
+    });
+
+    describe('KHR_lights_punctual', function () {
+
+        // a glb with a rotated node holding a spot light
+        const createLightContainer = () => {
+            const gltf = {
+                nodes: [{ name: 'Lamp', extensions: { KHR_lights_punctual: { light: 0 } } }],
+                extensions: { KHR_lights_punctual: { lights: [{ type: 'spot' }] } }
+            };
+            const node = new GraphNode('Lamp');
+            node.setLocalEulerAngles(-30, 45, 0);
+            const data = {
+                scenes: [node],
+                nodes: [node],
+                gltf: gltf,
+                renders: [],
+                materials: [],
+                meshDefaultMaterials: [],
+                animations: [],
+                textures: [],
+                skins: [],
+                lights: createLights(gltf, [node], {}, app),
+                nodeInstancingMap: new Map()
+            };
+            return new GlbContainerResource(data, { name: 'lights.glb' }, app.assets, new StandardMaterial());
+        };
+
+        const expectForward = (light, entity) => {
+            const forward = entity.forward;
+            const direction = light.direction;
+            expect(direction.x).to.be.closeTo(forward.x, 1e-5);
+            expect(direction.y).to.be.closeTo(forward.y, 1e-5);
+            expect(direction.z).to.be.closeTo(forward.z, 1e-5);
+        };
+
+        it('adds the light to the entity of its node, shining down its negative z-axis', function () {
+            const entity = createLightContainer().instantiateRenderEntity();
+            expect(entity.light).to.exist;
+            expect(entity.children.length).to.equal(0);
+            expectForward(entity.light, entity);
+            entity.destroy();
+        });
+
+        it('adds the light to a turned child entity with featureLegacyLightDirection', function () {
+            app.destroy();
+            app = createApp({ appOptions: { features: [featureAll, featureLegacyLightDirection] } });
+
+            const entity = createLightContainer().instantiateRenderEntity();
+            expect(entity.light).to.not.exist;
+            expect(entity.children.length).to.equal(1);
+            const child = entity.children[0];
+            expect(child.name).to.equal('Lamp');
+            expectForward(child.light, entity);
+            entity.destroy();
         });
     });
 });

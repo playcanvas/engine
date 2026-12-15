@@ -170,7 +170,6 @@ key.addComponent('light', {
 });
 key.setLocalPosition(bounds.center.x + height * 0.9, height * 2.6, bounds.center.z + height * 1.1);
 key.lookAt(bounds.center.x, height * 0.4, bounds.center.z);
-key.rotateLocal(90, 0, 0);
 app.root.addChild(key);
 
 // A cool rim light from behind, separating the statue from the backdrop
@@ -185,7 +184,6 @@ rim.addComponent('light', {
 });
 rim.setLocalPosition(bounds.center.x - height * 0.8, height * 1.1, bounds.center.z - height * 1.6);
 rim.lookAt(bounds.center.x, height * 0.9, bounds.center.z);
-rim.rotateLocal(90, 0, 0);
 app.root.addChild(rim);
 
 // The camera, with ambient occlusion, a touch of bloom and a vignette fading into the backdrop

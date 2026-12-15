@@ -139,7 +139,7 @@ light.addComponent('light', {
     shadowDistance: 80,
     shadowResolution: 2048
 });
-light.setLocalEulerAngles(-55, 0, -30);
+light.setLocalEulerAngles(-145, 0, -30);
 app.root.addChild(light);
 
 // A pseudo random number generator, so that the scene is the same on every run

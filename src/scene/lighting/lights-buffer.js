@@ -8,8 +8,9 @@ import { ShaderChunks } from '../shader-lib/shader-chunks.js';
 
 const tempVec3 = new Vec3();
 const tempAreaLightSizes = new Float32Array(6);
+// the half axes of an area light, in the frame of the light, whose negative z-axis the light faces
 const areaHalfAxisWidth = new Vec3(-0.5, 0, 0);
-const areaHalfAxisHeight = new Vec3(0, 0, 0.5);
+const areaHalfAxisHeight = new Vec3(0, -0.5, 0);
 
 // format of the float texture data
 const TextureIndexFloat = {
@@ -175,11 +176,7 @@ class LightsBuffer {
     }
 
     getSpotDirection(direction, spot) {
-
-        // Spots shine down the negative Y axis
-        const mat = spot._node.getWorldTransform();
-        mat.getY(direction).mulScalar(-1);
-        direction.normalize();
+        spot.getDirection(direction);
     }
 
     // half sizes of area light in world space, returned as an array of 6 floats
@@ -187,12 +184,12 @@ class LightsBuffer {
 
         const mat = light._node.getWorldTransform();
 
-        mat.transformVector(areaHalfAxisWidth, tempVec3);
+        mat.transformVector(light._frameAxis(areaHalfAxisWidth, tempVec3), tempVec3);
         tempAreaLightSizes[0] = tempVec3.x;
         tempAreaLightSizes[1] = tempVec3.y;
         tempAreaLightSizes[2] = tempVec3.z;
 
-        mat.transformVector(areaHalfAxisHeight, tempVec3);
+        mat.transformVector(light._frameAxis(areaHalfAxisHeight, tempVec3), tempVec3);
         tempAreaLightSizes[3] = tempVec3.x;
         tempAreaLightSizes[4] = tempVec3.y;
         tempAreaLightSizes[5] = tempVec3.z;

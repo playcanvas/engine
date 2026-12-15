@@ -39,7 +39,7 @@ describe('View uniform pass constants', function () {
         const entity = new Entity(type);
         entity.addComponent('light', { type, castShadows: true, range: 20, ...options });
         entity.setPosition(0, 4, 0);
-        entity.setEulerAngles(45, 30, 0);
+        entity.setEulerAngles(-45, 30, 0);
         app.root.addChild(entity);
     };
 

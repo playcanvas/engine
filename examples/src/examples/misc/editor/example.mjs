@@ -167,7 +167,7 @@ light.addComponent('light', {
 });
 app.root.addChild(light);
 light.setPosition(-1.5, 3.5, -3);
-light.setEulerAngles(0, 0, -60);
+light.setEulerAngles(-90, 0, -60);
 
 const spotLight = new Entity('spot light');
 spotLight.addComponent('light', {
@@ -180,7 +180,6 @@ spotLight.addComponent('light', {
 });
 spotLight.setPosition(-3, 3, 2);
 spotLight.lookAt(Vec3.ZERO);
-spotLight.rotateLocal(90, 0, 0);
 app.root.addChild(spotLight);
 
 const omniLight = new Entity('omni light');

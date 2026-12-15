@@ -55,7 +55,7 @@ describe('Directional shadow bounds', function () {
 
         lightEntity = new Entity('Light');
         lightEntity.addComponent('light', { type: 'directional', castShadows: true, numCascades: 2, cascadeBlend: 0.2 });
-        lightEntity.setEulerAngles(40, 30, 0);
+        lightEntity.setEulerAngles(-50, 30, 0);
         app.root.addChild(lightEntity);
         light = lightEntity.light.light;
 
@@ -186,8 +186,8 @@ describe('Directional shadow bounds', function () {
     });
 
     it('includes the casters toward the light, and skips the ones beside or behind the bounds', function () {
-        // the light shines along the negative y axis of its entity
-        const towardLight = lightEntity.up.clone().mulScalar(10);
+        // against the direction the light shines in
+        const towardLight = lightEntity.light.direction.clone().mulScalar(-10);
         const above = createCaster(towardLight.x, 1 + towardLight.y, towardLight.z);
         const behind = createCaster(-towardLight.x, 1 - towardLight.y, -towardLight.z);
         const beside = createCaster(40, 1, 0);

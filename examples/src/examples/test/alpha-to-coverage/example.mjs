@@ -172,7 +172,7 @@ light.addComponent('light', {
     castShadows: false,
     intensity: 1.5
 });
-light.setLocalEulerAngles(45, 20, 0);
+light.setLocalEulerAngles(-45, 20, 0);
 app.root.addChild(light);
 
 const camera = new Entity('Camera');

@@ -1,9 +1,12 @@
 import { math } from '../../core/math/math.js';
+import { Quat } from '../../core/math/quat.js';
 import {
     LIGHTTYPE_OMNI, LIGHTTYPE_SPOT
 } from '../constants.js';
 import { ShadowMap } from './shadow-map.js';
 import { RenderPassShadowLocalNonClustered } from './render-pass-shadow-local-non-clustered.js';
+
+const _frameRotation = new Quat();
 
 /**
  * @import { FrameGraph } from '../../scene/frame-graph.js'
@@ -74,9 +77,9 @@ class ShadowRendererLocal {
             if (type === LIGHTTYPE_SPOT) {
                 shadowCam.fov = light._outerConeAngle * 2;
 
-                // Camera looks down the negative Z, and spot light points down the negative Y
-                shadowCamNode.setRotation(lightNode.getRotation());
-                shadowCamNode.rotateLocal(-90, 0, 0);
+                // the camera looks down the negative z-axis of the light's frame, the way the
+                // light shines
+                shadowCamNode.setRotation(light._getFrameRotation(_frameRotation));
 
             } else if (type === LIGHTTYPE_OMNI) {
 

@@ -215,10 +215,10 @@ function createLight(color, intensity, angles) {
 // Seen from the starting camera position: a soft key light from the upper left, two colored rim
 // lights from behind the blob, which outline it against the dark background, and a violet light
 // from below
-createLight('#fff1e0', 1.5, [45, -35, 0]);
-createLight('#ff3da8', 3, [-60, 120, 0]);
-createLight('#3d8bff', 3, [-60, -120, 0]);
-createLight('#7a3dff', 2.5, [150, 0, 0]);
+createLight('#fff1e0', 1.5, [-45, -35, 0]);
+createLight('#ff3da8', 3, [-150, 120, 0]);
+createLight('#3d8bff', 3, [-150, -120, 0]);
+createLight('#7a3dff', 2.5, [60, 0, 0]);
 
 // Bloom makes the highlights and the wireframe glow. The neutral tone mapping keeps their colors.
 const cameraFrame = new CameraFrame(app, camera.camera);

@@ -132,7 +132,7 @@ light.addComponent('light', {
     intensity: 1.5,
     layers: [LAYERID_WORLD, bakeLayer.id]
 });
-light.setLocalEulerAngles(50, 30, 0);
+light.setLocalEulerAngles(-40, 30, 0);
 app.root.addChild(light);
 
 // the statue to bake, rendered by the baking cameras only

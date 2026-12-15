@@ -137,7 +137,7 @@ key.addComponent('light', {
     vsmBlurSize: 15,
     shadowDistance: height * 4
 });
-key.setLocalEulerAngles(50, 35, 0);
+key.setLocalEulerAngles(-40, 35, 0);
 app.root.addChild(key);
 
 // Cool rim light from behind
@@ -147,7 +147,7 @@ rim.addComponent('light', {
     color: new Color(0.35, 0.55, 1),
     intensity: 1.6
 });
-rim.setLocalEulerAngles(20, 215, 0);
+rim.setLocalEulerAngles(-70, 215, 0);
 app.root.addChild(rim);
 
 // Collect positions from all mesh instances to work on

@@ -122,7 +122,7 @@ light.addComponent('light', {
 });
 
 app.root.addChild(light);
-light.setEulerAngles(45, 30, 0);
+light.setEulerAngles(-45, 30, 0);
 
 // Create camera
 const camera = new Entity();

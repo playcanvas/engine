@@ -177,7 +177,7 @@ dirLight.addComponent('light', {
     castShadows: true
 });
 app.root.addChild(dirLight);
-dirLight.setLocalEulerAngles(45, 0, 30);
+dirLight.setLocalEulerAngles(-45, 0, 30);
 
 // Create a single directional light which casts shadows
 const spotLight = new Entity();
@@ -192,6 +192,9 @@ spotLight.addComponent('light', {
     shadowDistance: 200,
     castShadows: true
 });
+
+// a light shines along the negative z-axis of its entity, so it is turned to point down
+spotLight.setLocalEulerAngles(-90, 0, 0);
 app.root.addChild(spotLight);
 
 // Set the skybox, and the environment lighting, from the helipad environment atlas: a prefiltered

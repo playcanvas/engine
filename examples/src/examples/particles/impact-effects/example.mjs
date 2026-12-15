@@ -256,7 +256,7 @@ torus.tags.add('metal');
     door.setLocalScale(1.7, 3.3, 0.02);
     app.root.addChild(door);
 
-    // the spot light shines down its -Y axis, so it is turned to face the room
+    // the spot light shines down its -Z axis, so it is turned to face the room
     const light = new Entity('Door Light');
     light.addComponent('light', {
         type: 'spot',
@@ -268,7 +268,7 @@ torus.tags.add('metal');
         outerConeAngle: 80
     });
     light.setLocalPosition(x, 1.7, -9.2);
-    light.setLocalEulerAngles(-90, 0, 0);
+    light.setLocalEulerAngles(-180, 0, 0);
     app.root.addChild(light);
 });
 

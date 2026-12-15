@@ -238,12 +238,12 @@ light.addComponent('light', {
 app.root.addChild(light);
 
 // rotate the light so that the shadows are cast towards the default camera position
-light.setLocalEulerAngles(-45, 45, 0);
+light.setLocalEulerAngles(-135, 45, 0);
 
 // The custom shader uses a light direction uniform for its stylized shading - set it to match
 // the direction of the shadow casting light, so the shading and the shadows are consistent.
-// Directional lights emit along their negative Y axis, so the direction to the light is its up vector.
-const lightDir = light.up;
+// The direction to the light is against the direction it shines in.
+const lightDir = light.light.direction.clone().mulScalar(-1);
 materials.forEach((mat) => {
     mat.setParameter('uLightDir', [lightDir.x, lightDir.y, lightDir.z]);
     mat.update();
