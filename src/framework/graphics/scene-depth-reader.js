@@ -11,8 +11,8 @@ import { EVENT_POSTRENDER } from '../../scene/constants.js';
 import { RenderPassShaderQuad } from '../../scene/graphics/render-pass-shader-quad.js';
 import { ShaderChunks } from '../../scene/shader-lib/shader-chunks.js';
 import { ShaderUtils } from '../../scene/shader-lib/shader-utils.js';
-import glslSceneDepthReadPS from '../../scene/shader-lib/glsl/chunks/render-pass/frag/scene-depth-read.js';
-import wgslSceneDepthReadPS from '../../scene/shader-lib/wgsl/chunks/render-pass/frag/scene-depth-read.js';
+import glslSceneDepthReadPS from '#glsl/scene/shader-lib/glsl/chunks/render-pass/frag/scene-depth-read.js';
+import wgslSceneDepthReadPS from '#wgsl/scene/shader-lib/wgsl/chunks/render-pass/frag/scene-depth-read.js';
 
 /**
  * @import { CameraComponent } from '../components/camera/component.js'
