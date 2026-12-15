@@ -139,7 +139,7 @@
       "import": "./build/playcanvas.dbg/src/index.js",
       "require": "./build/playcanvas.dbg.js"
     },
-    "./build/*": "./build/*",
+    "./package.json": "./package.json",
     "./scripts/*": "./scripts/*"
   },
   "sideEffects": false,
