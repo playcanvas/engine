@@ -447,6 +447,17 @@ class XrMenu extends Script {
      */
     _triggerWasPressed = new WeakMap();
 
+    /**
+     * The input sources whose trigger or pinch has clicked a button, until their select starts or
+     * the trigger goes up. Quest reports a pinch on the gamepad before its select starts, and the ray
+     * of a hand turns as it pinches, so the ray can have left the button by the time the select
+     * starts.
+     *
+     * @type {WeakSet<XrInputSource>}
+     * @private
+     */
+    _triggerClicks = new WeakSet();
+
     initialize() {
         if (!this.app.xr) {
             console.warn('XrMenu: XR is not available on this application');
@@ -553,13 +564,19 @@ class XrMenu extends Script {
      * hovered button. This is the click path for platforms where the pinch arrives as a separate
      * 'transient-pointer' select source (e.g. Apple Vision Pro) that the per-frame gamepad-button
      * pick loop can't see; the hovered button is already tracked via the 'tracked-pointer' ray.
-     * The {@link _onButtonClick} debounce prevents a double-fire on platforms (e.g. Quest) where the
-     * gamepad-button path also fires for the same press.
+     * On platforms (e.g. Quest) where the gamepad-button path has already clicked for the same
+     * press, the select is the menu's without a second click, even if the ray has left the button.
      *
      * @param {XrInputSource} inputSource - The input source whose select started.
      * @private
      */
     _onSelectStart(inputSource) {
+        // the trigger or pinch that started this select has already clicked a button
+        if (this._triggerClicks.delete(inputSource) && this._menuVisible) {
+            this.app.fire('xr:menu:select', inputSource);
+            return;
+        }
+
         // _hoveredButton is only ever an interactive button (labels are skipped during picking), and
         // it reflects whatever the pointer ray is currently on.
         if (this._hoveredButton) {
@@ -1690,7 +1707,11 @@ class XrMenu extends Script {
             const triggerPrev = this._triggerWasPressed.get(source) ?? false;
             if (source === pickingSource && bestButton && triggerNow && !triggerPrev) {
                 this._onButtonClick(bestButton);
+
+                // the select of this press is the menu's, should it start after the click
+                this._triggerClicks.add(source);
             }
+            if (!triggerNow) this._triggerClicks.delete(source);
             this._triggerWasPressed.set(source, triggerNow);
         }
     }

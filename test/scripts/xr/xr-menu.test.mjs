@@ -141,14 +141,16 @@ describe('XrMenu', function () {
     };
 
     /**
-     * Shows the menu with the X button of the left controller, and lets it fade in.
+     * Shows the menu, or hides it, with the X button of the left controller, and lets it fade.
      */
-    const show = () => {
+    const toggle = () => {
         left.gamepad.buttons[4].pressed = true;
         frames(1);
         left.gamepad.buttons[4].pressed = false;
         frames(30);
     };
+    const show = toggle;
+    const hide = toggle;
 
     /**
      * Points the ray of the right controller at a point, from 0.3 meters in front of it.
@@ -203,6 +205,71 @@ describe('XrMenu', function () {
             xr.input.fire('selectstart', right);
             expect(selects).to.equal(0);
             expect(clicks).to.equal(0);
+        });
+
+        it('takes the select of a press that has clicked a button, though the ray has left it', function () {
+            show();
+            aimAt(button(1).getPosition());
+            frames(1);
+
+            const selects = [];
+            let clicks = 0;
+            app.on('xr:menu:select', source => selects.push(source));
+            app.on('menu:second', () => clicks++);
+
+            // the trigger clicks the button as it goes down
+            right.gamepad.buttons[0].pressed = true;
+            frames(1);
+            expect(clicks).to.equal(1);
+
+            // the select starts once the ray has left the button, as a pinch turns the ray of a hand
+            right.rayDirection.set(0, 0, 1);
+            frames(1);
+            expect(script.isPointerOverMenu).to.equal(false);
+            xr.input.fire('selectstart', right);
+            expect(selects).to.deep.equal([right]);
+            expect(clicks).to.equal(1);
+        });
+
+        it('leaves alone the select of a later press that starts off its buttons', function () {
+            show();
+            aimAt(button(1).getPosition());
+            frames(1);
+
+            // a press that clicks a button and ends with no select
+            right.gamepad.buttons[0].pressed = true;
+            frames(1);
+            right.gamepad.buttons[0].pressed = false;
+            frames(1);
+
+            let selects = 0;
+            app.on('xr:menu:select', () => selects++);
+            right.rayDirection.set(0, 0, 1);
+            frames(1);
+            right.gamepad.buttons[0].pressed = true;
+            frames(1);
+            xr.input.fire('selectstart', right);
+            expect(selects).to.equal(0);
+        });
+
+        it('leaves alone a select that starts while it is hidden, after a press that clicked', function () {
+            show();
+            aimAt(button(1).getPosition());
+            frames(1);
+
+            // a press that clicks a button and has no select, and ends once the menu has hidden
+            right.gamepad.buttons[0].pressed = true;
+            frames(1);
+            hide();
+            right.gamepad.buttons[0].pressed = false;
+            frames(1);
+
+            // the next press, to teleport, starts while it is hidden
+            let selects = 0;
+            app.on('xr:menu:select', () => selects++);
+            right.gamepad.buttons[0].pressed = true;
+            xr.input.fire('selectstart', right);
+            expect(selects).to.equal(0);
         });
 
         it('takes no input while it is hidden', function () {
