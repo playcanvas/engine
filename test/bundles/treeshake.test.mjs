@@ -974,24 +974,37 @@ describe('build / treeshake', function () {
         expect(retained, 'retained gsplat resource modules').to.deep.equal([]);
     });
 
-    // the shaders of an effect are imported through '#glsl/*' and '#wgsl/*', so the platform
-    // condition of one device leaves the shaders of the other language out of the effect
-    it('the platform condition of one device leaves the shaders of the other language out of the SSAO effect', async function () {
-        const ssaoShaders = async (conditions) => {
+    // the shaders of the effects and render passes are imported through '#glsl/*' and '#wgsl/*',
+    // so the platform condition of one device leaves the shaders of the other language out of
+    // CameraFrame and its effects
+    it('the platform condition of one device leaves the shaders of the other language out of CameraFrame and its effects', async function () {
+        const effects = [
+            'AutoExposureEffect', 'BloomEffect', 'CasEffect', 'ColorEnhanceEffect', 'ColorLutEffect', 'DofEffect',
+            'DynamicSkyEffect', 'FringingEffect', 'GradingEffect', 'LensFlareEffect', 'SmaaEffect', 'SsaoEffect',
+            'TaaEffect', 'VignetteEffect', 'VolumetricFogEffect'
+        ];
+        const extrasShaders = async (conditions) => {
             const result = await bundle(`
-                import { SsaoEffect } from "playcanvas";
-                globalThis.__effect = SsaoEffect;
+                import { CameraFrame, ${effects.join(', ')} } from "playcanvas";
+                globalThis.__extras = [CameraFrame, ${effects.join(', ')}];
             `, 'esm', conditions);
             const output = Object.values(result.metafile.outputs)[0].inputs;
             const kept = Object.keys(output).filter(path => output[path].bytesInOutput > 0);
             return {
-                glsl: kept.filter(path => path.includes('/effects/ssao/glsl/')).length,
-                wgsl: kept.filter(path => path.includes('/effects/ssao/wgsl/')).length
+                glsl: kept.filter(path => (path.includes('/extras/') && path.includes('/glsl/')) || path.endsWith('/compose-chunks-glsl.js')).length,
+                wgsl: kept.filter(path => (path.includes('/extras/') && path.includes('/wgsl/')) || path.endsWith('/compose-chunks-wgsl.js')).length
             };
         };
-        expect(await ssaoShaders(['playcanvas-webgl'])).to.deep.equal({ glsl: 3, wgsl: 0 });
-        expect(await ssaoShaders(['playcanvas-webgpu'])).to.deep.equal({ glsl: 0, wgsl: 3 });
-        expect(await ssaoShaders([])).to.deep.equal({ glsl: 3, wgsl: 3 });
+        const webgl = await extrasShaders(['playcanvas-webgl']);
+        expect(webgl.glsl, 'GLSL shaders under playcanvas-webgl').to.be.greaterThan(0);
+        expect(webgl.wgsl, 'retained WGSL shaders under playcanvas-webgl').to.equal(0);
+
+        const webgpu = await extrasShaders(['playcanvas-webgpu']);
+        expect(webgpu.wgsl, 'WGSL shaders under playcanvas-webgpu').to.be.greaterThan(0);
+        expect(webgpu.glsl, 'retained GLSL shaders under playcanvas-webgpu').to.equal(0);
+
+        const both = await extrasShaders([]);
+        expect(both, 'the shaders of both languages without a condition').to.deep.equal({ glsl: webgl.glsl, wgsl: webgpu.wgsl });
     });
 
     it('CameraFrame does not retain the SMAA effect, which is only bundled when imported', async function () {

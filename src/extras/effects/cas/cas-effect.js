@@ -1,7 +1,7 @@
 import { math } from '../../../core/math/math.js';
 import { PIXELFORMAT_RGBA8 } from '../../../platform/graphics/constants.js';
-import glslComposeCasPS from './glsl/compose-ps.js';
-import wgslComposeCasPS from './wgsl/compose-ps.js';
+import glslComposeCasPS from '#glsl/extras/effects/cas/glsl/compose-ps.js';
+import wgslComposeCasPS from '#wgsl/extras/effects/cas/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_SCENE } from '../../render-passes/constants.js';
 

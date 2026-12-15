@@ -1,5 +1,5 @@
-import glslComposeDofPS from './glsl/compose-ps.js';
-import wgslComposeDofPS from './wgsl/compose-ps.js';
+import glslComposeDofPS from '#glsl/extras/effects/dof/glsl/compose-ps.js';
+import wgslComposeDofPS from '#wgsl/extras/effects/dof/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_HDR, FRAMERESOURCE_DEPTH, FRAMERESOURCE_SCENECOLORHALF } from '../../render-passes/constants.js';
 import { FramePassDof } from './passes/frame-pass-dof.js';

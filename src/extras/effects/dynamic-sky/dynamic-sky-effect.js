@@ -29,22 +29,22 @@ import { CLOUDTYPE_FLAT, CLOUDTYPE_NONE, CLOUDTYPE_VOLUMETRIC } from '../../rend
 import { getDynamicSkyNoise } from './dynamic-sky-noise.js';
 import { FramePassDynamicSkyLighting } from './passes/frame-pass-dynamic-sky-lighting.js';
 import { RenderPassDynamicSkyClouds } from './passes/render-pass-dynamic-sky-clouds.js';
-import glslAtmospherePS from './glsl/atmosphere-ps.js';
-import glslBakePS from './glsl/bake-ps.js';
-import glslCloudBufferPS from './glsl/cloud-buffer-ps.js';
-import glslCloudsPS from './glsl/clouds-ps.js';
-import glslHazeFogPS from './glsl/haze-fog-ps.js';
-import glslHazePS from './glsl/haze-ps.js';
-import glslLightingBlendPS from './glsl/lighting-blend-ps.js';
-import glslSkyPS from './glsl/sky-ps.js';
-import wgslAtmospherePS from './wgsl/atmosphere-ps.js';
-import wgslBakePS from './wgsl/bake-ps.js';
-import wgslCloudBufferPS from './wgsl/cloud-buffer-ps.js';
-import wgslCloudsPS from './wgsl/clouds-ps.js';
-import wgslHazeFogPS from './wgsl/haze-fog-ps.js';
-import wgslHazePS from './wgsl/haze-ps.js';
-import wgslLightingBlendPS from './wgsl/lighting-blend-ps.js';
-import wgslSkyPS from './wgsl/sky-ps.js';
+import glslAtmospherePS from '#glsl/extras/effects/dynamic-sky/glsl/atmosphere-ps.js';
+import glslBakePS from '#glsl/extras/effects/dynamic-sky/glsl/bake-ps.js';
+import glslCloudBufferPS from '#glsl/extras/effects/dynamic-sky/glsl/cloud-buffer-ps.js';
+import glslCloudsPS from '#glsl/extras/effects/dynamic-sky/glsl/clouds-ps.js';
+import glslHazeFogPS from '#glsl/extras/effects/dynamic-sky/glsl/haze-fog-ps.js';
+import glslHazePS from '#glsl/extras/effects/dynamic-sky/glsl/haze-ps.js';
+import glslLightingBlendPS from '#glsl/extras/effects/dynamic-sky/glsl/lighting-blend-ps.js';
+import glslSkyPS from '#glsl/extras/effects/dynamic-sky/glsl/sky-ps.js';
+import wgslAtmospherePS from '#wgsl/extras/effects/dynamic-sky/wgsl/atmosphere-ps.js';
+import wgslBakePS from '#wgsl/extras/effects/dynamic-sky/wgsl/bake-ps.js';
+import wgslCloudBufferPS from '#wgsl/extras/effects/dynamic-sky/wgsl/cloud-buffer-ps.js';
+import wgslCloudsPS from '#wgsl/extras/effects/dynamic-sky/wgsl/clouds-ps.js';
+import wgslHazeFogPS from '#wgsl/extras/effects/dynamic-sky/wgsl/haze-fog-ps.js';
+import wgslHazePS from '#wgsl/extras/effects/dynamic-sky/wgsl/haze-ps.js';
+import wgslLightingBlendPS from '#wgsl/extras/effects/dynamic-sky/wgsl/lighting-blend-ps.js';
+import wgslSkyPS from '#wgsl/extras/effects/dynamic-sky/wgsl/sky-ps.js';
 
 /**
  * @import { CameraFrameEffectContext, CameraFrameEffectPasses, CameraFrameEffectResources } from '../../render-passes/camera-frame-effect.js'

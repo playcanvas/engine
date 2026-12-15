@@ -1,5 +1,5 @@
-import glslComposeFringingPS from './glsl/compose-ps.js';
-import wgslComposeFringingPS from './wgsl/compose-ps.js';
+import glslComposeFringingPS from '#glsl/extras/effects/fringing/glsl/compose-ps.js';
+import wgslComposeFringingPS from '#wgsl/extras/effects/fringing/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_SCENE } from '../../render-passes/constants.js';
 

@@ -1,6 +1,6 @@
 import { math } from '../../../core/math/math.js';
-import glslComposeSmaaPS from './glsl/compose-ps.js';
-import wgslComposeSmaaPS from './wgsl/compose-ps.js';
+import glslComposeSmaaPS from '#glsl/extras/effects/smaa/glsl/compose-ps.js';
+import wgslComposeSmaaPS from '#wgsl/extras/effects/smaa/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { FramePassSmaa } from './passes/frame-pass-smaa.js';
 import { createSmaaLookupTextures } from './smaa-lookup.js';

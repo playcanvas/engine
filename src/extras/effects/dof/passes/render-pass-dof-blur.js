@@ -1,8 +1,8 @@
 import { Kernel } from '../../../../core/math/kernel.js';
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../../platform/graphics/constants.js';
 import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-shader-quad.js';
-import glsldofBlurPS from '../glsl/blur-ps.js';
-import wgsldofBlurPS from '../wgsl/blur-ps.js';
+import glsldofBlurPS from '#glsl/extras/effects/dof/glsl/blur-ps.js';
+import wgsldofBlurPS from '#wgsl/extras/effects/dof/wgsl/blur-ps.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
 import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
 

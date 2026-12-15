@@ -1,5 +1,5 @@
-import glslComposeColorEnhancePS from './glsl/compose-ps.js';
-import wgslComposeColorEnhancePS from './wgsl/compose-ps.js';
+import glslComposeColorEnhancePS from '#glsl/extras/effects/color-enhance/glsl/compose-ps.js';
+import wgslComposeColorEnhancePS from '#wgsl/extras/effects/color-enhance/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_HDR } from '../../render-passes/constants.js';
 
