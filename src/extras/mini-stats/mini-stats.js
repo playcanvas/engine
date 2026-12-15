@@ -2,6 +2,8 @@ import { math } from '../../core/math/math.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { ADDRESS_REPEAT, FILTER_LINEAR } from '../../platform/graphics/constants.js';
 import { LAYERID_UI } from '../../scene/constants.js';
+import { installFeatures } from '../../scene/features/install-features.js';
+import { featureGpuProfiler } from '../../framework/features/feature-gpu-profiler.js';
 import { CpuTimer } from './cpu-timer.js';
 import { GpuTimer } from './gpu-timer.js';
 import { StatsTimer } from './stats-timer.js';
@@ -104,8 +106,8 @@ const compareGraphs = (a, b) => groupOrder(a) - groupOrder(b) || graphOrder(a) -
  * memory. It can also display additional counters from {@link AppBase#stats}.
  *
  * The default CPU timings, including render time, draw call count and memory estimates are
- * available in all builds. GPU timing requires device support and is enabled when MiniStats
- * creates its GPU timer. {@link AppStats#primitiveCount} requires a debug build. See {@link AppStats} for measurement scope and availability.
+ * available in all builds. GPU timing requires device support. MiniStats installs
+ * {@link featureGpuProfiler} for its GPU graph, and enables the profiler. {@link AppStats#primitiveCount} requires a debug build. See {@link AppStats} for measurement scope and availability.
  * In the detailed views, click a category heading to collapse or expand its sub-counters.
  * Click elsewhere in the overlay to change size. Collapsing a category preserves its sampling
  * and graph history. Resources is enabled and collapsed by default, and displays current counts
@@ -579,6 +581,9 @@ class MiniStats {
             this.graphs.push(this.cpuGraph);
         }
         if (options.gpu.enabled) {
+            // the GPU timer reads the profiler of the device, which this installs if the
+            // application did not list featureGpuProfiler
+            installFeatures(app, [featureGpuProfiler]);
             this.gpuGraph = new Graph('GPU', app, options.gpu.watermark, options.textRefreshRate, new GpuTimer(device));
             this.gpuGraph.group = 2;
             this.graphs.push(this.gpuGraph);

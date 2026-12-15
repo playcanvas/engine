@@ -27,6 +27,7 @@ import {
     WebglGraphicsDevice,
     WebgpuGraphicsDevice,
     featureGltfAssets,
+    featureGpuProfiler,
     featureGsplat,
     featureLights,
     featureRender,
@@ -760,7 +761,8 @@ async function runBenchmark(config, colIndex, budgetIndices) {
         featureGsplat,
         featureLights,
         featureScripts,
-        featureRender
+        featureRender,
+        featureGpuProfiler
     ];
 
     const app = new AppBase(canvas);

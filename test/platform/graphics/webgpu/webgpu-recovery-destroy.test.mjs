@@ -120,10 +120,7 @@ describe('WebGPU destruction during recovery', function () {
     });
 
     it('still restores resources and emits the event when recovery is not canceled', async function () {
-        sinon.stub(device, 'createDevice').callsFake(() => {
-            device.gpuProfiler = { enabled: false, destroy() {} };
-            return Promise.resolve(device);
-        });
+        sinon.stub(device, 'createDevice').callsFake(() => Promise.resolve(device));
         await device.handleDeviceLost({ reason: 'unknown', message: 'test loss' });
         expect(device._destroyed).to.be.false;
         expect(restoreContext.calledOnce).to.be.true;

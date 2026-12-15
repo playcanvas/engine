@@ -13,8 +13,33 @@ class WebgpuGpuProfiler extends GpuProfiler {
 
         this.maxCount = 1024;
 
-        // gpu timing queries
+        this.createQuerySet();
+    }
+
+    /**
+     * Creates the timestamp queries of the passes, on devices that support them.
+     *
+     * @private
+     */
+    createQuerySet() {
+        const device = this.device;
         this.timestampQueriesSet = device.supportsTimestampQuery ? new WebgpuQuerySet(device, true, 2 * this.maxCount) : null;
+    }
+
+    /**
+     * Called when the device is lost. The queries belong to the lost device, which releases them.
+     */
+    loseContext() {
+        super.loseContext();
+        this.timestampQueriesSet = null;
+    }
+
+    /**
+     * Called when the device is restored. The profiler keeps its enabled state, and creates its
+     * queries on the new device.
+     */
+    restoreContext() {
+        this.createQuerySet();
     }
 
     destroy() {

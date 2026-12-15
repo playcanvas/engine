@@ -881,11 +881,12 @@ class GraphicsDevice extends EventHandler {
     dynamicBuffers;
 
     /**
-     * The GPU profiler.
+     * The GPU profiler, which {@link featureGpuProfiler} creates, or null without it. Set its
+     * `enabled` property to true to start measuring.
      *
-     * @type {GpuProfiler}
+     * @type {GpuProfiler|null}
      */
-    gpuProfiler;
+    gpuProfiler = null;
 
     /** @ignore */
     _destroyed = false;

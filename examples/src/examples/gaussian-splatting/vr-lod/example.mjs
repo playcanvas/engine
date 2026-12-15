@@ -52,6 +52,7 @@ import {
     createGraphicsDevice,
     featureFontAssets,
     featureGltfAssets,
+    featureGpuProfiler,
     featureGsplat,
     featureLights,
     featureRender,
@@ -81,18 +82,15 @@ const gfxOptions = {
 const device =
     deviceType === DEVICETYPE_NULL ? new NullGraphicsDevice(canvas) : await createGraphicsDevice(canvas, gfxOptions);
 
-// Enable GPU timing (timestamp queries) so the HUD can show total GPU time per frame
-// (sum of all compute + render passes), same source MiniStats uses.
-device.gpuProfiler.enabled = true;
-
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-// featureFontAssets loads the HUD font asset, and featureUi brings the components of the in-XR HUD
-// (XrMenu builds screen, element and button components)
+// featureFontAssets loads the HUD font asset, featureUi brings the components of the in-XR HUD
+// (XrMenu builds screen, element and button components), and featureGpuProfiler the GPU timing
+// the HUD shows
 createOptions.features = [
     featureTextureAssets,
     featureFontAssets,
@@ -102,7 +100,8 @@ createOptions.features = [
     featureXr,
     featureUi,
     featureScripts,
-    featureRender
+    featureRender,
+    featureGpuProfiler
 ];
 
 // Enables element click events (desktop fallback); XR ray/finger picking is handled inside XrMenu.
@@ -110,6 +109,13 @@ createOptions.elementInput = new ElementInput(canvas);
 
 const app = new AppBase(canvas);
 app.init(createOptions);
+
+// Enable GPU timing (timestamp queries) so the HUD can show total GPU time per frame
+// (sum of all compute + render passes), same source MiniStats uses. The null device has no
+// profiler.
+if (device.gpuProfiler) {
+    device.gpuProfiler.enabled = true;
+}
 
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);
 app.setCanvasResolution(RESOLUTION_AUTO);

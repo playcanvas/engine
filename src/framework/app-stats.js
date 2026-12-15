@@ -4,6 +4,9 @@
  * @import { GraphicsDevice } from '../platform/graphics/graphics-device.js'
  */
 
+// the pass timings of an application without a GPU profiler
+const noPassTimings = /* #__PURE__ */ new Map();
+
 /**
  * Performance statistics for an application, accessed through {@link AppBase#stats}. Engine
  * measurements are read-only; {@link user} holds writable application-defined counters.
@@ -19,22 +22,21 @@
  * CPU timings and counters are initially zero. GPU results arrive asynchronously and can describe
  * an older frame than the CPU measurements.
  *
- * GPU profiling is disabled by default. Enable it with
- * `app.graphicsDevice.gpuProfiler.enabled = true` when a profiler exists (see the example below).
+ * GPU profiling needs the GPU profiler, which {@link featureGpuProfiler} creates, and is disabled
+ * by default. Enable it with `app.graphicsDevice.gpuProfiler.enabled = true` (see the example
+ * below).
  * WebGL requires the disjoint timer query extension; WebGPU requires the timestamp-query feature.
  * Enabling profiling on an unsupported device produces no timings. {@link gpuFrameTime} returns
  * undefined when profiling is disabled, unsupported, or no valid result has arrived. Reading stats
- * does not enable profiling. MiniStats also enables GPU profiling when it creates its GPU timer.
+ * does not enable profiling. MiniStats installs the profiler and enables it for its GPU graph.
  *
  * Memory statistics estimate resources tracked by the application's graphics device, which may be
  * shared by applications. They do not represent total physical GPU memory usage or capacity, and
  * exclude untracked driver overhead and JavaScript memory.
  *
  * @example
- * const profiler = app.graphicsDevice.gpuProfiler;
- * if (profiler) {
- *     profiler.enabled = true;
- * }
+ * // with featureGpuProfiler in AppOptions#features
+ * app.graphicsDevice.gpuProfiler.enabled = true;
  *
  * app.on('frameend', () => {
  *     const stats = app.stats;
@@ -142,7 +144,18 @@ class AppStats {
 
         this.shaders = device._shaderStats;
         this.vram = device._vram;
-        this.gpu = device.gpuProfiler?.passTimings ?? new Map();
+    }
+
+    /**
+     * The GPU time of each render and compute pass of the most recently resolved frame, by pass
+     * name, in milliseconds. Empty without a GPU profiler, which {@link featureGpuProfiler}
+     * creates, or while it is disabled.
+     *
+     * @type {Map<string, number>}
+     * @ignore
+     */
+    get gpu() {
+        return this._app.graphicsDevice?.gpuProfiler?.passTimings ?? noPassTimings;
     }
 
     /**

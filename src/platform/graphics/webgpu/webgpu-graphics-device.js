@@ -33,7 +33,6 @@ import { WebgpuClearRenderer } from './webgpu-clear-renderer.js';
 import { WebgpuMipmapRenderer } from './webgpu-mipmap-renderer.js';
 import { WebgpuDebug } from './webgpu-debug.js';
 import { WebgpuDynamicBuffers } from './webgpu-dynamic-buffers.js';
-import { WebgpuGpuProfiler } from './webgpu-gpu-profiler.js';
 import { WebgpuResolver } from './webgpu-resolver.js';
 import { WebgpuCompute } from './webgpu-compute.js';
 import { WebgpuBuffer } from './webgpu-buffer.js';
@@ -540,8 +539,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         this.emptyBindGroup = null;
         this.dynamicBuffers?.destroy();
         this.dynamicBuffers = null;
-        this.gpuProfiler?.destroy();
-        this.gpuProfiler = null;
         this.backBuffer?.destroy();
         this.backBuffer = null;
     }
@@ -947,7 +944,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         if (recover && !this._destroyed) {
             Debug.warn(`WebGPU device was lost: ${info.message}, this needs to be handled`);
 
-            const profilerEnabled = this.gpuProfiler.enabled;
             this.loseContext();
             this.fire('devicelost');
 
@@ -981,7 +977,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             }
 
             this.restoreContext();
-            this.gpuProfiler.enabled = profilerEnabled;
             this.fire('devicerestored');
         }
     }
@@ -1051,8 +1046,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         this.initializeRenderState();
         this.setupPassEncoderDefaults();
 
-        this.gpuProfiler = new WebgpuGpuProfiler(this);
-
         // init dynamic buffer using 100kB allocation
         this.dynamicBuffers = new WebgpuDynamicBuffers(this, 100 * 1024, this.limits.minUniformBufferOffsetAlignment);
 
@@ -1085,7 +1078,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     frameStart() {
 
         super.frameStart();
-        this.gpuProfiler.frameStart();
+        this.gpuProfiler?.frameStart();
 
         // submit any commands collected before the frame rendering
         this.submit();
@@ -1153,13 +1146,13 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     frameEnd() {
         super.frameEnd();
         this._backBufferValid = false;
-        this.gpuProfiler.frameEnd();
+        this.gpuProfiler?.frameEnd();
 
         // submit scheduled command buffers
         this.submit();
 
         if (!this.contextLost) {
-            this.gpuProfiler.request();
+            this.gpuProfiler?.request();
         }
 
         this._indirectDrawNextIndex = 0;
@@ -1742,15 +1735,16 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         if (passDesc) {
             passDesc.timestampWrites = undefined;
         }
-        if (this.gpuProfiler._enabled) {
-            if (this.gpuProfiler.timestampQueriesSet) {
-                const slot = this.gpuProfiler.getSlot(name);
+        const gpuProfiler = this.gpuProfiler;
+        if (gpuProfiler?._enabled) {
+            if (gpuProfiler.timestampQueriesSet) {
+                const slot = gpuProfiler.getSlot(name);
                 if (slot === -1) {
                     Debug.warnOnce('Too many GPU profiler slots allocated during the frame, ignoring timestamp writes');
                 } else {
                     passDesc = passDesc ?? {};
                     passDesc.timestampWrites = {
-                        querySet: this.gpuProfiler.timestampQueriesSet.querySet,
+                        querySet: gpuProfiler.timestampQueriesSet.querySet,
                         beginningOfPassWriteIndex: slot * 2,
                         endOfPassWriteIndex: slot * 2 + 1
                     };

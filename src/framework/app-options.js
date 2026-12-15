@@ -131,8 +131,9 @@ class AppOptions {
      * and "folder" need {@link featureProjectAssets}; and "bundle" needs {@link featureBundles}.
      * "json", "text", "binary", "html", "css" and "shader" are part of the core.
      * - Other: {@link AppBase#xr} needs {@link featureXr}, {@link AppBase#lightmapper} needs
-     * {@link featureLightmapper}, {@link AppBase#batcher} needs {@link featureBatching}, and
-     * {@link AppBase#i18n} with localization assets needs {@link featureI18n}.
+     * {@link featureLightmapper}, {@link AppBase#batcher} needs {@link featureBatching},
+     * {@link AppBase#i18n} with localization assets needs {@link featureI18n}, and
+     * {@link GraphicsDevice#gpuProfiler} needs {@link featureGpuProfiler}.
      *
      * The features form a tree, and listing a feature brings the features below it.
      * {@link featureAll} brings every feature but the deprecated APIs, to start with everything
@@ -157,6 +158,7 @@ class AppOptions {
      * ├─ featureBatching
      * ├─ featureLightmapper
      * ├─ featureXr
+     * ├─ featureGpuProfiler
      * ├─ featureUi
      * ├─ featureFontAssets
      * ├─ featureTextureAssets
