@@ -1,4 +1,4 @@
-import { platformCondition } from '#platform-condition';
+import { checkPlatformCondition } from '#platform-condition';
 import { TRACEID_RENDER_QUEUE } from '../../../core/constants.js';
 import { Debug, DebugHelper } from '../../../core/debug.js';
 import { warnInsecureContext } from '../../../core/secure-context-warning.js';
@@ -439,9 +439,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
 
     constructor(canvas, options = {}) {
         // a bundle built for the other platform has none of this device's shaders
-        if (platformCondition === 'webgl') {
-            throw new Error('A WebGPU device cannot be created: the engine was bundled with the \'playcanvas-webgl\' package condition, which leaves out the WebGPU shaders. Bundle with \'playcanvas-webgpu\', or with no platform condition to support both.');
-        }
+        Debug.call(() => checkPlatformCondition('webgpu'));
 
         super(canvas, options);
         options = this.initOptions;

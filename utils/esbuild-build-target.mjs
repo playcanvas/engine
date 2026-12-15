@@ -152,7 +152,8 @@ const PRUNABLE_IMPORTS = new Set([
     'DebugHelper',
     'WebgpuDebug',
     'WorldClustersDebug',
-    'validateUserChunks'
+    'validateUserChunks',
+    'checkPlatformCondition'
 ]);
 
 const compactIndent = code => code.replace(/^ +/gm, spaces => spaces.replace(/ {2}/g, '\t'));

@@ -1,8 +1,15 @@
+import { Debug } from '../../../core/debug.js';
+
 /**
- * The platform package condition the engine was bundled with: `#platform-condition` resolves to
- * this module under `playcanvas-webgpu`, which leaves out the WebGL shaders.
+ * Reports, in debug builds, a WebGL device created by an engine bundled with the
+ * `playcanvas-webgpu` package condition, which leaves out the WebGL shaders.
+ * `#platform-condition` resolves to this module under that condition.
  *
- * @type {'webgl'|'webgpu'|null}
+ * @param {'webgl'|'webgpu'} platform - The platform of the device being created.
  * @ignore
  */
-export const platformCondition = 'webgpu';
+export const checkPlatformCondition = (platform) => {
+    if (platform === 'webgl') {
+        Debug.error('A WebGL device is created, but the engine was bundled with the \'playcanvas-webgpu\' package condition, which leaves out the WebGL shaders. Bundle with \'playcanvas-webgl\', or with no platform condition to support both.');
+    }
+};
