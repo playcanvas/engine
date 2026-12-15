@@ -122,7 +122,7 @@ describe('Shadows feature', function () {
     describe('with one kind of shadows', function () {
         let app;
 
-        const render = (features, type) => {
+        const createScene = (features, type) => {
             app = createApp({ appOptions: { features: [featureRender, ...features] } });
             app.scene.lighting.shadowAtlasResolution = 256;
 
@@ -143,7 +143,11 @@ describe('Shadows feature', function () {
             app.root.addChild(caster);
 
             const shadowRenderer = type === 'directional' ? app.renderer._shadowRendererDirectional : app.renderer._shadowRendererLocal;
-            const cull = sinon.spy(shadowRenderer, 'cull');
+            return sinon.spy(shadowRenderer, 'cull');
+        };
+
+        const render = (features, type) => {
+            const cull = createScene(features, type);
             app.render();
             app.render();
             return cull;
@@ -167,7 +171,15 @@ describe('Shadows feature', function () {
         });
 
         it('culls and renders local shadows without directional shadows', function () {
-            const cull = render([featureLightsBasic, featureLocalShadows], 'spot');
+            const cull = createScene([featureLightsBasic, featureLocalShadows], 'spot');
+
+            // omni and spot lights on WebGPU need clustered lighting
+            if (app.graphicsDevice.isWebGPU) {
+                this.skip();
+            }
+
+            app.render();
+            app.render();
             expect(app.renderer._shadowRendererDirectional).to.be.null;
             expect(cull.callCount).to.equal(2);
         });
