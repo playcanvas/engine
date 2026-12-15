@@ -944,6 +944,12 @@ class ProceduralSky extends Script {
         sunRotQuat.setFromMat4(sunRotMat);
         this.sunLight.setRotation(sunRotQuat);
 
+        // with featureLegacyLightDirection, a light emits along its entity's -Y axis instead, so
+        // the entity is turned a quarter around its X axis to bring that axis onto -src
+        if (light.direction.dot(src) > -0.5) {
+            this.sunLight.rotateLocal(90, 0, 0);
+        }
+
         // color: warm -> white sun by day, cold moon by night
         const y = this._sunDir.y;
         const t = Math.max(0, Math.min(1, y / 0.4));
