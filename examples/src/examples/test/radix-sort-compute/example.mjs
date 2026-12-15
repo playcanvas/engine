@@ -25,6 +25,7 @@ import {
     ShaderMaterial,
     StorageBuffer,
     createGraphicsDevice,
+    featureGpuProfiler,
     featureLights,
     featureRender
 } from 'playcanvas';
@@ -132,7 +133,7 @@ let pendingVerification = null;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureLights, featureRender];
+createOptions.features = [featureLights, featureRender, featureGpuProfiler];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

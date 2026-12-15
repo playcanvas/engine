@@ -55,7 +55,6 @@ import { BlendState } from '../blend-state.js';
 import { validateClearValues } from '../render-pass.js';
 import { DepthState } from '../depth-state.js';
 import { StencilParameters } from '../stencil-parameters.js';
-import { WebglGpuProfiler } from './webgl-gpu-profiler.js';
 import { TextureUtils } from '../texture-utils.js';
 
 /**
@@ -895,12 +894,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
         this.constantTexSource = this.scope.resolve('source');
 
         this.postInit();
-    }
-
-    postInit() {
-        super.postInit();
-
-        this.gpuProfiler = new WebglGpuProfiler(this);
     }
 
     /**
@@ -1819,13 +1812,13 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
         this.updateBackbuffer();
 
-        this.gpuProfiler.frameStart();
+        this.gpuProfiler?.frameStart();
     }
 
     frameEnd() {
         super.frameEnd();
-        this.gpuProfiler.frameEnd();
-        this.gpuProfiler.request();
+        this.gpuProfiler?.frameEnd();
+        this.gpuProfiler?.request();
 
         // recycle dynamic uniform buffers used this frame back to the free pool
         this.dynamicBuffers.onFrameEnd();

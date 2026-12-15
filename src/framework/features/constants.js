@@ -154,6 +154,14 @@ export const FEATURE_BATCHING = 'batching';
 export const FEATURE_XR = 'xr';
 
 /**
+ * The name of the GPU profiler feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_GPU_PROFILER = 'gpuProfiler';
+
+/**
  * The name of the UI feature.
  *
  * @type {string}

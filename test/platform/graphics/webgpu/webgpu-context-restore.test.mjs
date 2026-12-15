@@ -12,6 +12,7 @@ import { WebgpuBindGroup } from '../../../../src/platform/graphics/webgpu/webgpu
 import { WebgpuComputePipeline } from '../../../../src/platform/graphics/webgpu/webgpu-compute-pipeline.js';
 import { WebgpuCompute } from '../../../../src/platform/graphics/webgpu/webgpu-compute.js';
 import { WebgpuDynamicBuffers } from '../../../../src/platform/graphics/webgpu/webgpu-dynamic-buffers.js';
+import { WebgpuGpuProfiler } from '../../../../src/platform/graphics/webgpu/webgpu-gpu-profiler.js';
 import { WebgpuGraphicsDevice } from '../../../../src/platform/graphics/webgpu/webgpu-graphics-device.js';
 import { WebgpuShaderProcessorWGSL } from '../../../../src/platform/graphics/webgpu/webgpu-shader-processor-wgsl.js';
 import { WebgpuShader } from '../../../../src/platform/graphics/webgpu/webgpu-shader.js';
@@ -90,14 +91,14 @@ describe('WebGPU context restoration', function () {
     });
 
     for (const enabled of [true, false]) {
-        it(`preserves the requested profiler enabled state (${enabled}) on recovery`, async function () {
+        it(`keeps the profiler and its requested enabled state (${enabled}) on recovery`, async function () {
+            const profiler = new GpuProfiler();
             const device = {
-                gpuProfiler: new GpuProfiler(),
+                gpuProfiler: profiler,
                 loseContext() {
-                    this.gpuProfiler = null;
+                    this.gpuProfiler?.loseContext();
                 },
                 createDevice() {
-                    this.gpuProfiler = new GpuProfiler();
                     return Promise.resolve();
                 },
                 restoreContext() {},
@@ -111,9 +112,70 @@ describe('WebGPU context restoration', function () {
             // The pending enable request must survive even before the next frame applies it.
             expect(device.gpuProfiler._enabled).to.be.false;
             await WebgpuGraphicsDevice.prototype.handleDeviceLost.call(device, { reason: 'unknown', message: 'test loss' });
+            expect(device.gpuProfiler).to.equal(profiler);
             expect(device.gpuProfiler.enabled).to.equal(enabled);
         });
     }
+
+    it('recovers without a profiler', async function () {
+        const device = {
+            gpuProfiler: null,
+            loseContext() {},
+            createDevice() {
+                return Promise.resolve();
+            },
+            restoreContext() {},
+            fire: sinon.spy()
+        };
+        await WebgpuGraphicsDevice.prototype.handleDeviceLost.call(device, { reason: 'unknown', message: 'test loss' });
+        expect(device.fire.calledWith('devicerestored')).to.be.true;
+        expect(device.gpuProfiler).to.equal(null);
+    });
+
+    it('recreates the timestamp queries of the profiler on the restored device', function () {
+        const previousUsage = globalThis.GPUBufferUsage;
+        globalThis.GPUBufferUsage ??= { QUERY_RESOLVE: 512, STORAGE: 128, COPY_SRC: 4, COPY_DST: 8 };
+        try {
+            const createWgpu = () => ({
+                createQuerySet: sinon.spy(desc => ({ desc })),
+                createBuffer: sinon.spy(desc => ({ desc, size: desc.size }))
+            });
+            const device = { supportsTimestampQuery: true, wgpu: createWgpu(), deferDestroy() {} };
+            const profiler = new WebgpuGpuProfiler(device);
+            const lostQueries = profiler.timestampQueriesSet;
+            expect(lostQueries).to.not.equal(null);
+
+            profiler.loseContext();
+            expect(profiler.timestampQueriesSet).to.equal(null);
+
+            // the requested state survives, and frames before the restore record no timestamps
+            profiler.enabled = true;
+            profiler.frameStart();
+            profiler.frameEnd();
+            expect(WebgpuGraphicsDevice.prototype.setupTimeStampWrites.call({ gpuProfiler: profiler }, undefined, 'pass')).to.be.undefined;
+
+            device.wgpu = createWgpu();
+            profiler.restoreContext();
+            expect(profiler.timestampQueriesSet).to.not.equal(lostQueries);
+            expect(device.wgpu.createQuerySet.calledOnce).to.be.true;
+            expect(profiler.enabled).to.be.true;
+            profiler.destroy();
+        } finally {
+            if (previousUsage === undefined) {
+                delete globalThis.GPUBufferUsage;
+            } else {
+                globalThis.GPUBufferUsage = previousUsage;
+            }
+        }
+    });
+
+    it('records no timestamps without a profiler', function () {
+        const setup = WebgpuGraphicsDevice.prototype.setupTimeStampWrites;
+        expect(setup.call({ gpuProfiler: null }, undefined, 'pass')).to.be.undefined;
+        const descriptor = { timestampWrites: {} };
+        expect(setup.call({ gpuProfiler: null }, descriptor, 'pass')).to.equal(descriptor);
+        expect(descriptor.timestampWrites).to.be.undefined;
+    });
 
     it('clears cached timestamp writes when profiling cannot assign a query', function () {
         const profiler = new GpuProfiler();

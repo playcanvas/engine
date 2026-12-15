@@ -353,6 +353,7 @@ export { featureLights } from './framework/features/feature-lights.js';
 export { featureLightmapper } from './framework/features/feature-lightmapper.js';
 export { featureBatching } from './framework/features/feature-batching.js';
 export { featureXr } from './framework/features/feature-xr.js';
+export { featureGpuProfiler } from './framework/features/feature-gpu-profiler.js';
 export { featureUi } from './framework/features/feature-ui.js';
 export { featurePhysics } from './framework/features/feature-physics.js';
 export { featurePhysicsAmmo } from './framework/features/feature-physics-ammo.js';

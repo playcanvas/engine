@@ -5,6 +5,7 @@ import { featureBatching } from './feature-batching.js';
 import { featureBundles } from './feature-bundles.js';
 import { featureCubemapAssets } from './feature-cubemap-assets.js';
 import { featureFontAssets } from './feature-font-assets.js';
+import { featureGpuProfiler } from './feature-gpu-profiler.js';
 import { featureGltfAssets } from './feature-gltf-assets.js';
 import { featureGsplat } from './feature-gsplat.js';
 import { featureI18n } from './feature-i18n.js';
@@ -28,7 +29,8 @@ import { featureXr } from './feature-xr.js';
  * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
  * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
  * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureAreaLights},
- * {@link featureLightmapper}, {@link featureBatching}, {@link featureXr}, {@link featureUi},
+ * {@link featureLightmapper}, {@link featureBatching}, {@link featureXr},
+ * {@link featureGpuProfiler}, {@link featureUi},
  * {@link featurePhysicsAmmo}, {@link featureSound}, {@link featureScripts}, {@link featureModel},
  * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender},
  * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the
@@ -70,6 +72,7 @@ export const featureAll = /* #__PURE__ */ new Feature({
         featureLights,
         featureAreaLights,
         featureLightmapper,
-        featureXr
+        featureXr,
+        featureGpuProfiler
     ]
 });

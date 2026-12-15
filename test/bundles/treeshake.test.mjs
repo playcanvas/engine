@@ -649,6 +649,37 @@ describe('build / treeshake', function () {
         expect(await xrModules('index.js', ['featureXr'], ['playcanvas-webgpu'])).to.deep.equal({ manager: true, webgl: false, webgpu: true });
     });
 
+    // the GPU profiler is brought by its feature: neither device retains it, and the profiler of
+    // each device follows the platform package condition through '#device/gpu-profiler'
+    it('AppBase and the devices do not retain the GPU profiler, which featureGpuProfiler brings', async function () {
+        const profilerModules = async (features, conditions = []) => {
+            const result = await bundle(`
+                import { AppBase, AppOptions, createGraphicsDevice, ${features.join(', ')} } from "playcanvas";
+                createGraphicsDevice(document.createElement('canvas')).then((device) => {
+                    const options = new AppOptions();
+                    options.graphicsDevice = device;
+                    options.features = [${features.join(', ')}];
+                    new AppBase(document.createElement('canvas')).init(options);
+                });
+            `, 'esm', conditions);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            const has = name => inputs.some(path => path.endsWith(name));
+            return {
+                base: has('/platform/graphics/gpu-profiler.js'),
+                webgl: has('/webgl-gpu-profiler.js'),
+                webgpu: has('/webgpu-gpu-profiler.js') || has('/webgpu-query-set.js')
+            };
+        };
+
+        const none = await Promise.all([[], ['playcanvas-webgl'], ['playcanvas-webgpu']].map(conditions => profilerModules(['featureLights'], conditions)));
+        for (const modules of none) {
+            expect(modules).to.deep.equal({ base: false, webgl: false, webgpu: false });
+        }
+        expect(await profilerModules(['featureGpuProfiler'])).to.deep.equal({ base: true, webgl: true, webgpu: true });
+        expect(await profilerModules(['featureGpuProfiler'], ['playcanvas-webgl'])).to.deep.equal({ base: true, webgl: true, webgpu: false });
+        expect(await profilerModules(['featureGpuProfiler'], ['playcanvas-webgpu'])).to.deep.equal({ base: true, webgl: false, webgpu: true });
+    });
+
     // the UI components are brought by their feature, so the application does not retain them
     it('AppBase does not retain the UI components, which featureUi brings', async function () {
         const retainedUi = inputs => inputs.filter(path => /\/components\/(?:element|screen|button|layout-group|layout-child|scroll-view|scrollbar)\//.test(path));
