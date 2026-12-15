@@ -137,7 +137,7 @@ const setupFogChunk = (chunks, hazeFog) => {
 };
 
 const tmpX = new Vec3();
-const tmpZ = new Vec3();
+const tmpY = new Vec3();
 const tmpSrc = new Vec3();
 const tmpMoon = new Vec3();
 const tmpMat = new Mat4();
@@ -1568,19 +1568,19 @@ class DynamicSkyEffect extends CameraFrameEffect {
             return;
         }
 
-        // a directional light shines down the negative Y axis of its entity, so its +Y axis points
+        // a light shines down the negative z-axis of its frame, so the z-axis of the frame points
         // toward the source
         const ref = Math.abs(src.y) > 0.99 ? Vec3.RIGHT : Vec3.UP;
         tmpX.cross(src, ref).normalize();
-        tmpZ.cross(tmpX, src).normalize();
+        tmpY.cross(src, tmpX).normalize();
         tmpMat.set([
             tmpX.x, tmpX.y, tmpX.z, 0,
+            tmpY.x, tmpY.y, tmpY.z, 0,
             src.x, src.y, src.z, 0,
-            tmpZ.x, tmpZ.y, tmpZ.z, 0,
             0, 0, 0, 1
         ]);
         tmpQuat.setFromMat4(tmpMat);
-        light.entity.setRotation(tmpQuat);
+        light.light._setFrameRotation(tmpQuat);
         light.color = sunColor;
 
         // the sun fades out below the horizon while the moon fades in, and the clouds dim the light

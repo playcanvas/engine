@@ -294,6 +294,17 @@ class Scene extends EventHandler {
     renderer = null;
 
     /**
+     * The rotation from the frame of a light, which shines down its negative z-axis, to the light's
+     * entity. Null when lights shine down the negative z-axis of their entity, along its
+     * {@link GraphNode#forward}. {@link featureLegacyLightDirection} sets it, to keep the negative
+     * y-axis direction of engine V2.
+     *
+     * @type {Quat|null}
+     * @ignore
+     */
+    _lightFrame = null;
+
+    /**
      * Create a new Scene instance.
      *
      * @param {GraphicsDevice} graphicsDevice - The graphics device used to manage this scene.

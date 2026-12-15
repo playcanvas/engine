@@ -2,6 +2,7 @@ import { Debug } from '../../core/debug.js';
 import { now } from '../../core/time.js';
 import { Color } from '../../core/math/color.js';
 import { math } from '../../core/math/math.js';
+import { Quat } from '../../core/math/quat.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import { BoundingBox } from '../../core/shape/bounding-box.js';
 import {
@@ -61,6 +62,7 @@ const PASS_COLOR = 0;
 const PASS_DIR = 1;
 
 const tempVec = new Vec3();
+const tempQuat = new Quat();
 
 /**
  * The lightmapper is used to bake scene lights into textures.
@@ -836,8 +838,7 @@ class Lightmapper {
             shadowCam = lightRenderData.shadowCamera;
 
             shadowCam._node.setPosition(light._node.getPosition());
-            shadowCam._node.setRotation(light._node.getRotation());
-            shadowCam._node.rotateLocal(-90, 0, 0);
+            shadowCam._node.setRotation(light._getFrameRotation(tempQuat));
 
             shadowCam.projection = PROJECTION_PERSPECTIVE;
             shadowCam.nearClip = light.attenuationEnd / 1000;

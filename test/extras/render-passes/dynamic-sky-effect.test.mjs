@@ -730,18 +730,18 @@ describe('DynamicSkyEffect', function () {
             cameraFrame.addEffect(sky);
             cameraFrame.update();
 
-            // the light shines from the sun, down its negative Y axis
-            const up = entity.getWorldTransform().getY(new Vec3()).normalize();
+            // the light shines from the sun
+            const toSource = entity.light.direction.clone().mulScalar(-1);
             const sunDir = sky._computeSunDir(new Vec3());
-            expect(up.dot(sunDir)).to.be.closeTo(1, 1e-5);
+            expect(toSource.dot(sunDir)).to.be.closeTo(1, 1e-5);
             expect(entity.light.intensity).to.be.closeTo(2, 1e-6);
 
             // at night, from the moon at the intensity of the moonlight
             sky.elevation = -30;
             cameraFrame.update();
             const moonDir = sky._computeMoonDir(new Vec3());
-            entity.getWorldTransform().getY(up).normalize();
-            expect(up.dot(moonDir)).to.be.closeTo(1, 1e-5);
+            toSource.copy(entity.light.direction).mulScalar(-1);
+            expect(toSource.dot(moonDir)).to.be.closeTo(1, 1e-5);
             expect(entity.light.intensity).to.be.closeTo(0.5, 1e-6);
         });
     });

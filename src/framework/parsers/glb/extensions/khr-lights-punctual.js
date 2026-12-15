@@ -1,5 +1,6 @@
 import { Color } from '../../../../core/math/color.js';
 import { math } from '../../../../core/math/math.js';
+import { Quat } from '../../../../core/math/quat.js';
 import { LIGHTFALLOFF_INVERSESQUARED } from '../../../../scene/constants.js';
 import { Light, lightTypes } from '../../../../scene/light.js';
 import { Entity } from '../../../entity.js';
@@ -37,12 +38,17 @@ const createLight = (gltfLight, node, app) => {
         lightProps.luminance = gltfLight.intensity * Light.getLightUnitConversion(lightTypes[lightProps.type], outerAngleRad, innerAngleRad);
     }
 
-    // Rotate to match light orientation in glTF specification
-    // Note that this adds a new entity node into the hierarchy that does not exist in the gltf hierarchy
     const lightEntity = new Entity(node.name, app);
-    lightEntity.rotateLocal(90, 0, 0);
-
     lightEntity.addComponent('light', lightProps);
+
+    // glTF lights shine down the negative z-axis of their node, as lights do. With
+    // featureLegacyLightDirection, a light shines down the negative y-axis of its entity, so the
+    // entity is turned to match, and stays a child of the node's entity, see GlbContainerResource
+    const frame = lightEntity.light.light._frame;
+    if (frame) {
+        lightEntity.setLocalRotation(new Quat().copy(frame).invert());
+    }
+
     return lightEntity;
 };
 

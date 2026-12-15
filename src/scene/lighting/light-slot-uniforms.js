@@ -18,9 +18,10 @@ import { LightCamera } from '../renderer/light-camera.js';
  * @import { Mat4 } from '../../core/math/mat4.js'
  */
 
-// the local axes an area light's half extents are measured along
+// the axes an area light's half extents are measured along, in the frame of the light, whose
+// negative z-axis the light faces
 const _ltcWidthAxis = new Vec3(-0.5, 0, 0);
-const _ltcHeightAxis = new Vec3(0, 0, 0.5);
+const _ltcHeightAxis = new Vec3(0, -0.5, 0);
 const _ltcVec = new Vec3();
 
 // the cascade distances of a directional shadow with shadow bounds, which covers the bounds at any
@@ -212,14 +213,22 @@ class LightSlotUniforms {
 
         this.color.setValue(directional._colorLinear);
 
-        // Directional lights shine down the negative Y axis
-        wtm.getY(directional._direction).mulScalar(-1);
-        directional._direction.normalize();
+        directional.getDirection(directional._direction);
         this._setDirection(directional._direction);
+
+        // a light shining up usually keeps a rotation of engine V2, where lights shone down the
+        // negative y-axis of their entity. This is a migration aid for the first V3 releases, and
+        // can be removed once applications have moved over: it also reports a light deliberately
+        // shining up, such as a fill light from below
+        Debug.call(() => {
+            if (!directional._frame && directional._direction.y > 0.1 && directional._intensity > 0) {
+                Debug.warnOnce(`Directional light "${directional._node?.name}" shines upward. Lights shine along the negative z-axis of their entity, not the negative y-axis of engine V2: subtract 90 from the x Euler angle of its rotation, or list featureLegacyLightDirection in AppOptions#features to keep the V2 direction.`);
+            }
+        });
 
         if (directional.shape !== LIGHTSHAPE_PUNCTUAL) {
             // non-punctual shape - NB directional area light specular is approximated by putting the area light at the far clip
-            this._setLtcDirectional(wtm, directional._direction, camera._node.getPosition(), camera.farClip);
+            this._setLtcDirectional(directional, wtm, directional._direction, camera._node.getPosition(), camera.farClip);
         }
 
         if (directional.castShadows) {
@@ -314,7 +323,7 @@ class LightSlotUniforms {
 
         if (omni.shape !== LIGHTSHAPE_PUNCTUAL) {
             // non-punctual shape
-            this._setLtcPositional(wtm);
+            this._setLtcPositional(omni, wtm);
         }
 
         if (omni.castShadows) {
@@ -367,12 +376,10 @@ class LightSlotUniforms {
 
         if (spot.shape !== LIGHTSHAPE_PUNCTUAL) {
             // non-punctual shape
-            this._setLtcPositional(wtm);
+            this._setLtcPositional(spot, wtm);
         }
 
-        // Spots shine down the negative Y axis
-        wtm.getY(spot._direction).mulScalar(-1);
-        spot._direction.normalize();
+        spot.getDirection(spot._direction);
         this._setDirection(spot._direction);
 
         if (spot.castShadows) {
@@ -460,46 +467,49 @@ class LightSlotUniforms {
     /**
      * Sets the extents of a directional area light, placed at the far clip along the light.
      *
+     * @param {Light} light - The light.
      * @param {Mat4} wtm - The world transform of the light.
      * @param {Vec3} dir - The direction the light shines in.
      * @param {Vec3} campos - The camera position.
      * @param {number} far - The camera far clip.
      * @private
      */
-    _setLtcDirectional(wtm, dir, campos, far) {
+    _setLtcDirectional(light, wtm, dir, campos, far) {
         const position = this._position;
         position[0] = campos.x - dir.x * far;
         position[1] = campos.y - dir.y * far;
         position[2] = campos.z - dir.z * far;
         this.position.setValue(position);
 
-        this._setLtcExtents(wtm, far);
+        this._setLtcExtents(light, wtm, far);
     }
 
     /**
      * Sets the extents of an omni or spot area light.
      *
+     * @param {Light} light - The light.
      * @param {Mat4} wtm - The world transform of the light.
      * @private
      */
-    _setLtcPositional(wtm) {
-        this._setLtcExtents(wtm, 1);
+    _setLtcPositional(light, wtm) {
+        this._setLtcExtents(light, wtm, 1);
     }
 
     /**
+     * @param {Light} light - The light.
      * @param {Mat4} wtm - The world transform of the light.
      * @param {number} scale - The scale of the extents.
      * @private
      */
-    _setLtcExtents(wtm, scale) {
-        const hWidth = wtm.transformVector(_ltcWidthAxis, _ltcVec);
+    _setLtcExtents(light, wtm, scale) {
+        const hWidth = wtm.transformVector(light._frameAxis(_ltcWidthAxis, _ltcVec), _ltcVec);
         const halfWidth = this._halfWidth;
         halfWidth[0] = hWidth.x * scale;
         halfWidth[1] = hWidth.y * scale;
         halfWidth[2] = hWidth.z * scale;
         this.halfWidth.setValue(halfWidth);
 
-        const hHeight = wtm.transformVector(_ltcHeightAxis, _ltcVec);
+        const hHeight = wtm.transformVector(light._frameAxis(_ltcHeightAxis, _ltcVec), _ltcVec);
         const halfHeight = this._halfHeight;
         halfHeight[0] = hHeight.x * scale;
         halfHeight[1] = hHeight.y * scale;

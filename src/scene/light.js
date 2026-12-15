@@ -2,6 +2,7 @@ import { Debug } from '../core/debug.js';
 import { math } from '../core/math/math.js';
 import { Color } from '../core/math/color.js';
 import { Mat4 } from '../core/math/mat4.js';
+import { Quat } from '../core/math/quat.js';
 import { Vec2 } from '../core/math/vec2.js';
 import { Vec3 } from '../core/math/vec3.js';
 import { Vec4 } from '../core/math/vec4.js';
@@ -34,6 +35,9 @@ import { FloatPacking } from '../core/math/float-packing.js';
  */
 
 const tmpVec = new Vec3();
+const tmpQuat = new Quat();
+const tmpNodeRotation = new Quat();
+const tmpMat4 = new Mat4();
 const tmpBiases = {
     bias: 0,
     normalBias: 0,
@@ -226,12 +230,26 @@ class Light {
     _evtDeviceRestored = null;
 
     /**
+     * The rotation from the frame of the light to its node, or null when they are the same. The
+     * light shines down the negative z-axis of its frame, and the shadow and cookie cameras and
+     * the shape of an area light are oriented by the frame. See {@link Scene#_lightFrame}.
+     *
+     * @type {Quat|null}
+     * @ignore
+     */
+    _frame;
+
+    /**
      * @param {GraphicsDevice} graphicsDevice - The graphics device.
      * @param {boolean} clusteredLighting - True if the clustered lighting is enabled.
+     * @param {Quat|null} [frame] - The rotation from the frame of the light to its node, from
+     * {@link Scene#_lightFrame}. Defaults to null, so the light shines down the negative z-axis of
+     * its node.
      */
-    constructor(graphicsDevice, clusteredLighting) {
+    constructor(graphicsDevice, clusteredLighting, frame = null) {
         this.device = graphicsDevice;
         this.clusteredLighting = clusteredLighting;
+        this._frame = frame;
         this.id = id++;
 
         this._evtDeviceRestored = graphicsDevice.on('devicerestored', this.onDeviceRestored, this);
@@ -1088,7 +1106,7 @@ class Light {
      * @returns {Light} A cloned Light.
      */
     clone() {
-        const clone = new Light(this.device, this.clusteredLighting);
+        const clone = new Light(this.device, this.clusteredLighting, this._frame);
 
         // Clone Light properties
         clone.type = this._type;
@@ -1304,6 +1322,76 @@ class Light {
         return this._color;
     }
 
+    /**
+     * Gets the world space direction the light shines in: the negative z-axis of its frame. Only
+     * directional and spot lights shine in a direction.
+     *
+     * @param {Vec3} [out] - The vector to receive the direction.
+     * @returns {Vec3} The normalized direction.
+     */
+    getDirection(out = new Vec3()) {
+        return this._node.getWorldTransform().transformVector(this._frameAxis(Vec3.FORWARD, out), out).normalize();
+    }
+
+    /**
+     * Converts a vector from the space of the light's frame to the space of its node.
+     *
+     * @param {Vec3} axis - The vector in the space of the frame.
+     * @param {Vec3} out - The vector to receive the result.
+     * @returns {Vec3} The vector in the space of the node.
+     * @ignore
+     */
+    _frameAxis(axis, out) {
+        return this._frame ? this._frame.transformVector(axis, out) : out.copy(axis);
+    }
+
+    /**
+     * Converts a rotation of the light's node to the rotation of its frame, in the same space.
+     *
+     * @param {Quat} rotation - The rotation of the node.
+     * @param {Quat} out - The quaternion to receive the rotation of the frame.
+     * @returns {Quat} The rotation of the frame.
+     * @ignore
+     */
+    _nodeToFrameRotation(rotation, out) {
+        return this._frame ? out.mul2(rotation, this._frame) : out.copy(rotation);
+    }
+
+    /**
+     * Converts a rotation of the light's frame to the rotation of its node, in the same space.
+     *
+     * @param {Quat} rotation - The rotation of the frame.
+     * @param {Quat} out - The quaternion to receive the rotation of the node.
+     * @returns {Quat} The rotation of the node.
+     * @ignore
+     */
+    _frameToNodeRotation(rotation, out) {
+        return this._frame ? out.mul2(rotation, tmpQuat.copy(this._frame).invert()) : out.copy(rotation);
+    }
+
+    /**
+     * Gets the world space rotation of the light's frame, which shadow and cookie cameras use: they
+     * look down its negative z-axis, as the light shines.
+     *
+     * @param {Quat} out - The quaternion to receive the rotation.
+     * @returns {Quat} The rotation.
+     * @ignore
+     */
+    _getFrameRotation(out) {
+        return this._nodeToFrameRotation(this._node.getRotation(), out);
+    }
+
+    /**
+     * Rotates the light's node so its frame has the given world space rotation, aiming the light
+     * down the negative z-axis of the rotation.
+     *
+     * @param {Quat} rotation - The world space rotation of the frame.
+     * @ignore
+     */
+    _setFrameRotation(rotation) {
+        this._node.setRotation(this._frameToNodeRotation(rotation, tmpNodeRotation));
+    }
+
     getBoundingSphere(sphere) {
         if (this._type === LIGHTTYPE_SPOT) {
 
@@ -1312,14 +1400,14 @@ class Light {
             const angle = this._outerConeAngle;
             const cosAngle = this._outerConeAngleCos;
             const node = this._node;
-            tmpVec.copy(node.up);
+            this.getDirection(tmpVec);
 
             if (angle > 45) {
                 sphere.radius = size * this._outerConeAngleSin;
-                tmpVec.mulScalar(-size * cosAngle);
+                tmpVec.mulScalar(size * cosAngle);
             } else {
                 sphere.radius = size / (2 * cosAngle);
-                tmpVec.mulScalar(-sphere.radius);
+                tmpVec.mulScalar(sphere.radius);
             }
 
             sphere.center.add2(node.getPosition(), tmpVec);
@@ -1338,8 +1426,14 @@ class Light {
 
             const scl = Math.abs(Math.sin(angle * math.DEG_TO_RAD) * range);
 
-            box.center.set(0, -range * 0.5, 0);
-            box.halfExtents.set(scl, range * 0.5, scl);
+            // the cone along the negative z-axis of the light's frame
+            box.center.set(0, 0, -range * 0.5);
+            box.halfExtents.set(scl, scl, range * 0.5);
+
+            const frame = this._frame;
+            if (frame) {
+                box.setFromTransformedAabb(box, tmpMat4.setTRS(Vec3.ZERO, frame, Vec3.ONE));
+            }
 
             box.setFromTransformedAabb(box, node.getWorldTransform(), true);
 

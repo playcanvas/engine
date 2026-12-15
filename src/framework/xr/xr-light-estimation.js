@@ -12,7 +12,7 @@ import { XRTYPE_AR } from './constants.js';
 const vec3A = new Vec3();
 const vec3B = new Vec3();
 const mat4A = new Mat4();
-const mat4B = new Mat4();
+const quatA = new Quat();
 
 /**
  * Light Estimation provides illumination data from the real world, which is estimated by the
@@ -202,13 +202,16 @@ class XrLightEstimation extends EventHandler {
         vec3A.copy(pli).mulScalar(1 / this._intensity);
         this._color.set(vec3A.x, vec3A.y, vec3A.z);
 
-        // rotation
+        // rotation of a light entity shining from the light's direction, down its negative z-axis,
+        // or turned to the frame of featureLegacyLightDirection
         vec3A.set(0, 0, 0);
         vec3B.copy(lightEstimate.primaryLightDirection);
         mat4A.setLookAt(vec3B, vec3A, Vec3.UP);
-        mat4B.setFromAxisAngle(Vec3.RIGHT, 90); // directional light is looking down
-        mat4A.mul(mat4B);
         this._rotation.setFromMat4(mat4A);
+        const lightFrame = this._manager.app.scene._lightFrame;
+        if (lightFrame) {
+            this._rotation.mul(quatA.copy(lightFrame).invert());
+        }
 
         // spherical harmonics
         this._sphericalHarmonics.set(lightEstimate.sphericalHarmonicsCoefficients);

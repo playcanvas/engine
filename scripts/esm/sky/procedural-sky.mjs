@@ -463,7 +463,7 @@ const EQUIRECT_FS_WGSL = /* wgsl */ `
 `;
 
 const tmpX = new Vec3();
-const tmpZ = new Vec3();
+const tmpY = new Vec3();
 const tmpSrc = new Vec3();
 const tmpMoon = new Vec3();
 const sunRotMat = new Mat4();
@@ -929,17 +929,16 @@ class ProceduralSky extends Script {
         this._computeMoonDir(tmpMoon);
         const src = tmpSrc.lerp(this._sunDir, tmpMoon, nightFactor).normalize();
 
-        // A directional light emits along its entity's -Y (down) axis (see forward-renderer:
-        // `wtm.getY(_direction).mulScalar(-1)`). Orient the entity so its +Y axis points towards
-        // the light source, so the light travels along -src (from the source into the scene).
-        // (lookAt would set the -Z axis instead, leaving the light pointing roughly straight down.)
+        // A directional light emits along its entity's -Z axis. Orient the entity so its +Z axis
+        // points towards the light source, so the light travels along -src (from the source into
+        // the scene).
         const ref = Math.abs(src.y) > 0.99 ? Vec3.RIGHT : Vec3.UP;
         tmpX.cross(src, ref).normalize();
-        tmpZ.cross(tmpX, src).normalize();
+        tmpY.cross(src, tmpX).normalize();
         sunRotMat.set([
             tmpX.x, tmpX.y, tmpX.z, 0,
+            tmpY.x, tmpY.y, tmpY.z, 0,
             src.x, src.y, src.z, 0,
-            tmpZ.x, tmpZ.y, tmpZ.z, 0,
             0, 0, 0, 1
         ]);
         sunRotQuat.setFromMat4(sunRotMat);

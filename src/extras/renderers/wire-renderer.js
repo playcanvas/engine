@@ -903,8 +903,7 @@ class WireRenderer {
     /**
      * Renders the shape and extent of a light, using the light's own color. An omni light is drawn
      * as a sphere of its range, a spot light as its cone, and a directional light as an arrow
-     * showing the direction it shines in. A light shines along the negative y-axis of its entity,
-     * so the shape follows that axis rather than the entity's forward direction.
+     * showing the direction it shines in, {@link LightComponent#direction}.
      *
      * @param {LightComponent} light - The light to render.
      * @param {number} [size] - The length of the arrow used for a directional light, which has no
@@ -916,9 +915,7 @@ class WireRenderer {
         const entity = light.entity;
         const position = entity.getPosition();
 
-        // a light shines along the negative y-axis of its entity - see LightComponent. This is
-        // not the entity's forward (negative z) axis, which is what lookAt aims.
-        const direction = _lightDir.copy(entity.up).mulScalar(-1);
+        const direction = _lightDir.copy(light.direction);
 
         // the shapes below submit using the renderer color, so swap it for the light's own
         const outer = this.color;

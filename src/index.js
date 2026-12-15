@@ -391,6 +391,7 @@ export { featureGltfDraco } from './framework/features/feature-gltf-draco.js';
 export { featureGltfMeshopt } from './framework/features/feature-gltf-meshopt.js';
 export { featureLegacy } from './framework/features/feature-legacy.js';
 export { featureLegacyMaterials } from './framework/features/feature-legacy-materials.js';
+export { featureLegacyLightDirection } from './framework/features/feature-legacy-light-direction.js';
 
 // FRAMEWORK / GRAPHICS
 export { Picker } from './framework/graphics/picker.js';

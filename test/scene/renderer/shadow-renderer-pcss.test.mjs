@@ -57,6 +57,7 @@ describe('PCSS cached cascades', function () {
             shadowResolution: 128,
             shadowDistance: 40
         });
+        entity.setEulerAngles(-90, 0, 0);
         app.root.addChild(entity);
         light = entity.light.light;
         expect(light.shadowType).to.equal(SHADOW_PCSS_32F);

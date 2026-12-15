@@ -1817,14 +1817,13 @@ class Water extends Script {
         material.setParameter('uUnderwaterFogColor', this._linearColor(fogColor, this._underwaterFogColorArray));
         material.setParameter('uSnellWindow', this.snellWindow);
 
-        // directional light. Note: directional lights emit along the entity's negative Y axis,
-        // so the light travel direction is the negated up vector of the entity.
+        // directional light, and the direction it travels in
         const light = this.lightEntity?.light;
         if (light) {
-            const dir = this.lightEntity.up;
-            this._lightDirArray[0] = -dir.x;
-            this._lightDirArray[1] = -dir.y;
-            this._lightDirArray[2] = -dir.z;
+            const dir = light.direction;
+            this._lightDirArray[0] = dir.x;
+            this._lightDirArray[1] = dir.y;
+            this._lightDirArray[2] = dir.z;
             this._linearColor(light.color, this._lightColorArray, light.intensity);
             material.setParameter('uSpecularIntensity', this.specularIntensity);
             material.setParameter('uDiffuseIntensity', this.diffuseIntensity);

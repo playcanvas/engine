@@ -163,8 +163,8 @@ class RenderPassVolumetricFog extends RenderPassShaderQuad {
         // light, scaled by the scene exposure to match the lit scene
         const lightScale = this.intensity * this.exposure;
         if (light) {
-            // direction towards the light - directional lights shine down their negative Y axis
-            light._node.getWorldTransform().getY(_tempDir).normalize();
+            // direction towards the light, against the direction it shines in
+            light.getDirection(_tempDir).mulScalar(-1);
             this._lightDir[0] = _tempDir.x;
             this._lightDir[1] = _tempDir.y;
             this._lightDir[2] = _tempDir.z;

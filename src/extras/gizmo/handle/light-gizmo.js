@@ -1,4 +1,5 @@
 import { math } from '../../../core/math/math.js';
+import { Mat4 } from '../../../core/math/mat4.js';
 import { Quat } from '../../../core/math/quat.js';
 import { Vec3 } from '../../../core/math/vec3.js';
 import { LIGHTSHAPE_DISK, LIGHTSHAPE_PUNCTUAL, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE, PROJECTION_PERSPECTIVE } from '../../../scene/constants.js';
@@ -19,7 +20,19 @@ const tmpV4 = new Vec3();
 const tmpV5 = new Vec3();
 const tmpV6 = new Vec3();
 const tmpQ1 = new Quat();
+const tmpM = new Mat4();
 const tmpC = new Vec3();
+
+// the space the shape of a light is drawn in, see LightGizmo#_shapeSpace
+const shapeRot = new Quat();
+const shapeMat = new Mat4();
+const shapeRight = new Vec3();
+const shapeForward = new Vec3();
+const shapeDir = new Vec3();
+
+// the turn from the frame of a light, which shines down its negative z-axis, to the space its
+// shape is drawn in, which shines down the negative y-axis
+const FRAME_TO_SHAPE = new Quat().setFromEulerAngles(90, 0, 0);
 
 const RECT = [
     new Vec3(-0.5, 0, -0.5),
@@ -120,9 +133,38 @@ class LightGizmo extends HandleGizmo {
     }
 
     /**
-     * Places rays along the direction a light shines.
+     * Sets up the space the shape of a light is drawn in: its negative y-axis is the direction the
+     * light shines in, its xz plane holds the area shape of the light, and its transform carries the
+     * scale of the light's entity along those axes.
      *
-     * @param {Entity} entity - The light entity.
+     * @param {LightComponent} light - The light.
+     * @private
+     */
+    _shapeSpace(light) {
+        const frameLight = light.light;
+        frameLight._getFrameRotation(shapeRot).mul(FRAME_TO_SHAPE);
+        frameLight._nodeToFrameRotation(Quat.IDENTITY, tmpQ1).mul(FRAME_TO_SHAPE);
+        shapeMat.mul2(light.entity.getWorldTransform(), tmpM.setTRS(Vec3.ZERO, tmpQ1, Vec3.ONE));
+        shapeRot.transformVector(Vec3.RIGHT, shapeRight);
+        shapeRot.transformVector(Vec3.FORWARD, shapeForward);
+        shapeRot.transformVector(Vec3.DOWN, shapeDir);
+    }
+
+    /**
+     * Gets whether the depth of a light's area shape is measured along the y-axis of its entity,
+     * rather than the z-axis, which it is with {@link featureLegacyLightDirection}.
+     *
+     * @param {LightComponent} light - The light.
+     * @returns {boolean} Whether the depth is along the y-axis.
+     * @private
+     */
+    _depthAlongY(light) {
+        return Math.abs(light.light._frameAxis(Vec3.UP, tmpV6).y) > 0.5;
+    }
+
+    /**
+     * Places rays along the direction a light shines, in the space of its shape.
+     *
      * @param {Vec3[]} starts - The world start points.
      * @param {number} count - The number of rays.
      * @param {number} length - The ray length.
@@ -130,17 +172,17 @@ class LightGizmo extends HandleGizmo {
      * @param {number} [alpha] - The alpha factor.
      * @private
      */
-    _rays(entity, starts, count, length, weight = 0.625, alpha = 0.55) {
-        const along = tmpV5.copy(entity.up).mulScalar(-length);
+    _rays(starts, count, length, weight = 0.625, alpha = 0.55) {
+        const along = tmpV5.copy(shapeDir).mulScalar(length);
         for (let i = 0; i < count; i++) {
             this._renderer.line(starts[i], tmpV6.add2(starts[i], along), weight, alpha);
         }
     }
 
     /**
-     * Gets a point of a circle in the xz plane of an entity.
+     * Gets a point of a circle in the xz plane of the space of a light's shape, across the
+     * direction the light shines in.
      *
-     * @param {Entity} entity - The entity.
      * @param {Vec3} center - The circle center.
      * @param {number} radius - The circle radius.
      * @param {number} angle - The angle in radians.
@@ -148,9 +190,9 @@ class LightGizmo extends HandleGizmo {
      * @returns {Vec3} The point.
      * @private
      */
-    _circlePoint(entity, center, radius, angle, out) {
-        out.copy(entity.right).mulScalar(Math.cos(angle) * radius);
-        return out.add(tmpC.copy(entity.forward).mulScalar(Math.sin(angle) * radius)).add(center);
+    _circlePoint(center, radius, angle, out) {
+        out.copy(shapeRight).mulScalar(Math.cos(angle) * radius);
+        return out.add(tmpC.copy(shapeForward).mulScalar(Math.sin(angle) * radius)).add(center);
     }
 
     /**
@@ -183,9 +225,10 @@ class LightGizmo extends HandleGizmo {
 
         const renderer = this._renderer;
         const { entity } = light;
-        const wtm = entity.getWorldTransform();
+        this._shapeSpace(light);
+        const wtm = shapeMat;
         const pos = entity.getPosition();
-        const rot = entity.getRotation();
+        const rot = shapeRot;
         const { x: sx, y: sy, z: sz } = wtm.getScale(tmpV1);
         const volume = this._theme.fill.a > 0;
         const radius = shape === LIGHTSHAPE_RECT ? 0.5 * Math.max(sx, sz) :
@@ -203,7 +246,7 @@ class LightGizmo extends HandleGizmo {
                 for (let i = 0; i < rect.length; i++) {
                     renderer.line(rect[i], rect[(i + 1) % rect.length], 1.1);
                 }
-                this._rays(entity, rect, rect.length, 0.17 * (sx + sz));
+                this._rays(rect, rect.length, 0.17 * (sx + sz));
 
                 // edge midpoints alternate between depth (z) and width (x)
                 if (detailed) {
@@ -224,12 +267,12 @@ class LightGizmo extends HandleGizmo {
                 }
                 renderer.ring(pos, rot, radius, 1.1);
                 for (let i = 0; i < RAYS; i++) {
-                    this._circlePoint(entity, pos, radius, 2 * Math.PI * i / RAYS, rays[i]);
+                    this._circlePoint(pos, radius, 2 * Math.PI * i / RAYS, rays[i]);
                 }
-                this._rays(entity, rays, RAYS, 0.67 * radius);
+                this._rays(rays, RAYS, 0.67 * radius);
                 if (detailed) {
                     for (let i = 0; i < 4; i++) {
-                        const rim = this._circlePoint(entity, pos, radius, 0.5 * Math.PI * i, tmpV2);
+                        const rim = this._circlePoint(pos, radius, 0.5 * Math.PI * i, tmpV2);
                         if (this._handle(rim, this._theme.primary, entity, 'radius', i, pos, tmpV3.sub2(rim, pos).normalize())) {
                             this._readoutAt(rim, '⌀', this._theme.primary, 2 * radius);
                         }
@@ -272,7 +315,8 @@ class LightGizmo extends HandleGizmo {
         const renderer = this._renderer;
         const { entity, range, innerConeAngle, outerConeAngle } = light;
         const apex = entity.getPosition();
-        const dir = tmpV1.copy(entity.up).mulScalar(-1);
+        this._shapeSpace(light);
+        const dir = tmpV1.copy(shapeDir);
         const outer = outerConeAngle * math.DEG_TO_RAD;
         const inner = innerConeAngle * math.DEG_TO_RAD;
         const length = range * Math.cos(outer);
@@ -283,12 +327,12 @@ class LightGizmo extends HandleGizmo {
 
         if (this._theme.fill.a > 0 && length > 1e-4) {
             const mid = tmpV4.copy(dir).mulScalar(0.5 * length).add(apex);
-            renderer.cone('cone', mid, entity.getRotation(), tmpV5.set(2 * radius, length, 2 * radius));
+            renderer.cone('cone', mid, shapeRot, tmpV5.set(2 * radius, length, 2 * radius));
         }
 
-        // edges along the entity x and z axes
+        // edges along the x and z axes of the space of the shape
         for (let i = 0; i < 4; i++) {
-            renderer.line(apex, this._circlePoint(entity, center, radius, 0.5 * Math.PI * i, tmpV4));
+            renderer.line(apex, this._circlePoint(center, radius, 0.5 * Math.PI * i, tmpV4));
         }
         renderer.circle(center, dir, radius, 1.1);
         if (innerConeAngle > 0 && innerConeAngle < outerConeAngle) {
@@ -297,7 +341,7 @@ class LightGizmo extends HandleGizmo {
 
         // range cap arcs, colored while their angle handle is active
         for (let i = 0; i < 4; i++) {
-            const radial = this._circlePoint(entity, Vec3.ZERO, 1, 0.5 * Math.PI * i, tmpV4);
+            const radial = this._circlePoint(Vec3.ZERO, 1, 0.5 * Math.PI * i, tmpV4);
             const color = this._active(entity, 'outerConeAngle', i) ? this._theme.tertiary :
                 this._active(entity, 'innerConeAngle', i) ? this._theme.secondary : null;
             renderer.arc(apex, dir, radial, range, 0, outer, color ? 1 : 0.625, color ? 1 : 0.6, color);
@@ -319,14 +363,14 @@ class LightGizmo extends HandleGizmo {
         }
         for (let i = 0; i < 4; i++) {
             const angle = 0.5 * Math.PI * i;
-            const radial = this._circlePoint(entity, Vec3.ZERO, 1, angle, tmpV5);
+            const radial = this._circlePoint(Vec3.ZERO, 1, angle, tmpV5);
             const normal = tmpV6.cross(radial, dir).normalize();
-            const rim = this._circlePoint(entity, center, radius, angle, tmpV4);
+            const rim = this._circlePoint(center, radius, angle, tmpV4);
             if (this._handle(rim, this._theme.tertiary, entity, 'outerConeAngle', i, apex, normal, true)) {
                 this._readoutAt(rim, 'θ<sub>o</sub>', this._theme.tertiary, outerConeAngle, '°');
             }
             if (innerConeAngle > 0) {
-                const ring = this._circlePoint(entity, innerCenter, innerRadius, angle, tmpV4);
+                const ring = this._circlePoint(innerCenter, innerRadius, angle, tmpV4);
                 if (this._handle(ring, this._theme.secondary, entity, 'innerConeAngle', i, apex, normal, true)) {
                     this._readoutAt(ring, 'θ<sub>i</sub>', this._theme.secondary, innerConeAngle, '°');
                 }
@@ -344,15 +388,16 @@ class LightGizmo extends HandleGizmo {
         const renderer = this._renderer;
         const { entity } = light;
         const pos = entity.getPosition();
-        const rot = entity.getRotation();
+        this._shapeSpace(light);
+        const rot = shapeRot;
         const scale = this._getScreenScale(pos);
         const radius = 0.24 * scale;
 
         renderer.ring(pos, rot, radius);
         for (let i = 0; i < RAYS; i++) {
-            this._circlePoint(entity, pos, radius, 2 * Math.PI * i / RAYS, rays[i]);
+            this._circlePoint(pos, radius, 2 * Math.PI * i / RAYS, rays[i]);
         }
-        this._rays(entity, rays, RAYS, 0.58 * scale, 0.7, 0.75);
+        this._rays(rays, RAYS, 0.58 * scale, 0.7, 0.75);
         renderer.arrow(pos, tmpQ1.copy(rot).mul(FLIP), scale);
 
         // the icon sits on the light, moved toward the camera past the arrow so it draws on top
@@ -458,7 +503,7 @@ class LightGizmo extends HandleGizmo {
             }
             case 'outerConeAngle':
             case 'innerConeAngle': {
-                const dir = tmpV2.copy(entity.up).mulScalar(-1);
+                const dir = tmpV2.copy(light.direction);
                 const along = offset.dot(dir);
                 const across = tmpV3.copy(dir).mulScalar(-along).add(offset).length();
                 const angle = this._snapAngle(Math.atan2(across, along) * math.RAD_TO_DEG);
@@ -475,16 +520,24 @@ class LightGizmo extends HandleGizmo {
                 break;
             }
             case 'depth': {
-                entity.setLocalScale(start.x, start.y, Math.max(this._snapLength(2 * dist), MIN_SIZE) / parent.z);
+                const depth = Math.max(this._snapLength(2 * dist), MIN_SIZE);
+                if (this._depthAlongY(light)) {
+                    entity.setLocalScale(start.x, depth / parent.y, start.z);
+                } else {
+                    entity.setLocalScale(start.x, start.y, depth / parent.z);
+                }
                 break;
             }
             case 'radius': {
-                // a disk's radius is a quarter of its width plus depth and snaps by diameter
+                // a disk's radius is a quarter of its width plus depth and snaps by diameter, and
+                // keeps the scale across it
                 const disk = light.shape === LIGHTSHAPE_DISK;
-                const radius = disk ? 0.25 * (world.x + world.z) : 0.5 * Math.max(world.x, world.y, world.z);
+                const alongY = this._depthAlongY(light);
+                const radius = disk ? 0.25 * (world.x + (alongY ? world.y : world.z)) : 0.5 * Math.max(world.x, world.y, world.z);
                 const snapped = disk ? 0.5 * this._snapLength(2 * dist) : this._snapLength(dist);
                 const factor = Math.max(snapped, MIN_SIZE) / radius;
-                entity.setLocalScale(start.x * factor, disk ? start.y : start.y * factor, start.z * factor);
+                entity.setLocalScale(start.x * factor, disk && !alongY ? start.y : start.y * factor,
+                    disk && alongY ? start.z : start.z * factor);
                 break;
             }
         }

@@ -416,10 +416,10 @@ class LensFlareEffect extends CameraFrameEffect {
                     fade = 0;
                 }
 
-                // lights shine along the negative y axis of their entity
+                // a directional light's source is against the direction it shines in
                 if (light.type === 'directional') {
                     directional = true;
-                    _direction.copy(entity.up);
+                    _direction.copy(light.direction).mulScalar(-1);
                 } else {
                     _position.copy(entity.getPosition());
 
@@ -428,7 +428,7 @@ class LensFlareEffect extends CameraFrameEffect {
                         const cosOuter = Math.cos(light.outerConeAngle * math.DEG_TO_RAD);
                         const cosInner = Math.cos(light.innerConeAngle * math.DEG_TO_RAD);
                         _toCamera.sub2(cameraPosition, _position).normalize();
-                        const cosAngle = -_toCamera.dot(entity.up);
+                        const cosAngle = _toCamera.dot(light.direction);
                         fade *= cosInner > cosOuter ? math.smoothstep(cosOuter, cosInner, cosAngle) : (cosAngle >= cosOuter ? 1 : 0);
                     }
                 }

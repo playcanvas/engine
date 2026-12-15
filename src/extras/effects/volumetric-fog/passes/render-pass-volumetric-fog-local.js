@@ -300,9 +300,8 @@ class RenderPassVolumetricFogLocal extends RenderPassShaderQuad {
         this._lightColor[1] = color[1] * scale;
         this._lightColor[2] = color[2] * scale;
 
-        // spot lights shine down the negative Y axis of their node
         if (isSpot) {
-            light._node.getWorldTransform().getY(_tempDir).mulScalar(-1).normalize();
+            light.getDirection(_tempDir);
         }
         this._lightDir[0] = isSpot ? _tempDir.x : 0;
         this._lightDir[1] = isSpot ? _tempDir.y : 0;

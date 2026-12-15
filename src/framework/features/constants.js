@@ -248,3 +248,11 @@ export const FEATURE_PROJECT_ASSETS = 'projectAssets';
  * @ignore
  */
 export const FEATURE_CUBEMAP_ASSETS = 'cubemapAssets';
+
+/**
+ * The name of the legacy light direction feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_LEGACY_LIGHT_DIRECTION = 'legacyLightDirection';

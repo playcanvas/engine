@@ -463,13 +463,13 @@ describe('WireRenderer', function () {
             expect(wire.color).to.equal(Color.YELLOW);
         });
 
-        it('aims along the negative y-axis of the entity, not its forward axis', function () {
+        it('aims along the direction the light shines, the forward axis of the entity', function () {
             const entity = addLight('directional');
             entity.setLocalEulerAngles(0, 0, 0);
             wire.light(entity.light, 10);
 
-            // the arrow shaft is the first segment, running from the entity to entity - up * size
-            expect(positionsOf(2).map(v => +v.toFixed(4))).to.deep.equal([0, 0, 0, 0, -10, 0]);
+            // the arrow shaft is the first segment, running from the entity to entity + forward * size
+            expect(positionsOf(2).map(v => +v.toFixed(4) + 0)).to.deep.equal([0, 0, 0, 0, 0, -10]);
         });
     });
 });

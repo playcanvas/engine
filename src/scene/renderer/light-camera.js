@@ -11,6 +11,7 @@ import {
 import { Camera } from '../camera.js';
 import { GraphNode } from '../graph-node.js';
 
+const _frameRotation = new Quat();
 const _viewMat = new Mat4();
 const _viewProjMat = new Mat4();
 const _viewportMatrix = new Mat4();
@@ -97,8 +98,7 @@ class LightCamera {
 
         const cookieNode = cookieCamera._node;
         cookieNode.setPosition(light._node.getPosition());
-        cookieNode.setRotation(light._node.getRotation());
-        cookieNode.rotateLocal(-90, 0, 0);
+        cookieNode.setRotation(light._getFrameRotation(_frameRotation));
 
         _viewMat.setTRS(cookieNode.getPosition(), cookieNode.getRotation(), Vec3.ONE).invert();
         _viewProjMat.mul2(cookieCamera.projectionMatrix, _viewMat);
