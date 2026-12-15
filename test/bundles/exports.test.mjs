@@ -53,4 +53,13 @@ describe('build / exports', function () {
         expect(() => import.meta.resolve('playcanvas/webgl')).to.throw();
         expect(() => import.meta.resolve('playcanvas/webgpu')).to.throw();
     });
+
+    // the build files are not package subpaths: importing one beside the root entry point would
+    // bundle a second copy of the engine, so they are only reached by file path or URL
+    it('exposes no build subpaths', function () {
+        expect(() => import.meta.resolve('playcanvas/build/playcanvas.mjs')).to.throw();
+        expect(() => import.meta.resolve('playcanvas/build/playcanvas.js')).to.throw();
+        expect(() => import.meta.resolve('playcanvas/build/playcanvas/src/index.js')).to.throw();
+        expect(import.meta.resolve('playcanvas/package.json')).to.match(/\/package\.json$/);
+    });
 });
