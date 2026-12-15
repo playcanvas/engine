@@ -188,28 +188,31 @@ class Culler {
 
         const { renderer } = this;
 
-        // the requests are only made by shadow passes, which exist when shadows are installed
-        const shadowRendererLocal = renderer._shadowRendererLocal;
-        const shadowRendererDirectional = renderer._shadowRendererDirectional;
-        if (!shadowRendererLocal || !shadowRendererDirectional) {
-            return;
-        }
+        // The requests are only made by shadow passes, which exist when the shadows of that kind of
+        // light are installed. Local and directional shadows are installed independently, so each
+        // shadow renderer may exist without the other.
 
         // Local passes share one cull per light, including the combined six-face omni cull.
-        const localRequests = this._localShadowCullRequests;
-        for (let i = 0; i < localRequests.length; i++) {
-            shadowRendererLocal.cull(localRequests[i].light, comp);
+        const shadowRendererLocal = renderer._shadowRendererLocal;
+        if (shadowRendererLocal) {
+            const localRequests = this._localShadowCullRequests;
+            for (let i = 0; i < localRequests.length; i++) {
+                shadowRendererLocal.cull(localRequests[i].light, comp);
+            }
         }
 
         // Only scheduled directional shadow passes need caster culling and cascade fitting. A light
         // with shadow bounds requests a single cull for all cameras, without a camera.
-        const requests = this._directionalShadowCullRequests;
-        for (let i = 0; i < requests.length; i++) {
-            const { light, camera, shadowCascadeMask } = requests[i];
-            if (camera) {
-                shadowRendererDirectional.cull(light, comp, camera, null, shadowCascadeMask);
-            } else {
-                shadowRendererDirectional.cullBounds(light, comp);
+        const shadowRendererDirectional = renderer._shadowRendererDirectional;
+        if (shadowRendererDirectional) {
+            const requests = this._directionalShadowCullRequests;
+            for (let i = 0; i < requests.length; i++) {
+                const { light, camera, shadowCascadeMask } = requests[i];
+                if (camera) {
+                    shadowRendererDirectional.cull(light, comp, camera, null, shadowCascadeMask);
+                } else {
+                    shadowRendererDirectional.cullBounds(light, comp);
+                }
             }
         }
     }
