@@ -25,6 +25,9 @@ describe('XrMenu', function () {
     let left;
     let right;
 
+    // the radius of an index fingertip
+    const TIP_RADIUS = 0.005;
+
     /**
      * Creates a stand-in for a controller. As with XR input, its pose and its target ray are in
      * the space of the rig, so that moving the rig moves them.
@@ -58,15 +61,16 @@ describe('XrMenu', function () {
     };
 
     /**
-     * Creates a stand-in for a tracked hand, with no target ray of its own, whose index fingertip
-     * is at a point in the world.
+     * Creates a stand-in for a tracked hand, whose index fingertip is at a point in the world. As
+     * with a controller, its target ray, once it has one, is in the space of the rig.
      *
      * @param {string} handedness - 'left' or 'right'.
-     * @param {Vec3} tip - Where the index fingertip is.
+     * @param {Vec3} tip - Where the index fingertip is. Moving the point moves the fingertip.
      * @returns {EventHandler} The hand.
      */
     const createHand = (handedness, tip) => {
         const hand = new EventHandler();
+        const joint = { getPosition: () => tip, radius: TIP_RADIUS };
         Object.assign(hand, {
             handedness,
             profiles: [],
@@ -74,10 +78,12 @@ describe('XrMenu', function () {
             targetRayMode: 'tracked-pointer',
             hand: {
                 tracking: true,
-                getJointById: id => (id === 'index-finger-tip' ? { getPosition: () => tip } : null)
+                getJointById: id => (id === 'index-finger-tip' ? joint : null)
             },
-            getOrigin: () => null,
-            getDirection: () => null
+            rayOrigin: null,
+            rayDirection: null,
+            getOrigin: () => hand.rayOrigin && rig.getWorldTransform().transformPoint(hand.rayOrigin, new Vec3()),
+            getDirection: () => hand.rayDirection && rig.getRotation().transformVector(hand.rayDirection, new Vec3())
         });
         return hand;
     };
@@ -153,14 +159,15 @@ describe('XrMenu', function () {
     const hide = toggle;
 
     /**
-     * Points the ray of the right controller at a point, from 0.3 meters in front of it.
+     * Points the ray of an input source at a point, from 0.3 meters in front of it.
      *
      * @param {Vec3} target - The point, in the world.
+     * @param {EventHandler} [source] - The input source, the right controller by default.
      */
-    const aimAt = (target) => {
+    const aimAt = (target, source = right) => {
         const toRig = new Mat4().copy(rig.getWorldTransform()).invert();
-        right.rayOrigin = toRig.transformPoint(target, new Vec3()).add(new Vec3(0, 0, 0.3));
-        right.rayDirection = new Vec3(0, 0, -1);
+        source.rayOrigin = toRig.transformPoint(target, new Vec3()).add(new Vec3(0, 0, 0.3));
+        source.rayDirection = new Vec3(0, 0, -1);
     };
 
     const button = index => app.root.findByName(`MenuButton_${index}`);
@@ -293,6 +300,29 @@ describe('XrMenu', function () {
             expect(Math.abs(dot)).to.be.above(0.9999);
         });
 
+        it('picks no buttons with the ray of the controller holding it', function () {
+            show();
+            aimAt(button(1).getPosition(), left);
+            frames(1);
+            expect(script.isPointerOverMenu).to.equal(false);
+        });
+
+        it('picks its buttons where they are once the rig has moved', function () {
+            show();
+
+            // where the second button will be once the rig has moved 5 meters, and the menu with it
+            const target = button(1).getPosition().clone().add(new Vec3(5, 0, 0));
+
+            // the ray on the first button for a frame, then on where the second will be
+            aimAt(button(0).getPosition());
+            frames(1);
+            rig.setPosition(5, 0, 0);
+            aimAt(target);
+            frames(1);
+            expect(script.isPointerOverMenu).to.equal(true);
+            expect(button(1).getLocalScale().x).to.be.above(1);
+        });
+
         it('eases toward where the controller moves within the rig', function () {
             show();
             const before = container().getPosition().clone();
@@ -307,19 +337,183 @@ describe('XrMenu', function () {
 
     describe('with hands', function () {
 
-        it('hovers the button a fingertip is on rather than one a ray is on', function () {
+        let clicks;
+
+        beforeEach(function () {
+            // the menu pinned in front of the camera, facing it along +z
             script.alwaysVisible = true;
             frames(30);
+            clicks = [];
+            app.on('menu:first', () => clicks.push('first'));
+            app.on('menu:second', () => clicks.push('second'));
+        });
 
+        /**
+         * A point on a button, halfway up it, or in front of it.
+         *
+         * @param {number} index - The button.
+         * @param {number} across - How far across the button, from 0 at its left edge to 1 at
+         * its right.
+         * @param {number} depth - How far in front of the button, in meters.
+         * @returns {Vec3} The point, in the world.
+         */
+        const onButton = (index, across, depth) => {
+            const [bl, br, , tl] = button(index).element.worldCorners;
+            return new Vec3().lerp(bl, br, across).add(new Vec3().sub2(tl, bl).mulScalar(0.5)).add(new Vec3(0, 0, depth));
+        };
+
+        /**
+         * Brings in the hands: the left one out of the way, and the right one with its index
+         * fingertip at a point.
+         *
+         * @param {Vec3} tip - Where the right index fingertip is.
+         * @returns {EventHandler} The right hand.
+         */
+        const addHands = (tip) => {
+            xr.input.fire('add', createHand('left', new Vec3(0, -10, 0)));
+            const hand = createHand('right', tip);
+            xr.input.fire('add', hand);
+            frames(1);
+            return hand;
+        };
+
+        /**
+         * Moves a fingertip to a point in steps, one a frame.
+         *
+         * @param {Vec3} tip - The fingertip.
+         * @param {Vec3} to - The point.
+         * @param {number} [steps] - The number of frames it takes.
+         */
+        const moveTip = (tip, to, steps = 10) => {
+            const from = tip.clone();
+            for (let i = 1; i <= steps; i++) {
+                tip.lerp(from, to, i / steps);
+                frames(1);
+            }
+        };
+
+        it('hovers the button a fingertip is on rather than one a ray is on', function () {
             // the right index fingertip 4 centimeters in front of the first button, near enough
             // to hover it without pressing it, and the right controller's ray on the second
-            const tip = button(0).getPosition().clone().add(new Vec3(0, 0, 0.04));
-            xr.input.fire('add', createHand('left', new Vec3(0, -10, 0)));
-            xr.input.fire('add', createHand('right', tip));
+            const tip = onButton(0, 0.5, 0.04);
+            addHands(tip);
             aimAt(button(1).getPosition());
             frames(1);
             expect(button(0).getLocalScale().x).to.be.above(1);
             expect(button(1).getLocalScale().x).to.equal(1);
+            expect(clicks).to.be.empty;
+        });
+
+        it('lightens the button a fingertip hovers as the fingertip nears it', function () {
+            const tip = onButton(0, 0.5, TIP_RADIUS + 0.04);
+            addHands(tip);
+            const far = button(0).element.color.clone();
+            tip.copy(onButton(0, 0.5, TIP_RADIUS + 0.01));
+            frames(1);
+            const near = button(0).element.color.clone();
+
+            // from the hover color toward the press color
+            expect(far.b).to.be.above(script.hoverColor.b);
+            expect(near.r).to.be.above(far.r);
+            expect(near.r).to.be.below(script.pressColor.r);
+            expect(clicks).to.be.empty;
+        });
+
+        it('keeps the hover color of a button a ray is on', function () {
+            const hand = addHands(onButton(0, 0.5, 0.3));
+            aimAt(button(1).getPosition(), hand);
+            frames(1);
+            const { r, g, b } = button(1).element.color;
+            expect([r, g, b]).to.deep.equal([script.hoverColor.r, script.hoverColor.g, script.hoverColor.b]);
+        });
+
+        it('presses a button where a fingertip reaches its surface, even near its ends', function () {
+            const tip = onButton(0, 0.95, 0.03);
+            addHands(tip);
+            moveTip(tip, onButton(0, 0.95, 0));
+            expect(clicks).to.deep.equal(['first']);
+        });
+
+        it('presses the button a fingertip reaches rather than one it passes on the way', function () {
+            // from in front of the first button, down at an angle to the second
+            const tip = onButton(0, 0.5, 0.03);
+            addHands(tip);
+            moveTip(tip, onButton(1, 0.5, 0), 20);
+            expect(clicks).to.deep.equal(['second']);
+        });
+
+        it('takes no press from a fingertip coming out from behind its buttons', function () {
+            const tip = onButton(0, 0.5, -0.03);
+            addHands(tip);
+            moveTip(tip, onButton(0, 0.5, 0.03));
+            expect(clicks).to.be.empty;
+
+            // in front now, it presses
+            moveTip(tip, onButton(0, 0.5, 0));
+            expect(clicks).to.deep.equal(['first']);
+        });
+
+        it('presses its buttons where they are once the rig has moved', function () {
+            const tip = onButton(0, 0.5, 0.03);
+            const surface = onButton(0, 0.5, 0).add(new Vec3(5, 0, 0));
+            addHands(tip);
+
+            // the rig moves 5 meters, and the menu and the hand with it
+            rig.setPosition(5, 0, 0);
+            tip.add(new Vec3(5, 0, 0));
+            moveTip(tip, surface);
+            expect(clicks).to.deep.equal(['first']);
+        });
+
+        it('moves with the rig when a press moves it', function () {
+            // the first button takes the rig 5 meters, as going back to the start does
+            app.on('menu:first', () => rig.setPosition(5, 0, 0));
+            const camera = app.root.findByName('camera');
+            const tip = onButton(0, 0.5, 0.03);
+            const surface = onButton(0, 0.5, 0);
+            addHands(tip);
+            const offset = container().getPosition().clone().sub(camera.getPosition());
+
+            // the frame the fingertip presses the button
+            moveTip(tip, surface, 1);
+            expect(clicks).to.deep.equal(['first']);
+            const now = container().getPosition().clone().sub(camera.getPosition());
+            expect(now.distance(offset)).to.be.below(1e-4);
+        });
+
+        it('presses again only once the fingertip has come back out', function () {
+            script.pressCooldown = 0;
+            const tip = onButton(0, 0.5, 0.03);
+            addHands(tip);
+            moveTip(tip, onButton(0, 0.5, 0));
+            frames(30);
+            expect(clicks).to.deep.equal(['first']);
+
+            // back out by half a centimeter, and in again
+            moveTip(tip, onButton(0, 0.5, TIP_RADIUS + 0.005));
+            moveTip(tip, onButton(0, 0.5, 0));
+            expect(clicks).to.deep.equal(['first']);
+
+            // back out by 2 centimeters, and in again
+            moveTip(tip, onButton(0, 0.5, TIP_RADIUS + 0.02));
+            moveTip(tip, onButton(0, 0.5, 0));
+            expect(clicks).to.deep.equal(['first', 'first']);
+        });
+
+        it('ignores the ray of a hand reaching for its buttons', function () {
+            // the right index fingertip 8 centimeters in front of the first button, too far to
+            // hover it, and the right hand's ray on the second
+            const tip = onButton(0, 0.5, 0.08);
+            const hand = addHands(tip);
+            aimAt(button(1).getPosition(), hand);
+            frames(1);
+            expect(script.isPointerOverMenu).to.equal(false);
+
+            // the hand draws back, and its ray picks the second button
+            tip.copy(onButton(0, 0.5, 0.3));
+            frames(1);
+            expect(button(1).getLocalScale().x).to.be.above(1);
+            expect(clicks).to.be.empty;
         });
     });
 
