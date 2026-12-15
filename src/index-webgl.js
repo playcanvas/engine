@@ -7,7 +7,6 @@
 export * from './index.js';
 export { createGraphicsDevice } from './platform/graphics/graphics-device-create-webgl.js';
 export { AppOptionsWebgl as AppOptions } from './framework/app-options.js';
-export { featureParticlesWebgl as featureParticles } from './framework/features/feature-particles.js';
 export { featureGsplatWebgl as featureGsplat } from './framework/features/feature-gsplat.js';
 export { featureFontAssetsWebgl as featureFontAssets } from './framework/features/feature-font-assets.js';
 export { featureAllWebgl as featureAll } from './framework/features/feature-all.js';

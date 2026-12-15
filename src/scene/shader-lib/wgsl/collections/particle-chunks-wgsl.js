@@ -98,3 +98,13 @@ export const particleChunksWGSL = {
         particle_wrapVS
     }
 };
+
+/**
+ * The particle chunks that `#chunks/particle` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/particle` exports `particleChunks`, so the module
+ * that imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const particleChunks = [particleChunksWGSL];

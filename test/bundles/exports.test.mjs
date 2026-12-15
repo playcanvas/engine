@@ -59,7 +59,6 @@ describe('build / exports', function () {
                 specifier: 'playcanvas/webgl',
                 file: 'index-webgl.js',
                 create: 'graphics-device-create-webgl.js',
-                particles: 'featureParticlesWebgl',
                 gsplat: 'featureGsplatWebgl',
                 fontAssets: 'featureFontAssetsWebgl',
                 all: 'featureAllWebgl',
@@ -75,7 +74,6 @@ describe('build / exports', function () {
                 specifier: 'playcanvas/webgpu',
                 file: 'index-webgpu.js',
                 create: 'graphics-device-create-webgpu.js',
-                particles: 'featureParticlesWebgpu',
                 gsplat: 'featureGsplatWebgpu',
                 fontAssets: 'featureFontAssetsWebgpu',
                 all: 'featureAllWebgpu',
@@ -107,7 +105,9 @@ describe('build / exports', function () {
                     expect(exportNames(ns)).to.deep.equal(source);
                     expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.equal(create.createGraphicsDevice);
                     expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.not.equal(root.createGraphicsDevice);
-                    expect(ns.featureParticles, 'featureParticles').to.equal(particles[entry.particles]);
+                    // one feature for both devices, its shader chunks picked by package condition
+                    expect(ns.featureParticles, 'featureParticles').to.equal(particles.featureParticles);
+                    expect(ns.featureParticles, 'featureParticles').to.equal(root.featureParticles);
                     expect(ns.featureGsplat, 'featureGsplat').to.equal(gsplat[entry.gsplat]);
                     expect(ns.featureFontAssets, 'featureFontAssets').to.equal(fontAssets[entry.fontAssets]);
                     expect(ns.featureAll, 'featureAll').to.equal(all[entry.all]);

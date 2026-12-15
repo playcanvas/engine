@@ -8,7 +8,7 @@ import { featureFontAssetsWebgl, featureFontAssetsWebgpu } from './feature-font-
 import { featureGltfAssets } from './feature-gltf-assets.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from './feature-gsplat.js';
 import { featureI18n } from './feature-i18n.js';
-import { featureParticlesWebgl, featureParticlesWebgpu } from './feature-particles.js';
+import { featureParticles } from './feature-particles.js';
 import { featureProjectAssets } from './feature-project-assets.js';
 import { featureRender } from './feature-render.js';
 import { featureScripts } from './feature-scripts.js';
@@ -62,7 +62,7 @@ export const featureAllWebgl = /* #__PURE__ */ new Feature({
     name: 'all-webgl',
     // #endif
     requires: [
-        allCore, featureFontAssetsWebgl, featureParticlesWebgl, featureGsplatWebgl,
+        allCore, featureFontAssetsWebgl, featureParticles, featureGsplatWebgl,
         featureLightsWebgl, featureAreaLightsWebgl, featureLightmapperWebgl, featureXrWebgl
     ]
 });
@@ -78,7 +78,7 @@ export const featureAllWebgpu = /* #__PURE__ */ new Feature({
     name: 'all-webgpu',
     // #endif
     requires: [
-        allCore, featureFontAssetsWebgpu, featureParticlesWebgpu, featureGsplatWebgpu,
+        allCore, featureFontAssetsWebgpu, featureParticles, featureGsplatWebgpu,
         featureLightsWebgpu, featureAreaLightsWebgpu, featureLightmapperWebgpu, featureXrWebgpu
     ]
 });

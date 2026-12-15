@@ -1,3 +1,4 @@
+import { platformCondition } from '#platform-condition';
 import { math } from '../../../core/math/math.js';
 import { Debug } from '../../../core/debug.js';
 import { platform } from '../../../core/platform.js';
@@ -421,6 +422,11 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * to use. If not specified, a new context will be created.
      */
     constructor(canvas, options = {}) {
+        // a bundle built for the other platform has none of this device's shaders
+        if (platformCondition === 'webgpu') {
+            throw new Error('A WebGL device cannot be created: the engine was bundled with the \'playcanvas-webgpu\' package condition, which leaves out the WebGL shaders. Bundle with \'playcanvas-webgl\', or with no platform condition to support both.');
+        }
+
         super(canvas, options);
         options = this.initOptions;
 

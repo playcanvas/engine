@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -7,22 +10,46 @@ import { AppOptions } from '../../../src/framework/app-options.js';
 import { ParticleSystemComponentSystem } from '../../../src/framework/components/particle-system/system.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { FEATURE_PARTICLES } from '../../../src/framework/features/constants.js';
-import {
-    featureParticles, featureParticlesWebgl, featureParticlesWebgpu
-} from '../../../src/framework/features/feature-particles.js';
+import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
+import { Feature } from '../../../src/scene/features/feature.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { ParticleEmitter } from '../../../src/scene/particle-system/particle-emitter.js';
-import { particleChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/particle-chunks-glsl.js';
+import {
+    particleChunksGLSL, particleChunks as particleChunksGlslTarget
+} from '../../../src/scene/shader-lib/glsl/collections/particle-chunks-glsl.js';
 import { shaderChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
-import { particleChunksWGSL } from '../../../src/scene/shader-lib/wgsl/collections/particle-chunks-wgsl.js';
+import {
+    particleChunksWGSL, particleChunks as particleChunksWgslTarget
+} from '../../../src/scene/shader-lib/wgsl/collections/particle-chunks-wgsl.js';
 import { createApp } from '../../app.mjs';
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
 const EMITTER_ASSERT = 'A particle emitter needs the particle shader chunks of its device, installed by featureParticles.';
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+// the languages of the particle chunks that '#chunks/particle' resolves to in node with the given
+// package conditions, as a bundler with the same conditions would resolve it
+const resolvedLanguages = (conditions) => {
+    const script = 'import(\'#chunks/particle\').then(m => console.log(m.particleChunks.map(c => c.language).join()))';
+    return execFileSync(process.execPath, [
+        ...conditions.map(condition => `--conditions=${condition}`),
+        '--input-type=module', '--eval', script
+    ], { cwd: ROOT, encoding: 'utf8' }).trim();
+};
+
+// a feature with the particle chunks one target of '#chunks/particle' holds, standing in for
+// featureParticles bundled with that target's condition
+const featureWithChunks = chunks => new Feature({
+    // #if _DEBUG
+    name: 'particle-chunks-test',
+    // #endif
+    chunks
+});
 
 describe('Particles feature', function () {
 
@@ -86,29 +113,30 @@ describe('Particles feature', function () {
         expect(entity.particlesystem).to.exist;
     });
 
-    it('installs the chunks of WebGL only with the WebGL feature', function () {
-        app = createMinimalApp({ features: [featureParticlesWebgl] });
+    it('resolves #chunks/particle to the chunks of the language of the package condition', function () {
+        expect(resolvedLanguages([])).to.equal(`${SHADERLANGUAGE_GLSL},${SHADERLANGUAGE_WGSL}`);
+        expect(resolvedLanguages(['playcanvas-webgl'])).to.equal(SHADERLANGUAGE_GLSL);
+        expect(resolvedLanguages(['playcanvas-webgpu'])).to.equal(SHADERLANGUAGE_WGSL);
+    });
 
-        expect(hasFeature(app.graphicsDevice, FEATURE_PARTICLES)).to.equal(true);
-        expect(app.systems.particlesystem).to.be.an.instanceof(ParticleSystemComponentSystem);
+    it('holds one collection of each language in each target of #chunks/particle', function () {
+        expect(particleChunksGlslTarget).to.deep.equal([particleChunksGLSL]);
+        expect(particleChunksWgslTarget).to.deep.equal([particleChunksWGSL]);
+    });
+
+    it('installs the chunks of WebGL only with the WebGL target', function () {
+        app = createMinimalApp({});
+        installFeatures(app, [featureWithChunks(particleChunksGlslTarget)]);
+
         expect(glslChunk()).to.equal(particleChunksGLSL.chunks.particle_shaderVS);
         expect(wgslChunk()).to.be.undefined;
     });
 
-    it('installs the chunks of WebGPU only with the WebGPU feature', function () {
-        app = createMinimalApp({ features: [featureParticlesWebgpu] });
+    it('installs the chunks of WebGPU only with the WebGPU target', function () {
+        app = createMinimalApp({});
+        installFeatures(app, [featureWithChunks(particleChunksWgslTarget)]);
 
-        expect(hasFeature(app.graphicsDevice, FEATURE_PARTICLES)).to.equal(true);
-        expect(app.systems.particlesystem).to.be.an.instanceof(ParticleSystemComponentSystem);
         expect(glslChunk()).to.be.undefined;
-        expect(wgslChunk()).to.equal(particleChunksWGSL.chunks.particle_shaderVS);
-    });
-
-    it('adds the component system once when several variants are installed', function () {
-        app = createMinimalApp({ features: [featureParticlesWebgl, featureParticles, featureParticlesWebgpu] });
-
-        expect(app.systems.list.filter(system => system instanceof ParticleSystemComponentSystem)).to.have.lengthOf(1);
-        expect(glslChunk()).to.equal(particleChunksGLSL.chunks.particle_shaderVS);
         expect(wgslChunk()).to.equal(particleChunksWGSL.chunks.particle_shaderVS);
     });
 
@@ -139,12 +167,12 @@ describe('Particles feature', function () {
 
     describe('particle emitter', function () {
 
-        // an application with the particles feature of the device the tests run on, or of the other
-        // device, which leaves the device without its own chunks
-        const createEmitterApp = (ownDevice) => {
+        // an application with the particle chunks of the language of the device the tests run on,
+        // or of the other language, as a bundle built with the wrong package condition would have
+        const createEmitterApp = (ownLanguage) => {
             const emitterApp = createMinimalApp({});
-            const isWebGPU = emitterApp.graphicsDevice.isWebGPU;
-            installFeatures(emitterApp, [isWebGPU === ownDevice ? featureParticlesWebgpu : featureParticlesWebgl]);
+            const isWgsl = emitterApp.graphicsDevice.shaderLanguage === SHADERLANGUAGE_WGSL;
+            installFeatures(emitterApp, [featureWithChunks(isWgsl === ownLanguage ? particleChunksWgslTarget : particleChunksGlslTarget)]);
             return emitterApp;
         };
 
@@ -169,7 +197,7 @@ describe('Particles feature', function () {
             const device = app.graphicsDevice;
             const isWgsl = device.shaderLanguage === SHADERLANGUAGE_WGSL;
             device.shaderLanguage = isWgsl ? SHADERLANGUAGE_GLSL : SHADERLANGUAGE_WGSL;
-            installFeatures(app, [isWgsl ? featureParticlesWebgl : featureParticlesWebgpu]);
+            installFeatures(app, [featureWithChunks(isWgsl ? particleChunksGlslTarget : particleChunksWgslTarget)]);
 
             const failed = failedAsserts(() => new ParticleEmitter(device, {}));
             expect(failed).to.not.include(EMITTER_ASSERT);
