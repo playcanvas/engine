@@ -11,8 +11,8 @@ import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-sha
 import { RenderPassDepthAwareBlur } from './render-pass-depth-aware-blur.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
 import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
-import glslSsaoPS from '../glsl/ssao-ps.js';
-import wgslSsaoPS from '../wgsl/ssao-ps.js';
+import glslSsaoPS from '#glsl/extras/effects/ssao/glsl/ssao-ps.js';
+import wgslSsaoPS from '#wgsl/extras/effects/ssao/wgsl/ssao-ps.js';
 
 /**
  * Render pass implementation of Screen-Space Ambient Occlusion (SSAO) based on the non-linear depth

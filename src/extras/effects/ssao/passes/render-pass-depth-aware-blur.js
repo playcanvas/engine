@@ -1,8 +1,8 @@
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../../platform/graphics/constants.js';
 import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-shader-quad.js';
 import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
-import glslDepthAwareBlurPS from '../glsl/depth-aware-blur-ps.js';
-import wgslDepthAwareBlurPS from '../wgsl/depth-aware-blur-ps.js';
+import glslDepthAwareBlurPS from '#glsl/extras/effects/ssao/glsl/depth-aware-blur-ps.js';
+import wgslDepthAwareBlurPS from '#wgsl/extras/effects/ssao/wgsl/depth-aware-blur-ps.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
 
 /**

@@ -53,6 +53,14 @@
       "playcanvas-webgpu": "./src/framework/features/platform/*-webgpu.js",
       "default": "./src/framework/features/platform/*.js"
     },
+    "#glsl/*": {
+      "playcanvas-webgpu": "./src/scene/shader-lib/shader-omitted.js",
+      "default": "./src/*"
+    },
+    "#wgsl/*": {
+      "playcanvas-webgl": "./src/scene/shader-lib/shader-omitted.js",
+      "default": "./src/*"
+    },
     "#playcanvas/chunks/*": {
       "playcanvas-webgl": "./build/playcanvas/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
       "playcanvas-webgpu": "./build/playcanvas/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
@@ -73,6 +81,14 @@
       "playcanvas-webgpu": "./build/playcanvas/src/framework/features/platform/*-webgpu.js",
       "default": "./build/playcanvas/src/framework/features/platform/*.js"
     },
+    "#playcanvas/glsl/*": {
+      "playcanvas-webgpu": "./build/playcanvas/src/scene/shader-lib/shader-omitted.js",
+      "default": "./build/playcanvas/src/*"
+    },
+    "#playcanvas/wgsl/*": {
+      "playcanvas-webgl": "./build/playcanvas/src/scene/shader-lib/shader-omitted.js",
+      "default": "./build/playcanvas/src/*"
+    },
     "#playcanvas.dbg/chunks/*": {
       "playcanvas-webgl": "./build/playcanvas.dbg/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
       "playcanvas-webgpu": "./build/playcanvas.dbg/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
@@ -92,6 +108,14 @@
       "playcanvas-webgl": "./build/playcanvas.dbg/src/framework/features/platform/*-webgl.js",
       "playcanvas-webgpu": "./build/playcanvas.dbg/src/framework/features/platform/*-webgpu.js",
       "default": "./build/playcanvas.dbg/src/framework/features/platform/*.js"
+    },
+    "#playcanvas.dbg/glsl/*": {
+      "playcanvas-webgpu": "./build/playcanvas.dbg/src/scene/shader-lib/shader-omitted.js",
+      "default": "./build/playcanvas.dbg/src/*"
+    },
+    "#playcanvas.dbg/wgsl/*": {
+      "playcanvas-webgl": "./build/playcanvas.dbg/src/scene/shader-lib/shader-omitted.js",
+      "default": "./build/playcanvas.dbg/src/*"
     }
   },
   "exports": {

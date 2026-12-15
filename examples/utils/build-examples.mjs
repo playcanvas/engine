@@ -174,8 +174,9 @@ export const stampedUrl = (url, stamp) => {
  * which a bundler resolves through the package imports of the engine. The examples load the
  * unbundled engine in the browser, which reads no package.json, so the import map points each of
  * them at its default target: the one with both platforms, as an example picks its device at run
- * time. A pattern ('#chunks/*') has an entry for each file its default target matches, as an
- * import map has no patterns. The specifier of each unbundled tree ('#playcanvas/...',
+ * time. A prefix pattern ('#glsl/*') maps as an import map prefix, and another pattern
+ * ('#chunks/*') has an entry for each file its default target matches, as an import map has no
+ * patterns. The specifier of each unbundled tree ('#playcanvas/...',
  * '#playcanvas.dbg/...') maps to the same file next to the entry point, so this serves the engine
  * source and either tree.
  *
@@ -201,6 +202,13 @@ export const engineImports = (url, unpacked, stamp) => {
         const star = key.indexOf('*');
         if (star < 0) {
             add(key, target);
+            continue;
+        }
+
+        // a prefix pattern ('#glsl/*' of './src/*') maps as an import map prefix, which matches
+        // every specifier below it
+        if (key.endsWith('/*') && target.endsWith('/*')) {
+            add(key.slice(0, -1), target.slice(0, -1));
             continue;
         }
 
