@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -11,10 +14,22 @@ import { AppOptions as AppOptionsOfWebgl } from '../../src/index-webgl.js';
 import { AppOptions as AppOptionsOfWebgpu } from '../../src/index-webgpu.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../src/platform/graphics/null/null-graphics-device.js';
-import { featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../src/scene/features/feature-core-chunks.js';
+import { featureCoreChunks, featureCoreChunksWebgl, featureCoreChunksWebgpu } from '../../src/scene/features/feature-core-chunks.js';
 import { ShaderChunks } from '../../src/scene/shader-lib/shader-chunks.js';
 import { processShaders } from '../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../jsdom.mjs';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+
+// the languages of the core chunks that '#chunks/shader' resolves to in node with the given
+// package conditions, as a bundler with the same conditions would resolve it
+const resolvedLanguages = (conditions) => {
+    const script = 'import(\'#chunks/shader\').then(m => console.log(m.shaderChunks.map(c => c.language).join()))';
+    return execFileSync(process.execPath, [
+        ...conditions.map(condition => `--conditions=${condition}`),
+        '--input-type=module', '--eval', script
+    ], { cwd: ROOT, encoding: 'utf8' }).trim();
+};
 
 // Each entry point exports AppOptions holding the core shader chunks of the devices it supports,
 // which AppBase installs, so that an application built from the entry point of one device does not
@@ -23,8 +38,16 @@ describe('AppOptions', function () {
 
     describe('of each entry point', function () {
 
-        it('the root AppOptions has the core shader chunks of both devices', function () {
-            expect(new AppOptions().platformFeatures).to.deep.equal([featureCoreChunksWebgl, featureCoreChunksWebgpu]);
+        it('the root AppOptions has the core shader chunks of both devices without a package condition', function () {
+            expect(new AppOptions().platformFeatures).to.deep.equal([featureCoreChunks]);
+            expect(featureCoreChunks.chunks.map(collection => collection.language)).to.deep.equal([SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL]);
+        });
+
+        it('resolves #chunks/shader to the core chunks of the language of the package condition', function () {
+            this.timeout(10000);
+            expect(resolvedLanguages([])).to.equal(`${SHADERLANGUAGE_GLSL},${SHADERLANGUAGE_WGSL}`);
+            expect(resolvedLanguages(['playcanvas-webgl'])).to.equal(SHADERLANGUAGE_GLSL);
+            expect(resolvedLanguages(['playcanvas-webgpu'])).to.equal(SHADERLANGUAGE_WGSL);
         });
 
         it('the WebGL and WebGPU entry points export the AppOptions of their device', function () {

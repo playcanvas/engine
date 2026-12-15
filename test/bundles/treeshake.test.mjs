@@ -1010,12 +1010,12 @@ describe('build / treeshake', function () {
     });
 
     it('createGraphicsDevice for one device does not retain the device of the other', async function () {
-        const deviceModules = async (module) => {
+        const deviceModules = async (module, conditions = []) => {
             const createModule = fileURLToPath(new URL(`../../build/playcanvas/src/platform/graphics/${module}`, import.meta.url));
             const result = await bundle(`
                 import { createGraphicsDevice } from ${JSON.stringify(createModule)};
                 globalThis.__createGraphicsDevice = createGraphicsDevice;
-            `);
+            `, 'esm', conditions);
             const output = Object.values(result.metafile.outputs)[0];
             const inputs = Object.keys(output.inputs);
             return {
@@ -1035,6 +1035,48 @@ describe('build / treeshake', function () {
         const root = await deviceModules('graphics-device-create.js');
         expect(root.webgl, 'WebGL device modules of the root').to.not.be.empty;
         expect(root.webgpu, 'WebGPU device modules of the root').to.not.be.empty;
+
+        // the root picks its device types by the platform condition, through '#device/config'
+        const rootWebgl = await deviceModules('graphics-device-create.js', ['playcanvas-webgl']);
+        expect(rootWebgl.webgl, 'WebGL device modules of the root under playcanvas-webgl').to.not.be.empty;
+        expect(rootWebgl.webgpu, 'retained WebGPU device modules of the root under playcanvas-webgl').to.deep.equal([]);
+
+        const rootWebgpu = await deviceModules('graphics-device-create.js', ['playcanvas-webgpu']);
+        expect(rootWebgpu.webgpu, 'WebGPU device modules of the root under playcanvas-webgpu').to.not.be.empty;
+        expect(rootWebgpu.webgl, 'retained WebGL device modules of the root under playcanvas-webgpu').to.deep.equal([]);
+    });
+
+    // an application built from the root entry point, with a platform condition: createGraphicsDevice
+    // creates the device of the condition only, through '#device/config', and AppOptions bring the
+    // core chunks of its language only, through '#chunks/shader'
+    [
+        { condition: 'playcanvas-webgl', webgl: true, webgpu: false },
+        { condition: 'playcanvas-webgpu', webgl: false, webgpu: true }
+    ].forEach(({ condition, webgl, webgpu }) => {
+        it(`an application built from the root entry point with the ${condition} condition does not retain the other device`, async function () {
+            const result = await bundle(`
+                import { AppBase, AppOptions, createGraphicsDevice, featureParticles } from "playcanvas";
+                createGraphicsDevice(document.createElement('canvas')).then((device) => {
+                    const options = new AppOptions();
+                    options.graphicsDevice = device;
+                    options.features = [featureParticles];
+                    new AppBase(document.createElement('canvas')).init(options);
+                });
+            `, 'esm', [condition]);
+            const output = Object.values(result.metafile.outputs)[0].inputs;
+            const kept = Object.keys(output).filter(path => output[path].bytesInOutput > 0);
+            const has = name => kept.some(path => path.includes(name));
+            expect({
+                webglDevice: has('/platform/graphics/webgl/'),
+                webgpuDevice: has('/platform/graphics/webgpu/'),
+                coreGlsl: has('/glsl/collections/shader-chunks-glsl.js'),
+                coreWgsl: has('/wgsl/collections/shader-chunks-wgsl.js'),
+                glsl: has('/shader-lib/glsl/'),
+                wgsl: has('/shader-lib/wgsl/')
+            }).to.deep.equal({
+                webglDevice: webgl, webgpuDevice: webgpu, coreGlsl: webgl, coreWgsl: webgpu, glsl: webgl, wgsl: webgpu
+            });
+        });
     });
 
     // the modules an application built from an entry point of an ESM tree retains

@@ -38,7 +38,7 @@ import { script } from './script.js';
 import { AppStats } from './app-stats.js';
 import { getApplication, setApplication } from './globals.js';
 import { FEATURE_BUNDLES } from './features/constants.js';
-import { FEATURE_CORE_CHUNKS_WEBGL, FEATURE_CORE_CHUNKS_WEBGPU, hasFeature } from '../scene/features/constants.js';
+import { FEATURE_CORE_CHUNKS, FEATURE_CORE_CHUNKS_WEBGL, FEATURE_CORE_CHUNKS_WEBGPU, hasFeature } from '../scene/features/constants.js';
 import { installFeatures } from '../scene/features/install-features.js';
 import { CameraComponentSystem } from './components/camera/system.js';
 import { BinaryHandler } from './handlers/binary.js';
@@ -633,8 +633,11 @@ class AppBase extends EventHandler {
         Debug.call(() => {
             if (graphicsDevice.processShaders) {
                 const wgsl = graphicsDevice.shaderLanguage === SHADERLANGUAGE_WGSL;
-                Debug.assert(hasFeature(graphicsDevice, wgsl ? FEATURE_CORE_CHUNKS_WEBGPU : FEATURE_CORE_CHUNKS_WEBGL),
-                    `The core shader chunks of ${wgsl ? 'WGSL' : 'GLSL'} are not installed on the ${graphicsDevice.deviceType} graphics device. Create the AppOptions from the entry point of the device, 'playcanvas' or 'playcanvas/${wgsl ? 'webgpu' : 'webgl'}'.`);
+                // the core chunks of the root entry point hold the language of the device unless
+                // the engine was bundled for the other platform, which the device reports itself
+                const installed = hasFeature(graphicsDevice, FEATURE_CORE_CHUNKS) ||
+                    hasFeature(graphicsDevice, wgsl ? FEATURE_CORE_CHUNKS_WEBGPU : FEATURE_CORE_CHUNKS_WEBGL);
+                Debug.assert(installed, `The core shader chunks of ${wgsl ? 'WGSL' : 'GLSL'} are not installed on the ${graphicsDevice.deviceType} graphics device. Create the AppOptions from the entry point of the device, 'playcanvas' or 'playcanvas/${wgsl ? 'webgpu' : 'webgl'}'.`);
             }
         });
 

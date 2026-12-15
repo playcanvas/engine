@@ -90,6 +90,15 @@ export const FEATURE_VSM = 'vsm';
 export const FEATURE_DIRECTIONAL_VSM = 'directionalVsm';
 
 /**
+ * The name of the core shader chunks feature, the core chunks in the languages of the platform
+ * package condition.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_CORE_CHUNKS = 'coreChunks';
+
+/**
  * The name of the core shader chunks feature of WebGL, the core chunks in GLSL.
  *
  * @type {string}
