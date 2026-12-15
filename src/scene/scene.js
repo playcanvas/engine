@@ -706,10 +706,9 @@ class Scene extends EventHandler {
      * @type {number}
      */
     set skyboxIntensity(value) {
-        if (value !== this._skyboxIntensity) {
-            this._skyboxIntensity = value;
-            this._resetSkyMesh();
-        }
+        // a uniform set every frame, which neither the sky nor the shaders of the materials
+        // need to be rebuilt for
+        this._skyboxIntensity = value;
     }
 
     /**
@@ -727,10 +726,8 @@ class Scene extends EventHandler {
      * @type {number}
      */
     set skyboxLuminance(value) {
-        if (value !== this._skyboxLuminance) {
-            this._skyboxLuminance = value;
-            this._resetSkyMesh();
-        }
+        // a uniform set every frame, like skyboxIntensity
+        this._skyboxLuminance = value;
     }
 
     /**
@@ -751,7 +748,7 @@ class Scene extends EventHandler {
     set skyboxMip(value) {
         if (value !== this._skyboxMip) {
             this._skyboxMip = value;
-            this._resetSkyMesh();
+            this._sky.updateParameters();
         }
     }
 
@@ -776,7 +773,7 @@ class Scene extends EventHandler {
     set skyboxHighlightMultiplier(value) {
         if (value !== this._skyboxHighlightMultiplier) {
             this._skyboxHighlightMultiplier = value;
-            this._resetSkyMesh();
+            this._sky.updateParameters();
         }
     }
 
