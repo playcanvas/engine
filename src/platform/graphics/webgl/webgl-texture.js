@@ -270,30 +270,31 @@ class WebglTexture {
                 this._glInternalFormat = device.extTextureCompressionBPTC.COMPRESSED_RGBA_BPTC_UNORM_EXT;
                 break;
 
-                // compressed sRGB formats ----
+                // compressed sRGB formats ---- (as for uncompressed sRGB textures, the format is RGB
+                // or RGBA, with the sRGB encoding given by the internal format)
 
             case PIXELFORMAT_DXT1_SRGB:
-                this._glFormat = gl.SRGB;
+                this._glFormat = gl.RGB;
                 this._glInternalFormat = device.extCompressedTextureS3TC_SRGB.COMPRESSED_SRGB_S3TC_DXT1_EXT;
                 break;
             case PIXELFORMAT_DXT3_SRGBA:
-                this._glFormat = gl.SRGB_ALPHA;
+                this._glFormat = gl.RGBA;
                 this._glInternalFormat = device.extCompressedTextureS3TC_SRGB.COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT;
                 break;
             case PIXELFORMAT_DXT5_SRGBA:
-                this._glFormat = gl.SRGB_ALPHA;
+                this._glFormat = gl.RGBA;
                 this._glInternalFormat = device.extCompressedTextureS3TC_SRGB.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT;
                 break;
             case PIXELFORMAT_ETC2_SRGB:
-                this._glFormat = gl.SRGB;
+                this._glFormat = gl.RGB;
                 this._glInternalFormat = device.extCompressedTextureETC.COMPRESSED_SRGB8_ETC2;
                 break;
             case PIXELFORMAT_ETC2_SRGBA:
-                this._glFormat = gl.SRGB_ALPHA;
+                this._glFormat = gl.RGBA;
                 this._glInternalFormat = device.extCompressedTextureETC.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC;
                 break;
             case PIXELFORMAT_ASTC_4x4_SRGB:
-                this._glFormat = gl.SRGB_ALPHA;
+                this._glFormat = gl.RGBA;
                 this._glInternalFormat = device.extCompressedTextureASTC.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR;
                 break;
             case PIXELFORMAT_BC7_SRGBA:
