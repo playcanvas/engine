@@ -1,12 +1,12 @@
 import { BlendState } from '../../../../platform/graphics/blend-state.js';
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../../platform/graphics/constants.js';
 import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-shader-quad.js';
-import glslLensFlareSpritePS from '../glsl/sprite-ps.js';
-import glslLensFlareSpriteVS from '../glsl/sprite-vs.js';
+import glslLensFlareSpritePS from '#glsl/extras/effects/lens-flare/glsl/sprite-ps.js';
+import glslLensFlareSpriteVS from '#glsl/extras/effects/lens-flare/glsl/sprite-vs.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
 import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
-import wgslLensFlareSpritePS from '../wgsl/sprite-ps.js';
-import wgslLensFlareSpriteVS from '../wgsl/sprite-vs.js';
+import wgslLensFlareSpritePS from '#wgsl/extras/effects/lens-flare/wgsl/sprite-ps.js';
+import wgslLensFlareSpriteVS from '#wgsl/extras/effects/lens-flare/wgsl/sprite-vs.js';
 
 /**
  * @import { GraphicsDevice } from '../../../../platform/graphics/graphics-device.js'

@@ -3,9 +3,9 @@ import { TONEMAP_NONE } from '../../../scene/constants.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { FRAMERESOURCE_SCENECOLORHALF } from '../../render-passes/constants.js';
 import { meterHistogram } from './auto-exposure-metering.js';
-import glslComposeAutoExposurePS from './glsl/compose-ps.js';
+import glslComposeAutoExposurePS from '#glsl/extras/effects/auto-exposure/glsl/compose-ps.js';
 import { AUTO_EXPOSURE_BINS, FramePassLuminanceHistogram } from './passes/frame-pass-luminance-histogram.js';
-import wgslComposeAutoExposurePS from './wgsl/compose-ps.js';
+import wgslComposeAutoExposurePS from '#wgsl/extras/effects/auto-exposure/wgsl/compose-ps.js';
 
 /**
  * @import { CameraFrame } from '../../render-passes/camera-frame.js'

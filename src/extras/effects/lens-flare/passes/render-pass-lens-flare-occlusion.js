@@ -1,9 +1,9 @@
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../../platform/graphics/constants.js';
 import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-shader-quad.js';
-import glslLensFlareOcclusionPS from '../glsl/occlusion-ps.js';
+import glslLensFlareOcclusionPS from '#glsl/extras/effects/lens-flare/glsl/occlusion-ps.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
 import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
-import wgslLensFlareOcclusionPS from '../wgsl/occlusion-ps.js';
+import wgslLensFlareOcclusionPS from '#wgsl/extras/effects/lens-flare/wgsl/occlusion-ps.js';
 
 /**
  * @import { CameraComponent } from '../../../../framework/components/camera/component.js'

@@ -1,6 +1,6 @@
 import { Color } from '../../../core/math/color.js';
-import glslComposeVignettePS from './glsl/compose-ps.js';
-import wgslComposeVignettePS from './wgsl/compose-ps.js';
+import glslComposeVignettePS from '#glsl/extras/effects/vignette/glsl/compose-ps.js';
+import wgslComposeVignettePS from '#wgsl/extras/effects/vignette/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_LDR } from '../../render-passes/constants.js';
 

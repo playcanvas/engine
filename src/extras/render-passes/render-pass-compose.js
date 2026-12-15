@@ -6,8 +6,8 @@ import { ShaderChunks } from '../../scene/shader-lib/shader-chunks.js';
 import { hashCode } from '../../core/hash.js';
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
 import { ShaderUtils } from '../../scene/shader-lib/shader-utils.js';
-import { composeChunksGLSL } from '../../scene/shader-lib/glsl/collections/compose-chunks-glsl.js';
-import { composeChunksWGSL } from '../../scene/shader-lib/wgsl/collections/compose-chunks-wgsl.js';
+import glslComposeChunks from '#glsl/scene/shader-lib/glsl/collections/compose-chunks-glsl.js';
+import wgslComposeChunks from '#wgsl/scene/shader-lib/wgsl/collections/compose-chunks-wgsl.js';
 import { composeSlots, FRAMERESOURCE_DEPTH, FRAMERESOURCE_PREPASSDEPTH } from './constants.js';
 
 /**
@@ -86,8 +86,8 @@ class RenderPassCompose extends RenderPassShaderQuad {
         this.cameraComponent = cameraComponent;
 
         // register compose shader chunks
-        ShaderChunks.get(graphicsDevice, SHADERLANGUAGE_GLSL).add(composeChunksGLSL, false);
-        ShaderChunks.get(graphicsDevice, SHADERLANGUAGE_WGSL).add(composeChunksWGSL, false);
+        ShaderChunks.get(graphicsDevice, SHADERLANGUAGE_GLSL).add(glslComposeChunks, false);
+        ShaderChunks.get(graphicsDevice, SHADERLANGUAGE_WGSL).add(wgslComposeChunks, false);
 
         const { scope } = graphicsDevice;
         this.sceneTextureId = scope.resolve('sceneTexture');

@@ -28,14 +28,16 @@ const languageImports = (() => {
     return [...found].sort();
 })();
 
-// the length of the source each import resolves to in node with the given package conditions, as
-// a bundler with the same conditions would resolve it
+// the size of what each import resolves to in node with the given package conditions, as a
+// bundler with the same conditions would resolve it: the length of a shader source, or the number
+// of chunks in a map of them
 const resolvedLengths = (conditions) => {
     const script = `
         const specifiers = ${JSON.stringify(languageImports)};
         const result = {};
         for (const specifier of specifiers) {
-            result[specifier] = (await import(specifier)).default.length;
+            const value = (await import(specifier)).default;
+            result[specifier] = typeof value === 'string' ? value.length : Object.keys(value).length;
         }
         console.log(JSON.stringify(result));
     `;

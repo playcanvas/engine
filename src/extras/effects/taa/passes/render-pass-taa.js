@@ -13,10 +13,10 @@ import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-sha
 import { RenderTarget } from '../../../../platform/graphics/render-target.js';
 import { TONEMAP_LINEAR, TONEMAP_NONE } from '../../../../scene/constants.js';
 import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
-import glslSampleCatmullRomPS from '../glsl/sample-catmull-rom-ps.js';
-import wgslSampleCatmullRomPS from '../wgsl/sample-catmull-rom-ps.js';
-import glsltaaResolvePS from '../glsl/resolve-ps.js';
-import wgsltaaResolvePS from '../wgsl/resolve-ps.js';
+import glslSampleCatmullRomPS from '#glsl/extras/effects/taa/glsl/sample-catmull-rom-ps.js';
+import wgslSampleCatmullRomPS from '#wgsl/extras/effects/taa/wgsl/sample-catmull-rom-ps.js';
+import glsltaaResolvePS from '#glsl/extras/effects/taa/glsl/resolve-ps.js';
+import wgsltaaResolvePS from '#wgsl/extras/effects/taa/wgsl/resolve-ps.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
 
 /**

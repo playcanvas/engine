@@ -8,12 +8,12 @@ import { RenderTarget } from '../../../../platform/graphics/render-target.js';
 import { Texture } from '../../../../platform/graphics/texture.js';
 import { TONEMAP_LINEAR, TONEMAP_NONE } from '../../../../scene/constants.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
-import glslBlendPS from '../glsl/blend-ps.js';
-import glslEdgePS from '../glsl/edge-ps.js';
-import glslWeightsPS from '../glsl/weights-ps.js';
-import wgslBlendPS from '../wgsl/blend-ps.js';
-import wgslEdgePS from '../wgsl/edge-ps.js';
-import wgslWeightsPS from '../wgsl/weights-ps.js';
+import glslBlendPS from '#glsl/extras/effects/smaa/glsl/blend-ps.js';
+import glslEdgePS from '#glsl/extras/effects/smaa/glsl/edge-ps.js';
+import glslWeightsPS from '#glsl/extras/effects/smaa/glsl/weights-ps.js';
+import wgslBlendPS from '#wgsl/extras/effects/smaa/wgsl/blend-ps.js';
+import wgslEdgePS from '#wgsl/extras/effects/smaa/wgsl/edge-ps.js';
+import wgslWeightsPS from '#wgsl/extras/effects/smaa/wgsl/weights-ps.js';
 import { RenderPassSmaa } from './render-pass-smaa.js';
 
 /**

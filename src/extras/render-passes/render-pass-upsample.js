@@ -1,8 +1,8 @@
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
 import { RenderPassShaderQuad } from '../../scene/graphics/render-pass-shader-quad.js';
 import { ShaderUtils } from '../../scene/shader-lib/shader-utils.js';
-import glslUpsamplePS from './glsl/upsample-ps.js';
-import wgslUpsamplePS from './wgsl/upsample-ps.js';
+import glslUpsamplePS from '#glsl/extras/render-passes/glsl/upsample-ps.js';
+import wgslUpsamplePS from '#wgsl/extras/render-passes/wgsl/upsample-ps.js';
 import { ShaderChunks } from '../../scene/shader-lib/shader-chunks.js';
 
 /**

@@ -27,3 +27,7 @@ export const composeChunksWGSL = {
         #endif
     `
 };
+
+// the default export, imported through '#wgsl/*', which a bundle with the platform package
+// condition of the other language replaces with an empty source
+export { composeChunksWGSL as default };

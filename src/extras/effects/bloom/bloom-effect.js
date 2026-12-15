@@ -1,6 +1,6 @@
 import { PIXELFORMAT_RGBA8 } from '../../../platform/graphics/constants.js';
-import glslComposeBloomPS from './glsl/compose-ps.js';
-import wgslComposeBloomPS from './wgsl/compose-ps.js';
+import glslComposeBloomPS from '#glsl/extras/effects/bloom/glsl/compose-ps.js';
+import wgslComposeBloomPS from '#wgsl/extras/effects/bloom/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_HDR, FRAMERESOURCE_SCENECOLORHALF } from '../../render-passes/constants.js';
 import { FramePassBloom } from './passes/frame-pass-bloom.js';

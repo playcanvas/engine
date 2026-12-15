@@ -27,3 +27,7 @@ export const composeChunksGLSL = {
         #endif
     `
 };
+
+// the default export, imported through '#glsl/*', which a bundle with the platform package
+// condition of the other language replaces with an empty source
+export { composeChunksGLSL as default };

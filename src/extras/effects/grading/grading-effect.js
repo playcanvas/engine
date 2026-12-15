@@ -1,7 +1,7 @@
 import { Color } from '../../../core/math/color.js';
 import { Vec3 } from '../../../core/math/vec3.js';
-import glslComposeGradingPS from './glsl/compose-ps.js';
-import wgslComposeGradingPS from './wgsl/compose-ps.js';
+import glslComposeGradingPS from '#glsl/extras/effects/grading/glsl/compose-ps.js';
+import wgslComposeGradingPS from '#wgsl/extras/effects/grading/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_HDR } from '../../render-passes/constants.js';
 

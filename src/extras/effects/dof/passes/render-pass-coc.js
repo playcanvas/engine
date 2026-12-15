@@ -1,8 +1,8 @@
 import { SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../../platform/graphics/constants.js';
 import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-shader-quad.js';
 import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
-import glslCocPS from '../glsl/coc-ps.js';
-import wgslCocPS from '../wgsl/coc-ps.js';
+import glslCocPS from '#glsl/extras/effects/dof/glsl/coc-ps.js';
+import wgslCocPS from '#wgsl/extras/effects/dof/wgsl/coc-ps.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
 
 /**

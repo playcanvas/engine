@@ -1,7 +1,7 @@
 import { Debug } from '../../../core/debug.js';
 import { FILTER_LINEAR } from '../../../platform/graphics/constants.js';
-import glslComposeColorLutPS from './glsl/compose-ps.js';
-import wgslComposeColorLutPS from './wgsl/compose-ps.js';
+import glslComposeColorLutPS from '#glsl/extras/effects/color-lut/glsl/compose-ps.js';
+import wgslComposeColorLutPS from '#wgsl/extras/effects/color-lut/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_LDR } from '../../render-passes/constants.js';
 

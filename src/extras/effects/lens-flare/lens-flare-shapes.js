@@ -9,10 +9,10 @@ import { RenderPass } from '../../../platform/graphics/render-pass.js';
 import { RenderTarget } from '../../../platform/graphics/render-target.js';
 import { Texture } from '../../../platform/graphics/texture.js';
 import { drawQuadWithShader } from '../../../scene/graphics/quad-render-utils.js';
-import glslLensFlareShapePS from './glsl/shape-ps.js';
+import glslLensFlareShapePS from '#glsl/extras/effects/lens-flare/glsl/shape-ps.js';
 import { ShaderChunks } from '../../../scene/shader-lib/shader-chunks.js';
 import { ShaderUtils } from '../../../scene/shader-lib/shader-utils.js';
-import wgslLensFlareShapePS from './wgsl/shape-ps.js';
+import wgslLensFlareShapePS from '#wgsl/extras/effects/lens-flare/wgsl/shape-ps.js';
 
 /**
  * @import { GraphicsDevice } from '../../../platform/graphics/graphics-device.js'

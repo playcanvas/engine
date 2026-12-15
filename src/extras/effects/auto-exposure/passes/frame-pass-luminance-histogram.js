@@ -6,12 +6,12 @@ import { FramePass } from '../../../../platform/graphics/frame-pass.js';
 import { RenderTarget } from '../../../../platform/graphics/render-target.js';
 import { Texture } from '../../../../platform/graphics/texture.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
-import glslHistogramPS from '../glsl/histogram-ps.js';
-import glslMeterPS from '../glsl/meter-ps.js';
-import glslSumPS from '../glsl/sum-ps.js';
-import wgslHistogramPS from '../wgsl/histogram-ps.js';
-import wgslMeterPS from '../wgsl/meter-ps.js';
-import wgslSumPS from '../wgsl/sum-ps.js';
+import glslHistogramPS from '#glsl/extras/effects/auto-exposure/glsl/histogram-ps.js';
+import glslMeterPS from '#glsl/extras/effects/auto-exposure/glsl/meter-ps.js';
+import glslSumPS from '#glsl/extras/effects/auto-exposure/glsl/sum-ps.js';
+import wgslHistogramPS from '#wgsl/extras/effects/auto-exposure/wgsl/histogram-ps.js';
+import wgslMeterPS from '#wgsl/extras/effects/auto-exposure/wgsl/meter-ps.js';
+import wgslSumPS from '#wgsl/extras/effects/auto-exposure/wgsl/sum-ps.js';
 import { RenderPassHistogramStep } from './render-pass-histogram-step.js';
 
 /**

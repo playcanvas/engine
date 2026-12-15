@@ -8,8 +8,8 @@ import { ADDRESS_CLAMP_TO_EDGE, FILTER_NEAREST, PIXELFORMAT_RGBA32F } from '../.
 import { Texture } from '../../../platform/graphics/texture.js';
 import { PROJECTION_ORTHOGRAPHIC } from '../../../scene/constants.js';
 import { Light } from '../../../scene/light.js';
-import glslComposeLensFlarePS from './glsl/compose-ps.js';
-import wgslComposeLensFlarePS from './wgsl/compose-ps.js';
+import glslComposeLensFlarePS from '#glsl/extras/effects/lens-flare/glsl/compose-ps.js';
+import wgslComposeLensFlarePS from '#wgsl/extras/effects/lens-flare/wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { COMPOSESLOT_HDR, FRAMERESOURCE_DEPTH } from '../../render-passes/constants.js';
 import { FramePassLensFlare, LENSFLARE_ELEMENT_TEXTURE_WIDTH, LENSFLARE_MAX_FLARES } from './passes/frame-pass-lens-flare.js';
