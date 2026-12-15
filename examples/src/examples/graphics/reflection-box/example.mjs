@@ -57,8 +57,8 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    room: new Asset('room', 'container', { url: './assets/models/area-lights-room.glb' }),
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
+    room: new Asset('room', 'gltf', { url: './assets/models/area-lights-room.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
     normal: new Asset('normal', 'texture', { url: './assets/textures/normal-map.png' }),
     cubemapRenderer: new Asset('cubemapRenderer', 'script', { url: './scripts/utils/cubemap-renderer.js' })
 };

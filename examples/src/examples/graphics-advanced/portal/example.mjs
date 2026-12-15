@@ -51,9 +51,9 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    portal: new Asset('portal', 'container', { url: './assets/models/portal.glb' }),
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
-    bitmoji: new Asset('bitmoji', 'container', { url: './assets/models/bitmoji.glb' })
+    portal: new Asset('portal', 'gltf', { url: './assets/models/portal.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
+    bitmoji: new Asset('bitmoji', 'gltf', { url: './assets/models/bitmoji.glb' })
 };
 
 const gfxOptions = {

@@ -54,7 +54,7 @@ const assets = {
         { url: './assets/cubemaps/table-mountain-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    model: new Asset('model', 'container', { url: './assets/models/DiffuseTransmissionTest.glb' })
+    model: new Asset('model', 'gltf', { url: './assets/models/DiffuseTransmissionTest.glb' })
 };
 
 const gfxOptions = {

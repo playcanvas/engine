@@ -121,7 +121,7 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    terrace: new Asset('terrace', 'container', { url: './assets/models/xr-terrace.glb' }),
+    terrace: new Asset('terrace', 'gltf', { url: './assets/models/xr-terrace.glb' }),
     lightmap: new Asset(
         'lightmap',
         'texture',

@@ -66,7 +66,7 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    island: new Asset('island', 'container', { url: './assets/models/tropical-island.glb' }),
+    island: new Asset('island', 'gltf', { url: './assets/models/tropical-island.glb' }),
     normal: new Asset('normal', 'texture', { url: './assets/textures/normal-map.png' }),
     caustics: new Asset('caustics', 'texture', { url: './assets/textures/caustics.jpg' })
 };

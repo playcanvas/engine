@@ -74,9 +74,9 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    laboratory: new Asset('laboratory', 'container', { url: './assets/models/laboratory.glb' }),
-    bitmoji: new Asset('bitmoji', 'container', { url: './assets/models/bitmoji.glb' }),
-    walk: new Asset('walk', 'container', { url: './assets/animations/bitmoji/walk.glb' }),
+    laboratory: new Asset('laboratory', 'gltf', { url: './assets/models/laboratory.glb' }),
+    bitmoji: new Asset('bitmoji', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    walk: new Asset('walk', 'gltf', { url: './assets/animations/bitmoji/walk.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

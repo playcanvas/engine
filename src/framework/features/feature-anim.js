@@ -14,7 +14,7 @@ import { FEATURE_ANIM } from './constants.js';
 /**
  * Animation with the {@link AnimComponent}: the {@link AnimComponentSystem}, the loading of
  * `animation`, `animclip` and `animstategraph` assets, and the animations of glTF files, in
- * {@link ContainerResource#animations}. Add it to {@link AppOptions#features} to use anim
+ * {@link GltfResource#animations}. Add it to {@link AppOptions#features} to use anim
  * components. Without it, glTF files load without their animations.
  *
  * @type {Feature}

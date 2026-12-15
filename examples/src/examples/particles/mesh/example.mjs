@@ -47,7 +47,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    torus: new Asset('torus', 'container', { url: './assets/models/torus.glb' }),
+    torus: new Asset('torus', 'gltf', { url: './assets/models/torus.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',

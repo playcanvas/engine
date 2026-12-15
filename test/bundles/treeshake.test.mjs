@@ -419,10 +419,10 @@ describe('build / treeshake', function () {
         });
     });
 
-    // the glTF parser and the container handler are brought by the glTF assets feature, so an
+    // the glTF parser and the glTF handler are brought by the glTF assets feature, so an
     // application that loads no glTF files does not retain them
     it('AppBase does not retain the glTF parser, which the glTF assets feature brings', async function () {
-        const modules = ['/handlers/container.js', '/parsers/glb-parser.js', '/parsers/glb-container-parser.js', '/features/feature-gltf-assets.js'];
+        const modules = ['/handlers/gltf.js', '/parsers/glb-parser.js', '/parsers/gltf-resource.js', '/features/feature-gltf-assets.js'];
         const retained = inputs => inputs.filter(path => modules.some(module => path.endsWith(module)));
 
         const result = await bundle(`
@@ -779,7 +779,7 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/handlers/model.js')), 'model handler').to.equal(true);
     });
 
-    // the model of a glTF container is created by the handler of model assets, so loading glTF
+    // the model of a glTF resource is created by the handler of model assets, so loading glTF
     // without featureModel does not retain the model, which only the legacy model component uses
     it('glTF loading does not retain the model, which featureModel brings', async function () {
         const result = await bundle(`
@@ -787,7 +787,7 @@ describe('build / treeshake', function () {
             globalThis.__imports = { AppBase, AppOptions, featureGltfAssets };
         `);
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
-        expect(inputs.some(path => path.endsWith('/parsers/glb-container-resource.js')), 'glTF container').to.equal(true);
+        expect(inputs.some(path => path.endsWith('/parsers/gltf-resource.js')), 'glTF resource').to.equal(true);
         expect(inputs.filter(path => path.endsWith('/scene/model.js') || path.endsWith('/parsers/glb-model-factory.js')), 'retained model modules').to.deep.equal([]);
     });
 
@@ -984,10 +984,10 @@ describe('build / treeshake', function () {
         expect(await retainedGpuSort([]), 'GPU sort modules without a condition').to.deep.equal(gpuSortModules);
     });
 
-    it('ContainerHandler does not retain the gsplat resource implementation', async function () {
+    it('GltfHandler does not retain the gsplat resource implementation', async function () {
         const result = await bundle(`
-            import { ContainerHandler } from "playcanvas";
-            globalThis.__containerHandler = ContainerHandler;
+            import { GltfHandler } from "playcanvas";
+            globalThis.__gltfHandler = GltfHandler;
         `);
 
         const output = Object.values(result.metafile.outputs)[0];

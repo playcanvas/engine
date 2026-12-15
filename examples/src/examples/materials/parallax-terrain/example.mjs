@@ -59,7 +59,7 @@ const assets = {
     height: new Asset('height', 'texture', { url: `${path}/height.webp` }),
     roughness: new Asset('roughness', 'texture', { url: `${path}/roughness.webp` }),
     ao: new Asset('ao', 'texture', { url: `${path}/ao.webp` }),
-    tree: new Asset('tree', 'container', { url: './assets/models/low-poly-tree.glb' })
+    tree: new Asset('tree', 'gltf', { url: './assets/models/low-poly-tree.glb' })
 };
 
 const gfxOptions = {

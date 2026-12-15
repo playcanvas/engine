@@ -41,8 +41,8 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    house: new Asset('house', 'container', { url: './assets/models/pbr-house.glb' }),
-    cube: new Asset('cube', 'container', { url: './assets/models/playcanvas-cube.glb' }),
+    house: new Asset('house', 'gltf', { url: './assets/models/pbr-house.glb' }),
+    cube: new Asset('cube', 'gltf', { url: './assets/models/playcanvas-cube.glb' }),
     envatlas: new Asset(
         'env-atlas',
         'texture',

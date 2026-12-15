@@ -125,8 +125,8 @@ const assets = {
     island: new Asset('gsplat', 'gsplat', {
         url: 'https://code.playcanvas.com/examples_data/example_cave_01/lod-meta.json'
     }),
-    proxy: new Asset('proxy', 'container', { url: './assets/models/cave.glb' }),
-    collision: new Asset('collision', 'container', { url: './assets/models/cave-collision.glb' })
+    proxy: new Asset('proxy', 'gltf', { url: './assets/models/cave.glb' }),
+    collision: new Asset('collision', 'gltf', { url: './assets/models/cave-collision.glb' })
 };
 
 await new Promise((resolve) => {

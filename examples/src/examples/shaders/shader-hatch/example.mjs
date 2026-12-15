@@ -65,11 +65,11 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    board: new Asset('board', 'container', { url: './assets/models/chess-board.glb' }),
+    board: new Asset('board', 'gltf', { url: './assets/models/chess-board.glb' }),
 
-    bitmoji: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    danceAnim: new Asset('walkAnim', 'container', { url: './assets/animations/bitmoji/win-dance.glb' }),
-    morph: new Asset('glb', 'container', { url: './assets/models/morph-stress-test.glb' }),
+    bitmoji: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    danceAnim: new Asset('walkAnim', 'gltf', { url: './assets/animations/bitmoji/win-dance.glb' }),
+    morph: new Asset('glb', 'gltf', { url: './assets/models/morph-stress-test.glb' }),
 
     // Hatch textures, sorted from light to dark
     hatch0: new Asset('hatch0', 'texture', { url: './assets/textures/hatch-0.jpg' }, { srgb: true }),

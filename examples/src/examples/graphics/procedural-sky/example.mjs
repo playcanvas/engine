@@ -73,8 +73,8 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    laboratory: new Asset('statue', 'container', { url: './assets/models/laboratory.glb' }),
-    terrain: new Asset('terrain', 'container', { url: './assets/models/dry-sand-terrain.glb' })
+    laboratory: new Asset('statue', 'gltf', { url: './assets/models/laboratory.glb' }),
+    terrain: new Asset('terrain', 'gltf', { url: './assets/models/dry-sand-terrain.glb' })
 };
 
 const gfxOptions = {

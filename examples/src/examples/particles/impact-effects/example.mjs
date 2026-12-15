@@ -51,7 +51,7 @@ import { createImpactEffects } from './impact-effects.mjs';
 import { ParticleEffectPool } from './particle-effects.mjs';
 
 /**
- * @import { CameraComponent, ContainerResource, RenderComponent } from 'playcanvas'
+ * @import { CameraComponent, GltfResource, RenderComponent } from 'playcanvas'
  */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
@@ -68,8 +68,8 @@ await new Promise((resolve) => {
 });
 
 const assets = {
-    room: new Asset('room', 'container', { url: './assets/models/area-lights-room.glb' }),
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
+    room: new Asset('room', 'gltf', { url: './assets/models/area-lights-room.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',
@@ -177,14 +177,14 @@ const addMeshColliders = (model, surface) => {
 };
 
 // The metal room, with the stone statue on the pedestal in the middle
-const room = /** @type {ContainerResource} */ (assets.room.resource).instantiateRenderEntity({
+const room = /** @type {GltfResource} */ (assets.room.resource).instantiateRenderEntity({
     castShadows: true,
     receiveShadows: true
 });
 app.root.addChild(room);
 addMeshColliders(room, 'metal');
 
-const statue = /** @type {ContainerResource} */ (assets.statue.resource).instantiateRenderEntity({
+const statue = /** @type {GltfResource} */ (assets.statue.resource).instantiateRenderEntity({
     castShadows: true,
     receiveShadows: true
 });

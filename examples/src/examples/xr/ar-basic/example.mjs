@@ -90,7 +90,7 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    chair: new Asset('chair', 'container', { url: './assets/models/lounge-chair.glb' }),
+    chair: new Asset('chair', 'gltf', { url: './assets/models/lounge-chair.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',

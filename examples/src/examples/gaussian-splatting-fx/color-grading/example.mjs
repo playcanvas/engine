@@ -170,7 +170,7 @@ const assets = {
     splat: new Asset('sunnyvale-splat', 'gsplat', {
         url: 'https://code.playcanvas.com/examples_data/example_sunnyvale/sunnyvale.sog'
     }),
-    collision: new Asset('sunnyvale-collision', 'container', {
+    collision: new Asset('sunnyvale-collision', 'gltf', {
         url: 'https://code.playcanvas.com/examples_data/example_sunnyvale/sunnyvale.glb'
     }),
     ...lutAssets

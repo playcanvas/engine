@@ -43,7 +43,7 @@ const createLight = (gltfLight, node, app) => {
 
     // glTF lights shine down the negative z-axis of their node, as lights do. With
     // featureLegacyLightDirection, a light shines down the negative y-axis of its entity, so the
-    // entity is turned to match, and stays a child of the node's entity, see GlbContainerResource
+    // entity is turned to match, and stays a child of the node's entity, see GltfResource
     const frame = lightEntity.light.light._frame;
     if (frame) {
         lightEntity.setLocalRotation(new Quat().copy(frame).invert());

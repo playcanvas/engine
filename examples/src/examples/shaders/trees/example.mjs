@@ -44,7 +44,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    tree: new Asset('cube', 'container', { url: './assets/models/low-poly-tree.glb' })
+    tree: new Asset('cube', 'gltf', { url: './assets/models/low-poly-tree.glb' })
 };
 
 const gfxOptions = {

@@ -201,7 +201,7 @@ const assets = {
     church: new Asset('gsplat', 'gsplat', { url: config.url }),
 
     // Draco compressed mesh matching the splat scene, with positions and normals
-    mesh: new Asset('mesh', 'container', {
+    mesh: new Asset('mesh', 'gltf', {
         url: 'https://code.playcanvas.com/examples_data/example_roman_parish_03/roman-parish-mesh.glb'
     }),
 

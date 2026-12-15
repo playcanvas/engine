@@ -47,7 +47,7 @@ window.focus();
 
 const assets = {
     bundle: new Asset('bundle', 'bundle', { url: './assets/bundles/bundle.tar' }),
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
     studio: new Asset(
         'studio-env-atlas',
         'texture',

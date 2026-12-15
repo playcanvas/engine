@@ -71,8 +71,8 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    model: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    runAnim: new Asset('runAnim', 'container', { url: './assets/animations/bitmoji/run.glb' }),
+    model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    runAnim: new Asset('runAnim', 'gltf', { url: './assets/animations/bitmoji/run.glb' }),
     gravel: new Asset('gravel', 'audio', { url: './assets/sounds/footsteps.mp3' }),
     hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false })
 };

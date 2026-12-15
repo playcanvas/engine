@@ -189,7 +189,7 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    shoe: new Asset('shoe', 'container', { url: './assets/models/MaterialsVariantsShoe.glb' }),
+    shoe: new Asset('shoe', 'gltf', { url: './assets/models/MaterialsVariantsShoe.glb' }),
     background: new Asset('background', 'texture', { url: './assets/textures/background_shoes.png' }, { srgb: true })
 };
 

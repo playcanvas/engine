@@ -50,7 +50,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
     hdri_street: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false }),
     hdri_room: new Asset('hdri', 'texture', { url: './assets/hdri/empty-room.hdr' }, { mipmaps: false })
 };

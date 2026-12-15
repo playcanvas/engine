@@ -138,7 +138,17 @@ export const ASSET_HTML = 'html';
 export const ASSET_SCRIPT = 'script';
 
 /**
- * Asset type name for a container.
+ * Asset type name for a glTF or GLB file, loaded into a {@link GltfResource}.
+ *
+ * Needs {@link featureGltfAssets}, listed in {@link AppOptions#features}.
+ *
+ * @category Asset
+ */
+export const ASSET_GLTF = 'gltf';
+
+/**
+ * Asset type name for a glTF or GLB file, the older name of {@link ASSET_GLTF}, stored by projects.
+ * Both load the same way, into a {@link GltfResource}.
  *
  * Needs {@link featureGltfAssets}, listed in {@link AppOptions#features}.
  *

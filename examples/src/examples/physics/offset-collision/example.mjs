@@ -42,8 +42,8 @@ await new Promise((resolve) => {
 });
 
 const assets = {
-    model: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    idleAnim: new Asset('idleAnim', 'container', { url: './assets/animations/bitmoji/idle.glb' }),
+    model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    idleAnim: new Asset('idleAnim', 'gltf', { url: './assets/animations/bitmoji/idle.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

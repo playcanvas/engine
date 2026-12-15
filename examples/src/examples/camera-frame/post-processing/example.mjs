@@ -137,8 +137,8 @@ const MIXER_PRESETS = {
 };
 
 const assets = {
-    room: new Asset('room', 'container', { url: './assets/models/area-lights-room.glb' }),
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' }),
+    room: new Asset('room', 'gltf', { url: './assets/models/area-lights-room.glb' }),
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
     font: new Asset('font', 'font', { url: './assets/fonts/roboto-regular.json' })
 };
 const flareAssets = FLARE_SHAPES.map(

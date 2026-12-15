@@ -65,7 +65,7 @@ const GROUND_URL = `${TILESET_ROOT}/0528_0260184_to_s64o256_colorize/0528_026018
 const SKY_URL = `${TILESET_ROOT}/0528_0260184_to_s64o256_sky/0528_0260184_to_s64o256_sky_tileset.json`;
 
 const assets = {
-    rover: new Asset('rover', 'container', { url: './assets/models/curiosity-rover.glb' })
+    rover: new Asset('rover', 'gltf', { url: './assets/models/curiosity-rover.glb' })
 };
 
 const gfxOptions = {

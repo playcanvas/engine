@@ -51,7 +51,7 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    house: new Asset('house', 'container', { url: './assets/models/house.glb' })
+    house: new Asset('house', 'gltf', { url: './assets/models/house.glb' })
 };
 
 const gfxOptions = {

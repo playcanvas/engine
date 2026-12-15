@@ -50,7 +50,7 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    bench: new Asset('bench', 'container', { url: './assets/models/bench_wooden_01.glb' })
+    bench: new Asset('bench', 'gltf', { url: './assets/models/bench_wooden_01.glb' })
 };
 
 const gfxOptions = {

@@ -4,8 +4,8 @@ import { featureGltfDraco } from './feature-gltf-draco.js';
 import { featureGltfMeshopt } from './feature-gltf-meshopt.js';
 
 /**
- * glTF assets: the loading of `container` assets, glTF and GLB files, into a
- * {@link ContainerResource}, with the {@link ContainerHandler}, including the decoding of
+ * glTF assets: the loading of `gltf` (and `container`) assets, glTF and GLB files, into a
+ * {@link GltfResource}, with the {@link GltfHandler}, including the decoding of
  * compressed meshes. Add it to {@link AppOptions#features} to load glTF files. It brings the glTF
  * features: {@link featureGltfBasic} for glTF files, {@link featureGltfDraco} for Draco compressed
  * meshes and {@link featureGltfMeshopt} for meshopt compressed data. To bundle only what an

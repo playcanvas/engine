@@ -82,7 +82,7 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    gallery: new Asset('gallery', 'container', { url: './assets/models/vr-gallery.glb' }),
+    gallery: new Asset('gallery', 'gltf', { url: './assets/models/vr-gallery.glb' }),
     guitar: new Asset('gsplat', 'gsplat', { url: './assets/splats/guitar.compressed.ply' }),
     biker: new Asset('gsplat', 'gsplat', { url: './assets/splats/biker.compressed.ply' }),
     skull: new Asset('gsplat', 'gsplat', { url: './assets/splats/skull.sog' })

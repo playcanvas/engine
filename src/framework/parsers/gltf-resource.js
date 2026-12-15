@@ -8,11 +8,111 @@ import { Asset } from '../asset/asset.js';
 import { VertexFormat } from '../../platform/graphics/vertex-format.js';
 import { VertexBuffer } from '../../platform/graphics/vertex-buffer.js';
 
-// Container resource returned by the GlbParser. Implements the ContainerResource interface.
-class GlbContainerResource {
+/**
+ * @import { AnimTrack } from '../anim/evaluator/anim-track.js'
+ * @import { AssetRegistry } from '../asset/asset-registry.js'
+ * @import { GraphNode } from '../../scene/graph-node.js'
+ * @import { Material } from '../../scene/materials/material.js'
+ */
+
+/**
+ * Creates a loaded asset holding a resource created from a glTF file.
+ *
+ * @param {string} assetName - The name of the glTF asset.
+ * @param {string} type - The type of the asset.
+ * @param {*} resource - The resource of the asset.
+ * @param {number} index - The index of the resource in the glTF file.
+ * @returns {Asset} The asset.
+ */
+function createSubAsset(assetName, type, resource, index) {
+    const subAsset = new Asset(`${assetName}/${type}/${index}`, type, {
+        url: ''
+    });
+    subAsset.resource = resource;
+    subAsset.loaded = true;
+    return subAsset;
+}
+
+/**
+ * Creates a single hierarchy from the root nodes of the glTF scenes: the single scene, or a new
+ * node holding all of them.
+ *
+ * @template {GraphNode} T
+ * @param {T[]} sceneNodes - The root nodes of the scenes.
+ * @param {new (name: string) => T} nodeType - The class of the node to create as the parent of
+ * multiple scenes.
+ * @returns {T} The root of the hierarchy.
+ * @ignore
+ */
+function createSceneHierarchy(sceneNodes, nodeType) {
+    if (sceneNodes.length === 1) {
+        return sceneNodes[0];
+    }
+
+    const root = new nodeType('SceneGroup');
+    for (const scene of sceneNodes) {
+        root.addChild(scene);
+    }
+    return root;
+}
+
+/**
+ * The resource of a `gltf` (or `container`) asset, loaded from a glTF or GLB file by the
+ * {@link GltfHandler}. It holds the assets created from the file - its renders, materials,
+ * textures, animations and Gaussian splats - and instantiates entities from its scenes.
+ *
+ * @category Graphics
+ */
+class GltfResource {
+    /**
+     * An array of the render assets. Each holds the meshes of one glTF mesh.
+     *
+     * @type {Asset<'render'>[]}
+     */
+    renders;
+
+    /**
+     * An array of the {@link Material} and/or {@link StandardMaterial} assets.
+     *
+     * @type {Asset<'material'>[]}
+     */
+    materials;
+
+    /**
+     * An array of the {@link Texture} assets.
+     *
+     * @type {Asset<'texture'>[]}
+     */
+    textures;
+
+    /**
+     * An array of the animation assets. Each resource is an {@link AnimTrack}. Animations are only
+     * loaded when the application installs {@link featureAnim}, and the array is empty otherwise.
+     *
+     * @type {Asset<'animation'>[]}
+     */
+    animations;
+
+    /**
+     * An array of the gsplat assets, created for meshes using the KHR_gaussian_splatting glTF
+     * extension.
+     *
+     * @type {Asset<'gsplat'>[]}
+     */
+    gsplats;
+
+    /**
+     * Create a new GltfResource instance, adding the assets of its resources to the registry.
+     *
+     * @param {*} data - The glTF data created by the GlbParser.
+     * @param {Asset} asset - The glTF asset.
+     * @param {AssetRegistry} assets - The asset registry.
+     * @param {Material} defaultMaterial - The material of meshes without one.
+     * @ignore
+     */
     constructor(data, asset, assets, defaultMaterial) {
         const createAsset = function (type, resource, index) {
-            const subAsset = GlbContainerResource.createAsset(asset.name, type, resource, index);
+            const subAsset = createSubAsset(asset.name, type, resource, index);
             assets.add(subAsset);
             return subAsset;
         };
@@ -68,29 +168,38 @@ class GlbContainerResource {
             // the model is created by the handler of model assets, which featureModel adds, so that
             // loading glTF does not bundle the model, which only the legacy model component uses
             const modelHandler = this._assets._loader.getHandler('model');
-            Debug.assert(modelHandler, 'The model of a container needs featureModel, listed in AppOptions#features.');
+            Debug.assert(modelHandler, 'The model of a glTF resource needs featureModel, listed in AppOptions#features.');
             if (!modelHandler) {
                 return null;
             }
 
             // create model only when needed
             const model = modelHandler.createGlbModel(this.data, this._defaultMaterial);
-            const modelAsset = GlbContainerResource.createAsset(this._assetName, 'model', model, 0);
+            const modelAsset = createSubAsset(this._assetName, 'model', model, 0);
             this._assets.add(modelAsset);
             this._model = modelAsset;
         }
         return this._model;
     }
 
-    static createAsset(assetName, type, resource, index) {
-        const subAsset = new Asset(`${assetName}/${type}/${index}`, type, {
-            url: ''
-        });
-        subAsset.resource = resource;
-        subAsset.loaded = true;
-        return subAsset;
-    }
-
+    /**
+     * Instantiates an entity with a model component. Needs {@link featureModel}, listed in
+     * {@link AppOptions#features}, which brings the model component and the model of glTF
+     * resources. Without it, this asserts in debug builds and returns null.
+     *
+     * @param {object} [options] - The initialization data for the model component type
+     * {@link ModelComponent}.
+     * @returns {Entity} A single entity with a model component. Model component internally
+     * contains a hierarchy based on {@link GraphNode}.
+     * @example
+     * // load a glb file and instantiate an entity with a model component based on it
+     * app.assets.loadFromUrl("statue.glb", "gltf", (err, asset) => {
+     *     const entity = asset.resource.instantiateModelEntity({
+     *         castShadows: true
+     *     });
+     *     app.root.addChild(entity);
+     * });
+     */
     instantiateModelEntity(options) {
         const model = this.model;
         if (!model) {
@@ -102,6 +211,31 @@ class GlbContainerResource {
         return entity;
     }
 
+    /**
+     * Instantiates an entity with a render component.
+     *
+     * @param {object} [options] - The initialization data for the render component type
+     * {@link RenderComponent}.
+     * @returns {Entity} A hierarchy of entities with render components on entities containing
+     * renderable geometry.
+     * @example
+     * // load a glb file and instantiate an entity with a render component based on it
+     * app.assets.loadFromUrl("statue.glb", "gltf", (err, asset) => {
+     *     const entity = asset.resource.instantiateRenderEntity({
+     *         castShadows: true
+     *     });
+     *     app.root.addChild(entity);
+     *
+     *     // find all render components containing mesh instances, and change blend mode on their materials
+     *     const renders = entity.findComponents("render");
+     *     renders.forEach((render) => {
+     *         render.meshInstances.forEach((meshInstance) => {
+     *             meshInstance.material.blendType = BLEND_MULTIPLICATIVE;
+     *             meshInstance.material.update();
+     *         });
+     *     });
+     * });
+     */
     instantiateRenderEntity(options) {
 
         const defaultMaterial = this._defaultMaterial;
@@ -258,15 +392,35 @@ class GlbContainerResource {
         });
 
         // return the scene hierarchy created from scene clones
-        return GlbContainerResource.createSceneHierarchy(sceneClones, Entity);
+        return createSceneHierarchy(sceneClones, Entity);
     }
 
-    // get material variants
+    /**
+     * Queries the list of available material variants.
+     *
+     * @returns {string[]} An array of variant names.
+     */
     getMaterialVariants() {
         return this.data.variants ? Object.keys(this.data.variants) : [];
     }
 
-    // apply material variant to entity
+    /**
+     * Applies a material variant to an entity hierarchy.
+     *
+     * @param {Entity} entity - The entity root to which material variants will be applied.
+     * @param {string} [name] - The name of the variant, as queried from getMaterialVariants, if
+     * null the variant will be reset to the default.
+     * @example
+     * // load a glb file and instantiate an entity with a render component based on it
+     * app.assets.loadFromUrl("statue.glb", "gltf", (err, asset) => {
+     *     const entity = asset.resource.instantiateRenderEntity({
+     *         castShadows: true
+     *     });
+     *     app.root.addChild(entity);
+     *     const materialVariants = asset.resource.getMaterialVariants();
+     *     asset.resource.applyMaterialVariant(entity, materialVariants[0]);
+     * });
+     */
     applyMaterialVariant(entity, name) {
         const variant = name ? this.data.variants[name] : null;
         if (variant === undefined) {
@@ -280,7 +434,29 @@ class GlbContainerResource {
         }
     }
 
-    // apply material variant to mesh instances
+    /**
+     * Applies a material variant to a set of mesh instances. Compared to the applyMaterialVariant,
+     * this method allows for setting the variant on a specific set of mesh instances instead of the
+     * whole entity.
+     *
+     * @param {MeshInstance[]} instances - An array of mesh instances.
+     * @param {string} [name] - The name of the variant, as queried by getMaterialVariants. If null,
+     * the variant will be reset to the default.
+     * @example
+     * // load a glb file and instantiate an entity with a render component based on it
+     * app.assets.loadFromUrl("statue.glb", "gltf", (err, asset) => {
+     *     const entity = asset.resource.instantiateRenderEntity({
+     *         castShadows: true
+     *     });
+     *     app.root.addChild(entity);
+     *     const materialVariants = asset.resource.getMaterialVariants();
+     *     const renders = entity.findComponents("render");
+     *     for (let i = 0; i < renders.length; i++) {
+     *         const renderComponent = renders[i];
+     *         asset.resource.applyMaterialVariantInstances(renderComponent.meshInstances, materialVariants[0]);
+     *     }
+     * });
+     */
     applyMaterialVariantInstances(instances, name) {
         const variant = name ? this.data.variants[name] : null;
         if (variant === undefined) {
@@ -290,7 +466,11 @@ class GlbContainerResource {
         this._applyMaterialVariant(variant, instances);
     }
 
-    // internally apply variant to instances
+    /**
+     * @param {*} variant - The variant index, or null for the default materials.
+     * @param {MeshInstance[]} instances - The mesh instances.
+     * @private
+     */
     _applyMaterialVariant(variant, instances) {
         instances.forEach((instance) => {
             if (variant === null) {
@@ -305,25 +485,12 @@ class GlbContainerResource {
         });
     }
 
-    // helper function to create a single hierarchy from an array of nodes
-    static createSceneHierarchy(sceneNodes, nodeType) {
-
-        // create a single root of the hierarchy - either the single scene, or a new Entity parent if multiple scenes
-        let root = null;
-        if (sceneNodes.length === 1) {
-            // use scene if only one
-            root = sceneNodes[0];
-        } else {
-            // create group node for all scenes
-            root = new nodeType('SceneGroup');
-            for (const scene of sceneNodes) {
-                root.addChild(scene);
-            }
-        }
-
-        return root;
-    }
-
+    /**
+     * Destroys the resource, removing the assets it created from the registry and unloading them.
+     * Called when the glTF asset is unloaded.
+     *
+     * @ignore
+     */
     destroy() {
         const registry = this._assets;
 
@@ -375,4 +542,4 @@ class GlbContainerResource {
     }
 }
 
-export { GlbContainerResource };
+export { GltfResource, createSceneHierarchy };

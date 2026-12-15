@@ -60,7 +60,7 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    board: new Asset('statue', 'container', { url: './assets/models/chess-board.glb' })
+    board: new Asset('statue', 'gltf', { url: './assets/models/chess-board.glb' })
 };
 
 const gfxOptions = {

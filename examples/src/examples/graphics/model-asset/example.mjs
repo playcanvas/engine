@@ -22,7 +22,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' })
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' })
 };
 
 const gfxOptions = {

@@ -3,10 +3,10 @@ import { MeshInstance } from '../../scene/mesh-instance.js';
 import { Model } from '../../scene/model.js';
 import { MorphInstance } from '../../scene/morph-instance.js';
 import { SkinInstance } from '../../scene/skin-instance.js';
-import { GlbContainerResource } from './glb-container-resource.js';
+import { createSceneHierarchy } from './gltf-resource.js';
 
 /**
- * Creates a {@link Model} from the parsed glTF data structures: the model of a glTF container,
+ * Creates a {@link Model} from the parsed glTF data structures: the model of a glTF file,
  * and the resource of a glb model asset. Only the legacy model component uses models, so it is
  * kept apart from glTF loading, and brought by featureModel.
  *
@@ -52,7 +52,7 @@ function createGlbModel(glb, defaultMaterial) {
     }
 
     // node hierarchy for the model
-    model.graph = GlbContainerResource.createSceneHierarchy(glb.scenes, GraphNode);
+    model.graph = createSceneHierarchy(glb.scenes, GraphNode);
 
     // create mesh instance for meshes on nodes that are part of hierarchy
     for (let i = 0; i < glb.nodes.length; i++) {

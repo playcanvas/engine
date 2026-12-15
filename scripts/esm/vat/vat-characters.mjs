@@ -97,7 +97,7 @@ const _ambientGround = new Float32Array(3);
  * image based lighting, for a higher per pixel cost.
  *
  * @example
- * // authoring - convert a loaded glb container and save the result
+ * // authoring - convert a loaded glTF resource and save the result
  * import { convertToVat, saveVat } from 'playcanvas/scripts/esm/vat/vat-converter.mjs';
  *
  * const container = await convertToVat(app, glbAsset.resource, { fps: 10 });

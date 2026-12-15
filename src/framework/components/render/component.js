@@ -545,7 +545,7 @@ class RenderComponent extends Component {
      * component has none. Planes assigned to a mesh instance directly last until the component next
      * gives it its clipping. The planes are copied, so changing a plane after the assignment has no
      * effect until the array is assigned again. To clip an entity together with its descendants,
-     * such as an entity instantiated from a {@link ContainerResource}, assign the planes to all of
+     * such as an entity instantiated from a {@link GltfResource}, assign the planes to all of
      * their render components. To clip everything a camera renders, see
      * {@link CameraComponent#clippingPlanes} instead. Meshes with clipping planes are excluded from
      * batching. See {@link MeshInstance#clippingPlanes} for more details.

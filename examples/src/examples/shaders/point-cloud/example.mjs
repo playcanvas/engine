@@ -50,7 +50,7 @@ const app = new AppBase(canvas);
 app.init(createOptions);
 
 const assets = {
-    statue: new Asset('statue', 'container', { url: './assets/models/statue.glb' })
+    statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' })
 };
 
 await new Promise((resolve) => {

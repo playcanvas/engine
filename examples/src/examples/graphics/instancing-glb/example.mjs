@@ -42,7 +42,7 @@ const assets = {
         { url: './assets/cubemaps/table-mountain-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    glb: new Asset('glb', 'container', { url: './assets/models/simple-instancing.glb' })
+    glb: new Asset('glb', 'gltf', { url: './assets/models/simple-instancing.glb' })
 };
 
 const gfxOptions = {

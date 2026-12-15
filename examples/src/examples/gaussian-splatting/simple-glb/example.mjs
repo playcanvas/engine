@@ -76,7 +76,7 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    biker: new Asset('gsplat-glb', 'container', { url: './assets/splats/biker.glb' })
+    biker: new Asset('gsplat-glb', 'gltf', { url: './assets/splats/biker.glb' })
 };
 
 await new Promise((resolve) => {

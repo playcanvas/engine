@@ -32,8 +32,8 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    model: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    walkAnim: new Asset('walkAnim', 'container', { url: './assets/animations/bitmoji/walk.glb' }),
+    model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    walkAnim: new Asset('walkAnim', 'gltf', { url: './assets/animations/bitmoji/walk.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

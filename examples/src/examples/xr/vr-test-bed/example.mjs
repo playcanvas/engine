@@ -106,7 +106,7 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    gallery: new Asset('gallery', 'container', { url: './assets/models/xr_gallery.glb' }),
+    gallery: new Asset('gallery', 'gltf', { url: './assets/models/xr_gallery.glb' }),
     envatlas: new Asset(
         'env-atlas',
         'texture',

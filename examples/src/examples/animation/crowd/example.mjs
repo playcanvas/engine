@@ -69,16 +69,16 @@ const AREA_RADIUS = 40;
 const MAX_CHARACTERS = 500;
 
 const assets = {
-    model: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    idleAnim: new Asset('idleAnim', 'container', { url: './assets/animations/bitmoji/idle.glb' }),
-    walkAnim: new Asset('walkAnim', 'container', { url: './assets/animations/bitmoji/walk.glb' }),
-    jogAnim: new Asset('jogAnim', 'container', { url: './assets/animations/bitmoji/run.glb' }),
-    jumpAnim: new Asset('jumpAnim', 'container', { url: './assets/animations/bitmoji/jump-flip.glb' }),
+    model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    idleAnim: new Asset('idleAnim', 'gltf', { url: './assets/animations/bitmoji/idle.glb' }),
+    walkAnim: new Asset('walkAnim', 'gltf', { url: './assets/animations/bitmoji/walk.glb' }),
+    jogAnim: new Asset('jogAnim', 'gltf', { url: './assets/animations/bitmoji/run.glb' }),
+    jumpAnim: new Asset('jumpAnim', 'gltf', { url: './assets/animations/bitmoji/jump-flip.glb' }),
     grass: new Asset('grass', 'texture', { url: './assets/textures/terrain/sparse_grass_diff_1k.jpg' }, { srgb: true }),
     grassNormal: new Asset('grassNormal', 'texture', {
         url: './assets/textures/terrain/sparse_grass_nor_1k.jpg'
     }),
-    tree: new Asset('tree', 'container', { url: './assets/models/low-poly-tree.glb' }),
+    tree: new Asset('tree', 'gltf', { url: './assets/models/low-poly-tree.glb' }),
     envAtlas: new Asset(
         'morning-env-atlas',
         'texture',

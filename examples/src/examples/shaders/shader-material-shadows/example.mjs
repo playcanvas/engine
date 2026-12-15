@@ -54,9 +54,9 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    bitmoji: new Asset('model', 'container', { url: './assets/models/bitmoji.glb' }),
-    danceAnim: new Asset('danceAnim', 'container', { url: './assets/animations/bitmoji/win-dance.glb' }),
-    morph: new Asset('glb', 'container', { url: './assets/models/morph-stress-test.glb' }),
+    bitmoji: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
+    danceAnim: new Asset('danceAnim', 'gltf', { url: './assets/animations/bitmoji/win-dance.glb' }),
+    morph: new Asset('glb', 'gltf', { url: './assets/models/morph-stress-test.glb' }),
 
     // Hatch textures, sorted from light to dark
     hatch0: new Asset('hatch0', 'texture', { url: './assets/textures/hatch-0.jpg' }, { srgb: true }),

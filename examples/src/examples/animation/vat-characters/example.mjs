@@ -332,7 +332,7 @@ data.on('glb:selected', async (file) => {
     savedName = `${file.name.replace(/\.(glb|gltf)$/i, '')}.vat`;
 
     const url = URL.createObjectURL(file);
-    const asset = new Asset(file.name, 'container', { url: url, filename: file.name });
+    const asset = new Asset(file.name, 'gltf', { url: url, filename: file.name });
 
     try {
         app.assets.add(asset);

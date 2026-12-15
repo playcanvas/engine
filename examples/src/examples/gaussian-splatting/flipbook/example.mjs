@@ -96,7 +96,7 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    apartment: new Asset('apartment', 'container', { url: './assets/models/apartment.glb' })
+    apartment: new Asset('apartment', 'gltf', { url: './assets/models/apartment.glb' })
 };
 
 await new Promise((resolve) => {

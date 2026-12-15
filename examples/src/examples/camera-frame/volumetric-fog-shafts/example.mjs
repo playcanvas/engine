@@ -58,7 +58,7 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    sphere: new Asset('carbon-sphere', 'container', { url: './assets/models/carbon-sphere.glb' })
+    sphere: new Asset('carbon-sphere', 'gltf', { url: './assets/models/carbon-sphere.glb' })
 };
 
 const gfxOptions = {

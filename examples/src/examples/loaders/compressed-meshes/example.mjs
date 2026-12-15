@@ -105,7 +105,7 @@ const models = [
 const loaded = await Promise.all(
     models.map(async ({ name, url }) => {
         const contents = await (await fetch(url)).arrayBuffer();
-        return { name, size: contents.byteLength, asset: new Asset(name, 'container', { url, contents }) };
+        return { name, size: contents.byteLength, asset: new Asset(name, 'gltf', { url, contents }) };
     })
 );
 
@@ -167,7 +167,7 @@ const createElement = (parent, name, properties) => {
 /**
  * Count the vertices and triangles a container decoded to.
  *
- * @param {Asset<'container'>} asset - The container asset.
+ * @param {Asset<'gltf'>} asset - The glTF asset.
  * @returns {{ vertices: number, triangles: number }} The counts.
  */
 const countGeometry = (asset) => {

@@ -52,7 +52,7 @@ import uiCss from './ui.css';
 import uiHtml from './ui.html';
 
 /**
- * @import { ContainerResource, RenderComponent } from 'playcanvas'
+ * @import { GltfResource, RenderComponent } from 'playcanvas'
  */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
@@ -93,7 +93,7 @@ const message = (msg) => {
 const assets = {
     buttonTexture: new Asset('buttonTexture', 'texture', { url: './assets/ui/menu-button.png' }, { srgb: true }),
     click: new Asset('click', 'audio', { url: './assets/sounds/click.mp3' }),
-    cube: new Asset('cube', 'container', { url: './assets/models/playcanvas-cube.glb' }),
+    cube: new Asset('cube', 'gltf', { url: './assets/models/playcanvas-cube.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',
@@ -101,7 +101,7 @@ const assets = {
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
     font: new Asset('font', 'font', { url: './assets/fonts/roboto-extralight.json' }),
-    gallery: new Asset('gallery', 'container', { url: './assets/models/vr-gallery.glb' })
+    gallery: new Asset('gallery', 'gltf', { url: './assets/models/vr-gallery.glb' })
 };
 
 // Create graphics device
@@ -206,7 +206,7 @@ light.setEulerAngles(-45, 135, 0);
 app.root.addChild(light);
 
 // Add VR gallery environment with physics
-const galleryEntity = /** @type {ContainerResource} */ (assets.gallery.resource).instantiateRenderEntity();
+const galleryEntity = /** @type {GltfResource} */ (assets.gallery.resource).instantiateRenderEntity();
 galleryEntity.findComponents('render').forEach((/** @type {RenderComponent} */ render) => {
     const entity = render.entity;
     entity.addComponent('rigidbody', {
@@ -239,7 +239,7 @@ const spawnedObjects = [];
  * Spawns a PlayCanvas cube at position (0, 5, 0).
  */
 const spawnCube = () => {
-    const entity = /** @type {ContainerResource} */ (assets.cube.resource).instantiateRenderEntity();
+    const entity = /** @type {GltfResource} */ (assets.cube.resource).instantiateRenderEntity();
     entity.setLocalScale(0.5, 0.5, 0.5);
     entity.addComponent('rigidbody', {
         type: 'dynamic',

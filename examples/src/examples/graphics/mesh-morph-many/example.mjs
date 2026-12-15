@@ -40,7 +40,7 @@ const assets = {
         { url: './assets/cubemaps/helipad-env-atlas.png' },
         { type: TEXTURETYPE_RGBP, mipmaps: false }
     ),
-    morph: new Asset('glb', 'container', { url: './assets/models/morph-stress-test.glb' })
+    morph: new Asset('glb', 'gltf', { url: './assets/models/morph-stress-test.glb' })
 };
 
 const gfxOptions = {

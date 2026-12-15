@@ -58,7 +58,7 @@ WasmModule.setConfig(WASMMODULE_BASIS, {
 });
 
 const assets = {
-    jetFighter: new Asset('jet-fighter', 'container', { url: './assets/models/jet-fighter.glb' }),
+    jetFighter: new Asset('jet-fighter', 'gltf', { url: './assets/models/jet-fighter.glb' }),
     shanghai: new Asset('shanghai', 'texture', { url: './assets/hdri/shanghai-riverside-4k.hdr' }, { mipmaps: false })
 };
 

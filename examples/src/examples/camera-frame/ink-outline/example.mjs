@@ -60,7 +60,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('applic
 window.focus();
 
 const assets = {
-    house: new Asset('house', 'container', { url: './assets/models/house.glb' }),
+    house: new Asset('house', 'gltf', { url: './assets/models/house.glb' }),
     spark: new Asset('spark', 'texture', { url: './assets/textures/spark.png' }, { srgb: true }),
     helipad: new Asset(
         'helipad-env-atlas',

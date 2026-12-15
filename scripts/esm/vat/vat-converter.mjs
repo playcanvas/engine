@@ -12,7 +12,7 @@ import {
 import { VAT_TEXTURE_LIMIT, VAT_VERSION, vatTextureSize, writeContainer } from './vat-data.mjs';
 
 /**
- * @import { AnimTrack, AppBase, ContainerResource, Mesh } from 'playcanvas'
+ * @import { AnimTrack, AppBase, GltfResource, Mesh } from 'playcanvas'
  */
 
 /**
@@ -91,7 +91,7 @@ const toByte = value => Math.max(0, Math.min(255, Math.round((value * 0.5 + 0.5)
  * stored uncompressed and left to the transport to compress - see `parseVat`.
  *
  * @param {AppBase} app - The application.
- * @param {ContainerResource} container - The resource of a loaded glb container asset.
+ * @param {GltfResource} container - The resource of a loaded glTF asset.
  * @param {VatConvertOptions} [options] - The conversion options.
  * @returns {Promise<ArrayBuffer>} The generated container.
  */
@@ -344,7 +344,7 @@ function sampleAnimations(entity, tracks, layout) {
 /**
  * Resizes and encodes the base color texture of the character as a jpeg.
  *
- * @param {ContainerResource} container - The container resource.
+ * @param {GltfResource} container - The glTF resource.
  * @param {number} maxSize - The largest size the texture is resized to.
  * @param {number} quality - The jpeg encoding quality.
  * @returns {Promise<{ mimeType: string, data: Uint8Array }|null>} The encoded image.

@@ -113,7 +113,7 @@ WasmModule.setConfig('DracoDecoderModule', {
 });
 
 const assets = {
-    board: new Asset('statue', 'container', { url: './assets/models/chess-board.glb' }),
+    board: new Asset('statue', 'gltf', { url: './assets/models/chess-board.glb' }),
     helipad: new Asset(
         'helipad-env-atlas',
         'texture',

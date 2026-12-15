@@ -66,7 +66,7 @@ WasmModule.setConfig(WASMMODULE_BASIS, {
 });
 
 const assets = {
-    turbofan: new Asset('turbofan', 'container', { url: './assets/models/turbofan.glb' }),
+    turbofan: new Asset('turbofan', 'gltf', { url: './assets/models/turbofan.glb' }),
     envAtlas: new Asset(
         'env-atlas',
         'texture',

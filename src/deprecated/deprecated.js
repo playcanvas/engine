@@ -10,6 +10,8 @@ import {
     ACTIVE_TAG, CF_KINEMATIC_OBJECT, CF_NO_CONTACT_RESPONSE, CF_STATIC_OBJECT, DISABLE_DEACTIVATION,
     DISABLE_SIMULATION, ISLAND_SLEEPING, WANTS_DEACTIVATION
 } from '../framework/physics/ammo/constants.js';
+import { GltfHandler } from '../framework/handlers/gltf.js';
+import { GltfResource } from '../framework/parsers/gltf-resource.js';
 
 // INPUT
 
@@ -115,3 +117,23 @@ export const BODYSTATE_ISLAND_SLEEPING = ISLAND_SLEEPING;
 export const BODYSTATE_WANTS_DEACTIVATION = WANTS_DEACTIVATION;
 export const BODYSTATE_DISABLE_DEACTIVATION = DISABLE_DEACTIVATION;
 export const BODYSTATE_DISABLE_SIMULATION = DISABLE_SIMULATION;
+
+// The glTF classes, previously named after the container asset type. Each alias is the class
+// itself, so instanceof checks keep working, and its type, so type annotations do. The build
+// copies the deprecation of each const onto its typedef (utils/plugins/rollup-types-fixup.mjs).
+
+/**
+ * @deprecated Use GltfHandler instead.
+ * @ignore
+ */
+export const ContainerHandler = GltfHandler;
+
+/** @typedef {GltfHandler} ContainerHandler */
+
+/**
+ * @deprecated Use GltfResource instead.
+ * @ignore
+ */
+export const ContainerResource = GltfResource;
+
+/** @typedef {GltfResource} ContainerResource */
