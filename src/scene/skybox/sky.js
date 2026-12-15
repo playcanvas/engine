@@ -145,7 +145,8 @@ class Sky {
     set type(value) {
         if (this._type !== value) {
             this._type = value;
-            this.scene.updateShaders = true;
+
+            // only the sky material depends on the type, and it is recreated with the sky mesh
             this.updateSkyMesh();
         }
     }
@@ -262,6 +263,25 @@ class Sky {
     resetSkyMesh() {
         this.skyMesh?.destroy();
         this.skyMesh = null;
+    }
+
+    /**
+     * Applies a changed {@link Scene#skyboxMip} or {@link Scene#skyboxHighlightMultiplier} to the
+     * sky. The sky mesh is recreated only when the texture it displays changes, and the shaders of
+     * the scene's materials are left alone, as they do not depend on these settings.
+     *
+     * @ignore
+     */
+    updateParameters() {
+        const { skyMesh } = this;
+        if (skyMesh) {
+            if (skyMesh.texture === this.scene._getSkyboxTex()) {
+                skyMesh.updateParameters(this.scene);
+            } else {
+                // recreated with the new texture before the next frame renders
+                this.resetSkyMesh();
+            }
+        }
     }
 
     update() {
