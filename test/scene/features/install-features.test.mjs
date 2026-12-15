@@ -2,11 +2,13 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
-import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/framework/features/feature-area-lights.js';
-import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../../../src/framework/features/feature-directional-pcss.js';
-import { featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu } from '../../../src/framework/features/feature-directional-shadows.js';
+import { featureAreaLights } from '../../../src/framework/features/feature-area-lights.js';
+import { featureDirectionalShadows } from '../../../src/framework/features/feature-directional-shadows.js';
+import { featureFontAssets } from '../../../src/framework/features/feature-font-assets.js';
 import { featureGsplatWebgl, featureGsplatWebgpu } from '../../../src/framework/features/feature-gsplat.js';
-import { featureLocalShadowsWebgl, featureLocalShadowsWebgpu } from '../../../src/framework/features/feature-local-shadows.js';
+import { featureLightmapper } from '../../../src/framework/features/feature-lightmapper.js';
+import { featureLights } from '../../../src/framework/features/feature-lights.js';
+import { featureLocalShadows } from '../../../src/framework/features/feature-local-shadows.js';
 import { featureParticles } from '../../../src/framework/features/feature-particles.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
@@ -116,10 +118,7 @@ describe('installFeatures', function () {
     it('the engine features do not share chunk names', function () {
         const features = [
             featureCoreChunksWebgl, featureCoreChunksWebgpu,
-            featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu,
-            featureLocalShadowsWebgl, featureLocalShadowsWebgpu,
-            featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu,
-            featureAreaLightsWebgl, featureAreaLightsWebgpu,
+            featureLights, featureAreaLights, featureLightmapper, featureFontAssets,
             featureParticles,
             featureGsplatWebgl, featureGsplatWebgpu
         ];
@@ -144,29 +143,19 @@ describe('installFeatures', function () {
         }
     });
 
-    it('installs the shadow code once for both devices', function () {
+    it('installs the shadow code shared by the light types once', function () {
         const scene = new Scene(device);
         const renderer = new Renderer(device, scene);
 
-        installFeatures({ graphicsDevice: device, renderer }, [
-            featureDirectionalShadowsWebgl, featureDirectionalShadowsWebgpu,
-            featureLocalShadowsWebgl, featureLocalShadowsWebgpu
-        ]);
+        installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadows, featureLocalShadows]);
         renderer.destroy();
         scene.destroy();
 
-        // the features of each device, and the lights and code of each light type they share,
-        // recorded once
+        // the lights and the shadow code the light types share, recorded once, and the platform
+        // part of local shadows, of WebGL without a package condition
         expect([...device.featureNames]).to.have.members([
-            'lights', 'lightsCore-webgl', 'lightsCore-webgpu',
-            'shadows', 'shadowsCore-webgl', 'shadowsCore-webgpu',
-            'directionalShadows', 'directionalShadowsCore-webgl', 'directionalShadowsCore-webgpu',
-            'directionalPcf-webgl', 'directionalPcf-webgpu',
-            'directionalPcss', 'directionalPcss-webgl', 'directionalPcss-webgpu',
-            'vsm', 'vsmCore-webgl', 'vsmCore-webgpu',
-            'directionalVsm', 'directionalVsm-webgl', 'directionalVsm-webgpu',
-            'directionalShadows-webgl', 'directionalShadows-webgpu',
-            'localShadows', 'localShadows-webgl', 'localShadows-webgpu'
+            'lights', 'shadows', 'directionalShadows', 'directionalPcf-all', 'directionalPcss', 'vsm',
+            'directionalVsm', 'directionalShadows-all', 'localShadows', 'localShadows-webgl'
         ]);
     });
 });

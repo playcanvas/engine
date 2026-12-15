@@ -48,6 +48,11 @@
       "playcanvas-webgpu": "./src/platform/graphics/webgpu/device-config-webgpu.js",
       "default": "./src/platform/graphics/device-config.js"
     },
+    "#features/*": {
+      "playcanvas-webgl": "./src/framework/features/platform/*-webgl.js",
+      "playcanvas-webgpu": "./src/framework/features/platform/*-webgpu.js",
+      "default": "./src/framework/features/platform/*.js"
+    },
     "#playcanvas/chunks/*": {
       "playcanvas-webgl": "./build/playcanvas/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
       "playcanvas-webgpu": "./build/playcanvas/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
@@ -63,6 +68,11 @@
       "playcanvas-webgpu": "./build/playcanvas/src/platform/graphics/webgpu/device-config-webgpu.js",
       "default": "./build/playcanvas/src/platform/graphics/device-config.js"
     },
+    "#playcanvas/features/*": {
+      "playcanvas-webgl": "./build/playcanvas/src/framework/features/platform/*-webgl.js",
+      "playcanvas-webgpu": "./build/playcanvas/src/framework/features/platform/*-webgpu.js",
+      "default": "./build/playcanvas/src/framework/features/platform/*.js"
+    },
     "#playcanvas.dbg/chunks/*": {
       "playcanvas-webgl": "./build/playcanvas.dbg/src/scene/shader-lib/glsl/collections/*-chunks-glsl.js",
       "playcanvas-webgpu": "./build/playcanvas.dbg/src/scene/shader-lib/wgsl/collections/*-chunks-wgsl.js",
@@ -77,6 +87,11 @@
       "playcanvas-webgl": "./build/playcanvas.dbg/src/platform/graphics/webgl/device-config-webgl.js",
       "playcanvas-webgpu": "./build/playcanvas.dbg/src/platform/graphics/webgpu/device-config-webgpu.js",
       "default": "./build/playcanvas.dbg/src/platform/graphics/device-config.js"
+    },
+    "#playcanvas.dbg/features/*": {
+      "playcanvas-webgl": "./build/playcanvas.dbg/src/framework/features/platform/*-webgl.js",
+      "playcanvas-webgpu": "./build/playcanvas.dbg/src/framework/features/platform/*-webgpu.js",
+      "default": "./build/playcanvas.dbg/src/framework/features/platform/*.js"
     }
   },
   "exports": {

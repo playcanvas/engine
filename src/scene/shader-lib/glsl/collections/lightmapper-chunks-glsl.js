@@ -24,3 +24,13 @@ export const lightmapperChunksGLSL = {
         dilatePS
     }
 };
+
+/**
+ * The lightmapper chunks that `#chunks/lightmapper` resolves to under the `playcanvas-webgl` package
+ * condition: GLSL only. Each target of `#chunks/lightmapper` exports `lightmapperChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const lightmapperChunks = [lightmapperChunksGLSL];

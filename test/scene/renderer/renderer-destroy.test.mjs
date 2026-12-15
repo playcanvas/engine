@@ -1,9 +1,9 @@
 import { expect } from 'chai';
 import { spy } from 'sinon';
 
-import { featureClusteredLightsWebgl } from '../../../src/framework/features/feature-clustered-lights.js';
-import { featureDirectionalShadowsWebgl } from '../../../src/framework/features/feature-directional-shadows.js';
-import { featureLocalShadowsWebgl } from '../../../src/framework/features/feature-local-shadows.js';
+import { featureClusteredLights } from '../../../src/framework/features/feature-clustered-lights.js';
+import { featureDirectionalShadows } from '../../../src/framework/features/feature-directional-shadows.js';
+import { featureLocalShadows } from '../../../src/framework/features/feature-local-shadows.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
 import { Scene } from '../../../src/scene/scene.js';
@@ -20,7 +20,7 @@ describe('Renderer destruction', function () {
         renderer = new Renderer(device, scene);
 
         // the clustered lighting the tests destroy
-        installFeatures({ graphicsDevice: device, renderer }, [featureClusteredLightsWebgl]);
+        installFeatures({ graphicsDevice: device, renderer }, [featureClusteredLights]);
     });
 
     afterEach(function () {
@@ -123,7 +123,7 @@ describe('Renderer destruction', function () {
 
     it('destroys both passes of the clustered lighting update', function () {
         // the shadow pass is created on the first update once shadows are installed
-        installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadowsWebgl, featureLocalShadowsWebgl]);
+        installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadows, featureLocalShadows]);
         const updatePass = renderer._renderPassUpdateClustered;
         expect(updatePass).to.exist;
         updatePass.update(true, false, [], []);

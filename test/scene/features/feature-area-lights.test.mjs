@@ -3,7 +3,7 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../../../src/framework/features/feature-area-lights.js';
+import { featureAreaLights } from '../../../src/framework/features/feature-area-lights.js';
 import { PIXELFORMAT_RGBA16F, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { LIGHTSHAPE_DISK, LIGHTSHAPE_PUNCTUAL, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE } from '../../../src/scene/constants.js';
 import { FEATURE_AREA_LIGHTS, hasFeature } from '../../../src/scene/features/constants.js';
@@ -40,14 +40,14 @@ describe('Area lights feature', function () {
             device.destroy();
         });
 
-        it('registers the chunks of its language and the LUT textures', function () {
+        it('registers the chunks of both languages without a package condition, and the LUT textures', function () {
             const setValue = sinon.spy(device.scope.resolve('areaLightsLutTex1'), 'setValue');
 
-            installFeatures({ graphicsDevice: device }, [featureAreaLightsWebgl]);
+            installFeatures({ graphicsDevice: device }, [featureAreaLights]);
 
             expect(hasFeature(device, FEATURE_AREA_LIGHTS)).to.equal(true);
             expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).get('ltcPS')).to.equal(areaLightChunksGLSL.chunks.ltcPS);
-            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('ltcPS')).to.be.undefined;
+            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('ltcPS')).to.equal(areaLightChunksWGSL.chunks.ltcPS);
             expect(setValue.calledOnce).to.equal(true);
             expect(setValue.firstCall.args[0].name).to.equal('AreaLightLUT');
             sinon.restore();
@@ -57,7 +57,7 @@ describe('Area lights feature', function () {
             const setValue1 = sinon.spy(device.scope.resolve('areaLightsLutTex1'), 'setValue');
             const setValue2 = sinon.spy(device.scope.resolve('areaLightsLutTex2'), 'setValue');
 
-            installFeatures({ graphicsDevice: device }, [featureAreaLightsWebgl]);
+            installFeatures({ graphicsDevice: device }, [featureAreaLights]);
 
             const texture1 = setValue1.firstCall.args[0];
             const texture2 = setValue2.firstCall.args[0];
@@ -75,10 +75,11 @@ describe('Area lights feature', function () {
             sinon.restore();
         });
 
-        it('creates the LUT textures once when installed for both devices', function () {
+        it('creates the LUT textures once when installed again', function () {
             const setValue = sinon.spy(device.scope.resolve('areaLightsLutTex1'), 'setValue');
 
-            installFeatures({ graphicsDevice: device }, [featureAreaLightsWebgl, featureAreaLightsWebgpu]);
+            installFeatures({ graphicsDevice: device }, [featureAreaLights]);
+            installFeatures({ graphicsDevice: device }, [featureAreaLights]);
 
             expect(setValue.calledOnce).to.equal(true);
             sinon.restore();

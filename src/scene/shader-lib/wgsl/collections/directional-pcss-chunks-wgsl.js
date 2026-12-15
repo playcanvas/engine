@@ -17,3 +17,13 @@ export const directionalPcssChunksWGSL = {
         shadowSoftPS
     }
 };
+
+/**
+ * The directional PCSS shadow chunks that `#chunks/directional-pcss` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/directional-pcss` exports `directionalPcssChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const directionalPcssChunks = [directionalPcssChunksWGSL];

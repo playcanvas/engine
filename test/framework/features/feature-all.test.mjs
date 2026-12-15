@@ -18,9 +18,10 @@ const allFeatures = [
     FEATURE_AREA_LIGHTS
 ];
 
-// the names of the features with shader chunks of one device. Particles are one feature for both
-// devices, whose chunks the package condition of the shader language picks, so it is in allFeatures
-const deviceFeatures = device => [`fontAssets-${device}`, `gsplat-${device}`, `areaLights-${device}`];
+// the names of the features with shader chunks of one device: gsplat only. The other features are
+// one feature for both devices, whose chunks the platform package condition picks, so they are in
+// allFeatures
+const deviceFeatures = device => [`gsplat-${device}`];
 
 describe('All feature', function () {
     let app;
@@ -48,7 +49,7 @@ describe('All feature', function () {
         }
     });
 
-    it('installs every feature, with the shader chunks of WebGL only, for a WebGL device', function () {
+    it('installs every feature, with the gsplat feature of WebGL only, for a WebGL device', function () {
         createAppWith([featureAllWebgl]);
         for (const name of [...allFeatures, ...deviceFeatures('webgl')]) {
             expect(hasFeature(app.graphicsDevice, name), name).to.equal(true);
@@ -58,7 +59,7 @@ describe('All feature', function () {
         }
     });
 
-    it('installs every feature, with the shader chunks of WebGPU only, for a WebGPU device', function () {
+    it('installs every feature, with the gsplat feature of WebGPU only, for a WebGPU device', function () {
         createAppWith([featureAllWebgpu]);
         for (const name of [...allFeatures, ...deviceFeatures('webgpu')]) {
             expect(hasFeature(app.graphicsDevice, name), name).to.equal(true);

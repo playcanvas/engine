@@ -42,3 +42,13 @@ export const lightChunksGLSL = {
         spotPS
     }
 };
+
+/**
+ * The light chunks that `#chunks/light` resolves to under the `playcanvas-webgl` package
+ * condition: GLSL only. Each target of `#chunks/light` exports `lightChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const lightChunks = [lightChunksGLSL];

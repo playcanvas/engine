@@ -3,8 +3,8 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { featureDirectionalShadowsWebgl } from '../../../src/framework/features/feature-directional-shadows.js';
-import { featureLocalShadowsWebgl } from '../../../src/framework/features/feature-local-shadows.js';
+import { featureDirectionalShadows } from '../../../src/framework/features/feature-directional-shadows.js';
+import { featureLocalShadows } from '../../../src/framework/features/feature-local-shadows.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../../src/scene/features/constants.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
@@ -69,7 +69,7 @@ describe('Shadows feature', function () {
         });
 
         it('creates the shadow renderers on the renderer when installed', function () {
-            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadowsWebgl, featureLocalShadowsWebgl]);
+            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadows, featureLocalShadows]);
 
             expect(renderer.shadowMapCache).to.be.an.instanceof(ShadowMapCache);
             expect(renderer.shadowRenderer).to.be.an.instanceof(ShadowRenderer);
@@ -79,14 +79,15 @@ describe('Shadows feature', function () {
         });
 
         it('creates only the directional shadow renderer with the directional shadows feature', function () {
-            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadowsWebgl]);
+            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalShadows]);
 
             expect(renderer.shadowRenderer).to.be.an.instanceof(ShadowRenderer);
             expect(renderer._shadowRendererDirectional).to.be.an.instanceof(ShadowRendererDirectional);
             expect(renderer._shadowRendererLocal).to.be.null;
             expect(hasFeature(device, FEATURE_LOCAL_SHADOWS)).to.equal(false);
 
-            // the shared shadow chunks and the directional ones, of the device's language only
+            // the shared shadow chunks and the directional ones, of both languages without a
+            // package condition, and not the local ones
             const glsl = ShaderChunks.get(device, SHADERLANGUAGE_GLSL);
             for (const name of [...Object.keys(shadowChunksGLSL.chunks), ...Object.keys(directionalShadowChunksGLSL.chunks)]) {
                 expect(glsl.get(name), name).to.exist;
@@ -94,11 +95,11 @@ describe('Shadows feature', function () {
             for (const name of Object.keys(localShadowChunksGLSL.chunks)) {
                 expect(glsl.get(name), name).to.be.undefined;
             }
-            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('shadowCascadesPS')).to.be.undefined;
+            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('shadowCascadesPS')).to.equal(directionalShadowChunksWGSL.chunks.shadowCascadesPS);
         });
 
         it('creates only the local shadow renderer with the local shadows feature', function () {
-            installFeatures({ graphicsDevice: device, renderer }, [featureLocalShadowsWebgl]);
+            installFeatures({ graphicsDevice: device, renderer }, [featureLocalShadows]);
 
             expect(renderer.shadowRenderer).to.be.an.instanceof(ShadowRenderer);
             expect(renderer._shadowRendererLocal).to.be.an.instanceof(ShadowRendererLocal);

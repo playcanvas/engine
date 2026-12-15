@@ -3,7 +3,7 @@ import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { featureDirectionalPcssWebgl } from '../../../src/framework/features/feature-directional-pcss.js';
+import { featureDirectionalPcss } from '../../../src/framework/features/feature-directional-pcss.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { SHADOW_PCF3_32F, SHADOW_PCSS_32F } from '../../../src/scene/constants.js';
 import { FEATURE_DIRECTIONAL_PCSS, FEATURE_SHADOWS, hasFeature } from '../../../src/scene/features/constants.js';
@@ -30,23 +30,23 @@ describe('Directional PCSS feature', function () {
         }
     });
 
-    it('installs the shadows feature of its device, with its chunks', function () {
+    it('installs the shadows feature, with its chunks in both languages without a package condition', function () {
         const device = createGraphicsDevice({ width: 1, height: 1 });
         const scene = new Scene(device);
         const renderer = new Renderer(device, scene);
         try {
-            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalPcssWebgl]);
+            installFeatures({ graphicsDevice: device, renderer }, [featureDirectionalPcss]);
 
             expect(hasFeature(device, FEATURE_DIRECTIONAL_PCSS)).to.equal(true);
             expect(hasFeature(device, FEATURE_SHADOWS)).to.equal(true);
             expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).get('shadowSoftPS')).to.equal(directionalPcssChunksGLSL.chunks.shadowSoftPS);
-            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('shadowSoftPS')).to.be.undefined;
+            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('shadowSoftPS')).to.equal(directionalPcssChunksWGSL.chunks.shadowSoftPS);
 
-            // the shadow chunks of the same device, which directional PCSS builds on
+            // the shadow chunks, which directional PCSS builds on
             for (const name of Object.keys(shadowChunksGLSL.chunks)) {
                 expect(ShaderChunks.get(device, SHADERLANGUAGE_GLSL).get(name), name).to.equal(shadowChunksGLSL.chunks[name]);
             }
-            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('litShadowMainPS')).to.be.undefined;
+            expect(ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('litShadowMainPS')).to.exist;
         } finally {
             renderer.destroy();
             scene.destroy();

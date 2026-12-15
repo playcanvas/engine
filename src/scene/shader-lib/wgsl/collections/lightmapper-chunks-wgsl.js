@@ -24,3 +24,13 @@ export const lightmapperChunksWGSL = {
         dilatePS
     }
 };
+
+/**
+ * The lightmapper chunks that `#chunks/lightmapper` resolves to under the `playcanvas-webgpu` package
+ * condition: WGSL only. Each target of `#chunks/lightmapper` exports `lightmapperChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const lightmapperChunks = [lightmapperChunksWGSL];

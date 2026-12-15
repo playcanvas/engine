@@ -1,17 +1,23 @@
+import { shadowChunks } from '#chunks/shadow';
 import { Debug } from '../../core/debug.js';
 import { ShadowMapCache } from '../renderer/shadow-map-cache.js';
 import { ShadowRenderer } from '../renderer/shadow-renderer.js';
-import { shadowChunksGLSL } from '../shader-lib/glsl/collections/shadow-chunks-glsl.js';
-import { shadowChunksWGSL } from '../shader-lib/wgsl/collections/shadow-chunks-wgsl.js';
 import { FEATURE_SHADOWS } from './constants.js';
 import { Feature } from './feature.js';
 
-// The engine code shared by the shadows of all light types, installed once when a host installs
-// the features of both devices.
-const shadowsCoreCode = /* #__PURE__ */ new Feature({
+/**
+ * The engine code and the shader chunks shared by the shadows of all light types, which the shadow
+ * features of each light type require. Its chunks are in the language of the platform package
+ * condition, or in both without one.
+ *
+ * @type {Feature}
+ * @ignore
+ */
+export const shadowsCore = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: FEATURE_SHADOWS,
     // #endif
+    chunks: shadowChunks,
     // creates the shadow renderer shared by the shadows of all light types on the renderer of
     // the host
     install: (host) => {
@@ -25,34 +31,4 @@ const shadowsCoreCode = /* #__PURE__ */ new Feature({
         renderer.shadowMapCache = shadowMapCache;
         renderer.shadowRenderer = new ShadowRenderer(renderer, shadowMapCache);
     }
-});
-
-/**
- * The shadow rendering shared by the shadows of all light types on a WebGL device, required by
- * the directional and local shadows features.
- *
- * @type {Feature}
- * @ignore
- */
-export const shadowsCoreWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'shadowsCore-webgl',
-    // #endif
-    chunks: shadowChunksGLSL,
-    requires: [shadowsCoreCode]
-});
-
-/**
- * The shadow rendering shared by the shadows of all light types on a WebGPU device, required by
- * the directional and local shadows features.
- *
- * @type {Feature}
- * @ignore
- */
-export const shadowsCoreWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'shadowsCore-webgpu',
-    // #endif
-    chunks: shadowChunksWGSL,
-    requires: [shadowsCoreCode]
 });

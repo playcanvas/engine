@@ -1,16 +1,24 @@
+import { vsmChunks } from '#chunks/vsm';
 import { ShadowVsmBlur } from '../renderer/shadow-vsm-blur.js';
-import { vsmChunksGLSL } from '../shader-lib/glsl/collections/vsm-chunks-glsl.js';
-import { vsmChunksWGSL } from '../shader-lib/wgsl/collections/vsm-chunks-wgsl.js';
 import { FEATURE_VSM } from './constants.js';
 import { Feature } from './feature.js';
-import { shadowsCoreWebgl, shadowsCoreWebgpu } from './feature-shadows-core.js';
+import { shadowsCore } from './feature-shadows-core.js';
 
-// The engine code of VSM shadows, installed once when a host installs the features of both
-// devices.
-const vsmCode = /* #__PURE__ */ new Feature({
+/**
+ * VSM shadows, shared by the VSM shadows of directional and spot lights: the blur of their shadow
+ * maps and their shader chunks, in the language of the platform package condition, or in both
+ * without one.
+ *
+ * @type {Feature}
+ * @ignore
+ */
+export const vsmCore = /* #__PURE__ */ new Feature({
     // #if _DEBUG
     name: FEATURE_VSM,
     // #endif
+    chunks: vsmChunks,
+    // the shared shadow rendering, installed before the code that builds on it
+    requires: [shadowsCore],
     // creates the blur of VSM shadow maps on the shadow renderer of the host
     install: (host) => {
         const renderer = host.renderer;
@@ -18,36 +26,4 @@ const vsmCode = /* #__PURE__ */ new Feature({
             renderer.shadowRenderer.vsmBlur = new ShadowVsmBlur(host.graphicsDevice, renderer.shadowMapCache);
         }
     }
-});
-
-/**
- * The VSM shadows of directional and spot lights on a WebGL device, required by the directional
- * VSM feature, and by the local shadows feature for the VSM shadows of non-clustered spot lights.
- *
- * @type {Feature}
- * @ignore
- */
-export const vsmCoreWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'vsmCore-webgl',
-    // #endif
-    chunks: vsmChunksGLSL,
-    // the shared shadow rendering of the same device, installed before the code that builds on it
-    requires: [shadowsCoreWebgl, vsmCode]
-});
-
-/**
- * The VSM shadows of directional lights on a WebGPU device, required by the directional VSM
- * feature.
- *
- * @type {Feature}
- * @ignore
- */
-export const vsmCoreWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'vsmCore-webgpu',
-    // #endif
-    chunks: vsmChunksWGSL,
-    // the shared shadow rendering of the same device, installed before the code that builds on it
-    requires: [shadowsCoreWebgpu, vsmCode]
 });

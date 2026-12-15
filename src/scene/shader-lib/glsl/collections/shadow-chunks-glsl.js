@@ -30,3 +30,13 @@ export const shadowChunksGLSL = {
         shadowPCF5PS
     }
 };
+
+/**
+ * The shadow chunks that `#chunks/shadow` resolves to under the `playcanvas-webgl` package
+ * condition: GLSL only. Each target of `#chunks/shadow` exports `shadowChunks`, so the module that
+ * imports it does not depend on which one the bundler picked.
+ *
+ * @type {ShaderChunkCollection[]}
+ * @ignore
+ */
+export const shadowChunks = [shadowChunksGLSL];

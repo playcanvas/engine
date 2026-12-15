@@ -6,7 +6,7 @@ import { AppBase } from '../../../src/framework/app-base.js';
 import { AppOptions } from '../../../src/framework/app-options.js';
 import { LightComponentSystem } from '../../../src/framework/components/light/system.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { featureLightmapper, featureLightmapperWebgl } from '../../../src/framework/features/feature-lightmapper.js';
+import { featureLightmapper } from '../../../src/framework/features/feature-lightmapper.js';
 import { featureLightsBasic } from '../../../src/framework/features/feature-lights-basic.js';
 import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { BakeLightAmbient } from '../../../src/framework/lightmapper/bake-light-ambient.js';
@@ -72,13 +72,6 @@ describe('Lightmapper feature', function () {
         expect(app.systems.light).to.be.an.instanceof(LightComponentSystem);
         expect(chunks(SHADERLANGUAGE_GLSL).has('bakeLmEndPS')).to.equal(true);
         expect(chunks(SHADERLANGUAGE_WGSL).has('dilatePS')).to.equal(true);
-    });
-
-    it('the feature of a device brings the chunks of its language only', function () {
-        app = createMinimalApp({ features: [featureLightmapperWebgl] });
-
-        expect(chunks(SHADERLANGUAGE_GLSL).has('bilateralDeNoisePS')).to.equal(true);
-        expect(chunks(SHADERLANGUAGE_WGSL).has('bilateralDeNoisePS')).to.equal(false);
     });
 
     it('uses the shadow renderers of the light features installed after it', function () {
