@@ -5,23 +5,18 @@ import {
     FEATURE_GSPLAT, FEATURE_I18N, FEATURE_PARTICLES, FEATURE_TEXTURE_ASSETS, FEATURE_TEXTURE_BASIS,
     FEATURE_TEXTURE_DDS, FEATURE_TEXTURE_HDR, FEATURE_TEXTURE_IMAGE, FEATURE_TEXTURE_KTX
 } from '../../../src/framework/features/constants.js';
-import { featureAll, featureAllWebgl, featureAllWebgpu } from '../../../src/framework/features/feature-all.js';
+import { featureAll } from '../../../src/framework/features/feature-all.js';
 import { FEATURE_AREA_LIGHTS, hasFeature } from '../../../src/scene/features/constants.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
-// the names of the features every variant of featureAll installs
+// the names of the features featureAll installs
 const allFeatures = [
     FEATURE_TEXTURE_ASSETS, FEATURE_TEXTURE_IMAGE, FEATURE_TEXTURE_DDS, FEATURE_TEXTURE_KTX,
     FEATURE_TEXTURE_HDR, FEATURE_TEXTURE_BASIS, FEATURE_FONT_ASSETS, FEATURE_GLTF_ASSETS,
     FEATURE_GLTF_DRACO, FEATURE_ANIM, FEATURE_GSPLAT, FEATURE_PARTICLES, FEATURE_BUNDLES, FEATURE_I18N,
     FEATURE_AREA_LIGHTS
 ];
-
-// the names of the features with shader chunks of one device: gsplat only. The other features are
-// one feature for both devices, whose chunks the platform package condition picks, so they are in
-// allFeatures
-const deviceFeatures = device => [`gsplat-${device}`];
 
 describe('All feature', function () {
     let app;
@@ -42,30 +37,10 @@ describe('All feature', function () {
         jsdomTeardown();
     });
 
-    it('installs every feature, with the shader chunks of both devices', function () {
+    it('installs every feature', function () {
         createAppWith([featureAll]);
-        for (const name of [...allFeatures, ...deviceFeatures('webgl'), ...deviceFeatures('webgpu')]) {
+        for (const name of allFeatures) {
             expect(hasFeature(app.graphicsDevice, name), name).to.equal(true);
-        }
-    });
-
-    it('installs every feature, with the gsplat feature of WebGL only, for a WebGL device', function () {
-        createAppWith([featureAllWebgl]);
-        for (const name of [...allFeatures, ...deviceFeatures('webgl')]) {
-            expect(hasFeature(app.graphicsDevice, name), name).to.equal(true);
-        }
-        for (const name of deviceFeatures('webgpu')) {
-            expect(hasFeature(app.graphicsDevice, name), name).to.equal(false);
-        }
-    });
-
-    it('installs every feature, with the gsplat feature of WebGPU only, for a WebGPU device', function () {
-        createAppWith([featureAllWebgpu]);
-        for (const name of [...allFeatures, ...deviceFeatures('webgpu')]) {
-            expect(hasFeature(app.graphicsDevice, name), name).to.equal(true);
-        }
-        for (const name of deviceFeatures('webgl')) {
-            expect(hasFeature(app.graphicsDevice, name), name).to.equal(false);
         }
     });
 

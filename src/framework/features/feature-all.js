@@ -6,7 +6,7 @@ import { featureBundles } from './feature-bundles.js';
 import { featureCubemapAssets } from './feature-cubemap-assets.js';
 import { featureFontAssets } from './feature-font-assets.js';
 import { featureGltfAssets } from './feature-gltf-assets.js';
-import { featureGsplatWebgl, featureGsplatWebgpu } from './feature-gsplat.js';
+import { featureGsplat } from './feature-gsplat.js';
 import { featureI18n } from './feature-i18n.js';
 import { featureParticles } from './feature-particles.js';
 import { featureProjectAssets } from './feature-project-assets.js';
@@ -24,12 +24,27 @@ import { featureLights } from './feature-lights.js';
 import { featureModel } from './feature-model.js';
 import { featureXr } from './feature-xr.js';
 
-// The features that are the same on both devices, whose shader chunks and device code follow the
-// platform package condition, shared by the feature of each device, so that they are installed
-// once when a host installs both. Only gsplat is still split per device.
-const allCore = /* #__PURE__ */ new Feature({
+/**
+ * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
+ * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
+ * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureAreaLights},
+ * {@link featureLightmapper}, {@link featureBatching}, {@link featureXr}, {@link featureUi},
+ * {@link featurePhysicsAmmo}, {@link featureSound}, {@link featureScripts}, {@link featureModel},
+ * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender},
+ * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the
+ * device code of the platform package condition, or of both WebGL and WebGPU devices without one. Add it to {@link AppOptions#features} to start with
+ * everything, and list the individual features instead to bundle only what an application uses.
+ * It does not include the deprecated APIs, which {@link featureLegacy} brings.
+ *
+ * @type {Feature}
+ * @category Framework
+ * @example
+ * const options = new AppOptions();
+ * options.features = [featureAll];
+ */
+export const featureAll = /* #__PURE__ */ new Feature({
     // #if _DEBUG
-    name: 'all-core',
+    name: 'all',
     // #endif
     requires: [
         featureTextureAssets,
@@ -50,63 +65,11 @@ const allCore = /* #__PURE__ */ new Feature({
         featureProjectAssets,
         featureCubemapAssets,
         featureFontAssets,
+        featureGsplat,
         featureParticles,
         featureLights,
         featureAreaLights,
         featureLightmapper,
         featureXr
     ]
-});
-
-/**
- * Every feature on a WebGL device: {@link featureAll} with the gsplat feature of WebGL only. The
- * other features follow the platform package condition.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureAllWebgl = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'all-webgl',
-    // #endif
-    requires: [allCore, featureGsplatWebgl]
-});
-
-/**
- * Every feature on a WebGPU device: {@link featureAll} with the gsplat feature of WebGPU only. The
- * other features follow the platform package condition.
- *
- * @type {Feature}
- * @ignore
- */
-export const featureAllWebgpu = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'all-webgpu',
-    // #endif
-    requires: [allCore, featureGsplatWebgpu]
-});
-
-/**
- * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
- * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
- * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureAreaLights},
- * {@link featureLightmapper}, {@link featureBatching}, {@link featureXr}, {@link featureUi},
- * {@link featurePhysicsAmmo}, {@link featureSound}, {@link featureScripts}, {@link featureModel},
- * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender},
- * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the
- * device code of both WebGL and WebGPU devices. Add it to {@link AppOptions#features} to start with
- * everything, and list the individual features instead to bundle only what an application uses.
- * It does not include the deprecated APIs, which {@link featureLegacy} brings.
- *
- * @type {Feature}
- * @category Framework
- * @example
- * const options = new AppOptions();
- * options.features = [featureAll];
- */
-export const featureAll = /* #__PURE__ */ new Feature({
-    // #if _DEBUG
-    name: 'all',
-    // #endif
-    requires: [featureAllWebgl, featureAllWebgpu]
 });

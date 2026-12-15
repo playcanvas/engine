@@ -9,7 +9,7 @@ import { AppBase } from '../../src/framework/app-base.js';
 import { AppOptionsBase } from '../../src/framework/app-options-base.js';
 import { AppOptions, AppOptionsWebgl, AppOptionsWebgpu } from '../../src/framework/app-options.js';
 import { Entity } from '../../src/framework/entity.js';
-import { featureAllWebgl, featureAllWebgpu } from '../../src/framework/features/feature-all.js';
+import { featureAll } from '../../src/framework/features/feature-all.js';
 import { AppOptions as AppOptionsOfWebgl } from '../../src/index-webgl.js';
 import { AppOptions as AppOptionsOfWebgpu } from '../../src/index-webgpu.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../src/platform/graphics/constants.js';
@@ -154,7 +154,7 @@ describe('AppOptions', function () {
             expect(consoleError.called, 'console errors').to.equal(false);
         };
 
-        for (const [name, Options, featureAll] of [['WebGL', AppOptionsWebgl, featureAllWebgl], ['WebGPU', AppOptionsWebgpu, featureAllWebgpu]]) {
+        for (const [name, Options] of [['WebGL', AppOptionsWebgl], ['WebGPU', AppOptionsWebgpu]]) {
             it(`renders on the null device with the options of the ${name} entry point`, function () {
                 rendersOnNullDevice(Options, featureAll);
             });

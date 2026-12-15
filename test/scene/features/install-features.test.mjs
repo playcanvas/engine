@@ -5,7 +5,7 @@ import { Debug } from '../../../src/core/debug.js';
 import { featureAreaLights } from '../../../src/framework/features/feature-area-lights.js';
 import { featureDirectionalShadows } from '../../../src/framework/features/feature-directional-shadows.js';
 import { featureFontAssets } from '../../../src/framework/features/feature-font-assets.js';
-import { featureGsplatWebgl, featureGsplatWebgpu } from '../../../src/framework/features/feature-gsplat.js';
+import { featureGsplat } from '../../../src/framework/features/feature-gsplat.js';
 import { featureLightmapper } from '../../../src/framework/features/feature-lightmapper.js';
 import { featureLights } from '../../../src/framework/features/feature-lights.js';
 import { featureLocalShadows } from '../../../src/framework/features/feature-local-shadows.js';
@@ -120,7 +120,7 @@ describe('installFeatures', function () {
             featureCoreChunksWebgl, featureCoreChunksWebgpu,
             featureLights, featureAreaLights, featureLightmapper, featureFontAssets,
             featureParticles,
-            featureGsplatWebgl, featureGsplatWebgpu
+            featureGsplat
         ];
 
         // every feature with chunks, including the features they require, each once

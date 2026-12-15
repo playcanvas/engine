@@ -62,23 +62,20 @@ describe('build / exports', function () {
             ['featureClusteredLights', 'feature-clustered-lights.js'],
             ['featureDirectionalShadows', 'feature-directional-shadows.js'], ['featureDirectionalPcf', 'feature-directional-pcf.js'],
             ['featureDirectionalPcss', 'feature-directional-pcss.js'], ['featureDirectionalVsm', 'feature-directional-vsm.js'], ['featureLocalShadows', 'feature-local-shadows.js'],
-            ['featureAreaLights', 'feature-area-lights.js'], ['featureXr', 'feature-xr.js']
+            ['featureAreaLights', 'feature-area-lights.js'], ['featureXr', 'feature-xr.js'],
+            ['featureGsplat', 'feature-gsplat.js'], ['featureAll', 'feature-all.js']
         ];
 
         const entries = [
             {
                 specifier: 'playcanvas/webgl',
                 file: 'index-webgl.js',
-                create: 'graphics-device-create-webgl.js',
-                gsplat: 'featureGsplatWebgl',
-                all: 'featureAllWebgl'
+                create: 'graphics-device-create-webgl.js'
             },
             {
                 specifier: 'playcanvas/webgpu',
                 file: 'index-webgpu.js',
-                create: 'graphics-device-create-webgpu.js',
-                gsplat: 'featureGsplatWebgpu',
-                all: 'featureAllWebgpu'
+                create: 'graphics-device-create-webgpu.js'
             }
         ];
 
@@ -92,14 +89,10 @@ describe('build / exports', function () {
                     const ns = await loadEsm(build(`${tree}/src/${entry.file}`));
                     const root = await loadEsm(build(`${tree}/src/index.js`));
                     const create = await loadEsm(build(`${tree}/src/platform/graphics/${entry.create}`));
-                    const gsplat = await loadEsm(build(`${tree}/src/framework/features/feature-gsplat.js`));
-                    const all = await loadEsm(build(`${tree}/src/framework/features/feature-all.js`));
 
                     expect(exportNames(ns)).to.deep.equal(source);
                     expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.equal(create.createGraphicsDevice);
                     expect(ns.createGraphicsDevice, 'createGraphicsDevice').to.not.equal(root.createGraphicsDevice);
-                    expect(ns.featureGsplat, 'featureGsplat').to.equal(gsplat[entry.gsplat]);
-                    expect(ns.featureAll, 'featureAll').to.equal(all[entry.all]);
                     const sharedModules = await Promise.all(shared.map(([, file]) => loadEsm(build(`${tree}/src/framework/features/${file}`))));
                     shared.forEach(([name], i) => {
                         expect(ns[name], name).to.equal(sharedModules[i][name]);

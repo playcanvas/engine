@@ -47,9 +47,7 @@ describe('build / treeshake', function () {
     // Without its pure annotation, a feature an application does not import would be kept, and with
     // it the shader chunks of the language the application does not use.
     const features = [
-        { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' },
-        { module: 'framework/features/feature-gsplat.js', webgl: 'featureGsplatWebgl', webgpu: 'featureGsplatWebgpu' },
-        { module: 'framework/features/feature-all.js', webgl: 'featureAllWebgl', webgpu: 'featureAllWebgpu' }
+        { module: 'scene/features/feature-core-chunks.js', webgl: 'featureCoreChunksWebgl', webgpu: 'featureCoreChunksWebgpu' }
     ];
 
     // the modules of the GLSL and WGSL shader chunks a bundle retains
@@ -98,7 +96,9 @@ describe('build / treeshake', function () {
         { module: 'framework/features/feature-area-lights.js', name: 'featureAreaLights' },
         { module: 'framework/features/feature-directional-pcss.js', name: 'featureDirectionalPcss' },
         { module: 'framework/features/feature-directional-vsm.js', name: 'featureDirectionalVsm' },
-        { module: 'framework/features/feature-font-assets.js', name: 'featureFontAssets' }
+        { module: 'framework/features/feature-font-assets.js', name: 'featureFontAssets' },
+        { module: 'framework/features/feature-gsplat.js', name: 'featureGsplat' },
+        { module: 'framework/features/feature-all.js', name: 'featureAll' }
     ];
 
     for (const feature of sharedFeatures) {
@@ -959,9 +959,10 @@ describe('build / treeshake', function () {
         expect(featureInputs.some(path => path.endsWith('/khr-gaussian-splatting.js')), 'glTF splats').to.equal(true);
     });
 
-    // GPU-side sorting of Gaussian splats runs on WebGPU only, so the gsplat feature for WebGL does not
-    // bring it, and the one for WebGPU does
-    it('the gsplat feature for WebGL does not retain GPU-side sorting, which the one for WebGPU brings', async function () {
+    // GPU-side sorting of Gaussian splats runs on WebGPU only, so the gsplat feature does not bring
+    // it under the WebGL condition, through '#features/gsplat', and does under the WebGPU one and
+    // without a condition
+    it('the gsplat feature does not retain GPU-side sorting under the WebGL condition', async function () {
         const featureModule = fileURLToPath(new URL('../../build/playcanvas/src/framework/features/feature-gsplat.js', import.meta.url));
         const gpuSortModules = [
             'gsplat-gpu-sort.js', 'gsplat-hybrid-renderer.js', 'gsplat-hybrid-renderer-scratch.js',
@@ -969,17 +970,18 @@ describe('build / treeshake', function () {
             'compute-radix-sort.js', 'compute-radix-sort-onesweep.js', 'compute-radix-sort-multipass.js',
             'prefix-sum-kernel.js'
         ];
-        const retainedGpuSort = async (name) => {
+        const retainedGpuSort = async (conditions) => {
             const result = await bundle(`
-                import { ${name} } from ${JSON.stringify(featureModule)};
-                globalThis.__feature = ${name};
-            `);
+                import { featureGsplat } from ${JSON.stringify(featureModule)};
+                globalThis.__feature = featureGsplat;
+            `, 'esm', conditions);
             const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
             return gpuSortModules.filter(module => inputs.some(path => path.endsWith(`/${module}`)));
         };
 
-        expect(await retainedGpuSort('featureGsplatWebgl'), 'GPU sort modules of the WebGL feature').to.deep.equal([]);
-        expect(await retainedGpuSort('featureGsplatWebgpu'), 'GPU sort modules of the WebGPU feature').to.deep.equal(gpuSortModules);
+        expect(await retainedGpuSort(['playcanvas-webgl']), 'GPU sort modules under playcanvas-webgl').to.deep.equal([]);
+        expect(await retainedGpuSort(['playcanvas-webgpu']), 'GPU sort modules under playcanvas-webgpu').to.deep.equal(gpuSortModules);
+        expect(await retainedGpuSort([]), 'GPU sort modules without a condition').to.deep.equal(gpuSortModules);
     });
 
     it('ContainerHandler does not retain the gsplat resource implementation', async function () {
