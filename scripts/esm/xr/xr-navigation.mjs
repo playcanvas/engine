@@ -211,7 +211,8 @@ const ringFragmentWGSL = /* wgsl */ `
  * could stand, such as in front of a wall they aim at. Selects that belong to the system do not
  * teleport: a hand pinch made with the palm facing the head, which is how the system menu is
  * opened on Meta Quest, and a select that starts within a second of the session regaining focus
- * from the system UI.
+ * from the system UI. Nor does a select that clicks a menu: one that `XrMenu` reports with its
+ * `'xr:menu:select'` app event, as it starts on one of its buttons.
  * Smooth Locomotion: Use the left thumbstick to move, faster the further it is pushed. With
  *   {@link XrNavigation#castRay}, movement follows the ground (see {@link XrNavigation#followGround})
  * Turning: Right thumbstick X-axis — snap turn (default) or continuous smooth turn, selected
@@ -670,7 +671,17 @@ class XrNavigation extends Script {
         };
         this.app.xr.input.on('remove', onInputRemove);
 
+        // a select that clicks a menu neither aims nor teleports. The menu reports it as it starts,
+        // after the select handler above has run.
+        const onMenuSelect = (inputSource) => {
+            if (this._activePointers.get(inputSource)) {
+                this._activePointers.set(inputSource, false);
+            }
+        };
+        this.app.on('xr:menu:select', onMenuSelect);
+
         this.once('destroy', () => {
+            this.app.off('xr:menu:select', onMenuSelect);
             this.app.xr.off('end', onXrEnd);
             this.app.xr.input.off('add', onInputAdd);
             this.app.xr.input.off('remove', onInputRemove);

@@ -552,6 +552,14 @@ describe('XrNavigation', function () {
             expectRigNear(0, -4);
         });
 
+        it('doesn\'t teleport with a select that clicks a menu', function () {
+            script.castRay = castOver([FLOOR]);
+            // the menu reports the select as it starts, after the navigation has seen it start
+            controller.once('selectstart', () => app.fire('xr:menu:select', controller));
+            teleportAt(new Vec3(0, 0, -4));
+            expectRigAt(0, 0);
+        });
+
         it('lands a teleport on a stair', function () {
             script.castRay = castOver([
                 FLOOR,

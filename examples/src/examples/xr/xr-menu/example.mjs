@@ -18,7 +18,6 @@ import {
     CollisionComponentSystem,
     ContainerHandler,
     ElementComponentSystem,
-    ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
     FontHandler,
@@ -126,7 +125,6 @@ createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 createOptions.xr = XrManager;
-createOptions.elementInput = new ElementInput(canvas);
 createOptions.soundManager = new SoundManager();
 
 createOptions.componentSystems = [
