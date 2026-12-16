@@ -200,10 +200,40 @@ class XrHand extends EventHandler {
             this.fire(tracking ? 'tracking' : 'trackinglost');
         }
 
-        // a controller's hand (posed from its finger sensors) keeps the controller's own target
-        // ray and squeeze, and a hand that is not tracked keeps its last ones
+        // a controller's hand (posed from its finger sensors) keeps the controller's own squeeze,
+        // and a hand that is not tracked keeps its last one
         if (!this._inputSource._bareHand || !tracking) return;
 
+        // emulate squeeze events by folding all 4 fingers
+        const squeezing = this._fingerIsClosed(1) && this._fingerIsClosed(2) && this._fingerIsClosed(3) && this._fingerIsClosed(4);
+
+        if (squeezing) {
+            if (!this._inputSource._squeezing) {
+                this._inputSource._squeezing = true;
+                this._inputSource.fire('squeezestart');
+                this._manager.input.fire('squeezestart', this._inputSource);
+            }
+        } else {
+            if (this._inputSource._squeezing) {
+                this._inputSource._squeezing = false;
+
+                this._inputSource.fire('squeeze');
+                this._manager.input.fire('squeeze', this._inputSource);
+
+                this._inputSource.fire('squeezeend');
+                this._manager.input.fire('squeezeend', this._inputSource);
+            }
+        }
+    }
+
+    /**
+     * Aims the target ray of a bare hand from its joints, where the browser poses none. The ray
+     * starts between the tips of the thumb and index finger, and points halfway between the normal
+     * of the palm and the direction from the wrist to the knuckles.
+     *
+     * @ignore
+     */
+    _updateRay() {
         const j1 = this._jointsById['thumb-metacarpal'];
         const j4 = this._jointsById['thumb-tip'];
         const j6 = this._jointsById['index-finger-phalanx-proximal'];
@@ -241,27 +271,6 @@ class XrHand extends EventHandler {
 
             // mix normal vector (A) with hand directional vector (B)
             this._inputSource._rayLocal.direction.lerp(vecC, vecA, 0.5).normalize();
-        }
-
-        // emulate squeeze events by folding all 4 fingers
-        const squeezing = this._fingerIsClosed(1) && this._fingerIsClosed(2) && this._fingerIsClosed(3) && this._fingerIsClosed(4);
-
-        if (squeezing) {
-            if (!this._inputSource._squeezing) {
-                this._inputSource._squeezing = true;
-                this._inputSource.fire('squeezestart');
-                this._manager.input.fire('squeezestart', this._inputSource);
-            }
-        } else {
-            if (this._inputSource._squeezing) {
-                this._inputSource._squeezing = false;
-
-                this._inputSource.fire('squeeze');
-                this._manager.input.fire('squeeze', this._inputSource);
-
-                this._inputSource.fire('squeezeend');
-                this._manager.input.fire('squeezeend', this._inputSource);
-            }
         }
     }
 

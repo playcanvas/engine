@@ -198,9 +198,10 @@ class XrInputSource extends EventHandler {
     _hand = null;
 
     /**
-     * Whether the input source is a bare tracked hand, with no device held, whose target ray and
-     * squeeze are worked out from its joints. Some runtimes (SteamVR) also give a controller a
-     * hand, posed from its finger sensors; that keeps its grip, target ray and squeeze.
+     * Whether the input source is a bare tracked hand, with no device held, whose squeeze is worked
+     * out from its joints, and its target ray too where the browser poses none. Some runtimes
+     * (SteamVR) also give a controller a hand, posed from its finger sensors; that keeps its grip,
+     * target ray and squeeze.
      *
      * @private
      */
@@ -478,7 +479,7 @@ class XrInputSource extends EventHandler {
             this._hand.update(frame);
         }
 
-        // a bare hand's ray and squeeze come from its joints (XrHand); a device has its own
+        // a bare hand has its joints instead of a grip
         if (!this._bareHand) {
             // grip
             const gripSpace = this._xrInputSource.gripSpace;
@@ -525,8 +526,12 @@ class XrInputSource extends EventHandler {
                     this._velocitiesAvailable = false;
                 }
             }
+        }
 
-            // ray
+        // ray. A bare hand that is not tracked keeps its last one, as Quest Browser goes on posing
+        // the target ray of a hand it has lost
+        const bareHand = this._bareHand ? this._hand : null;
+        if (!bareHand || bareHand.tracking) {
             const targetRayPose = frame.getPose(this._xrInputSource.targetRaySpace, this._manager._referenceSpace);
             if (targetRayPose) {
                 this._dirtyRay = true;
@@ -534,6 +539,9 @@ class XrInputSource extends EventHandler {
                 this._rayLocal.direction.set(0, 0, -1);
                 quat.copy(targetRayPose.transform.orientation);
                 quat.transformVector(this._rayLocal.direction, this._rayLocal.direction);
+            } else if (bareHand) {
+                // a bare hand whose target ray the browser does not pose is aimed from its joints
+                bareHand._updateRay();
             }
         }
     }

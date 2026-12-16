@@ -121,6 +121,24 @@ describe('Color', function () {
             expect(c.a).to.be.closeTo(0.5019607843137255, 0.0001);
         });
 
+        it('parses a CSS shorthand hex string', function () {
+            const c = new Color();
+            c.fromString('#F0c');
+            expect(c.r).to.equal(1);
+            expect(c.g).to.equal(0);
+            expect(c.b).to.equal(0xcc / 255);
+            expect(c.a).to.equal(1);
+        });
+
+        it('parses a CSS shorthand hex string with alpha', function () {
+            const c = new Color();
+            c.fromString('#f008');
+            expect(c.r).to.equal(1);
+            expect(c.g).to.equal(0);
+            expect(c.b).to.equal(0);
+            expect(c.a).to.equal(0x88 / 255);
+        });
+
     });
 
     describe('#linear', function () {

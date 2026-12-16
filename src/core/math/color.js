@@ -268,11 +268,12 @@ class Color {
     }
 
     /**
-     * Set the values of the color from a string representation '#11223344' or '#112233'.
+     * Set the values of the color from a string representation '#11223344', '#112233', '#1234' or
+     * '#123'.
      *
-     * @param {string} hex - A string representation in the format '#RRGGBBAA' or '#RRGGBB'. Where
-     * RR, GG, BB, AA are red, green, blue and alpha values. This is the same format used in
-     * HTML/CSS.
+     * @param {string} hex - A string representation in the format '#RRGGBBAA', '#RRGGBB', '#RGBA'
+     * or '#RGB'. Where RR, GG, BB, AA (or R, G, B, A) are red, green, blue and alpha values. This
+     * is the same format used in HTML/CSS: '#f00' is the same as '#ff0000'.
      * @returns {Color} Self for chaining.
      * @example
      * const c = new Color();
@@ -280,6 +281,11 @@ class Color {
      * // c is now [1, 0, 0, 1]
      */
     fromString(hex) {
+        const digits = hex.replace('#', '');
+        if (digits.length === 3 || digits.length === 4) {
+            // CSS shorthand: each digit stands for itself twice, '#f00' is '#ff0000'
+            hex = `#${digits.replace(/./g, '$&$&')}`;
+        }
         const i = parseInt(hex.replace('#', '0x'), 16);
         let bytes;
         if (hex.length > 7) {
