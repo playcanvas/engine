@@ -134,6 +134,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
+        with:
+          # HEAD^1 is the base branch of a pull request's merge commit, for the image check
+          fetch-depth: 2
 
       - name: Set up Node.js 26.x
         uses: actions/setup-node@v7
@@ -159,6 +162,14 @@ jobs:
       - name: Check example thumbnails
         working-directory: ./examples
         run: npm run check:thumbnails
+
+      - name: Check images are optimized
+        working-directory: ./examples
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep -qiE '\.jpe?g$'; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libjpeg-turbo-progs
+          fi
+          npm run check:images -- --base HEAD^1
 
       - name: Build TypeScript declarations
         run: npm run build:types

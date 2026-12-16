@@ -280,6 +280,18 @@ const assets = {
 
 Sidecar text files with `.frag`, `.vert`, `.wgsl`, `.glsl`, `.html`, `.css`, and `.txt` extensions are imported as strings. JSON files are imported as parsed values. Shared example assets use plain runtime URLs starting with `./assets/...`, shared engine ESM scripts are imported from `playcanvas/scripts/esm/...`, and local `.mjs` files are imported as standard JavaScript modules. Classic scripts are loaded as script assets from `./scripts/...`. When using these modules outside the examples browser, configure your bundler to load text extensions as strings.
 
+### Images
+
+PNG and JPEG files are committed losslessly optimized. Before you commit new or changed images, run:
+```
+npm run optimize:images
+```
+
+It rewrites the images changed on your branch, but only those that shrink by at least 5% and 2 KB with exactly the same pixels, keeping their metadata. JPEG files need `jpegtran` from libjpeg-turbo (`brew install jpeg-turbo`, or `apt install libjpeg-turbo-progs`). CI fails when an image a pull request adds or changes would shrink. To run the same check locally:
+```
+npm run check:images
+```
+
 ### Testing your example
 Run `npm run dev` from the `Local examples browser development` section to serve the examples browser with Vite. Use `npm run develop` when automatic reloads should be disabled.
 
