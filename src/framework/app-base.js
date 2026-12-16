@@ -275,6 +275,11 @@ class AppBase extends EventHandler {
 
         if (xrFrame) {
             skipUpdate = !this.xr?.update(xrFrame);
+        } else if (this.xr?.session) {
+            // while a session runs, only its frames update and render the application. A frame of
+            // the window requested before the session started can still come, but the camera has
+            // no pose until the first frame of the session
+            skipUpdate = true;
         }
 
         if (!skipUpdate) {
