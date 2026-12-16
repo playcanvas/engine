@@ -125,12 +125,12 @@ export { NullGraphicsDevice } from './platform/graphics/null/null-graphics-devic
 // PLATFORM / INPUT
 export * from './platform/input/constants.js';
 export { Controller } from './platform/input/controller.js';
-export { GamePads } from './platform/input/game-pads.js';
-export { Keyboard } from './platform/input/keyboard.js';
+export { GamePads, EVENT_GAMEPADCONNECTED, EVENT_GAMEPADDISCONNECTED } from './platform/input/game-pads.js';
+export { Keyboard, EVENT_KEYDOWN, EVENT_KEYUP } from './platform/input/keyboard.js';
 export { KeyboardEvent } from './platform/input/keyboard-event.js';
-export { Mouse } from './platform/input/mouse.js';
+export { Mouse, EVENT_MOUSEDOWN, EVENT_MOUSEMOVE, EVENT_MOUSEUP, EVENT_MOUSEWHEEL } from './platform/input/mouse.js';
 export { MouseEvent } from './platform/input/mouse-event.js';
-export { TouchDevice } from './platform/input/touch-device.js';
+export { TouchDevice, EVENT_TOUCHSTART, EVENT_TOUCHEND, EVENT_TOUCHMOVE, EVENT_TOUCHCANCEL } from './platform/input/touch-device.js';
 export { getTouchTargetCoords, Touch, TouchEvent } from './platform/input/touch-event.js';
 
 // PLATFORM / NET
@@ -239,6 +239,18 @@ export { AppOptions } from './framework/app-options.js';
 export { AppStats } from './framework/app-stats.js';
 export { Application } from './framework/application.js';
 export { AmmoPhysicsWorld } from './framework/physics/ammo/ammo-physics-world.js';
+// Bullet collision flags and activation states, only meaningful when passed to the native Ammo.js
+// body (RigidBodyComponent#body). The physics components never take them.
+export {
+    CF_STATIC_OBJECT as BODYFLAG_STATIC_OBJECT,
+    CF_KINEMATIC_OBJECT as BODYFLAG_KINEMATIC_OBJECT,
+    CF_NO_CONTACT_RESPONSE as BODYFLAG_NORESPONSE_OBJECT,
+    ACTIVE_TAG as BODYSTATE_ACTIVE_TAG,
+    ISLAND_SLEEPING as BODYSTATE_ISLAND_SLEEPING,
+    WANTS_DEACTIVATION as BODYSTATE_WANTS_DEACTIVATION,
+    DISABLE_DEACTIVATION as BODYSTATE_DISABLE_DEACTIVATION,
+    DISABLE_SIMULATION as BODYSTATE_DISABLE_SIMULATION
+} from './framework/physics/ammo/constants.js';
 export { AnimComponent } from './framework/components/anim/component.js';
 export { AnimComponentLayer } from './framework/components/anim/component-layer.js';
 export { AnimComponentSystem } from './framework/components/anim/system.js';
@@ -413,8 +425,8 @@ export { CssHandler } from './framework/handlers/css.js';
 export { CubemapHandler } from './framework/handlers/cubemap.js';
 export { FolderHandler } from './framework/handlers/folder.js';
 export { FontHandler } from './framework/handlers/font.js';
-export { GltfHandler } from './framework/handlers/gltf.js';
-export { GltfResource } from './framework/parsers/gltf-resource.js';
+export { GltfHandler, ContainerHandler } from './framework/handlers/gltf.js';
+export { GltfResource, ContainerResource } from './framework/parsers/gltf-resource.js';
 export { HierarchyHandler } from './framework/handlers/hierarchy.js';
 export { HtmlHandler } from './framework/handlers/html.js';
 export { JsonHandler } from './framework/handlers/json.js';
@@ -459,7 +471,7 @@ export { XrHand } from './framework/xr/xr-hand.js';
 export { XrHitTest } from './framework/xr/xr-hit-test.js';
 export { XrHitTestSource } from './framework/xr/xr-hit-test-source.js';
 export { XrImageTracking } from './framework/xr/xr-image-tracking.js';
-export { XrInput } from './framework/xr/xr-input.js';
+export { XrInput, EVENT_SELECT, EVENT_SELECTSTART, EVENT_SELECTEND } from './framework/xr/xr-input.js';
 export { XrInputSource } from './framework/xr/xr-input-source.js';
 export { XrJoint } from './framework/xr/xr-joint.js';
 export { XrLightEstimation } from './framework/xr/xr-light-estimation.js';
@@ -471,8 +483,6 @@ export { XrTrackedImage } from './framework/xr/xr-tracked-image.js';
 export { XrView } from './framework/xr/xr-view.js';
 export { XrViews } from './framework/xr/xr-views.js';
 
-// BACKWARDS COMPATIBILITY
-export * from './deprecated/deprecated.js';
 
 // EXTRAS
 export * from './extras/index.js';

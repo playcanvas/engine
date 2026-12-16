@@ -325,4 +325,24 @@ class XrInput extends EventHandler {
     }
 }
 
-export { XrInput };
+// Global aliases of the event names, from before they became static members of XrInput.
+
+/**
+ * @deprecated Use XrInput.EVENT_SELECT instead.
+ * @ignore
+ */
+const EVENT_SELECT = 'select';
+
+/**
+ * @deprecated Use XrInput.EVENT_SELECTSTART instead.
+ * @ignore
+ */
+const EVENT_SELECTSTART = 'selectstart';
+
+/**
+ * @deprecated Use XrInput.EVENT_SELECTEND instead.
+ * @ignore
+ */
+const EVENT_SELECTEND = 'selectend';
+
+export { XrInput, EVENT_SELECT, EVENT_SELECTSTART, EVENT_SELECTEND };

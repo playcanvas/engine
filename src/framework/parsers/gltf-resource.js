@@ -542,4 +542,17 @@ class GltfResource {
     }
 }
 
-export { GltfResource, createSceneHierarchy };
+// The previous name of the class, from when it was named after the container asset type. The
+// alias is the class itself, so instanceof checks keep working, and its type, so type annotations
+// do. The build copies the deprecation of the const onto its typedef
+// (utils/plugins/rollup-types-fixup.mjs).
+
+/**
+ * @deprecated Use GltfResource instead.
+ * @ignore
+ */
+const ContainerResource = GltfResource;
+
+/** @typedef {GltfResource} ContainerResource */
+
+export { GltfResource, createSceneHierarchy, ContainerResource };

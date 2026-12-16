@@ -247,29 +247,44 @@ const ASSET_MAP_INTERFACE = 'export interface AssetMap {';
 // typedef as a type alias without its JSDoc, and TypeScript only reports a name as deprecated when
 // all its declarations are, so the JSDoc of the const is copied onto the type alias.
 const DEPRECATED_TYPE_ALIAS = /^export type (\w+) = [^;\n]+;\r?$/gm;
-const DEPRECATED_TYPEDEF_COMMENT = /^\/\*\*(?:(?!\*\/)[\s\S])*@typedef(?:(?!\*\/)[\s\S])*\*\/\r?\n/gm;
 
-const REPLACEMENTS = [{
-    path: `${TYPES_PATH}/deprecated/deprecated.d.ts`,
+/**
+ * Creates the fixup of a declaration file that holds deprecated class aliases.
+ *
+ * @param {string} file - The declaration file, relative to the types root.
+ * @param {string[]} names - The deprecated aliases declared in the file.
+ * @returns {{ path: string, replacement: { transformer: (contents: string) => string } }} The fixup.
+ */
+const deprecatedClassAliases = (file, names) => ({
+    path: `${TYPES_PATH}/${file}`,
     replacement: {
         transformer: (contents) => {
-            // the typedef comments, emitted apart from their type aliases
-            contents = contents.replace(DEPRECATED_TYPEDEF_COMMENT, '');
-
-            return contents.replace(DEPRECATED_TYPE_ALIAS, (alias, name, offset) => {
+            const fixed = new Set();
+            const result = contents.replace(DEPRECATED_TYPE_ALIAS, (alias, name, offset) => {
+                if (!names.includes(name)) {
+                    return alias;
+                }
+                fixed.add(name);
                 // already fixed up: the alias follows its comment
                 if (/\*\/\r?\n$/.test(contents.slice(0, offset))) {
                     return alias;
                 }
                 const constMatch = contents.match(new RegExp(`(\\/\\*\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/)\\r?\\nexport const ${name}:`));
                 if (!constMatch || !constMatch[1].includes('@deprecated')) {
-                    throw new Error(`types-fixup: no deprecated const found for the type alias '${name}' in the deprecated declarations`);
+                    throw new Error(`types-fixup: no deprecated const found for the type alias '${name}' in ${file}`);
                 }
                 return `${constMatch[1]}\n${alias}`;
             });
+            const missing = names.filter(name => !fixed.has(name));
+            if (missing.length) {
+                throw new Error(`types-fixup: no type alias found for ${missing.join(', ')} in ${file}`);
+            }
+            return result;
         }
     }
-}, {
+});
+
+const REPLACEMENTS = [{
     path: `${TYPES_PATH}/scene/materials/standard-material.d.ts`,
     replacement: {
         transformer: (contents) => {
@@ -373,6 +388,11 @@ import { Texture } from '../../platform/graphics/texture.js';
         }
     }
 }];
+
+REPLACEMENTS.push(
+    deprecatedClassAliases('framework/handlers/gltf.d.ts', ['ContainerHandler']),
+    deprecatedClassAliases('framework/parsers/gltf-resource.d.ts', ['ContainerResource'])
+);
 
 export function fixTypes(root = '.') {
     REPLACEMENTS.forEach((item) => {
