@@ -3,35 +3,48 @@ import { DeviceCache } from '../../platform/graphics/device-cache.js';
 
 /**
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
- * @import { StandardMaterial } from './standard-material.js'
+ * @import { Material } from './material.js'
  */
-
-// device cache storing default material
-const defaultMaterialDeviceCache = new DeviceCache();
 
 /**
- * Returns default material, which is a material used instead of null material.
+ * The default material of a device.
+ */
+class DefaultMaterialEntry {
+    /** @type {Material|null} */
+    material = null;
+
+    destroy() {
+        this.material?.destroy();
+        this.material = null;
+    }
+}
+
+// device cache storing the default material
+const defaultMaterialDeviceCache = new DeviceCache();
+
+const getEntry = device => defaultMaterialDeviceCache.get(device, () => new DefaultMaterialEntry());
+
+/**
+ * Returns the default material of the device, used for meshes without a material: the material of
+ * {@link AppOptions#defaultMaterial}, or the {@link StandardMaterial} featureDefaultMaterial
+ * creates. Without either there is none, and meshes without a material are not rendered.
  *
  * @param {GraphicsDevice} device - The graphics device used to own the material.
- * @returns {StandardMaterial} The default instance of {@link StandardMaterial}.
+ * @returns {Material|null} The default material, or null.
  */
 function getDefaultMaterial(device) {
-    const material = defaultMaterialDeviceCache.get(device);
-    Debug.assert(material);
-    return material;
+    return getEntry(device).material;
 }
 
 /**
- * Assigns the default material to device cache
+ * Sets the default material of the device, which it destroys when it is destroyed.
  *
  * @param {GraphicsDevice} device - The graphics device used to own the material.
- * @param {StandardMaterial} material - The instance of {@link StandardMaterial}.
+ * @param {Material} material - The default material.
  */
 function setDefaultMaterial(device, material) {
     Debug.assert(material);
-    defaultMaterialDeviceCache.get(device, () => {
-        return material;
-    });
+    getEntry(device).material = material;
 }
 
-export { setDefaultMaterial, getDefaultMaterial };
+export { getDefaultMaterial, setDefaultMaterial };

@@ -1,3 +1,5 @@
+import { litChunks } from '#chunks/lit';
+import { standardChunks } from '#chunks/standard';
 import { Debug } from '../../core/debug.js';
 import { Color } from '../../core/math/color.js';
 import { math } from '../../core/math/math.js';
@@ -32,6 +34,7 @@ import { glossReplacement } from './standard-material-legacy-hints.js';
 import { standardMaterialCubemapParameters, standardMaterialTextureParameters } from './standard-material-parameters.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
+import { addMaterialChunks } from '../shader-lib/add-material-chunks.js';
 import { getViewTextures } from '../renderer/view-textures.js';
 
 /**
@@ -2044,6 +2047,10 @@ class StandardMaterial extends Material {
     getShaderVariant(params) {
 
         const { device, scene, pass, objDefs, lightList, cameraShaderParams, vertexFormat } = params;
+
+        // the shader chunks of the material, added to the device when it is first rendered
+        addMaterialChunks(device, litChunks);
+        addMaterialChunks(device, standardChunks);
 
         // Minimal options for Depth, Shadow and Prepass passes, and the outline pass, in which the lit
         // shader outputs the outline color instead of the lit result, so only the opacity is needed

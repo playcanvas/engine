@@ -1568,11 +1568,12 @@ class MeshInstance {
         // 22      : 1 bit set when not using alpha test / coverage - the key is sorted descending, so
         //           alpha tested materials render after opaque ones, for GPU efficiency
         // 21 - 0  : 22 bits for material ID
+        // a mesh instance without a material, which is not rendered, sorts as opaque
         const { material } = this;
         this._sortKeyForward =
             (this._drawBucket << 23) |
-            ((material.alphaToCoverage || material.alphaTest) ? 0 : 0x400000) |
-            (material.id & 0x3fffff);
+            ((material?.alphaToCoverage || material?.alphaTest) ? 0 : 0x400000) |
+            ((material?.id ?? 0) & 0x3fffff);
     }
 
     /**
@@ -1824,11 +1825,25 @@ class MeshInstance {
         return data;
     }
 
+    /**
+     * Assigns the default material of the device to a mesh instance without a material.
+     *
+     * @param {GraphicsDevice} device - The graphics device.
+     * @returns {boolean} True if the mesh instance has a material, and so can be rendered. False
+     * when it has none and the application has no default material, see
+     * {@link AppOptions#defaultMaterial}.
+     * @ignore
+     */
     ensureMaterial(device) {
         if (!this.material) {
-            Debug.warn(`Mesh attached to entity '${this.node.name}' does not have a material, using a default one.`);
-            this.material = getDefaultMaterial(device);
+            const material = getDefaultMaterial(device);
+            if (!material) {
+                Debug.warnOnce('A mesh without a material is not rendered, as the application has no default material. Give the mesh a material, set AppOptions#defaultMaterial, or list featureDefaultMaterial in AppOptions#features, which featureAll includes.');
+                return false;
+            }
+            this.material = material;
         }
+        return true;
     }
 
     // Parameter management

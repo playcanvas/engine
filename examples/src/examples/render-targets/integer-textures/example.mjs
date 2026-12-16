@@ -34,6 +34,7 @@ import {
     RenderTarget,
     SEMANTIC_POSITION,
     ShaderUtils,
+    StandardMaterial,
     TEXTURETYPE_RGBP,
     Texture,
     Vec2,
@@ -53,9 +54,6 @@ import renderOutputWgslFrag from './renderOutput.wgsl.frag';
 import sandSimulationGlslFrag from './sandSimulation.glsl.frag';
 import sandSimulationWgslFrag from './sandSimulation.wgsl.frag';
 
-/**
- * @import { StandardMaterial } from 'playcanvas'
- */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
@@ -280,12 +278,13 @@ gameScreen.setLocalPosition(0, 5, 0);
 gameScreen.setLocalScale(PLANE_WIDTH, 1, PLANE_HEIGHT);
 gameScreen.setEulerAngles(90, 0, 0);
 
-const gameScreenMaterial = /** @type {StandardMaterial} */ (gameScreen.render.material);
+const gameScreenMaterial = new StandardMaterial();
 gameScreenMaterial.diffuse = Color.BLACK;
 gameScreenMaterial.emissiveMap = outputTexture;
 gameScreenMaterial.emissive = Color.WHITE;
 gameScreenMaterial.useLighting = false;
 gameScreenMaterial.update();
+gameScreen.render.material = gameScreenMaterial;
 app.root.addChild(gameScreen);
 
 // Create a matching plane for mouse picking

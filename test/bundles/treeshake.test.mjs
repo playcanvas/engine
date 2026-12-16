@@ -209,6 +209,45 @@ describe('build / treeshake', function () {
         expect(retained, 'retained area light modules').to.deep.equal([]);
     });
 
+    // StandardMaterial and the lit shader chunks are only bundled when the application uses a lit
+    // material: one it creates, AppOptions#defaultMaterial, or featureDefaultMaterial, which featureAll
+    // includes. Meshes without a material have no default without them
+    it('AppBase and the light features do not retain StandardMaterial and the lit chunks, which a StandardMaterial brings', async function () {
+        const materialModules = async (features, conditions = [], extra = '', defaultMaterial = '') => {
+            const result = await bundle(`
+                import { AppBase, AppOptions, createGraphicsDevice, ${features.join(', ')} } from "playcanvas";
+                ${extra}
+                createGraphicsDevice(document.createElement('canvas')).then((device) => {
+                    const options = new AppOptions();
+                    options.graphicsDevice = device;
+                    options.features = [${features.join(', ')}];
+                    ${defaultMaterial}
+                    new AppBase(document.createElement('canvas')).init(options);
+                });
+            `, 'esm', conditions);
+            const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
+            const has = name => inputs.some(path => path.includes(name));
+            return {
+                standard: has('/materials/standard-material.js'),
+                lit: has('/collections/lit-chunks-'),
+                standardChunks: has('/collections/standard-chunks-')
+            };
+        };
+
+        const none = { standard: false, lit: false, standardChunks: false };
+        const all = { standard: true, lit: true, standardChunks: true };
+        const lean = await Promise.all([[], ['playcanvas-webgl'], ['playcanvas-webgpu']].map(conditions => materialModules(['featureRender', 'featureLights'], conditions)));
+        for (const modules of lean) {
+            expect(modules).to.deep.equal(none);
+        }
+
+        // a StandardMaterial the application creates, sets as its default material, or that the
+        // default material feature creates, brings its chunks
+        expect(await materialModules(['featureRender'], ['playcanvas-webgpu'], 'import { StandardMaterial } from "playcanvas"; globalThis.__material = new StandardMaterial();')).to.deep.equal(all);
+        expect(await materialModules(['featureRender'], ['playcanvas-webgpu'], 'import { StandardMaterial } from "playcanvas";', 'options.defaultMaterial = new StandardMaterial();')).to.deep.equal(all);
+        expect(await materialModules(['featureRender', 'featureDefaultMaterial'], ['playcanvas-webgpu'])).to.deep.equal(all);
+    });
+
     // area lights, with their large lookup tables, are not part of featureLights, so an application
     // listing it does not bundle them, while featureAll does
     it('featureLights does not retain area lights, which featureAreaLights and featureAll bring', async function () {

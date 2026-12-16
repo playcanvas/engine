@@ -27,6 +27,7 @@ import {
     Vec3,
     Vec4,
     createGraphicsDevice,
+    featureDefaultMaterial,
     featureGsplat,
     featureLights,
     featureRender
@@ -47,7 +48,8 @@ const device =
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureGsplat, featureLights, featureRender];
+// featureDefaultMaterial gives the boxes, which have no material of their own, a StandardMaterial
+createOptions.features = [featureGsplat, featureLights, featureRender, featureDefaultMaterial];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

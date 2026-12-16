@@ -17,6 +17,7 @@ import {
     NullGraphicsDevice,
     PROJECTION_PERSPECTIVE,
     RESOLUTION_AUTO,
+    StandardMaterial,
     Vec2,
     Vec3,
     createGraphicsDevice,
@@ -65,10 +66,11 @@ app.start();
 app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
 app.scene.lighting.areaLightsEnabled = true;
 
-// Create entities
+// Create entities, with a StandardMaterial so the box is lit by the light
 const box = new Entity('box');
 box.addComponent('render', {
-    type: 'box'
+    type: 'box',
+    material: new StandardMaterial()
 });
 app.root.addChild(box);
 

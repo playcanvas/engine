@@ -8,6 +8,7 @@ import { PIXELFORMAT_RGBA16F, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '.
 import { LIGHTSHAPE_DISK, LIGHTSHAPE_PUNCTUAL, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE } from '../../../src/scene/constants.js';
 import { FEATURE_AREA_LIGHTS, hasFeature } from '../../../src/scene/features/constants.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
+import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { areaLightChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/area-light-chunks-glsl.js';
 import { shaderChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
@@ -136,7 +137,7 @@ describe('Area lights feature', function () {
             app.scene._clusteredLightingEnabled = true;
             app.scene.lighting.areaLightsEnabled = true;
             const box = new Entity('Box');
-            box.addComponent('render', { type: 'box' });
+            box.addComponent('render', { type: 'box', material: new StandardMaterial() });
             app.root.addChild(box);
 
             app.render();

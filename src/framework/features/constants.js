@@ -162,6 +162,14 @@ export const FEATURE_XR = 'xr';
 export const FEATURE_GPU_PROFILER = 'gpuProfiler';
 
 /**
+ * The name of the default material feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_DEFAULT_MATERIAL = 'defaultMaterial';
+
+/**
  * The name of the UI feature.
  *
  * @type {string}

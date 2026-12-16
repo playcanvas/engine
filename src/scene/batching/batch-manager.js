@@ -850,8 +850,9 @@ class BatchManager {
 
             mesh.update(PRIMITIVE_TRIANGLES, false);
 
-            // Patch the material
-            if (dynamic) {
+            // Patch the material. Mesh instances without a material, which the application has no
+            // default for, batch into one that is not rendered either
+            if (dynamic && material) {
                 material = material.clone();
                 material.update();
             }

@@ -20,7 +20,6 @@ import { FrameGraph } from '../scene/frame-graph.js';
 import { Layer } from '../scene/layer.js';
 import { LayerComposition } from '../scene/composition/layer-composition.js';
 import { Scene } from '../scene/scene.js';
-import { StandardMaterial } from '../scene/materials/standard-material.js';
 import { setDefaultMaterial } from '../scene/materials/default-material.js';
 
 import {
@@ -626,7 +625,7 @@ class AppBase extends EventHandler {
      */
     init(appOptions) {
         const {
-            assetPrefix, elementInput, features = [], gamepads, graphicsDevice,
+            assetPrefix, defaultMaterial, elementInput, features = [], gamepads, graphicsDevice,
             keyboard, mouse, physicsWorld, scriptsOrder, scriptPrefix,
             touch
         } = appOptions;
@@ -638,7 +637,12 @@ class AppBase extends EventHandler {
         // bundled with, or in both without one
         installFeatures(this, [featureCoreChunks]);
 
-        this._initDefaultMaterial();
+        // the material of meshes without one, else featureDefaultMaterial sets one, or meshes without
+        // a material are not rendered
+        if (defaultMaterial) {
+            setDefaultMaterial(graphicsDevice, defaultMaterial);
+        }
+
         this._initProgramLibrary();
         this._stats = new AppStats(this);
 
@@ -769,13 +773,6 @@ class AppBase extends EventHandler {
      */
     static getApplication(id) {
         return id ? AppBase._applications[id] : getApplication();
-    }
-
-    /** @private */
-    _initDefaultMaterial() {
-        const material = new StandardMaterial();
-        material.name = 'Default Material';
-        setDefaultMaterial(this.graphicsDevice, material);
     }
 
     /** @private */

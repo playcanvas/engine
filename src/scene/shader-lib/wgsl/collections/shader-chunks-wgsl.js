@@ -1,32 +1,8 @@
 import { SHADERLANGUAGE_WGSL } from '../../../../platform/graphics/constants.js';
-import alphaTestPS from '../chunks/standard/frag/alphaTest.js';
-import ambientPS from '../chunks/lit/frag/ambient.js';
-import ambientModifierPS from '../chunks/lit/frag/ambientModifier.js';
-import anisotropyPS from '../chunks/standard/frag/anisotropy.js';
-import aoPS from '../chunks/standard/frag/ao.js';
-import aoDiffuseOccPS from '../chunks/lit/frag/aoDiffuseOcc.js';
-import aoSpecOccPS from '../chunks/lit/frag/aoSpecOcc.js';
-import basePS from '../chunks/lit/frag/base.js';
-import baseNineSlicedPS from '../chunks/lit/frag/baseNineSliced.js';
-import baseNineSlicedTiledPS from '../chunks/lit/frag/baseNineSlicedTiled.js';
 import bayerPS from '../chunks/common/frag/bayer.js';
-import clearCoatPS from '../chunks/standard/frag/clearCoat.js';
-import clearCoatRoughnessPS from '../chunks/standard/frag/clearCoatRoughness.js';
-import clearCoatNormalPS from '../chunks/standard/frag/clearCoatNormal.js';
 import clipPlanesPS from '../chunks/common/frag/clipPlanes.js';
-import combinePS from '../chunks/lit/frag/combine.js';
-import cubeMapProjectPS from '../chunks/lit/frag/cubeMapProject.js';
-import cubeMapRotatePS from '../chunks/lit/frag/cubeMapRotate.js';
-import debugOutputPS from '../chunks/lit/frag/debug-output.js';
-import debugProcessFrontendPS from '../chunks/lit/frag/debug-process-frontend.js';
 import decodePS from '../chunks/common/frag/decode.js';
-import detailModesPS from '../chunks/standard/frag/detailModes.js';
-import diffusePS from '../chunks/standard/frag/diffuse.js';
-import diffuseTransmissionPS from '../chunks/standard/frag/diffuseTransmission.js';
-import diffuseTransmissionColorPS from '../chunks/standard/frag/diffuseTransmissionColor.js';
-import emissivePS from '../chunks/standard/frag/emissive.js';
 import encodePS from '../chunks/common/frag/encode.js';
-import endPS from '../chunks/lit/frag/end.js';
 import envAtlasPS from '../chunks/common/frag/envAtlas.js';
 import envProcPS from '../chunks/common/frag/envProc.js';
 import flatNormalPS from '../chunks/common/frag/flat-normal.js';
@@ -34,63 +10,20 @@ import floatAsUintPS from '../chunks/common/frag/float-as-uint.js';
 import sceneTexturesPS from '../chunks/common/frag/scene-textures.js';
 import fogPS from '../chunks/common/frag/fog.js';
 import fogMathPS from '../chunks/common/shared/fogMath.js';
-import fresnelPS from '../chunks/lit/frag/fresnel.js';
 import fullscreenQuadVS from '../chunks/common/vert/fullscreenQuad.js';
 import gammaPS from '../chunks/common/frag/gamma.js';
-import roughnessPS from '../chunks/standard/frag/roughness.js';
 import quadVS from '../chunks/common/vert/quad.js';
 import indirectCoreCS from '../chunks/common/comp/indirect-core.js';
 import immediateLinePS from '../chunks/internal/frag/immediateLine.js';
 import immediateLineVS from '../chunks/internal/vert/immediateLine.js';
-import iridescenceDiffractionPS from '../chunks/lit/frag/iridescenceDiffraction.js';
-import iridescencePS from '../chunks/standard/frag/iridescence.js';
-import iridescenceThicknessPS from '../chunks/standard/frag/iridescenceThickness.js';
-import iorPS from '../chunks/standard/frag/ior.js';
-import lightingPS from '../chunks/lit/frag/lighting/lighting.js';
-import lightmapAddPS from '../chunks/lit/frag/lightmapAdd.js';
-import lightmapPS from '../chunks/standard/frag/lightmap.js';
-import lightSheenPS from '../chunks/lit/frag/lightSheen.js';
 import linearizeDepthPS from '../chunks/common/frag/linearizeDepth.js';
-import litForwardBackendPS from '../chunks/lit/frag/pass-forward/litForwardBackend.js';
-import litForwardDeclarationPS from '../chunks/lit/frag/pass-forward/litForwardDeclaration.js';
-import litForwardMainPS from '../chunks/lit/frag/pass-forward/litForwardMain.js';
-import litForwardPostCodePS from '../chunks/lit/frag/pass-forward/litForwardPostCode.js';
-import litForwardPreCodePS from '../chunks/lit/frag/pass-forward/litForwardPreCode.js';
-import litMainPS from '../chunks/lit/frag/litMain.js';
-import litMainVS from '../chunks/lit/vert/litMain.js';
-import litOtherMainPS from '../chunks/lit/frag/pass-other/litOtherMain.js';
-import litShaderArgsPS from '../chunks/standard/frag/litShaderArgs.js';
-import litShaderCorePS from '../chunks/standard/frag/litShaderCore.js';
 import meshInstanceStorageVS from '../chunks/common/vert/meshInstanceStorage.js';
-import metalnessPS from '../chunks/standard/frag/metalness.js';
-import metalnessModulatePS from '../chunks/lit/frag/metalnessModulate.js';
 import morphPS from '../chunks/internal/morph/frag/morph.js';
 import morphVS from '../chunks/internal/morph/vert/morph.js';
-import normalVS from '../chunks/lit/vert/normal.js';
 import normalCoreVS from '../chunks/common/vert/normalCore.js';
-import normalMapPS from '../chunks/standard/frag/normalMap.js';
-import opacityPS from '../chunks/standard/frag/opacity.js';
 import opacityDitherPS from '../chunks/standard/frag/opacity-dither.js';
-import outlineDeclarationPS from '../chunks/lit/frag/outline-declaration.js';
-import outlineOutputPS from '../chunks/lit/frag/outline-output.js';
-import outputPS from '../chunks/lit/frag/output.js';
-import outputAlphaPS from '../chunks/lit/frag/outputAlpha.js';
 import outputTex2DPS from '../chunks/common/frag/outputTex2D.js';
-import sheenPS from '../chunks/standard/frag/sheen.js';
-import sheenRoughnessPS from '../chunks/standard/frag/sheenRoughness.js';
-import parallaxPS from '../chunks/standard/frag/parallax.js';
 import pickPS from '../chunks/common/frag/pick.js';
-import reflDirPS from '../chunks/lit/frag/reflDir.js';
-import reflDirAnisoPS from '../chunks/lit/frag/reflDirAniso.js';
-import reflectionCCPS from '../chunks/lit/frag/reflectionCC.js';
-import reflectionCubePS from '../chunks/lit/frag/reflectionCube.js';
-import reflectionEnvHQPS from '../chunks/lit/frag/reflectionEnvHQ.js';
-import reflectionEnvPS from '../chunks/lit/frag/reflectionEnv.js';
-import reflectionPlanarPS from '../chunks/lit/frag/reflectionPlanar.js';
-import reflectionSpherePS from '../chunks/lit/frag/reflectionSphere.js';
-import reflectionSheenPS from '../chunks/lit/frag/reflectionSheen.js';
-import refractionCubePS from '../chunks/lit/frag/refractionCube.js';
-import refractionDynamicPS from '../chunks/lit/frag/refractionDynamic.js';
 import reprojectPS from '../chunks/internal/frag/reproject.js';
 import reprojectVS from '../chunks/internal/vert/reproject.js';
 import reversibleTonemapPS from '../chunks/common/frag/reversibleTonemap.js';
@@ -100,15 +33,7 @@ import skinVS from '../chunks/common/vert/skin.js';
 import skyboxPS from '../chunks/skybox/frag/skybox.js';
 import skyboxVS from '../chunks/skybox/vert/skybox.js';
 import sortIndirectArgsCS from '../chunks/common/comp/sort-indirect-args.js';
-import specularPS from '../chunks/standard/frag/specular.js';
 import sphericalPS from '../chunks/common/frag/spherical.js';
-import specularityFactorPS from '../chunks/standard/frag/specularityFactor.js';
-import startNineSlicedPS from '../chunks/lit/frag/startNineSliced.js';
-import startNineSlicedTiledPS from '../chunks/lit/frag/startNineSlicedTiled.js';
-import stdDeclarationPS from '../chunks/standard/frag/stdDeclaration.js';
-import stdFrontEndPS from '../chunks/standard/frag/stdFrontEnd.js';
-import TBNPS from '../chunks/lit/frag/TBN.js';
-import thicknessPS from '../chunks/standard/frag/thickness.js';
 import tonemappingPS from '../chunks/common/frag/tonemapping/tonemapping.js';
 import tonemappingAcesPS from '../chunks/common/frag/tonemapping/tonemappingAces.js';
 import tonemappingAces2PS from '../chunks/common/frag/tonemapping/tonemappingAces2.js';
@@ -121,16 +46,6 @@ import tonemappingNonePS from '../chunks/common/frag/tonemapping/tonemappingNone
 import transformVS from '../chunks/common/vert/transform.js';
 import transformCoreVS from '../chunks/common/vert/transformCore.js';
 import transformInstancingVS from '../chunks/common/vert/transformInstancing.js';
-import transmissionPS from '../chunks/standard/frag/transmission.js';
-import twoSidedLightingPS from '../chunks/lit/frag/twoSidedLighting.js';
-import uv0VS from '../chunks/lit/vert/uv0.js';
-import uv1VS from '../chunks/lit/vert/uv1.js';
-import uvSetAttributeVS from '../chunks/lit/vert/uvSetAttribute.js';
-import uvSetVS from '../chunks/lit/vert/uvSet.js';
-import uvSetVaryingVS from '../chunks/lit/vert/uvSetVarying.js';
-import uvTransformVS from '../chunks/lit/vert/uvTransform.js';
-import uvTransformUniformsPS from '../chunks/lit/vert/uvTransformUniforms.js';
-import viewDirPS from '../chunks/lit/frag/viewDir.js';
 
 /**
  * @import { ShaderChunkCollection } from '../../../../platform/graphics/shader-chunk-collection.js'
@@ -144,34 +59,10 @@ import viewDirPS from '../chunks/lit/frag/viewDir.js';
  * @ignore
  */
 const shaderChunksWGSL = {
-    alphaTestPS,
-    ambientPS,
-    ambientModifierPS,
-    anisotropyPS,
-    aoPS,
-    aoDiffuseOccPS,
-    aoSpecOccPS,
-    basePS,
-    baseNineSlicedPS,
-    baseNineSlicedTiledPS,
     bayerPS,
-    clearCoatPS,
-    clearCoatRoughnessPS,
-    clearCoatNormalPS,
     clipPlanesPS,
-    combinePS,
-    cubeMapProjectPS,
-    cubeMapRotatePS,
-    debugOutputPS,
-    debugProcessFrontendPS,
-    detailModesPS,
-    diffusePS,
-    diffuseTransmissionPS,
-    diffuseTransmissionColorPS,
     decodePS,
-    emissivePS,
     encodePS,
-    endPS,
     envAtlasPS,
     envProcPS,
     flatNormalPS,
@@ -179,71 +70,20 @@ const shaderChunksWGSL = {
     sceneTexturesPS,
     fogPS,
     fogMathPS,
-    fresnelPS,
     fullscreenQuadVS,
     gammaPS,
-    roughnessPS,
     quadVS,
     indirectCoreCS,
     immediateLinePS,
     immediateLineVS,
-    iridescenceDiffractionPS,
-    iridescencePS,
-    iridescenceThicknessPS,
-    iorPS,
-    lightingPS,
-    lightmapAddPS,
-    lightmapPS,
-    lightSheenPS,
     linearizeDepthPS,
-    litForwardBackendPS,
-    litForwardDeclarationPS,
-    litForwardMainPS,
-    litForwardPostCodePS,
-    litForwardPreCodePS,
-    litMainPS,
-    litMainVS,
-    litOtherMainPS,
-    litShaderArgsPS,
-    litShaderCorePS,
-    litUserDeclarationPS: '',  // empty chunk allowing user to add custom code
-    litUserDeclarationVS: '',  // empty chunk allowing user to add custom code
-    litUserCodePS: '',  // empty chunk allowing user to add custom code
-    litUserCodeVS: '',  // empty chunk allowing user to add custom code
-    litUserMainStartPS: '',  // empty chunk allowing user to add custom code
-    litUserMainStartVS: '',  // empty chunk allowing user to add custom code
-    litUserMainEndPS: '',  // empty chunk allowing user to add custom code
-    litUserMainEndVS: '',  // empty chunk allowing user to add custom code
     meshInstanceStorageVS,
-    metalnessPS,
-    metalnessModulatePS,
     morphPS,
     morphVS,
-    normalVS,
     normalCoreVS,
-    normalMapPS,
-    opacityPS,
     opacityDitherPS,
-    outlineDeclarationPS,
-    outlineOutputPS,
-    outputPS,
-    outputAlphaPS,
     outputTex2DPS,
-    sheenPS,
-    sheenRoughnessPS,
-    parallaxPS,
     pickPS,
-    reflDirPS,
-    reflDirAnisoPS,
-    reflectionCCPS,
-    reflectionCubePS,
-    reflectionEnvHQPS,
-    reflectionEnvPS,
-    reflectionPlanarPS,
-    reflectionSpherePS,
-    reflectionSheenPS,
-    refractionCubePS,
-    refractionDynamicPS,
     reprojectPS,
     reprojectVS,
     reversibleTonemapPS,
@@ -253,15 +93,7 @@ const shaderChunksWGSL = {
     skyboxPS,
     skyboxVS,
     sortIndirectArgsCS,
-    specularPS,
     sphericalPS,
-    specularityFactorPS,
-    startNineSlicedPS,
-    startNineSlicedTiledPS,
-    stdDeclarationPS,
-    stdFrontEndPS,
-    TBNPS,
-    thicknessPS,
     tonemappingPS,
     tonemappingAcesPS,
     tonemappingAces2PS,
@@ -273,17 +105,7 @@ const shaderChunksWGSL = {
     tonemappingNonePS,
     transformVS,
     transformCoreVS,
-    transformInstancingVS,
-    transmissionPS,
-    twoSidedLightingPS,
-    uv0VS,
-    uv1VS,
-    uvSetAttributeVS,
-    uvSetVS,
-    uvSetVaryingVS,
-    uvTransformVS,
-    uvTransformUniformsPS,
-    viewDirPS
+    transformInstancingVS
 };
 
 /**

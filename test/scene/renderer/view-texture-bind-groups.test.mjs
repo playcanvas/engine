@@ -209,7 +209,7 @@ describe('Renderer view texture bind groups', function () {
         material.setParameter('texture_custom', texture('custom'));
 
         const entity = new Entity('box');
-        entity.addComponent('render', { type: 'box' });
+        entity.addComponent('render', { type: 'box', material: new StandardMaterial() });
         entity.render.meshInstances[0].setParameter('scene_envAtlas', texture('env'));
 
         const messages = warn.args.map(args => args[0]);

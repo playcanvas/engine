@@ -12,6 +12,7 @@ import { featureRender } from '../../../src/framework/features/feature-render.js
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { FEATURE_DIRECTIONAL_SHADOWS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../../src/scene/features/constants.js';
 import { installFeatures } from '../../../src/scene/features/install-features.js';
+import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { Renderer } from '../../../src/scene/renderer/renderer.js';
 import { ShadowMapCache } from '../../../src/scene/renderer/shadow-map-cache.js';
 import { ShadowRendererDirectional } from '../../../src/scene/renderer/shadow-renderer-directional.js';
@@ -250,7 +251,7 @@ describe('Shadows feature', function () {
         it('asserts when clustered lighting with shadows generates a lit shader', function () {
             app.scene._clusteredLightingEnabled = true;
             const box = new Entity('Box');
-            box.addComponent('render', { type: 'box' });
+            box.addComponent('render', { type: 'box', material: new StandardMaterial() });
             app.root.addChild(box);
 
             app.render();
