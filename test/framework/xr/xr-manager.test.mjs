@@ -1,7 +1,8 @@
 import { expect } from 'chai';
-import { replace, restore, spy } from 'sinon';
+import { replace, restore, spy, stub } from 'sinon';
 
 import { createController, createFrame, createViewerFrame, FakeAnimationFrames, FakeXRSystem } from './fake-webxr.mjs';
+import { Debug } from '../../../src/core/debug.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
 import { platform } from '../../../src/core/platform.js';
 import { Entity } from '../../../src/framework/entity.js';
@@ -21,6 +22,7 @@ describe('XrManager', function () {
     let xr;
     let attachPresentation;
     let setFramebufferScaleFactor;
+    let presentationLayer;
 
     /**
      * Starts an immersive VR session.
@@ -77,9 +79,13 @@ describe('XrManager', function () {
             session.updateRenderState({ depthNear: options.depthNear, depthFar: options.depthFar });
         };
         setFramebufferScaleFactor = spy();
+        presentationLayer = null;
         app.graphicsDevice.createXrBridgeImpl = () => ({
             attachPresentation: (session, options) => attachPresentation(session, options),
             setFramebufferScaleFactor: scale => setFramebufferScaleFactor(scale),
+            get presentationLayer() {
+                return presentationLayer;
+            },
             releasePresentation: () => {},
             beginFrame: () => {},
             endFrame: () => {},
@@ -411,6 +417,52 @@ describe('XrManager', function () {
             app.xr.framebufferScaleFactor = 0.5;
             expect(setFramebufferScaleFactor.calledOnceWithExactly(0.5)).to.be.true;
             expect(events.errors).to.be.empty;
+        });
+
+    });
+
+    describe('#fixedFoveation', function () {
+
+        let warnOnce;
+
+        beforeEach(async function () {
+            warnOnce = stub(Debug, 'warnOnce');
+
+            // a session that presents a layer with fixed foveation
+            presentationLayer = { fixedFoveation: 0 };
+            expect(await startVr()).to.be.null;
+        });
+
+        it('warns that it has no effect on WebGL while the graphics device renders with MSAA', function () {
+            app.graphicsDevice.isWebGL2 = true;
+            app.graphicsDevice.samples = 4;
+
+            app.xr.fixedFoveation = 0.5;
+
+            expect(presentationLayer.fixedFoveation).to.equal(0.5);
+            expect(app.xr.fixedFoveation).to.equal(0.5);
+            expect(warnOnce.calledOnce).to.be.true;
+            expect(warnOnce.firstCall.args[0]).to.include('MSAA');
+        });
+
+        it('sets it without a warning on WebGL without MSAA', function () {
+            app.graphicsDevice.isWebGL2 = true;
+            app.graphicsDevice.samples = 1;
+
+            app.xr.fixedFoveation = 0.5;
+
+            expect(presentationLayer.fixedFoveation).to.equal(0.5);
+            expect(warnOnce.called).to.be.false;
+        });
+
+        it('sets it without a warning on WebGPU with MSAA, which foveation applies to', function () {
+            app.graphicsDevice.isWebGPU = true;
+            app.graphicsDevice.samples = 4;
+
+            app.xr.fixedFoveation = 0.5;
+
+            expect(presentationLayer.fixedFoveation).to.equal(0.5);
+            expect(warnOnce.called).to.be.false;
         });
 
     });

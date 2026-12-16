@@ -1226,15 +1226,20 @@ class XrManager extends EventHandler {
      * Set fixed foveation to the value between 0 and 1. Where 0 is no foveation and 1 is highest
      * foveation. It only can be set during an active XR session. Fixed foveation will reduce the
      * resolution of the back buffer at the edges of the screen, which can improve rendering
-     * performance.
+     * performance. On WebGL, it has no effect while the graphics device renders with MSAA, as it
+     * does when created with `antialias` set to true.
      *
      * @type {number}
      */
     set fixedFoveation(value) {
         const layer = this.xrBridge?.presentationLayer;
         if ((layer?.fixedFoveation ?? null) !== null) {
-            if (this.app.graphicsDevice.samples > 1) {
-                Debug.warn('Fixed Foveation is ignored. Disable anti-aliasing for it to be effective.');
+            // WebGL draws with MSAA into a buffer of the graphics device's own, which the layer's
+            // foveation does not apply to, and then copies it into the layer. On WebGPU, the
+            // render pass that draws resolves MSAA into the layer, and foveation still applies.
+            const device = this.app.graphicsDevice;
+            if (device.isWebGL2 && device.samples > 1) {
+                Debug.warnOnce('XrManager#fixedFoveation has no effect on WebGL while the graphics device renders with MSAA. Create it with antialias set to false for foveation to take effect.');
             }
 
             layer.fixedFoveation = value;
