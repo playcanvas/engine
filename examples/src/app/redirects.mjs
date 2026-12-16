@@ -88,6 +88,7 @@ export const exampleRedirects = {
     'shaders/integer-textures': 'render-targets/integer-textures',
     'shaders/paint-mesh': 'render-targets/paint-mesh',
     'xr/ar-anchors-persistence': 'xr/ar-anchors',
+    'xr/ar-depth-sensing-placer': 'xr/ar-camera-depth',
     'xr/ar-hit-test-anchors': 'xr/ar-anchors',
     'xr/ar-mesh-detection': 'xr/ar-room-understanding',
     'xr/ar-plane-detection': 'xr/ar-room-understanding',
