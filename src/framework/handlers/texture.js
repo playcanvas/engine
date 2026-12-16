@@ -297,9 +297,11 @@ class TextureHandler extends ResourceHandler {
                 options.anisotropy = assetData.anisotropy;
             }
 
-            if (assetData.hasOwnProperty('flipY')) {
-                options.flipY = !!assetData.flipY;
-            }
+            Debug.call(() => {
+                if (assetData.flipY) {
+                    Debug.removed(`The flipY property of texture assets is removed, so texture asset '${asset.name}' is not flipped. Author the image with the intended orientation, or flip the V texture coordinate in the material or shader.`);
+                }
+            });
 
             if (assetData.hasOwnProperty('srgb')) {
                 options.srgb = !!assetData.srgb;

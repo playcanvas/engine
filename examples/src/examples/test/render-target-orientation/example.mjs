@@ -63,7 +63,6 @@ import { deviceType } from 'examples/context';
 //
 // RIGHT GROUP - expected to differ between the APIs:
 //
-// upload flipY on           | WebGL2: flipped         | WebGPU: upright - flipY upload ignored
 // camera RT default         | WebGL2: flipped         | WebGPU: upright - the default divergence
 // quad copy raw uv          | WebGL2: upright         | WebGPU: flipped - raw uv quads invert
 // rect blit default         | WebGL2: cell at bottom  | WebGPU: cell at top - viewport conversion
@@ -495,27 +494,6 @@ const texUvFix = createRTTexture('RT-uv-fix', RT_SIZE);
 const rtUvFix = new RenderTarget({ name: 'RT-uv-fix', colorBuffer: texUvFix, depth: false });
 createUVWriteSetup('UVFix', uvFixLayer, createUVWriteMaterial('OrientationUVWriteFix', true), rtUvFix, 210);
 
-// ---------- upload flipY tile ----------
-
-// Create a texture from the same image, but with flipY enabled at upload time. The image is drawn
-// into a 2d canvas first, as canvas is a valid upload source on both APIs, and unlike ImageBitmap
-// (which the texture loader produces) it is affected by UNPACK_FLIP_Y_WEBGL on WebGL - note that
-// Texture.flipY is a silent no-op for ImageBitmap sources on both APIs.
-const srcImage = channelsTexture.getSource();
-const srcCanvas = document.createElement('canvas');
-srcCanvas.width = channelsTexture.width;
-srcCanvas.height = channelsTexture.height;
-srcCanvas.getContext('2d').drawImage(srcImage, 0, 0);
-const texUploadFlip = new Texture(device, {
-    name: 'upload-flipY',
-    width: channelsTexture.width,
-    height: channelsTexture.height,
-    format: PIXELFORMAT_RGBA8,
-    mipmaps: false,
-    flipY: true
-});
-texUploadFlip.setSource(srcCanvas);
-
 // ---------- cube face display material ----------
 
 const cubeDisplayMaterial = new ShaderMaterial({
@@ -616,12 +594,11 @@ addTile(1, 3, readbackTopMaterial, 'readback top RT', 'yellow');
 
 // right group (columns 2-3) - these are expected to differ between the APIs,
 // each label states the expectation for the currently active device
-addTile(2, 0, createTileMaterial(texUploadFlip), 'upload flipY on', isWebGPU ? 'upright (flipY ignored)' : 'flipped');
-addTile(3, 0, createTileMaterial(texNative), 'camera RT default', isWebGPU ? 'upright' : 'flipped');
-addTile(2, 1, createTileMaterial(texCopyRaw), 'quad copy raw uv', isWebGPU ? 'flipped' : 'upright');
-addTile(3, 1, createTileMaterial(texRectOff), 'rect blit default', isWebGPU ? 'cell at top' : 'cell at bottom');
-addTile(2, 2, createTileMaterial(texUvRaw), 'uv-space write raw', isWebGPU ? 'flipped' : 'upright');
-addTile(3, 2, readbackNativeMaterial, 'readback default RT', isWebGPU ? 'yellow' : 'black');
+addTile(2, 0, createTileMaterial(texNative), 'camera RT default', isWebGPU ? 'upright' : 'flipped');
+addTile(3, 0, createTileMaterial(texCopyRaw), 'quad copy raw uv', isWebGPU ? 'flipped' : 'upright');
+addTile(2, 1, createTileMaterial(texRectOff), 'rect blit default', isWebGPU ? 'cell at top' : 'cell at bottom');
+addTile(3, 1, createTileMaterial(texUvRaw), 'uv-space write raw', isWebGPU ? 'flipped' : 'upright');
+addTile(2, 2, readbackNativeMaterial, 'readback default RT', isWebGPU ? 'yellow' : 'black');
 
 // ---------- per-frame work ----------
 
