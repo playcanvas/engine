@@ -94,6 +94,7 @@ export const exampleRedirects = {
     'xr/ar-plane-detection': 'xr/ar-room-understanding',
     'xr/vr-controllers': 'xr/xr-controllers',
     'xr/vr-movement': 'xr/vr-locomotion',
+    'xr/vr-test-bed': 'xr/xr-performance',
     'xr/xr-picking': 'xr/xr-grab'
 };
 

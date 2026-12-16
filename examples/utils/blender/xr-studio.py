@@ -15,7 +15,7 @@ the floor lamp.
 
 Run from the examples folder:
 
-    blender --background --factory-startup --python utils/blender/xr-studio.py -- [--preview] [--fast] [--panorama] [--lighting=day|dusk|night]
+    blender --background --factory-startup --python utils/blender/xr-studio.py -- [--preview] [--fast] [--panorama] [--lighting=day|dusk|night] [--lit]
 
 --preview renders the views to check in `utils/blender/out` instead of baking, --fast bakes
 with few samples, to try changes quickly, and --panorama renders only the environment. Those two
@@ -27,6 +27,12 @@ Studio, and the product pieces in AR, with:
     node utils/generate-env-atlas.mjs utils/blender/out/xr-studio-env.hdr assets/cubemaps/xr-studio-env-atlas.png
     node utils/generate-env-atlas.mjs utils/blender/out/xr-studio-dusk-env.hdr assets/cubemaps/xr-studio-dusk-env-atlas.png
     node utils/generate-env-atlas.mjs utils/blender/out/xr-studio-night-env.hdr assets/cubemaps/xr-studio-night-env-atlas.png
+
+--lit builds the Studio for lighting in real time instead, `assets/models/xr-studio-lit.glb`: the
+same meshes on the same UVs, so the images of each lighting fit them too, with their normals and
+materials that take light, for an example whose lights are the engine's. Their colour and the
+occlusion of their corners and contacts are baked, but no light. The glass, the cove and the
+lenses and shade of the lamps glow as they do at night, in a mesh of their own.
 """
 
 import math
@@ -45,6 +51,7 @@ ARGS = common.args()
 PREVIEW = '--preview' in ARGS
 FAST = '--fast' in ARGS
 PANORAMA = '--panorama' in ARGS
+LIT = '--lit' in ARGS
 LIGHTING = next((a.split('=', 1)[1] for a in ARGS if a.startswith('--lighting=')), 'day')
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
@@ -522,6 +529,99 @@ for name, (objs, size, emission) in atlases.items():
     meshes.append((obj, size, emission))
 lights = common.join(glass, 'xr-studio-lights')
 common.lightmap_uvs([lights])
+
+# ----- Lit in real time -----
+
+
+def surface(name):
+    """How a surface takes light when lit in real time, by the name of its material: its kind, its
+    roughness and its metalness. The oiled oak and the microcement floor have a sheen, the
+    aluminium is powder coated, satin rather than bare metal, and everything else is matte."""
+    if name.startswith('Oak'):
+        return 'oak', 0.5, 0.0
+    if name == 'Microcement':
+        return 'microcement', 0.55, 0.0
+    if name == 'Aluminium':
+        return 'aluminium', 0.45, 0.0
+    return 'matte', 0.9, 0.0
+
+
+def pbr(name, color, occlusion, roughness, metallic):
+    """An exported material that takes light: a baked colour and occlusion, with a constant
+    roughness and metalness."""
+    mat, tree, out = common.node_material(name)
+    mat.use_backface_culling = True
+    bsdf = tree.nodes.new('ShaderNodeBsdfPrincipled')
+    tree.links.new(bsdf.outputs['BSDF'], out.inputs['Surface'])
+    bsdf.inputs['Roughness'].default_value = roughness
+    bsdf.inputs['Metallic'].default_value = metallic
+    tex = tree.nodes.new('ShaderNodeTexImage')
+    tex.image = color
+    tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    tex = tree.nodes.new('ShaderNodeTexImage')
+    tex.image = occlusion
+    tree.links.new(tex.outputs['Color'], common.gltf_occlusion(tree))
+    return mat
+
+
+def lit_materials(obj, color, occlusion):
+    """Gives a mesh one material for each kind of surface on it, sharing its baked colour and
+    occlusion, so it draws in as few calls as it has kinds of surface."""
+    kinds = {}
+    slot_kind = []
+    for slot in obj.material_slots:
+        kind, roughness, metallic = surface(slot.material.name)
+        if kind not in kinds:
+            kinds[kind] = (len(kinds), pbr(f'{obj.name}-{kind}', color, occlusion, roughness, metallic))
+        slot_kind.append(kinds[kind][0])
+    faces = [0] * len(obj.data.polygons)
+    obj.data.polygons.foreach_get('material_index', faces)
+    obj.data.materials.clear()
+    for _, mat in sorted(kinds.values(), key=lambda kind: kind[0]):
+        obj.data.materials.append(mat)
+    obj.data.polygons.foreach_set('material_index', [slot_kind[i] for i in faces])
+
+
+if LIT:
+    import numpy as np
+
+    # how far the occlusion of a corner or a contact reaches, such as under the sideboard: the
+    # Studio is lit by its own glass and lamps, so it has no world until now
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new('World')
+    scene.world.light_settings.distance = 0.5
+
+    # the lenses of the downlights and the shade of the floor lamp glow, lit in real time or not,
+    # so they join the glass and the cove, which glow too
+    lights = common.join([lights] + [common.split_off(obj, [lens, shade], f'{obj.name} glow')
+                                     for obj, _, _ in meshes], 'xr-studio-lights')
+    common.lightmap_uvs([lights])
+
+    for obj, size, _ in meshes:
+        color = common.data_image(f'{obj.name}-color', size, colorspace='sRGB')
+        common.bake([obj], color, 'DIFFUSE', 4 if FAST else 16, {'COLOR'})
+        common.save_image(color, os.path.join(OUT, f'{obj.name}-lit-color.png'))
+
+        ao_size = size // 2
+        ao = bpy.data.images.new(f'{obj.name} ao', ao_size, ao_size, alpha=False, float_buffer=True)
+        common.bake([obj], ao, 'AO', 32 if FAST else 256)
+        occlusion = common.data_image(f'{obj.name}-occlusion', ao_size)
+        occlusion.pixels.foreach_set(np.clip(common.denoise(ao), 0, 1).ravel())
+        bpy.data.images.remove(ao)
+        common.save_image(occlusion, os.path.join(OUT, f'{obj.name}-lit-occlusion.png'))
+
+        lit_materials(obj, color, occlusion)
+
+    # the glass, the cove, the lenses and the shade glow as they do at night
+    light_for('night')
+    glow = common.bake_emission(os.path.join(OUT, 'xr-studio-lit-lights.png'), [lights], 256)
+    lights.data.materials.clear()
+    lights.data.materials.append(common.unlit(lights.name, glow))
+    lights.data.polygons.foreach_set('material_index', [0] * len(lights.data.polygons))
+
+    common.export_glb([obj for obj, _, _ in meshes] + [lights],
+                      os.path.join(HERE, '..', '..', 'assets', 'models', 'xr-studio-lit.glb'))
+    sys.exit(0)
 
 # Every lighting is baked onto the same UVs. Day goes into the GLB, and the others into WebP
 # images of the same quality, for an example to swap in: dusk-floor.webp and so on.
