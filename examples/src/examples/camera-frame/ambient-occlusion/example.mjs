@@ -236,9 +236,9 @@ data.set('data', {
     ssao: {
         type: SSAOTYPE_LIGHTING,
         blurEnabled: true,
-        radius: 30,
+        radius: 25,
         samples: 12,
-        intensity: 0.4,
+        intensity: 0.55,
         power: 6,
         minAngle: 10,
         scale: 1,

@@ -4,7 +4,11 @@ export default /* glsl */`
     varying vec2 uv0;
 
     uniform vec2 uInvResolution;
-    uniform float uAspect;
+
+    // the view-space extent of the screen, per unit of depth with a perspective camera, and in
+    // total with an orthographic one (uOrthographic is 1)
+    uniform vec2 uPositionParams;
+    uniform float uOrthographic;
 
     #define saturate(x) clamp(x,0.0,1.0)
 
@@ -39,8 +43,10 @@ export default /* glsl */`
         return gl_FragCoord.xy;
     }
 
+    // the view-space position at the uv, given its (negative) view-space depth. The screen's extent
+    // grows with the depth with a perspective camera, and does not with an orthographic one
     highp vec3 computeViewSpacePositionFromDepth(highp vec2 uv, highp float linearDepth) {
-        return vec3((0.5 - uv) * vec2(uAspect, 1.0) * linearDepth, linearDepth);
+        return vec3((0.5 - uv) * uPositionParams * mix(linearDepth, -1.0, uOrthographic), linearDepth);
     }
 
     // snap the uv to the center of the depth texture texel it falls into, so that the
@@ -160,9 +166,9 @@ export default /* glsl */`
         highp vec2 tapPosition = startPosition(noise);
         highp mat2 angleStep = tapAngleStep();
 
-        // Choose the screen-space sample radius
-        // proportional to the projected area of the sphere
-        float ssDiskRadius = -(uProjectionScaleRadius / origin.z);
+        // Choose the screen-space sample radius: the world-space radius projected at the depth
+        // of the origin, or at any depth with an orthographic camera
+        float ssDiskRadius = uProjectionScaleRadius / mix(-origin.z, 1.0, uOrthographic);
 
         float occlusion = 0.0;
         for (float i = 0.0; i < uSampleCount.x; i += 1.0) {

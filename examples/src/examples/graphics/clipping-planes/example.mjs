@@ -200,7 +200,7 @@ const applyEffects = () => {
     cameraFrame.taa.enabled = aa === 'taa';
     cameraFrame.rendering.sharpness = aa === 'taa' ? 0.5 : 0;
     cameraFrame.bloom.intensity = data.get('data.effects.bloom') ? 0.02 : 0;
-    cameraFrame.ssao.intensity = data.get('data.effects.ssao') ? 0.5 : 0;
+    cameraFrame.ssao.intensity = data.get('data.effects.ssao') ? 0.7 : 0;
     cameraFrame.vignette.intensity = data.get('data.effects.vignette') ? 0.45 : 0;
     cameraFrame.update();
 };

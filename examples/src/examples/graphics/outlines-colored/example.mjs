@@ -180,9 +180,9 @@ cameraFrame.rendering.renderFormats = [PIXELFORMAT_RGBA16F];
 cameraFrame.rendering.samples = 4;
 
 cameraFrame.ssao.blurEnabled = true;
-cameraFrame.ssao.radius = 30;
+cameraFrame.ssao.radius = 25;
 cameraFrame.ssao.samples = 12;
-cameraFrame.ssao.intensity = 0.4;
+cameraFrame.ssao.intensity = 0.55;
 cameraFrame.ssao.power = 6;
 cameraFrame.ssao.minAngle = 10;
 cameraFrame.ssao.scale = 1;

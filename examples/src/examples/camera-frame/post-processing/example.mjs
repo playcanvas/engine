@@ -214,7 +214,7 @@ data.set('settings', {
     ssao: {
         enabled: false,
         type: SSAOTYPE_LIGHTING,
-        intensity: 0.5,
+        intensity: 0.75,
         radius: 0.8,
         samples: 12,
         blur: true

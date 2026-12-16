@@ -7,6 +7,7 @@ import {
 } from '../../../../platform/graphics/constants.js';
 import { RenderTarget } from '../../../../platform/graphics/render-target.js';
 import { Texture } from '../../../../platform/graphics/texture.js';
+import { PROJECTION_ORTHOGRAPHIC } from '../../../../scene/constants.js';
 import { RenderPassShaderQuad } from '../../../../scene/graphics/render-pass-shader-quad.js';
 import { RenderPassDepthAwareBlur } from './render-pass-depth-aware-blur.js';
 import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
@@ -69,6 +70,8 @@ class RenderPassSsao extends RenderPassShaderQuad {
 
     // the values of the vector uniforms, reused every frame
     _invResolution = new Float32Array(2);
+
+    _positionParams = new Float32Array(2);
 
     _sampleCount = new Float32Array(2);
 
@@ -136,7 +139,8 @@ class RenderPassSsao extends RenderPassShaderQuad {
         const scope = device.scope;
         this.ssaoTextureId = scope.resolve('ssaoTexture');
         this.ssaoTextureSizeInvId = scope.resolve('ssaoTextureSizeInv');
-        this.aspectId = scope.resolve('uAspect');
+        this.positionParamsId = scope.resolve('uPositionParams');
+        this.orthographicId = scope.resolve('uOrthographic');
         this.invResolutionId = scope.resolve('uInvResolution');
         this.sampleCountId = scope.resolve('uSampleCount');
         this.minHorizonAngleSineSquaredId = scope.resolve('uMinHorizonAngleSineSquared');
@@ -194,10 +198,17 @@ class RenderPassSsao extends RenderPassShaderQuad {
 
     execute() {
 
-        const { sampleCount, minAngle } = this;
+        const { sampleCount, minAngle, cameraComponent } = this;
         const { width, height } = this.renderTarget.colorBuffer;
 
-        this.aspectId.setValue(width / height);
+        // the view-space extent of the screen per unit of depth (in total, with an orthographic
+        // camera), for the shader to reconstruct view-space positions from the depth
+        const projMat = cameraComponent.camera.projectionMatrix.data;
+        const positionParams = this._positionParams;
+        positionParams[0] = 2.0 / projMat[0];
+        positionParams[1] = 2.0 / projMat[5];
+        this.positionParamsId.setValue(positionParams);
+        this.orthographicId.setValue(cameraComponent.projection === PROJECTION_ORTHOGRAPHIC ? 1 : 0);
 
         const invResolution = this._invResolution;
         invResolution[0] = 1.0 / width;
@@ -223,9 +234,10 @@ class RenderPassSsao extends RenderPassShaderQuad {
         const peak = 0.1 * radius;
         const intensity = 2 * (peak * 2.0 * 3.141) * this.intensity / sampleCount;
 
-        // scale the projection based on the actual (possibly scaled) render target height, so the
-        // sampling disk covers the same screen area regardless of the scale
-        const projectionScale = 0.5 * height;
+        // the size in pixels of a world-space unit at a unit depth (at any depth, with an
+        // orthographic camera), at the actual (possibly scaled) render target height. The sampling
+        // disk then covers the world-space radius at any field of view and render target scale
+        const projectionScale = 0.5 * height * projMat[5];
         this.spiralTurnsId.setValue(spiralTurns);
 
         const angleIncCosSin = this._angleIncCosSin;

@@ -66,7 +66,8 @@ class SsaoEffect extends CameraFrameEffect {
     intensity = 0.5;
 
     /**
-     * The radius of the SSAO effect, 0-100 range. Defaults to 30.
+     * The radius of the SSAO effect in world units: the distance around each point within which
+     * other surfaces occlude it, 0-100 range. Defaults to 30.
      *
      * @type {number}
      */
