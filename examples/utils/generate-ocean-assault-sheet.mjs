@@ -15,7 +15,7 @@
  */
 import fs from 'node:fs';
 
-import sharp from 'sharp';
+import { encodePng } from './image-optimizer.mjs';
 
 const OUT = 'assets/sprites';
 const NAME = 'ocean-assault';
@@ -1209,8 +1209,6 @@ const meta = {
 const json = `{\n    "frames": {\n${lines.join(',\n')}\n    },\n    "meta": ${JSON.stringify(meta, null, 4).replace(/\n/g, '\n    ')}\n}\n`;
 
 fs.mkdirSync(OUT, { recursive: true });
-await sharp(Buffer.from(sheet.d.buffer), { raw: { width: sheet.w, height: sheet.h, channels: 4 } })
-.png({ compressionLevel: 9 })
-.toFile(`${OUT}/${NAME}.png`);
+fs.writeFileSync(`${OUT}/${NAME}.png`, await encodePng(Buffer.from(sheet.d.buffer), sheet.w, sheet.h));
 fs.writeFileSync(`${OUT}/${NAME}.json`, json);
 console.log(`${OUT}/${NAME}.png: ${sheet.w}x${sheet.h}, ${frames.length} frames`);
