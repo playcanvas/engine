@@ -4,7 +4,11 @@ export default /* wgsl */`
     varying uv0: vec2f;
 
     uniform uInvResolution: vec2f;
-    uniform uAspect: f32;
+
+    // the view-space extent of the screen, per unit of depth with a perspective camera, and in
+    // total with an orthographic one (uOrthographic is 1)
+    uniform uPositionParams: vec2f;
+    uniform uOrthographic: f32;
 
     // Largely based on 'Dominant Light Shadowing'
     // 'Lighting Technology of The Last of Us Part II' by Hawar Doghramachi, Naughty Dog, LLC
@@ -37,8 +41,10 @@ export default /* wgsl */`
         return pcPosition.xy;
     }
 
+    // the view-space position at the uv, given its (negative) view-space depth. The screen's extent
+    // grows with the depth with a perspective camera, and does not with an orthographic one
     fn computeViewSpacePositionFromDepth(uv: vec2f, linearDepth: f32) -> vec3f {
-        return vec3f((0.5 - uv) * vec2f(uniform.uAspect, 1.0) * linearDepth, linearDepth);
+        return vec3f((0.5 - uv) * uniform.uPositionParams * mix(linearDepth, -1.0, uniform.uOrthographic), linearDepth);
     }
 
     // snap the uv to the center of the depth texture texel it falls into, so that the
@@ -158,9 +164,9 @@ export default /* wgsl */`
         var tapPosition: vec2f = startPosition(noise);
         let angleStep: mat2x2f = tapAngleStep();
 
-        // Choose the screen-space sample radius
-        // proportional to the projected area of the sphere
-        let ssDiskRadius: f32 = -(uniform.uProjectionScaleRadius / origin.z);
+        // Choose the screen-space sample radius: the world-space radius projected at the depth
+        // of the origin, or at any depth with an orthographic camera
+        let ssDiskRadius: f32 = uniform.uProjectionScaleRadius / mix(-origin.z, 1.0, uniform.uOrthographic);
 
         var occlusion: f32 = 0.0;
         for (var i: i32 = 0; i < i32(uniform.uSampleCount.x); i = i + 1) {

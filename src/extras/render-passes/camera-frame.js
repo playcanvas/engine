@@ -1,6 +1,7 @@
 import { Debug } from '../../core/debug.js';
 import { math } from '../../core/math/math.js';
 import { PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8 } from '../../platform/graphics/constants.js';
+import { TONEMAP_LINEAR, tonemapNames } from '../../scene/constants.js';
 import { FRAMERESOURCE_DEPTH, FRAMERESOURCE_PREPASSDEPTH, FRAMERESOURCE_SCENECOLORGRAB } from './constants.js';
 import { BloomEffect } from '../effects/bloom/bloom-effect.js';
 import { CasEffect } from '../effects/cas/cas-effect.js';
@@ -65,7 +66,8 @@ const builtinDebugViews = ['scene', 'depth', 'depthmissing'];
  * - {@link TONEMAP_AGX}
  * - {@link TONEMAP_AGX_PUNCHY}
  *
- * Defaults to {@link TONEMAP_LINEAR}.
+ * Defaults to {@link TONEMAP_LINEAR}. This replaces the {@link CameraComponent#toneMapping} of the
+ * camera, which is not applied while the camera frame is enabled.
  * @property {number} sharpness - The sharpening intensity, 0-1 range. This can be used to increase
  * the sharpness of the rendered image. Often used to counteract the blurriness of the TAA effect,
  * but also blurriness caused by rendering to a lower resolution render target by using
@@ -656,6 +658,17 @@ class CameraFrame {
 
         renderPassCamera.renderTargetScale = math.clamp(rendering.renderTargetScale, 0.1, 1);
         composePass.toneMapping = rendering.toneMapping;
+
+        // #if _DEBUG
+        // the scene renders in linear HDR for the composition to tone map, so the tone mapping set
+        // on the camera itself is not applied while the camera frame is enabled
+        const cameraToneMapping = this.cameraComponent.toneMapping;
+        if (cameraToneMapping !== TONEMAP_LINEAR && cameraToneMapping !== rendering.toneMapping) {
+            Debug.warnOnce(`CameraFrame: the camera '${this.cameraComponent.entity.name}' sets tone mapping ` +
+                `${tonemapNames[cameraToneMapping]}, which is not applied while its camera frame is enabled. ` +
+                `The frame tone maps with CameraFrame#rendering.toneMapping (${tonemapNames[rendering.toneMapping]}) instead.`);
+        }
+        // #endif
 
         // the effects apply their parameters, and the frames rendered from now use them
         this._applyEffects();
