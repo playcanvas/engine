@@ -242,7 +242,11 @@ class ForwardRenderer extends Renderer {
                 continue;
             }
 
-            drawCall.ensureMaterial(device);
+            // a mesh instance without a material, which the application has no default for, is not
+            // rendered
+            if (!drawCall.ensureMaterial(device)) {
+                continue;
+            }
             const material = drawCall.material;
 
             const objDefs = drawCall._shaderDefs;

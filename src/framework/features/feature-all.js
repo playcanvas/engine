@@ -4,6 +4,7 @@ import { featureAreaLights } from './feature-area-lights.js';
 import { featureBatching } from './feature-batching.js';
 import { featureBundles } from './feature-bundles.js';
 import { featureCubemapAssets } from './feature-cubemap-assets.js';
+import { featureDefaultMaterial } from './feature-default-material.js';
 import { featureFontAssets } from './feature-font-assets.js';
 import { featureGpuProfiler } from './feature-gpu-profiler.js';
 import { featureGltfAssets } from './feature-gltf-assets.js';
@@ -26,7 +27,7 @@ import { featureModel } from './feature-model.js';
 import { featureXr } from './feature-xr.js';
 
 /**
- * Every feature: {@link featureTextureAssets}, {@link featureFontAssets},
+ * Every feature: {@link featureDefaultMaterial}, {@link featureTextureAssets}, {@link featureFontAssets},
  * {@link featureGltfAssets}, {@link featureAnim}, {@link featureGsplat}, {@link featureParticles},
  * {@link featureBundles}, {@link featureI18n}, {@link featureLights}, {@link featureAreaLights},
  * {@link featureLightmapper}, {@link featureBatching}, {@link featureXr},
@@ -49,6 +50,7 @@ export const featureAll = /* #__PURE__ */ new Feature({
     name: 'all',
     // #endif
     requires: [
+        featureDefaultMaterial,
         featureTextureAssets,
         featureGltfAssets,
         featureAnim,

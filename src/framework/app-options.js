@@ -4,6 +4,7 @@
  * @import { GamePads } from '../platform/input/game-pads.js'
  * @import { GraphicsDevice } from '../platform/graphics/graphics-device.js'
  * @import { Keyboard } from '../platform/input/keyboard.js'
+ * @import { Material } from '../scene/materials/material.js'
  * @import { Mouse } from '../platform/input/mouse.js'
  * @import { PhysicsWorld } from './physics/physics-world.js'
  * @import { TouchDevice } from '../platform/input/touch-device.js'
@@ -96,6 +97,19 @@ class AppOptions {
     graphicsDevice;
 
     /**
+     * The material of meshes without a material, such as render components of a primitive type
+     * created without one. Without it, {@link featureDefaultMaterial}, which {@link featureAll}
+     * includes, makes a {@link StandardMaterial} the default material, and without that feature
+     * meshes without a material are not rendered. It takes precedence over the feature.
+     *
+     * @type {Material|undefined}
+     * @example
+     * const options = new AppOptions();
+     * options.defaultMaterial = new StandardMaterial();
+     */
+    defaultMaterial;
+
+    /**
      * The features the app requires. A feature brings in everything one piece of engine
      * functionality needs, for example its component system and the resource handlers of its
      * assets, and features the app does not list can be dropped from its bundle by tree-shaking.
@@ -132,8 +146,9 @@ class AppOptions {
      * "json", "text", "binary", "html", "css" and "shader" are part of the core.
      * - Other: {@link AppBase#xr} needs {@link featureXr}, {@link AppBase#lightmapper} needs
      * {@link featureLightmapper}, {@link AppBase#batcher} needs {@link featureBatching},
-     * {@link AppBase#i18n} with localization assets needs {@link featureI18n}, and
-     * {@link GraphicsDevice#gpuProfiler} needs {@link featureGpuProfiler}.
+     * {@link AppBase#i18n} with localization assets needs {@link featureI18n},
+     * {@link GraphicsDevice#gpuProfiler} needs {@link featureGpuProfiler}, and meshes without a
+     * material need {@link featureDefaultMaterial} or {@link AppOptions#defaultMaterial}.
      *
      * The features form a tree, and listing a feature brings the features below it.
      * {@link featureAll} brings every feature but the deprecated APIs, to start with everything
@@ -141,6 +156,7 @@ class AppOptions {
      *
      * ```text
      * featureAll
+     * ├─ featureDefaultMaterial
      * ├─ featureRender
      * ├─ featureLights
      * │  ├─ featureLightsBasic

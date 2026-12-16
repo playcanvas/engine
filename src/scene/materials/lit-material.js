@@ -1,3 +1,4 @@
+import { litChunks } from '#chunks/lit';
 import { Debug } from '../../core/debug.js';
 import { ShaderProcessorOptions } from '../../platform/graphics/shader-processor-options.js';
 import { DITHER_NONE, SPECOCC_AO } from '../constants.js';
@@ -7,6 +8,7 @@ import { LitMaterialOptionsBuilder } from './lit-material-options-builder.js';
 import { getProgramLibrary } from '../shader-lib/get-program-library.js';
 import { lit } from '../shader-lib/programs/lit.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
+import { addMaterialChunks } from '../shader-lib/add-material-chunks.js';
 import { getViewTextures } from '../renderer/view-textures.js';
 
 const options = new LitMaterialOptions();
@@ -112,6 +114,9 @@ class LitMaterial extends Material {
 
     /** @ignore */
     getShaderVariant(params) {
+
+        // the shader chunks of the material, added to the device when it is first rendered
+        addMaterialChunks(params.device, litChunks);
 
         options.usedUvs = this.usedUvs.slice();
         options.shaderChunkGLSL = this.shaderChunkGLSL;

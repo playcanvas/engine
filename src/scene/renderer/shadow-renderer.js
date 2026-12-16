@@ -538,7 +538,11 @@ class ShadowRenderer {
                 continue;
             }
 
-            meshInstance.ensureMaterial(device);
+            // a mesh instance without a material, which the application has no default for, casts
+            // no shadow
+            if (!meshInstance.ensureMaterial(device)) {
+                continue;
+            }
             const material = meshInstance.material;
 
             DebugGraphics.pushGpuMarker(device, `Node: ${meshInstance.node.name}, Material: ${material.name}`);

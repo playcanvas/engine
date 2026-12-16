@@ -375,6 +375,7 @@ export { featureModel } from './framework/features/feature-model.js';
 export { featureTextureAtlasAssets } from './framework/features/feature-texture-atlas-assets.js';
 export { featureSprites } from './framework/features/feature-sprites.js';
 export { featureRender } from './framework/features/feature-render.js';
+export { featureDefaultMaterial } from './framework/features/feature-default-material.js';
 export { featureZone } from './framework/features/feature-zone.js';
 export { featureProjectAssets } from './framework/features/feature-project-assets.js';
 export { featureCubemapAssets } from './framework/features/feature-cubemap-assets.js';
