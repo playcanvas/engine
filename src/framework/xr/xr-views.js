@@ -202,9 +202,11 @@ class XrViews extends EventHandler {
      * The depth sensing pixel format. Can be:
      *
      * - `PIXELFORMAT_LA8`
+     * - {@link PIXELFORMAT_DEPTH}: values stored as in a depth buffer, as Quest Browser gives
+     * them, see {@link XrView#depthNear}
      * - {@link PIXELFORMAT_R32F}
      *
-     * @type {typeof PIXELFORMAT_LA8|typeof PIXELFORMAT_R32F|null}
+     * @type {typeof PIXELFORMAT_LA8|typeof PIXELFORMAT_DEPTH|typeof PIXELFORMAT_R32F|null}
      */
     get depthPixelFormat() {
         return this._depthFormats[this._depthFormat] ?? null;
