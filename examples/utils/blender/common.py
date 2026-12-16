@@ -208,6 +208,23 @@ def remove_faces(obj, *normals, threshold=0.99):
     bm.free()
 
 
+def split_off(obj, materials, name):
+    """Moves the faces of an object that have any of the given materials to a new object, which
+    takes the given name. The faces left keep their UVs, so images baked for them still fit."""
+    part = link(obj.copy())
+    part.data = obj.data.copy()
+    part.name = part.data.name = name
+    for target, keep in ((part, True), (obj, False)):
+        indices = {i for i, slot in enumerate(target.material_slots) if slot.material in materials}
+        bm = bmesh.new()
+        bm.from_mesh(target.data)
+        faces = [f for f in bm.faces if (f.material_index in indices) != keep]
+        bmesh.ops.delete(bm, geom=faces, context='FACES')
+        bm.to_mesh(target.data)
+        bm.free()
+    return part
+
+
 def face_towards(obj, point):
     """Turns the faces of an object to face a point, such as the walls of a room towards its
     middle. Baking lights only the side a face faces."""
