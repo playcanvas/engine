@@ -126,6 +126,19 @@ class XrBridge {
     }
 
     /**
+     * Makes the layer the session presents again, at a new framebuffer scale. Frames go on drawing
+     * into the layer it replaces until the session presents the new one. Does nothing while there
+     * is no layer, as after the graphics device is lost: the layer made when it is restored takes
+     * the new scale.
+     *
+     * @param {number} framebufferScaleFactor - Resolved framebuffer scale factor.
+     */
+    setFramebufferScaleFactor(framebufferScaleFactor) {
+        this._framebufferScaleFactor = framebufferScaleFactor;
+        this.impl.setFramebufferScaleFactor(framebufferScaleFactor);
+    }
+
+    /**
      * Called once per XR frame before rendering to set the backend render target for this frame.
      *
      * @param {XRFrame} frame - Current XR frame.

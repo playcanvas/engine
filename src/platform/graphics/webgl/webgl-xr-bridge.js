@@ -143,13 +143,7 @@ class WebglXrBridge {
     attachPresentation(session, options) {
         const device = this.xrBridge.device;
 
-        this._presentationLayer = new XRWebGLLayer(session, device.gl, {
-            alpha: true,
-            depth: true,
-            stencil: true,
-            framebufferScaleFactor: options.framebufferScaleFactor,
-            antialias: false
-        });
+        this._presentationLayer = this._createLayer(session, options.framebufferScaleFactor);
 
         if (window.XRWebGLBinding) {
             try {
@@ -164,6 +158,54 @@ class WebglXrBridge {
             depthNear: options.depthNear,
             depthFar: options.depthFar
         });
+    }
+
+    /**
+     * @param {XRSession} session - XR session.
+     * @param {number} framebufferScaleFactor - Resolved framebuffer scale factor.
+     * @returns {XRWebGLLayer} A new base layer for the session.
+     * @private
+     */
+    _createLayer(session, framebufferScaleFactor) {
+        return new XRWebGLLayer(session, this.xrBridge.device.gl, {
+            alpha: true,
+            depth: true,
+            stencil: true,
+            framebufferScaleFactor,
+            antialias: false
+        });
+    }
+
+    /**
+     * Replaces the session's base layer with one at a new framebuffer scale, which keeps the fixed
+     * foveation of the layer it replaces and leaves the depth range as it is. Until the session
+     * presents it, from the next frame, frames go on drawing into the layer it replaces, as they
+     * follow the session's base layer. Reports, rather than throws, a failure to make it, which
+     * keeps the current layer.
+     *
+     * @param {number} framebufferScaleFactor - Resolved framebuffer scale factor.
+     */
+    setFramebufferScaleFactor(framebufferScaleFactor) {
+        const session = this.xrBridge._session;
+        const replaced = this._presentationLayer;
+        if (!session || !replaced) {
+            return;
+        }
+
+        let layer;
+        try {
+            layer = this._createLayer(session, framebufferScaleFactor);
+        } catch (ex) {
+            this.xrBridge._onBindingError?.(ex);
+            return;
+        }
+
+        if ((replaced.fixedFoveation ?? null) !== null && (layer.fixedFoveation ?? null) !== null) {
+            layer.fixedFoveation = replaced.fixedFoveation;
+        }
+
+        this._presentationLayer = layer;
+        session.updateRenderState({ baseLayer: layer });
     }
 
     /**
