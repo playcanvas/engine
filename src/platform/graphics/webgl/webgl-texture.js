@@ -708,7 +708,7 @@ class WebglTexture {
 
                     // Handle HTML elements via the HTML-in-Canvas API if supported
                     if (device._isHTMLElementInterface(mipObject) && device.supportsHtmlTextures) {
-                        device.setUnpackFlipY(texture._flipY);
+                        device.setUnpackFlipY(false);
                         device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
 
                         const rect = mipObject.getBoundingClientRect();
@@ -775,7 +775,7 @@ class WebglTexture {
                         const h = mipObject.height || mipObject.videoHeight;
 
                         // Upload the image, canvas or video
-                        device.setUnpackFlipY(texture._flipY);
+                        device.setUnpackFlipY(false);
                         device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
 
                         // TEMP: disable fast path for video updates until

@@ -264,10 +264,6 @@ class Texture {
      * - {@link TEXTURETYPE_SWIZZLEGGGR}
      *
      * Defaults to {@link TEXTURETYPE_DEFAULT}.
-     * @param {boolean} [options.flipY] - Specifies whether the texture should be flipped in the
-     * Y-direction. Only affects textures with a source that is an image, canvas or video element.
-     * Does not affect cubemaps, compressed textures or textures set from raw pixel data. Defaults
-     * to false.
      * @param {boolean} [options.premultiplyAlpha] - If true, the alpha channel of the texture (if
      * present) is multiplied into the color channels. Defaults to false.
      * @param {boolean} [options.compareOnRead] - When enabled, and if texture format is
@@ -347,7 +343,11 @@ class Texture {
 
         this._storage = options.storage ?? false;
         this._cubemap = options.cubemap ?? false;
-        this._flipY = options.flipY ?? false;
+        Debug.call(() => {
+            if (/** @type {any} */ (options).flipY) {
+                Debug.removed(`The flipY option of Texture is removed, so texture '${this.name}' is not flipped. Author the image with the intended orientation, or flip the V texture coordinate in the material or shader.`);
+            }
+        });
         this._premultiplyAlpha = options.premultiplyAlpha ?? false;
 
         // multisampled (MSAA) texture, WebGPU only - can only be rendered into, and read in
@@ -1125,28 +1125,26 @@ class Texture {
         return isSrgbPixelFormat(this.format);
     }
 
+    // #if _DEBUG
     /**
-     * Sets whether the texture should be flipped in the Y-direction. Only affects textures
-     * with a source that is an image, canvas or video element. Does not affect cubemaps,
-     * compressed textures or textures set from raw pixel data. Defaults to true.
-     *
-     * @type {boolean}
+     * @deprecated Author the image with the intended orientation, or flip the V texture
+     * coordinate in the material or shader.
+     * @ignore
      */
-    set flipY(flipY) {
-        if (this._flipY !== flipY) {
-            this._flipY = flipY;
-            this.markForUpload();
-        }
+    set flipY(value) {
+        Debug.removed('Texture#flipY is removed. Author the image with the intended orientation, or flip the V texture coordinate in the material or shader.');
     }
 
     /**
-     * Gets whether the texture should be flipped in the Y-direction.
-     *
-     * @type {boolean}
+     * @deprecated Author the image with the intended orientation, or flip the V texture
+     * coordinate in the material or shader.
+     * @ignore
      */
     get flipY() {
-        return this._flipY;
+        Debug.removed('Texture#flipY is removed. Author the image with the intended orientation, or flip the V texture coordinate in the material or shader.');
+        return undefined;
     }
+    // #endif
 
     set premultiplyAlpha(premultiplyAlpha) {
         if (this._premultiplyAlpha !== premultiplyAlpha) {
