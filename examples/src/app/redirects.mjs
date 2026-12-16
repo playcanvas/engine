@@ -87,6 +87,8 @@ export const exampleRedirects = {
     'render-targets/render-pass': 'render-targets/render-pass-camera',
     'shaders/integer-textures': 'render-targets/integer-textures',
     'shaders/paint-mesh': 'render-targets/paint-mesh',
+    'xr/ar-anchors-persistence': 'xr/ar-anchors',
+    'xr/ar-hit-test-anchors': 'xr/ar-anchors',
     'xr/vr-controllers': 'xr/xr-controllers',
     'xr/vr-movement': 'xr/vr-locomotion',
     'xr/xr-picking': 'xr/xr-grab'
