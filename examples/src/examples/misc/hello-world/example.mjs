@@ -32,7 +32,13 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
 // featureDefaultMaterial lights the box, which has no material of its own, with a StandardMaterial
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender, featureDefaultMaterial];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featureRender,
+    featureDefaultMaterial
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

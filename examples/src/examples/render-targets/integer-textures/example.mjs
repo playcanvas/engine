@@ -54,7 +54,6 @@ import renderOutputWgslFrag from './renderOutput.wgsl.frag';
 import sandSimulationGlslFrag from './sandSimulation.glsl.frag';
 import sandSimulationWgslFrag from './sandSimulation.wgsl.frag';
 
-
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
