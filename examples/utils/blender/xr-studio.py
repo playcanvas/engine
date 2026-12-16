@@ -7,16 +7,26 @@ Its lighting is baked with Cycles into four images, and every surface is unlit, 
 costs four draw calls and no lighting at all. Stand at the origin facing -Z (the window wall) and
 the table is in front of you, at 1.05 m.
 
+It is baked in three lightings, on the same UVs, so any of them can be shown on the same meshes:
+day, which the GLB holds, and dusk and night, whose images go to `assets/textures/xr-studio/`.
+At dusk, a low sun rakes across the floor to the slat wall and the floor lamp is on; at night,
+lamps light the room: downlights over the table, the slat wall, the print and the window wall, and
+the floor lamp.
+
 Run from the examples folder:
 
-    blender --background --factory-startup --python utils/blender/xr-studio.py -- [--preview] [--fast] [--panorama]
+    blender --background --factory-startup --python utils/blender/xr-studio.py -- [--preview] [--fast] [--panorama] [--lighting=day|dusk|night]
 
 --preview renders the views to check in `utils/blender/out` instead of baking, --fast bakes
-with few samples, to try changes quickly, and --panorama renders only the environment. The bake
-renders it too, into `utils/blender/out/xr-studio-env.hdr`; turn it into the environment atlas
-that lights what moves in the Studio, and the product pieces in AR, with:
+with few samples, to try changes quickly, and --panorama renders only the environment. Those two
+show the lighting that --lighting names, day if none. The bake renders the environment in each
+lighting too, into `utils/blender/out/xr-studio-env.hdr`, `xr-studio-dusk-env.hdr` and
+`xr-studio-night-env.hdr`; turn them into the environment atlases that light what moves in the
+Studio, and the product pieces in AR, with:
 
     node utils/generate-env-atlas.mjs utils/blender/out/xr-studio-env.hdr assets/cubemaps/xr-studio-env-atlas.png
+    node utils/generate-env-atlas.mjs utils/blender/out/xr-studio-dusk-env.hdr assets/cubemaps/xr-studio-dusk-env-atlas.png
+    node utils/generate-env-atlas.mjs utils/blender/out/xr-studio-night-env.hdr assets/cubemaps/xr-studio-night-env-atlas.png
 """
 
 import math
@@ -24,7 +34,9 @@ import os
 import random
 import sys
 
+import bmesh
 import bpy
+from mathutils import Vector
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
@@ -33,9 +45,11 @@ ARGS = common.args()
 PREVIEW = '--preview' in ARGS
 FAST = '--fast' in ARGS
 PANORAMA = '--panorama' in ARGS
+LIGHTING = next((a.split('=', 1)[1] for a in ARGS if a.startswith('--lighting=')), 'day')
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 os.makedirs(OUT, exist_ok=True)
+LIGHTINGS_OUT = os.path.join(HERE, '..', '..', 'assets', 'textures', 'xr-studio')
 
 # The room spans -5 to 5 m on x and y, with the window wall at +y, which is -Z in the engine
 W = 5.0
@@ -79,13 +93,22 @@ sand = common.matte('Sand', '#d4c0a2', variation=0.02, scale=8)
 charcoal = common.matte('Charcoal', '#474644', variation=0.02, scale=8)
 BOOK_COLORS = ['#97a894', '#d4c0a2', '#474644', '#e6dfd3', '#b9806a', '#7d8b99', '#c9b48f']
 books_materials = [common.matte(f'Book {i}', c, variation=0.03, scale=20) for i, c in enumerate(BOOK_COLORS)]
+trim = common.matte('Trim', '#f1eee9')
 
-# Daylight: the sky seen through the glass of the window wall and the skylight, brighter towards
-# the top, and a low sun shining in through both. A warm light runs along the niche.
-daylight = common.emissive('Daylight', '#eef3fa', 1.3, gradient=('z', 0.85, 1.1))
+# The lamps glow at dusk and at night, so their lenses and shade give off light as well as take
+# it: each lighting sets how much (see LIGHTINGS)
+WARM = '#ffcf9e'
+lens = common.principled('Lens', '#f7f4ef', roughness=1.0, specular=0.0, emission=WARM)
+shade = common.principled('Shade', '#ece3d3', roughness=1.0, specular=0.0, emission=WARM)
+
+# The sky seen through the glass of the window wall and the skylight, brighter towards the top of
+# the window wall, and the sun shining in through both. A warm light runs along the niche. Each
+# lighting sets their colours and strengths.
+GRADIENTS = {'Daylight': (0.85, 1.1)}
+daylight = common.emissive('Daylight', '#eef3fa', 1.3, gradient=('z', *GRADIENTS['Daylight']))
 skylight = common.emissive('Skylight', '#f2f5f9', 1.5)
 cove = common.emissive('Cove', '#ffd2a0', 10.0)
-common.sun('Sun', (-0.42, -0.78, -0.47), 6.0, color='#ffe7cf', angle=2.5)
+sun = common.sun('Sun', (-0.42, -0.78, -0.47), 6.0, color='#ffe7cf', angle=2.5)
 
 # ----- Shell -----
 
@@ -280,7 +303,83 @@ for i, z in enumerate((0.08, 0.5, 0.92, 1.34, 1.76, 2.085)):
                                                     (0.035, 0.17), (0, 0.17)],
                                       (shelf_x + 0.62, shelf_y, z + 0.015), rng.choice([sage, sand, charcoal])))
 
-for obj in shell + glass + frames + slats + furniture + floor_items + [rug_obj]:
+# ----- Lamps, for the evening -----
+
+# Downlights on the ceiling around the skylight, each a warm spot: four on the table, four grazing
+# the slat wall, one on the print and two by the window wall. They stay out of the way of what the
+# examples put in the room.
+spots = []
+# the pucks and lenses, baked with the walls, but kept apart from them: the walls are turned to face
+# the middle of the room, which would turn the far side of a puck inwards
+fittings = []
+
+
+def downlight(name, x, y, target, power, size, blend=0.6):
+    """A downlight on the ceiling at (x, y), a shallow white puck with a frosted lens underneath,
+    with a spot shining from it towards a target, of a power in watts and a cone of size degrees."""
+    puck = common.lathe(f'{name} trim', [(0, 0), (0.055, 0), (0.055, -0.01), (0, -0.01)], (x, y, H), trim,
+                        segments=24)
+    # its top is against the ceiling
+    common.remove_faces(puck, (0, 0, 1))
+    disc = common.lathe(f'{name} lens', [(0.035, -0.0105), (0, -0.0105)], (x, y, H), lens, segments=24)
+    common.face_towards(disc, (x, y, 0))
+    fittings.extend([puck, disc])
+
+    data = bpy.data.lights.new(name, 'SPOT')
+    data.color = common.srgb(WARM)[:3]
+    data.spot_size = math.radians(size)
+    data.spot_blend = blend
+    # its light comes from a ball just under the lens
+    data.shadow_soft_size = 0.02
+    light = common.link(bpy.data.objects.new(name, data))
+    light.location = (x, y, H - 0.035)
+    light.rotation_euler = (Vector(target) - Vector(light.location)).to_track_quat('-Z', 'Y').to_euler()
+    spots.append((light, power))
+
+
+# crossed over the table, so its top is lit evenly
+for x, y in ((-2.4, -0.7), (2.4, -0.7), (-2.4, 2.9), (2.4, 2.9)):
+    downlight(f'Table spot {x:+} {y:+}', x, y, (0.45 * math.copysign(1, x), TABLE_Y, TABLE_HEIGHT), 150, 26)
+for y in (-2.25, -0.75, 0.75, 2.25):
+    downlight(f'Slat spot {y:+}', -4.72, y, (-W, y, 0.0), 70, 50, blend=0.8)
+downlight('Print spot', 0, -3.3, (0, -W, 1.8), 60, 28)
+for x in (-3.0, 3.0):
+    downlight(f'Window spot {x:+}', x, 4.0, (x, 4.2, 0), 70, 60, blend=0.8)
+
+
+def tube(name, inner, outer, z0, z1, location, material, segments=48):
+    """A thin-walled tube, open at both ends, such as a lamp shade: its outside, its inside and the
+    rims between them."""
+    bm = bmesh.new()
+    rings = []
+    for r, z in ((outer, z0), (outer, z1), (inner, z1), (inner, z0)):
+        rings.append([bm.verts.new((r * math.cos(2 * math.pi * i / segments),
+                                    r * math.sin(2 * math.pi * i / segments), z)) for i in range(segments)])
+    for k in range(4):
+        a, b = rings[k], rings[(k + 1) % 4]
+        for i in range(segments):
+            j = (i + 1) % segments
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.translate(bm, vec=Vector(location), verts=bm.verts)
+    return common.mesh_object(name, bm, material, smooth=True)
+
+
+# A floor lamp between the sideboard and the shelves: a round base, a thin stem and a linen drum,
+# with a bulb in it whose light leaves through the top and bottom of the drum
+LAMP_X, LAMP_Y = 1.85, -W + 0.4
+furniture.append(common.lathe('Lamp base', [(0, 0), (0.14, 0), (0.14, 0.016), (0.125, 0.024), (0, 0.024)],
+                              (LAMP_X, LAMP_Y, 0), charcoal))
+furniture.append(common.lathe('Lamp stem', [(0, 0.024), (0.011, 0.024), (0.011, 1.36), (0, 1.36)],
+                              (LAMP_X, LAMP_Y, 0), charcoal, segments=16))
+furniture.append(tube('Lamp shade', 0.186, 0.19, 1.28, 1.58, (LAMP_X, LAMP_Y, 0), shade))
+bulb_data = bpy.data.lights.new('Lamp bulb', 'POINT')
+bulb_data.color = common.srgb(WARM)[:3]
+bulb_data.shadow_soft_size = 0.04
+bulb = common.link(bpy.data.objects.new('Lamp bulb', bulb_data))
+bulb.location = (LAMP_X, LAMP_Y, 1.43)
+
+for obj in shell + fittings + glass + frames + slats + furniture + floor_items + [rug_obj]:
     common.apply_modifiers(obj)
 
 # the underside of the rug lies on the floor
@@ -308,41 +407,144 @@ try:
 except TypeError:
     print('looks:', [i.identifier for i in scene.view_settings.bl_rna.properties['look'].enum_items])
 
+# ----- Lightings -----
+
+# The sun (the direction it shines in, its strength, colour and angle in degrees) or none, the sky
+# in the window wall and the skylight (colour, strength), and how bright the lamps are, from off
+# (0) to full (1): the downlights, and the floor lamp
+LIGHTINGS = {
+    # a bright sky, and the sun high through the window wall and the skylight
+    'day': dict(sun=((-0.42, -0.78, -0.47), 6.0, '#ffe7cf', 2.5), window=('#eef3fa', 1.3),
+                skylight=('#f2f5f9', 1.5), downlights=0.0, lamp=0.0),
+    # the sun low and orange, raking across the floor to the slat wall, a fading sky, and the floor
+    # lamp on
+    'dusk': dict(sun=((-0.6, -0.78, -0.17), 4.0, '#ff8c4a', 3.0), window=('#a99ac4', 0.45),
+                 skylight=('#7f8fd0', 0.6), downlights=0.0, lamp=1.0),
+    # a dark blue sky, and the room lit by its lamps
+    'night': dict(sun=None, window=('#40609c', 0.15), skylight=('#40609c', 0.1), downlights=1.0, lamp=1.0)
+}
+
+# how strongly a lens and the shade glow with their lamp on, and the bulb's power in watts
+LENS_GLOW = 30.0
+SHADE_GLOW = 3.0
+BULB_POWER = 50.0
+
+
+def set_glow(mat, color, strength):
+    """Sets the colour and strength of the light a material gives off: an emissive one, keeping the
+    gradient of its strength, or a Principled one."""
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get('Principled BSDF')
+    if bsdf:
+        bsdf.inputs['Emission Color'].default_value = common.srgb(color)
+        bsdf.inputs['Emission Strength'].default_value = strength
+        return
+    emit = next(n for n in nodes if n.type == 'EMISSION')
+    emit.inputs['Color'].default_value = common.srgb(color)
+    ramp = next((n for n in nodes if n.type == 'MAP_RANGE'), None)
+    if ramp:
+        low, high = GRADIENTS[mat.name]
+        ramp.inputs['To Min'].default_value = low * strength
+        ramp.inputs['To Max'].default_value = high * strength
+    else:
+        emit.inputs['Strength'].default_value = strength
+
+
+def light_for(name):
+    """Sets up the sun, the sky and the lamps for a lighting."""
+    lighting = LIGHTINGS[name]
+    if lighting['sun']:
+        direction, strength, color, angle = lighting['sun']
+        sun.rotation_euler = Vector(direction).to_track_quat('-Z', 'Y').to_euler()
+        sun.data.energy = strength
+        sun.data.color = common.srgb(color)[:3]
+        sun.data.angle = math.radians(angle)
+    sun.hide_render = not lighting['sun']
+    set_glow(daylight, *lighting['window'])
+    set_glow(skylight, *lighting['skylight'])
+
+    on = lighting['downlights']
+    for light, power in spots:
+        light.data.energy = power * on
+        light.hide_render = on <= 0
+    set_glow(lens, WARM, LENS_GLOW * on)
+
+    on = lighting['lamp']
+    bulb.data.energy = BULB_POWER * on
+    bulb.hide_render = on <= 0
+    set_glow(shade, WARM, SHADE_GLOW * on)
+
+
+def stem(lighting):
+    """The start of the names of the files of a lighting: xr-studio by day, xr-studio-dusk at dusk."""
+    return 'xr-studio' if lighting == 'day' else f'xr-studio-{lighting}'
+
+
 # ----- Previews -----
 
 if PREVIEW:
-    common.render_preview(os.path.join(OUT, 'xr-studio-desktop.png'), (2.8, -2.6, 1.65), (0, TABLE_Y, 0.9))
-    common.render_preview(os.path.join(OUT, 'xr-studio-standing.png'), (0, 0, 1.6), (0, 5, 1.3), lens=18)
-    common.render_preview(os.path.join(OUT, 'xr-studio-back.png'), (1.5, 3.5, 1.6), (-1, -5, 1.0), lens=18)
+    light_for(LIGHTING)
+    for view, location, target, lens_mm in (
+        ('desktop', (2.8, -2.6, 1.65), (0, TABLE_Y, 0.9), 24),
+        ('standing', (0, 0, 1.6), (0, 5, 1.3), 18),
+        ('back', (1.5, 3.5, 1.6), (-1, -5, 1.0), 18)
+    ):
+        common.render_preview(os.path.join(OUT, f'{stem(LIGHTING)}-{view}.png'), location, target,
+                              lens=lens_mm)
     sys.exit(0)
 
 # ----- Bake -----
 
 # The environment seen from the open floor behind where you stand, for the environment atlas
-common.render_panorama(os.path.join(OUT, 'xr-studio-env.hdr'), (0, -0.6, 1.3), samples=64 if FAST else 512)
+PANORAMA_AT = (0, -0.6, 1.3)
 if PANORAMA:
+    light_for(LIGHTING)
+    common.render_panorama(os.path.join(OUT, f'{stem(LIGHTING)}-env.hdr'), PANORAMA_AT,
+                           samples=64 if FAST else 512)
     sys.exit(0)
 
 samples = 32 if FAST else 256
 
-# Each image is baked from one mesh, which is much faster than baking hundreds of objects into it
+# Each image is baked from one mesh, which is much faster than baking hundreds of objects into it.
+# The walls and the furniture take the glow of the lamps' lenses and shade as well as the light.
 atlases = {
-    'xr-studio-floor': (floor_items, 2048),
-    'xr-studio-walls': (shell, 2048),
-    'xr-studio-furniture': (furniture + frames + slats + [rug_obj], 2048)
+    'xr-studio-floor': (floor_items, 2048, False),
+    'xr-studio-walls': (shell + fittings, 2048, True),
+    'xr-studio-furniture': (furniture + frames + slats + [rug_obj], 2048, True)
 }
-parts = []
-for name, (objs, size) in atlases.items():
+meshes = []
+for name, (objs, size, emission) in atlases.items():
     obj = common.join(objs, name)
     # 60° rather than 50° keeps the rounded corners of the boxes, which face 55° away from each of
     # their sides, in the islands of those sides: on their own, they baked to a texel or two and
     # looked jagged. The furniture is still 1500 islands, so the gaps are 2 texels rather than 8.
     common.lightmap_uvs([obj], margin=0.001, angle=60)
-    image = common.bake_lightmap(name, [obj], size, samples, OUT)
-    parts.append((obj, image))
+    meshes.append((obj, size, emission))
 lights = common.join(glass, 'xr-studio-lights')
 common.lightmap_uvs([lights])
-parts.append((lights, common.bake_emission('xr-studio-lights', [lights], 256, OUT)))
+
+# Every lighting is baked onto the same UVs. Day goes into the GLB, and the others into WebP
+# images of the same quality, for an example to swap in: dusk-floor.webp and so on.
+os.makedirs(LIGHTINGS_OUT, exist_ok=True)
+
+
+def image_path(obj, lighting):
+    """Where the image of a mesh in a lighting goes."""
+    if lighting == 'day':
+        return os.path.join(OUT, f'{obj.name}.png')
+    return os.path.join(LIGHTINGS_OUT, f'{lighting}-{obj.name.replace("xr-studio-", "")}.webp')
+
+
+parts = []
+for lighting in LIGHTINGS:
+    light_for(lighting)
+    common.render_panorama(os.path.join(OUT, f'{stem(lighting)}-env.hdr'), PANORAMA_AT,
+                           samples=64 if FAST else 512)
+    images = [(obj, common.bake_lightmap(image_path(obj, lighting), [obj], size, samples, emission))
+              for obj, size, emission in meshes]
+    images.append((lights, common.bake_emission(image_path(lights, lighting), [lights], 256)))
+    if lighting == 'day':
+        parts = images
 
 # one unlit material for each mesh, so the Studio is four draw calls
 for obj, image in parts:
