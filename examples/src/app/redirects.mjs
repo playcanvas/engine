@@ -89,6 +89,8 @@ export const exampleRedirects = {
     'shaders/paint-mesh': 'render-targets/paint-mesh',
     'xr/ar-anchors-persistence': 'xr/ar-anchors',
     'xr/ar-hit-test-anchors': 'xr/ar-anchors',
+    'xr/ar-mesh-detection': 'xr/ar-room-understanding',
+    'xr/ar-plane-detection': 'xr/ar-room-understanding',
     'xr/vr-controllers': 'xr/xr-controllers',
     'xr/vr-movement': 'xr/vr-locomotion',
     'xr/xr-picking': 'xr/xr-grab'
