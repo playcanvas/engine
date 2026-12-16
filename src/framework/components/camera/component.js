@@ -833,24 +833,25 @@ class CameraComponent extends Component {
     /**
      * Sets whether the camera renders with a reversed depth buffer (reverse-z), which stores a
      * depth of 1 at the near plane and 0 at the far plane. Together with a floating point depth
-     * attachment, such as a single-sampled render target with a {@link PIXELFORMAT_DEPTH} depth
-     * buffer, this keeps the depth precise over large view distances, avoiding the z-fighting of
-     * distant surfaces.
+     * buffer, such as that of a render target created without a stencil, this keeps the depth
+     * precise over large view distances, avoiding the z-fighting of distant surfaces.
      *
      * The rest of the engine keeps the standard depth convention, which the graphics device
      * reverses: it clears the depth buffer to the reverse of the clear depth of the camera (to 0
      * for the default of 1), and reverses the depth test functions and biases, which keep their
-     * meaning - {@link FUNC_LESSEQUAL} still passes the nearer fragments. Shaders are compiled with the `REVERSE_Z` define, which custom shaders
-     * writing or reading the depth of the camera need to handle. Cameras rendering to the same
-     * depth buffer need the same setting.
+     * meaning - {@link FUNC_LESSEQUAL} still passes the nearer fragments. Shaders are compiled
+     * with the `REVERSE_Z` define, which custom shaders writing or reading the depth of the camera
+     * need to handle. Cameras rendering to the same depth buffer need the same setting.
      *
-     * The precision gain needs a floating point depth attachment. On WebGPU, the engine allocates
-     * `depth24plus-stencil8` for the back buffer and render targets without a provided depth buffer.
-     * This format may use 24-bit fixed-point depth, so reverse-z alone does not guarantee a precision
-     * gain. A {@link PIXELFORMAT_DEPTH} texture uses `depth32float`. To render directly into it, use
-     * a single-sampled render target, or an explicitly multisampled depth texture with a matching
-     * sample count. With MSAA and a single-sampled depth texture, the engine still renders into an
-     * internal `depth24plus-stencil8` attachment; resolving to float does not recover lost precision.
+     * The precision gain needs a floating point depth buffer. On WebGPU, a depth buffer without a
+     * stencil is `depth32float`: the one a render target allocates for itself, unless it is
+     * created with `stencil: true`, and a provided {@link PIXELFORMAT_DEPTH} depth buffer, with or
+     * without MSAA. A depth buffer with a stencil is `depth24plus-stencil8`, which may store 24-bit
+     * fixed-point depth, so reverse-z alone does not guarantee a precision gain with it. The back
+     * buffer has a stencil unless the graphics device is created without one (the `stencil`
+     * option of {@link createGraphicsDevice}), as do render targets created with `stencil: true`
+     * and those given a {@link PIXELFORMAT_DEPTHSTENCIL} depth buffer. A
+     * {@link PIXELFORMAT_DEPTH16} depth buffer stores 16-bit fixed-point depth.
      *
      * The depth of the built-in projections is computed from the clip planes, keeping the far
      * plane in place with any ratio of the far clip to the near clip. A projection calculated by
