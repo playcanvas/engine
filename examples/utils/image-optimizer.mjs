@@ -26,6 +26,9 @@ import sharp from 'sharp';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+// the PNG color type that holds each number of channels: gray, gray and alpha, RGB, RGBA
+const COLOR_TYPES = { 1: 0, 2: 4, 3: 2, 4: 6 };
+
 // chunks that stay true when only the encoding of the pixels changes; the others describe the
 // encoding itself (bKGD, sBIT and hIST depend on the color type and the palette), or are
 // ImageMagick's own (orNT)
@@ -220,10 +223,16 @@ export const optimizePng = async (input) => {
     const channels = /** @type {1 | 2 | 3 | 4} */ ((gray ? 1 : 3) + (opaque ? 0 : 1));
     const pixels = reduce(rgba, channels);
     /** @type {Buffer[]} */
-    const encoded = await Promise.all([true, false].map((adaptiveFiltering) => {
-        return sharp(pixels, { raw: { width, height, channels } })
+    const encoded = await Promise.all([true, false].map(async (adaptiveFiltering) => {
+        // sharp writes sRGB unless told otherwise, which would turn gray pixels back into RGB
+        const png = await sharp(pixels, { raw: { width, height, channels } })
+        .toColourspace(gray ? 'b-w' : 'srgb')
         .png({ compressionLevel: 9, adaptiveFiltering, palette: false })
         .toBuffer();
+        if (png[25] !== COLOR_TYPES[channels]) {
+            throw new Error(`wrote PNG color type ${png[25]} for ${channels} channels`);
+        }
+        return png;
     }));
     if (colors) {
         encoded.push(encodeIndexed(rgba, width, height, colors));
