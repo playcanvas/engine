@@ -90,11 +90,12 @@ describe('XrView', function () {
      * @param {object} [options] - Options.
      * @param {boolean} [options.gpu] - Whether the depth is GPU optimized, as on Quest, rather than
      * CPU optimized. Defaults to true.
+     * @param {boolean} [options.depth] - Whether the session senses depth. Defaults to true.
      * @returns {{ manager: object, view: XrView, xrView: object, frame: object, setDepth: Function }}
      * The view, the manager it belongs to, the XRView it starts with, a frame to update it with,
      * and a function that sets the depth information the frames give.
      */
-    const createDepthView = ({ gpu = true } = {}) => {
+    const createDepthView = ({ gpu = true, depth = true } = {}) => {
         let depthInfo = null;
         const getDepthInformation = () => depthInfo;
 
@@ -110,8 +111,8 @@ describe('XrView', function () {
             views: {
                 supportedColor: false,
                 availableColor: false,
-                supportedDepth: true,
-                availableDepth: true,
+                supportedDepth: depth,
+                availableDepth: depth,
                 depthGpuOptimized: gpu,
                 // a format of two bytes per pixel, as phones give depth in, which every device the
                 // tests run on can upload the view's 4x4 placeholder to
@@ -143,7 +144,7 @@ describe('XrView', function () {
                     supportedDepth: false
                 }
             };
-            const view = new XrView(manager, { eye: 'none', camera: { width: 4, height: 4 } }, 1);
+            const view = new XrView(manager, { ...createXRView(Vec3.ZERO), camera: { width: 4, height: 4 } }, 1);
 
             app.graphicsDevice.fire('devicelost');
             expect(onDeviceLost.callCount).to.equal(1);
@@ -151,6 +152,41 @@ describe('XrView', function () {
             view.destroy();
             app.graphicsDevice.fire('devicelost');
             expect(onDeviceLost.callCount).to.equal(1);
+        });
+
+    });
+
+    describe('#textureDepth', function () {
+
+        it('is reallocated at the size of depth on the CPU', function () {
+            const { view, xrView, frame, setDepth } = createDepthView({ gpu: false });
+            const texture = view.textureDepth;
+            const impl = texture.impl;
+
+            // a phone gives depth on the CPU at a size of its own, two bytes a pixel
+            setDepth(createDepthInformation({ width: 160, height: 90, data: new ArrayBuffer(160 * 90 * 2) }));
+            view.update(frame, xrView);
+
+            expect(view.textureDepth).to.equal(texture);
+            expect(texture.width).to.equal(160);
+            expect(texture.height).to.equal(90);
+
+            // the depth goes into a new texture on the GPU, of its size, rather than the first,
+            // which is 4x4
+            expect(texture.impl).to.not.equal(impl);
+        });
+
+        it('keeps the texture that stands for the browser\'s own as depth on the GPU changes size', function () {
+            const { view, xrView, frame, setDepth } = createDepthView();
+            const texture = view.textureDepth;
+            const impl = texture.impl;
+
+            setDepth(createDepthInformation({ width: 320, height: 320 }));
+            view.update(frame, xrView);
+
+            expect(texture.width).to.equal(320);
+            expect(texture.height).to.equal(320);
+            expect(texture.impl).to.equal(impl);
         });
 
     });
@@ -238,6 +274,16 @@ describe('XrView', function () {
             expect(Array.from(view.depthProjectionMatrix.data)).to.deep.equal(Array.from(xrView.projectionMatrix));
         });
 
+        it('is the projection matrix of the view without depth sensing', function () {
+            const { view, frame } = createDepthView({ depth: false });
+
+            const xrView = createXRView(new Vec3(0, 1.6, 0));
+            xrView.projectionMatrix = new Mat4().setPerspective(60, 1.5, 0.1, 100).data;
+            view.update(frame, xrView);
+
+            expect(Array.from(view.depthProjectionMatrix.data)).to.deep.equal(Array.from(xrView.projectionMatrix));
+        });
+
     });
 
     describe('#depthWorldTransform', function () {
@@ -246,6 +292,37 @@ describe('XrView', function () {
             const { view } = createDepthView();
 
             expect(view.depthWorldTransform.getTranslation().equalsApprox(new Vec3(0, 1.6, 0))).to.equal(true);
+        });
+
+        it('follows the view until depth information comes', function () {
+            const { view, frame } = createDepthView();
+
+            view.update(frame, createXRView(new Vec3(1, 1.6, 0)));
+
+            expect(view.depthWorldTransform.getTranslation().equalsApprox(new Vec3(1, 1.6, 0))).to.equal(true);
+        });
+
+        it('follows the view without depth sensing', function () {
+            const { view, frame } = createDepthView({ depth: false });
+
+            view.update(frame, createXRView(new Vec3(1, 1.6, 0)));
+
+            expect(view.depthWorldTransform.getTranslation().equalsApprox(new Vec3(1, 1.6, 0))).to.equal(true);
+        });
+
+        it('stays the view the last depth was sensed from through a frame without depth information', function () {
+            const { view, xrView, frame, setDepth } = createDepthView();
+
+            setDepth(createDepthInformation({
+                projectionMatrix: new Float32Array(QUEST_DEPTH_PROJECTION),
+                transform: createTransform(new Vec3(0, 1.5, -1))
+            }));
+            view.update(frame, xrView);
+
+            setDepth(null);
+            view.update(frame, createXRView(new Vec3(1, 1.6, 0)));
+
+            expect(view.depthWorldTransform.getTranslation().equalsApprox(new Vec3(0, 1.5, -1))).to.equal(true);
         });
 
         it('is the transform of the view the depth was sensed from', function () {

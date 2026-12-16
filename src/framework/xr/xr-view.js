@@ -123,6 +123,15 @@ class XrView extends RenderView {
     _depthWorldTransform = new Mat4();
 
     /**
+     * Whether depth information has come. Until it has, the depth view is this view, and after, it
+     * is the view the last depth was sensed from, through frames without depth information too.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _depthSensed = false;
+
+    /**
      * Create a new XrView instance.
      *
      * @param {XrManager} manager - WebXR Manager.
@@ -135,6 +144,10 @@ class XrView extends RenderView {
 
         this._manager = manager;
         this._xrView = xrView;
+
+        // until depth information comes, the depth view is this view
+        this._depthProjMat.set(xrView.projectionMatrix);
+        this._depthTransform.set(xrView.transform.matrix);
 
         const device = this._manager.app.graphicsDevice;
 
@@ -178,10 +191,6 @@ class XrView extends RenderView {
             }
 
             this._textureDepth.upload();
-
-            // until depth information comes, the depth view is this view
-            this._depthProjMat.set(xrView.projectionMatrix);
-            this._depthTransform.set(xrView.transform.matrix);
         }
 
         if (this._textureColor || this._textureDepth) {
@@ -313,7 +322,10 @@ class XrView extends RenderView {
     /**
      * The projection matrix of the view the depth was sensed from, the depth view. Depth
      * information can give a view of its own, when the depth sensor isn't aligned with this view.
-     * Otherwise the depth view is this view, and this is this view's projection matrix.
+     * Otherwise the depth view is this view, and this is this view's projection matrix. The depth
+     * view is also this view until depth information comes, and in a session without depth
+     * sensing. Through frames without depth information, it stays the view the last depth was
+     * sensed from.
      *
      * With {@link depthWorldTransform}, it places what {@link textureDepth} holds in the world, and
      * finds where a point of the world is in the texture.
@@ -399,6 +411,12 @@ class XrView extends RenderView {
      * @private
      */
     _updateDepth(frame) {
+        // until depth information comes, the depth view is this view, as it is without depth sensing
+        if (!this._depthSensed) {
+            this._depthProjMat.set(this._xrView.projectionMatrix);
+            this._depthTransform.set(this._xrView.transform.matrix);
+        }
+
         if (!this._manager.views.availableDepth || !this._textureDepth) {
             return;
         }
@@ -419,6 +437,7 @@ class XrView extends RenderView {
 
         let matrixDirty = !this._depthInfo !== !depthInfo;
         this._depthInfo = depthInfo;
+        this._depthSensed = true;
 
         // the view the depth was sensed from, which depth information can give, or else this view
         const depthView = depthInfo.projectionMatrix && depthInfo.transform ? depthInfo : this._xrView;
@@ -438,8 +457,15 @@ class XrView extends RenderView {
 
         // resizing
         if (this._textureDepth.width !== width || this._textureDepth.height !== height) {
-            this._textureDepth._width = width;
-            this._textureDepth._height = height;
+            if (gpu) {
+                // the texture stands for the browser's own, which it takes on below
+                this._textureDepth._width = width;
+                this._textureDepth._height = height;
+            } else {
+                // depth on the CPU is uploaded each frame, and an upload into a texture already on
+                // the GPU keeps that texture's size, so the texture is reallocated at the new size
+                this._textureDepth.resize(width, height);
+            }
             matrixDirty = true;
             resized = true;
         }
