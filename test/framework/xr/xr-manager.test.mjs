@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { replace, restore, spy } from 'sinon';
 
-import { createController, createFrame, createViewerFrame, FakeXRSystem } from './fake-webxr.mjs';
+import { createController, createFrame, createViewerFrame, FakeAnimationFrames, FakeXRSystem } from './fake-webxr.mjs';
 import { Vec3 } from '../../../src/core/math/vec3.js';
 import { platform } from '../../../src/core/platform.js';
 import { Entity } from '../../../src/framework/entity.js';
@@ -336,6 +336,77 @@ describe('XrManager', function () {
             expect(await startVr(other)).to.be.null;
             app.xr.update(createViewerFrame(xr.sessions[1]));
             expect(other.camera.fov).to.be.closeTo(90, 1e-4);
+        });
+
+    });
+
+    describe('frame loop', function () {
+
+        // outside a session, the application runs on the animation frames of the window, which
+        // Node.js doesn't have
+        let windowFrames;
+        let savedRequest;
+        let savedCancel;
+
+        before(function () {
+            savedRequest = globalThis.requestAnimationFrame;
+            savedCancel = globalThis.cancelAnimationFrame;
+            globalThis.requestAnimationFrame = callback => windowFrames.request(callback);
+            globalThis.cancelAnimationFrame = handle => windowFrames.cancel(handle);
+        });
+
+        beforeEach(function () {
+            windowFrames = new FakeAnimationFrames();
+        });
+
+        // restored after all the tests, as each one's application cancels its frame when destroyed
+        after(function () {
+            globalThis.requestAnimationFrame = savedRequest;
+            globalThis.cancelAnimationFrame = savedCancel;
+            if (savedRequest === undefined) delete globalThis.requestAnimationFrame;
+            if (savedCancel === undefined) delete globalThis.cancelAnimationFrame;
+        });
+
+        it('runs no update between the start of a session and its first frame', async function () {
+            // on the desktop, the camera is away from the origin of the session
+            camera.setLocalPosition(0.4, 1.6, 0.15);
+
+            // the last frame before the session starts requests another frame of the window
+            app.start();
+            windowFrames.run(1000);
+            expect(await startVr()).to.be.null;
+
+            const positions = [];
+            app.on('update', () => positions.push(camera.getLocalPosition().clone()));
+            const render = spy(app, 'render');
+
+            // that frame comes after the session has started, when the camera has no pose in it
+            windowFrames.run(1016);
+            expect(positions).to.be.empty;
+            expect(render.called).to.be.false;
+
+            // the first frame of the session updates and renders, with the camera at the viewer
+            xr.sessions[0].runFrame(1033);
+            expect(positions).to.deep.equal([new Vec3(0, 0, 0)]);
+            expect(render.calledOnce).to.be.true;
+        });
+
+        it('goes back to the frames of the window once the session has ended', async function () {
+            app.start();
+            expect(await startVr()).to.be.null;
+
+            const update = spy();
+            app.on('update', update);
+
+            // the frame of the window requested before the session started comes as it ends
+            const session = xr.sessions[0];
+            app.xr.end();
+            windowFrames.run(1016);
+            expect(update.called).to.be.false;
+
+            await session.endEventFired;
+            windowFrames.run(1033);
+            expect(update.calledOnce).to.be.true;
         });
 
     });
