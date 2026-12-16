@@ -174,11 +174,32 @@ describe('XrMenu', function () {
     const container = () => app.root.findByName('XrMenuContainer');
 
     /**
-     * Where the left controller holds the menu: 6 centimeters along its z axis.
+     * Where the left controller holds the menu: 10 centimeters above its grip, and 6 centimeters
+     * from it across the floor toward the camera.
      *
      * @returns {Vec3} The point, in the world.
      */
-    const held = () => left.getRotation().transformVector(new Vec3(0, 0, 0.06), new Vec3()).add(left.getPosition());
+    const held = () => {
+        const grip = left.getPosition();
+        const camera = app.root.findByName('camera').getPosition();
+        const toward = new Vec3(camera.x - grip.x, 0, camera.z - grip.z).normalize();
+        return grip.add(new Vec3(0, 0.1, 0)).add(toward.mulScalar(0.06));
+    };
+
+    /**
+     * How well the menu faces the camera: the cosine of the angle between its front and the way to
+     * the camera, and how far its right side tilts up or down out of the level.
+     *
+     * @returns {{ toCamera: number, roll: number }} The cosine, and the vertical part of its right
+     * side's direction.
+     */
+    const facing = () => {
+        const transform = container().getWorldTransform();
+        const front = transform.getZ(new Vec3()).normalize();
+        const side = transform.getX(new Vec3()).normalize();
+        const toCamera = app.root.findByName('camera').getPosition().clone().sub(container().getPosition()).normalize();
+        return { toCamera: front.dot(toCamera), roll: Math.abs(side.y) };
+    };
 
     describe('on a controller', function () {
 
@@ -280,7 +301,7 @@ describe('XrMenu', function () {
         });
 
         it('takes no input while it is hidden', function () {
-            aimAt(new Vec3(-0.2, 1.2, -0.34));
+            aimAt(held());
             frames(1);
             expect(script.isPointerOverMenu).to.equal(false);
         });
@@ -294,10 +315,41 @@ describe('XrMenu', function () {
             rig.setEulerAngles(0, 90, 0);
             frames(1);
             expect(container().getPosition().distance(held())).to.be.below(1e-4);
-            const rotation = container().getRotation();
-            const facing = left.getRotation();
-            const dot = rotation.x * facing.x + rotation.y * facing.y + rotation.z * facing.z + rotation.w * facing.w;
-            expect(Math.abs(dot)).to.be.above(0.9999);
+            expect(facing().toCamera).to.be.above(0.9999);
+        });
+
+        it('shows above the controller, facing the camera, however the controller is turned', function () {
+            // level, tilted, on its side, pointing down and askew
+            const turns = [[0, 0, 0], [40, 0, 0], [0, 0, 90], [-90, 0, 0], [30, 70, 160]];
+            for (const [x, y, z] of turns) {
+                left.localRotation.setFromEulerAngles(x, y, z);
+                show();
+                expect(container().getPosition().distance(held())).to.be.below(1e-4);
+                const { toCamera, roll } = facing();
+                expect(toCamera).to.be.above(0.9999);
+                expect(roll).to.be.below(1e-4);
+                hide();
+            }
+        });
+
+        it('puts the menu to the right, up and toward the camera as menuOffset says', function () {
+            script.menuOffset = new Vec3(0.05, 0.02, 0.1);
+            show();
+
+            const grip = left.getPosition();
+            const camera = app.root.findByName('camera').getPosition();
+            const toward = new Vec3(camera.x - grip.x, 0, camera.z - grip.z).normalize();
+            const right = new Vec3(toward.z, 0, -toward.x);
+            const expected = grip.clone()
+            .add(right.clone().mulScalar(0.05))
+            .add(new Vec3(0, 0.02, 0))
+            .add(toward.clone().mulScalar(0.1));
+            expect(container().getPosition().distance(expected)).to.be.below(1e-4);
+
+            // and from there, it faces the camera, level
+            const { toCamera, roll } = facing();
+            expect(toCamera).to.be.above(0.9999);
+            expect(roll).to.be.below(1e-4);
         });
 
         it('picks no buttons with the ray of the controller holding it', function () {

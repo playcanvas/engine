@@ -3,6 +3,27 @@ import { Color, Quat, Script, Vec3, LAYERID_SKYBOX, math } from 'playcanvas';
 /** @import { Entity } from 'playcanvas' */
 
 /**
+ * Gets the heading of an entity: the angle in degrees about the world Y axis of the way it faces
+ * across the ground, or of the way the top of its view points when it faces straight up or down.
+ * The yaw of getEulerAngles() only covers -90 to 90 degrees, so it can't be used.
+ *
+ * @param {Entity} entity - The entity.
+ * @returns {number} The heading in degrees, 0 when it faces -Z.
+ */
+const headingOf = (entity) => {
+    const forward = entity.forward;
+    let x = forward.x;
+    let z = forward.z;
+    if (x * x + z * z < 1e-6) {
+        const up = entity.up;
+        const sign = forward.y < 0 ? 1 : -1;
+        x = up.x * sign;
+        z = up.z * sign;
+    }
+    return Math.atan2(-x, -z) * math.RAD_TO_DEG;
+};
+
+/**
  * Manages WebXR session lifecycle for VR and AR experiences. This script handles starting and
  * ending XR sessions, manages camera rig transforms during XR, and provides automatic cleanup
  * when sessions end.
@@ -11,6 +32,7 @@ import { Color, Quat, Script, Vec3, LAYERID_SKYBOX, math } from 'playcanvas';
  * - Supports both immersive-vr and immersive-ar session types
  * - Configurable app events for starting/ending sessions
  * - Automatic camera transform management for VR/AR transitions
+ * - Each session starts with the user's head where the rig is placed, facing the way it faces
  * - AR mode automatically makes camera background transparent and hides skybox
  * - ESC key support to exit XR sessions
  * - Proper cleanup on session end and script destruction
@@ -63,6 +85,34 @@ class XrSession extends Script {
      * @attribute
      */
     endEvent = 'xr:end';
+
+    /**
+     * Whether each session starts with the user's head, rather than the rig, at the start point:
+     * where the rig is when the session starts, as placed by this script or by the application's
+     * own 'start' handlers. On the first frame of the session, the rig moves and turns so that the
+     * head is above that point, facing the way the rig does. Without it, the head starts as far
+     * from that point as the user stands from the origin of the XR reference space, which isn't
+     * always where they stand when the session starts.
+     *
+     * Turn it off for content that has to line up with the real room, such as room-scale VR built
+     * around the play area, and put the rig at the origin in a 'start' handler. In AR, hit tests,
+     * planes, meshes and anchors give their poses in the space of the rig, so parent what follows
+     * them to the rig, or turn this off and put the rig at the origin. It is read on the first
+     * frame of each session, so a 'start' handler can set it for that session.
+     *
+     * @type {boolean}
+     * @attribute
+     */
+    recenter = true;
+
+    /**
+     * Whether the head is still to be placed at the start point, on the first frame of the
+     * session.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _recenterPending = false;
 
     /**
      * Reference to the camera entity (child of this entity).
@@ -133,6 +183,7 @@ class XrSession extends Script {
 
         // Listen to global XR lifecycle to mirror example.mjs behavior
         this.app.xr?.on('start', this.onXrStart, this);
+        this.app.xr?.on('update', this.onXrUpdate, this);
         this.app.xr?.on('end', this.onXrEnd, this);
 
         // Listen for external events to control session
@@ -155,6 +206,7 @@ class XrSession extends Script {
 
     onDestroy() {
         this.app.xr?.off('start', this.onXrStart, this);
+        this.app.xr?.off('update', this.onXrUpdate, this);
         this.app.xr?.off('end', this.onXrEnd, this);
 
         this.app.off(this.startVrEvent, this.onStartVrEvent, this);
@@ -210,19 +262,12 @@ class XrSession extends Script {
         // Place root at camera position, but reset orientation to horizontal
         this.entity.setPosition(this._positionCamera.x, 0, this._positionCamera.z);
 
-        // Keep the heading of the camera, with pitch and roll reset: face where it looks across
-        // the ground, or where the top of its view points when it looks straight up or down.
-        // The yaw of getEulerAngles() only covers -90 to 90 degrees, so it can't be used.
-        const forward = this._cameraEntity.forward;
-        let x = forward.x;
-        let z = forward.z;
-        if (x * x + z * z < 1e-6) {
-            const up = this._cameraEntity.up;
-            const sign = forward.y < 0 ? 1 : -1;
-            x = up.x * sign;
-            z = up.z * sign;
-        }
-        this.entity.setEulerAngles(0, Math.atan2(-x, -z) * math.RAD_TO_DEG, 0);
+        // Keep the heading of the camera, with pitch and roll reset
+        this.entity.setEulerAngles(0, headingOf(this._cameraEntity), 0);
+
+        // The camera has no pose of the head until the first frame, after every 'start' handler
+        // has run, so the head is placed then, where the rig is by that time
+        this._recenterPending = true;
 
         if (this.app.xr.type === 'immersive-ar') {
             // Make camera background transparent and hide the sky
@@ -230,6 +275,22 @@ class XrSession extends Script {
             this._cameraEntity.camera.clearColor = new Color(0, 0, 0, 0);
             this.disableSky();
         }
+    }
+
+    onXrUpdate() {
+        if (!this._recenterPending) return;
+        this._recenterPending = false;
+
+        // the camera the session poses, which moves with the rig only if the rig carries it
+        const head = this.app.xr.camera;
+        if (!this.recenter || !head?.isDescendantOf(this.entity)) return;
+
+        // turn the rig so the head faces the way the rig does, then move it so the head is above
+        // where the rig was. The session has already given the camera this frame's pose.
+        const start = this.entity.getPosition().clone();
+        this.entity.rotate(0, headingOf(this.entity) - headingOf(head), 0);
+        const position = head.getPosition();
+        this.entity.translate(start.x - position.x, 0, start.z - position.z);
     }
 
     onXrEnd() {
