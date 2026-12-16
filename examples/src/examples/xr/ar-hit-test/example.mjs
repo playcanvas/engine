@@ -589,11 +589,11 @@ app.on('update', (/** @type {number} */ dt) => {
                 if (aim.text.text !== name) aim.text.text = name;
 
                 // a little off the surface, over the top of the ring on a wall, and over its middle
-                // on a level surface, facing you
+                // on a level surface, facing you and upright, however you tilt your head
                 lift.copy(aim.normal).mulScalar(0.02).add(aim.position);
                 lift.y += aim.surface === 'wall' ? 0.13 : 0.04;
                 aim.label.setPosition(lift);
-                aim.label.lookAt(target.sub2(lift, head).add(lift), camera.up);
+                aim.label.lookAt(target.sub2(lift, head).add(lift), Vec3.UP);
             }
         }
 
