@@ -156,6 +156,41 @@ describe('XrView', function () {
 
     });
 
+    describe('#textureDepth', function () {
+
+        it('is reallocated at the size of depth on the CPU', function () {
+            const { view, xrView, frame, setDepth } = createDepthView({ gpu: false });
+            const texture = view.textureDepth;
+            const impl = texture.impl;
+
+            // a phone gives depth on the CPU at a size of its own, two bytes a pixel
+            setDepth(createDepthInformation({ width: 160, height: 90, data: new ArrayBuffer(160 * 90 * 2) }));
+            view.update(frame, xrView);
+
+            expect(view.textureDepth).to.equal(texture);
+            expect(texture.width).to.equal(160);
+            expect(texture.height).to.equal(90);
+
+            // the depth goes into a new texture on the GPU, of its size, rather than the first,
+            // which is 4x4
+            expect(texture.impl).to.not.equal(impl);
+        });
+
+        it('keeps the texture that stands for the browser\'s own as depth on the GPU changes size', function () {
+            const { view, xrView, frame, setDepth } = createDepthView();
+            const texture = view.textureDepth;
+            const impl = texture.impl;
+
+            setDepth(createDepthInformation({ width: 320, height: 320 }));
+            view.update(frame, xrView);
+
+            expect(texture.width).to.equal(320);
+            expect(texture.height).to.equal(320);
+            expect(texture.impl).to.equal(impl);
+        });
+
+    });
+
     describe('#depthNear', function () {
 
         it('is null until depth information comes', function () {

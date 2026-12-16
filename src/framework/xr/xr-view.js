@@ -457,8 +457,15 @@ class XrView extends RenderView {
 
         // resizing
         if (this._textureDepth.width !== width || this._textureDepth.height !== height) {
-            this._textureDepth._width = width;
-            this._textureDepth._height = height;
+            if (gpu) {
+                // the texture stands for the browser's own, which it takes on below
+                this._textureDepth._width = width;
+                this._textureDepth._height = height;
+            } else {
+                // depth on the CPU is uploaded each frame, and an upload into a texture already on
+                // the GPU keeps that texture's size, so the texture is reallocated at the new size
+                this._textureDepth.resize(width, height);
+            }
             matrixDirty = true;
             resized = true;
         }
