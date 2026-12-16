@@ -21,7 +21,6 @@ import {
     AssetListLoader,
     Color,
     DEVICETYPE_NULL,
-    EVENT_KEYDOWN,
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
@@ -441,7 +440,7 @@ tpc.on('jump', () => {
 
 // Q triggers the dance animation. It exits as soon as the player moves again
 // (via the `speed > 0` transition in the state graph).
-app.keyboard.on(EVENT_KEYDOWN, (/** @type {KeyboardEvent} */ evt) => {
+app.keyboard.on(Keyboard.EVENT_KEYDOWN, (/** @type {KeyboardEvent} */ evt) => {
     if (evt.key === KEY_Q) {
         characterModel.anim.setTrigger('dance');
     }

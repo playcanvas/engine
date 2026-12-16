@@ -412,4 +412,18 @@ class Keyboard extends EventHandler {
     }
 }
 
-export { Keyboard };
+// Global aliases of the event names, from before they became static members of Keyboard.
+
+/**
+ * @deprecated Use Keyboard.EVENT_KEYDOWN instead.
+ * @ignore
+ */
+const EVENT_KEYDOWN = 'keydown';
+
+/**
+ * @deprecated Use Keyboard.EVENT_KEYUP instead.
+ * @ignore
+ */
+const EVENT_KEYUP = 'keyup';
+
+export { Keyboard, EVENT_KEYDOWN, EVENT_KEYUP };

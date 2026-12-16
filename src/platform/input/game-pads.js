@@ -1093,4 +1093,18 @@ class GamePads extends EventHandler {
     }
 }
 
-export { GamePads, GamePad, GamePadButton };
+// Global aliases of the event names, from before they became static members of GamePads.
+
+/**
+ * @deprecated Use GamePads.EVENT_GAMEPADCONNECTED instead.
+ * @ignore
+ */
+const EVENT_GAMEPADCONNECTED = 'gamepadconnected';
+
+/**
+ * @deprecated Use GamePads.EVENT_GAMEPADDISCONNECTED instead.
+ * @ignore
+ */
+const EVENT_GAMEPADDISCONNECTED = 'gamepaddisconnected';
+
+export { GamePads, GamePad, GamePadButton, EVENT_GAMEPADCONNECTED, EVENT_GAMEPADDISCONNECTED };

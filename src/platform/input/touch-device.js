@@ -172,4 +172,30 @@ class TouchDevice extends EventHandler {
     }
 }
 
-export { TouchDevice };
+// Global aliases of the event names, from before they became static members of TouchDevice.
+
+/**
+ * @deprecated Use TouchDevice.EVENT_TOUCHSTART instead.
+ * @ignore
+ */
+const EVENT_TOUCHSTART = 'touchstart';
+
+/**
+ * @deprecated Use TouchDevice.EVENT_TOUCHEND instead.
+ * @ignore
+ */
+const EVENT_TOUCHEND = 'touchend';
+
+/**
+ * @deprecated Use TouchDevice.EVENT_TOUCHMOVE instead.
+ * @ignore
+ */
+const EVENT_TOUCHMOVE = 'touchmove';
+
+/**
+ * @deprecated Use TouchDevice.EVENT_TOUCHCANCEL instead.
+ * @ignore
+ */
+const EVENT_TOUCHCANCEL = 'touchcancel';
+
+export { TouchDevice, EVENT_TOUCHSTART, EVENT_TOUCHEND, EVENT_TOUCHMOVE, EVENT_TOUCHCANCEL };

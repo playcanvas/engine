@@ -439,4 +439,30 @@ class Mouse extends EventHandler {
     }
 }
 
-export { Mouse };
+// Global aliases of the event names, from before they became static members of Mouse.
+
+/**
+ * @deprecated Use Mouse.EVENT_MOUSEDOWN instead.
+ * @ignore
+ */
+const EVENT_MOUSEDOWN = 'mousedown';
+
+/**
+ * @deprecated Use Mouse.EVENT_MOUSEMOVE instead.
+ * @ignore
+ */
+const EVENT_MOUSEMOVE = 'mousemove';
+
+/**
+ * @deprecated Use Mouse.EVENT_MOUSEUP instead.
+ * @ignore
+ */
+const EVENT_MOUSEUP = 'mouseup';
+
+/**
+ * @deprecated Use Mouse.EVENT_MOUSEWHEEL instead.
+ * @ignore
+ */
+const EVENT_MOUSEWHEEL = 'mousewheel';
+
+export { Mouse, EVENT_MOUSEDOWN, EVENT_MOUSEMOVE, EVENT_MOUSEUP, EVENT_MOUSEWHEEL };
