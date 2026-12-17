@@ -476,7 +476,7 @@ class ElementComponentSystem extends ComponentSystem {
                     return this.defaultScreenSpaceImageMask9SlicedMaterial;
                 } else if (nineSliceTiled) {
                     if (!this.defaultScreenSpaceImageMask9TiledMaterial) {
-                        this.defaultScreenSpaceImageMask9TiledMaterial = this.defaultScreenSpaceImage9TiledMaterial.clone();
+                        this.defaultScreenSpaceImageMask9TiledMaterial = this._createBaseImageMaterial();
                         this.defaultScreenSpaceImageMask9TiledMaterial.name = 'defaultScreenSpaceImageMask9TiledMaterial';
                         this.defaultScreenSpaceImageMask9TiledMaterial.nineSlicedMode = SPRITE_RENDERMODE_TILED;
                         this.defaultScreenSpaceImageMask9TiledMaterial.depthTest = false;
