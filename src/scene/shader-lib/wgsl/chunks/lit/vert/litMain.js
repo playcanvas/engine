@@ -92,8 +92,13 @@ fn vertexMain(input : VertexInput) -> VertexOutput {
     #endif
 
     #ifdef TANGENTS
-        output.vTangentW = normalize(dNormalMatrix * vertex_tangent.xyz);
-        output.vBinormalW = cross(output.vNormalW, output.vTangentW) * vertex_tangent.w;
+        // the tangent is a direction along the surface, and so it is transformed by the model matrix,
+        // not the normal matrix, which would tilt it off the surface under a non-uniform scale. A model
+        // matrix which mirrors the mesh also flips the handedness of the tangent frame.
+        let tangentMatrix = mat3x3f(dModelMatrix[0].xyz, dModelMatrix[1].xyz, dModelMatrix[2].xyz);
+        output.vTangentW = normalize(tangentMatrix * vertex_tangent.xyz);
+        let tangentSign = select(vertex_tangent.w, -vertex_tangent.w, determinant(tangentMatrix) < 0.0);
+        output.vBinormalW = cross(output.vNormalW, output.vTangentW) * tangentSign;
     #elif defined(GGX_SPECULAR)
         output.vObjectSpaceUpW = normalize(dNormalMatrix * vec3f(0.0, 1.0, 0.0));
     #endif

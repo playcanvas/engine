@@ -90,8 +90,13 @@ void main(void) {
     #endif
 
     #ifdef TANGENTS
-        vTangentW = normalize(dNormalMatrix * vertex_tangent.xyz);
-        vBinormalW = cross(vNormalW, vTangentW) * vertex_tangent.w;
+        // the tangent is a direction along the surface, and so it is transformed by the model matrix,
+        // not the normal matrix, which would tilt it off the surface under a non-uniform scale. A model
+        // matrix which mirrors the mesh also flips the handedness of the tangent frame.
+        mat3 tangentMatrix = mat3(dModelMatrix);
+        vTangentW = normalize(tangentMatrix * vertex_tangent.xyz);
+        float tangentSign = determinant(tangentMatrix) < 0.0 ? -vertex_tangent.w : vertex_tangent.w;
+        vBinormalW = cross(vNormalW, vTangentW) * tangentSign;
     #elif defined(GGX_SPECULAR)
         vObjectSpaceUpW = normalize(dNormalMatrix * vec3(0, 1, 0));
     #endif
