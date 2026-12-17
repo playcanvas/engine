@@ -5,6 +5,7 @@ import { WebgpuDebug } from './webgpu-debug.js';
 import { WebgpuPipeline } from './webgpu-pipeline.js';
 
 /**
+ * @import { Shader } from '../shader.js'
  * @import { WebgpuShader } from './webgpu-shader.js'
  */
 
@@ -88,6 +89,14 @@ class WebgpuComputePipeline extends WebgpuPipeline {
         return cacheEntry.pipeline;
     }
 
+    /**
+     * Creates a compute pipeline.
+     *
+     * @param {Shader} shader - The compute shader.
+     * @param {GPUPipelineLayout} pipelineLayout - The pipeline layout.
+     * @returns {GPUComputePipeline} The compute pipeline.
+     * @private
+     */
     create(shader, pipelineLayout) {
 
         const wgpu = this.device.wgpu;

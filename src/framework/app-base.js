@@ -34,11 +34,8 @@ import {
 } from './constants.js';
 import { Asset } from './asset/asset.js';
 import { AssetRegistry } from './asset/asset-registry.js';
-import { BundleRegistry } from './bundle/bundle-registry.js';
 import { ComponentSystemRegistry } from './components/registry.js';
-import { BundleHandler } from './handlers/bundle.js';
 import { ResourceLoader } from './handlers/loader.js';
-import { I18n } from './i18n/i18n.js';
 import { ScriptRegistry } from './script/script-registry.js';
 import { Entity } from './entity.js';
 import { SceneRegistry } from './scene-registry.js';
@@ -48,12 +45,23 @@ import { getApplication, setApplication } from './globals.js';
 import { shaderChunksGLSL } from '../scene/shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { shaderChunksWGSL } from '../scene/shader-lib/wgsl/collections/shader-chunks-wgsl.js';
 import { ShaderChunks } from '../scene/shader-lib/shader-chunks.js';
+import { featureBundles } from './features/feature-bundles.js';
+import { featureI18n } from './features/feature-i18n.js';
+import { FEATURE_BUNDLES, FEATURE_I18N } from './features/constants.js';
+import { featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu } from '../scene/features/feature-directional-pcss.js';
+import { featureAreaLightsWebgl, featureAreaLightsWebgpu } from '../scene/features/feature-area-lights.js';
+import { featureShadowsWebgl, featureShadowsWebgpu } from '../scene/features/feature-shadows.js';
+import { FEATURE_AREA_LIGHTS, hasFeature } from '../scene/features/constants.js';
+import { installFeatures } from '../scene/features/install-features.js';
 
 /**
  * @import { AppOptions } from './app-options.js'
  * @import { BatchManager } from '../scene/batching/batch-manager.js'
+ * @import { BundleRegistry } from './bundle/bundle-registry.js'
+ * @import { I18n } from './i18n/i18n.js'
  * @import { Color } from '../core/math/color.js'
  * @import { ElementInput } from './input/element-input.js'
+ * @import { EventHandle } from '../core/event-handle.js'
  * @import { GamePads } from '../platform/input/game-pads.js'
  * @import { GraphicsDevice } from '../platform/graphics/graphics-device.js'
  * @import { Keyboard } from '../platform/input/keyboard.js'
@@ -77,6 +85,17 @@ import { ShaderChunks } from '../scene/shader-lib/shader-chunks.js';
  * @callback PreloadAppCallback
  * Callback used by {@link AppBase#preload} when all assets (marked as 'preload') are loaded.
  * @returns {void}
+ */
+
+/**
+ * The statistics of a precompile, see {@link AppBase#precompile}.
+ *
+ * @typedef {object} PrecompileStats
+ * @property {number} shaders - The number of shaders it created.
+ * @property {number} pipelines - The number of render pipelines it requested, on WebGPU.
+ * @property {number} frameTime - The duration of the frame which started it, in milliseconds.
+ * @property {number} time - The duration of the precompile, until everything compiled, in
+ * milliseconds.
  */
 
 /**
@@ -194,14 +213,6 @@ class AppBase extends EventHandler {
     _time = 0;
 
     /**
-     * Set this to false if you want to run without using bundles. We set it to true only if
-     * TextDecoder is available because we currently rely on it for untarring.
-     *
-     * @ignore
-     */
-    enableBundles = (typeof TextDecoder !== 'undefined');
-
-    /**
      * A request id returned by requestAnimationFrame, allowing us to cancel it.
      *
      * @ignore
@@ -256,9 +267,7 @@ class AppBase extends EventHandler {
 
         this.stats.updateBasic(currentTime, dt, ms, this.renderer, this.graphicsDevice);
 
-        // #if _PROFILER
         this.stats.updateDetailed(this.renderer, this.graphicsDevice);
-        // #endif
 
         this.fire('frameupdate', ms);
 
@@ -266,6 +275,11 @@ class AppBase extends EventHandler {
 
         if (xrFrame) {
             skipUpdate = !this.xr?.update(xrFrame);
+        } else if (this.xr?.session) {
+            // while a session runs, only its frames update and render the application. A frame of
+            // the window requested before the session started can still come, but the camera has
+            // no pose until the first frame of the session
+            skipUpdate = true;
         }
 
         if (!skipUpdate) {
@@ -277,7 +291,10 @@ class AppBase extends EventHandler {
 
             this.fire('framerender');
 
-            if (this.autoRender || this.renderNextFrame) {
+            if (this._precompile && this._precompileFrame()) {
+                // the frame prepared the shaders, or waits for them to compile, and renders nothing
+                this.graphicsDevice.precompileFrameEnd();
+            } else if (this.autoRender || this.renderNextFrame) {
 
                 Debug.trace(TRACEID_RENDER_FRAME_TIME, `-- RenderStart ${now().toFixed(2)}ms`);
 
@@ -388,6 +405,16 @@ class AppBase extends EventHandler {
     renderNextFrame = false;
 
     /**
+     * The state of a requested precompile, see {@link AppBase#precompile}, or null.
+     *
+     * @type {{ options: { frustumCulling?: boolean }, started: boolean, total: number, done: number,
+     * startTime: number, stats: PrecompileStats|null, promise: Promise<PrecompileStats>|null,
+     * resolve: Function|null, deviceLost: EventHandle|null }|null}
+     * @private
+     */
+    _precompile = null;
+
+    /**
      * The graphics device used by the application.
      *
      * @type {GraphicsDevice}
@@ -439,12 +466,12 @@ class AppBase extends EventHandler {
     assets = new AssetRegistry(this.loader);
 
     /**
-     * The bundle registry managed by the application.
+     * The bundle registry managed by the application, created by the bundles feature.
      *
-     * @type {BundleRegistry}
+     * @type {BundleRegistry|null}
      * @ignore
      */
-    bundles;
+    bundles = null;
 
     /**
      * The scene registry managed by the application.
@@ -484,7 +511,7 @@ class AppBase extends EventHandler {
      *
      * @type {I18n}
      */
-    i18n = new I18n(this);
+    i18n;
 
     /**
      * The keyboard device.
@@ -594,7 +621,6 @@ class AppBase extends EventHandler {
 
         if (assetPrefix) this.assets.prefix = assetPrefix;
 
-        this.bundles = new BundleRegistry(this.assets);
         this.scriptsOrder = scriptsOrder || [];
 
         this.defaultLayerWorld = new Layer({ name: 'World', id: LAYERID_WORLD });
@@ -613,10 +639,17 @@ class AppBase extends EventHandler {
         defaultLayerComposition.pushTransparent(this.defaultLayerUi);
         this.scene.layers = defaultLayerComposition;
 
-        // Placeholder texture for area light LUTs
-        AreaLightLuts.createPlaceholder(graphicsDevice);
-
         this.renderer = new ForwardRenderer(graphicsDevice, this.scene);
+
+        // every feature, for both devices. Installed once the renderer exists, as features create
+        // their objects on it, and before anything that uses them, such as the lightmapper
+        installFeatures(this, [
+            featureShadowsWebgl, featureShadowsWebgpu,
+            featureDirectionalPcssWebgl, featureDirectionalPcssWebgpu,
+            featureAreaLightsWebgl, featureAreaLightsWebgpu,
+            featureBundles,
+            featureI18n
+        ]);
 
         if (lightmapper) {
             this.lightmapper = new lightmapper(graphicsDevice, this.root, this.scene, this.renderer, this.assets);
@@ -641,10 +674,6 @@ class AppBase extends EventHandler {
         if (this.elementInput) this.elementInput.attachSelectEvents();
 
         this._scriptPrefix = scriptPrefix || '';
-
-        if (this.enableBundles) {
-            this.loader.addHandler('bundle', new BundleHandler(this));
-        }
 
         // Create and register all required resource handlers
         resourceHandlers.forEach((resourceHandler) => {
@@ -951,6 +980,7 @@ class AppBase extends EventHandler {
 
         // set localization assets
         if (props.i18nAssets) {
+            Debug.assert(hasFeature(this.graphicsDevice, FEATURE_I18N), 'Localization assets need the i18n feature to be installed.');
             this.i18n.assets = props.i18nAssets;
         }
 
@@ -1032,12 +1062,11 @@ class AppBase extends EventHandler {
         }
 
         // then add bundles
-        if (this.enableBundles) {
-            for (const id in assets) {
-                if (assets[id].type === 'bundle') {
-                    bundlesIndex[id] = true;
-                    list.push(assets[id]);
-                }
+        for (const id in assets) {
+            if (assets[id].type === 'bundle') {
+                Debug.assert(hasFeature(this.graphicsDevice, FEATURE_BUNDLES), `Bundle asset [${assets[id].name}] needs the bundles feature to be installed.`);
+                bundlesIndex[id] = true;
+                list.push(assets[id]);
             }
         }
 
@@ -1221,9 +1250,7 @@ class AppBase extends EventHandler {
             this._batcher.updateAll();
         }
 
-        // #if _PROFILER
         ForwardRenderer._skipRenderCounter = 0;
-        // #endif
 
         // render the scene composition
         this.renderComposition(this.scene.layers);
@@ -1233,6 +1260,186 @@ class AppBase extends EventHandler {
         this.stats.frame.renderTime = now() - this.stats.frame.renderStart;
 
         this.graphicsDevice.frameEnd();
+    }
+
+    /**
+     * Prepares the shaders and the render pipelines the next frame needs, without rendering it, so
+     * that they compile in parallel instead of one by one as the frame renders. Shaders compile on
+     * a background thread of the browser on both WebGL2 and WebGPU, and on WebGPU the render
+     * pipelines are created asynchronously. The application keeps updating, but renders nothing
+     * until they finish compiling, and the canvas keeps its previous content.
+     *
+     * Call it after adding content which needs new shaders, such as at the start of the
+     * application or after loading a level. The mesh instances in the layers of the cameras take
+     * part, including those outside of their view, so that they do not compile when they come into
+     * view - or only those visible to the cameras, with frustum culling enabled for this. Anything
+     * else the frame needs is compiled when it renders, as it is now.
+     *
+     * The application fires events for a progress display, such as a loading bar. Note that the
+     * application renders nothing until the compilation finishes, so the display needs to be
+     * outside of the canvas, for example an HTML element:
+     *
+     * - `precompile:start` once the compilation has started.
+     * - `precompile:progress` with the fraction of the shaders and render pipelines compiled so
+     * far, from 0 to 1, in the frames in which it changed. On WebGL2, this requires the
+     * `KHR_parallel_shader_compile` extension, without which it reports 1 right away.
+     * - `precompile:end` with the statistics of the precompile, right before the frame which
+     * renders with everything compiled.
+     *
+     * @param {object} [options] - The options.
+     * @param {boolean} [options.frustumCulling] - True to prepare only the mesh instances visible
+     * to the cameras, which compiles fewer shaders up front. Defaults to false.
+     * @returns {Promise<PrecompileStats>} A promise resolved once the shaders and the render
+     * pipelines have compiled, before the frame which renders with them, with the statistics of
+     * the precompile. If the application is destroyed first, it resolves on its destruction, with
+     * the statistics collected until then.
+     * @example
+     * app.on('precompile:progress', (progress) => {
+     *     loadingBar.style.width = `${progress * 100}%`;
+     * });
+     * app.precompile().then((stats) => {
+     *     console.log(`Compiled ${stats.shaders} shaders in ${stats.time.toFixed(0)} ms`);
+     * });
+     * app.start();
+     */
+    precompile(options = {}) {
+        if (!this._precompile) {
+            const state = {
+                options,
+                started: false,
+                total: 0,
+                done: -1,
+                startTime: now(),
+                stats: null,
+                promise: null,
+                resolve: null,
+                deviceLost: null
+            };
+            state.promise = new Promise((resolve) => {
+                state.resolve = resolve;
+            });
+
+            // a lost device abandons what it was compiling, so the compilation starts again for the
+            // restored device, in its first frame
+            state.deviceLost = this.graphicsDevice.on('devicelost', () => {
+                state.started = false;
+            });
+            this._precompile = state;
+        }
+        return this._precompile.promise;
+    }
+
+    /**
+     * Runs a frame of a requested precompile.
+     *
+     * @returns {boolean} True when the frame was used by the precompile and renders nothing, false
+     * when it has finished and the frame renders as usual.
+     * @private
+     */
+    _precompileFrame() {
+        const state = this._precompile;
+        const device = this.graphicsDevice;
+
+        if (!state.started) {
+
+            // the frame which builds the frame and starts the compilation of what it renders, also
+            // after the device was lost and restored
+            const restart = state.stats !== null;
+            state.started = true;
+            const shaderCount = device.shaders.length;
+            const pipelineCount = device.renderPipeline?.asyncCount ?? 0;
+
+            const frameStart = now();
+            this.precompileScene(state.options);
+
+            state.stats = {
+                shaders: device.shaders.length - shaderCount,
+                pipelines: (device.renderPipeline?.asyncCount ?? 0) - pipelineCount,
+                frameTime: now() - frameStart,
+                time: 0
+            };
+            state.total = device.getPrecompilePendingCount();
+            state.done = -1;
+            if (!restart) {
+                this.fire('precompile:start');
+            }
+
+        } else {
+
+            // the following frames report the progress, until nothing is compiling
+            const pending = device.getPrecompilePendingCount();
+            state.total = Math.max(state.total, pending);
+            const done = state.total - pending;
+            if (done !== state.done) {
+                state.done = done;
+                this.fire('precompile:progress', state.total > 0 ? done / state.total : 1);
+            }
+
+            if (pending === 0) {
+
+                // where shaders may complete their compilation only at their first draw, the frame
+                // is drawn once more, into render targets of the precompile, right before it renders
+                if (device.precompileNeedsWarmup) {
+                    device.precompileWarmup = true;
+                    this.precompileScene(state.options);
+                    device.precompileWarmup = false;
+                }
+
+                this._precompile = null;
+                state.deviceLost.off();
+                state.stats.time = now() - state.startTime;
+                this.fire('precompile:end', state.stats);
+                state.resolve(state.stats);
+
+                // this frame renders, with everything compiled
+                return false;
+            }
+        }
+
+        // render nothing while the shaders compile, so that no draw waits for them. The immediate
+        // lines of a frame are dropped after it renders, and so they are by a frame rendering nothing
+        this.scene.immediate.onPostRender();
+        return true;
+    }
+
+    /**
+     * Builds and culls the frame as {@link AppBase#render} does, and prepares the shaders and
+     * requests the render pipelines of its passes, without rendering it, see
+     * {@link AppBase#precompile}. The device frame is not started, which would present an empty
+     * frame.
+     *
+     * @param {object} options - The options of the precompile.
+     * @param {boolean} [options.frustumCulling] - True to prepare only the mesh instances visible
+     * to the cameras.
+     * @private
+     */
+    precompileScene(options) {
+        this.updateCanvasSize();
+        this.root.syncHierarchy();
+        this._batcher?.updateAll();
+
+        const layerComposition = this.scene.layers;
+        const renderer = this.renderer;
+
+        renderer.update(layerComposition);
+        renderer.buildFrameGraph(this.frameGraph, layerComposition);
+
+        // unless frustum culling is requested, disable it for the cameras while they are culled for
+        // the frame. The cameras of the composition are known after its update above
+        const cameras = options.frustumCulling ? null : layerComposition.cameras.map(camera => camera.camera);
+        const culling = cameras?.map((camera) => {
+            const frustumCulling = camera.frustumCulling;
+            camera.frustumCulling = false;
+            return frustumCulling;
+        });
+
+        renderer.cull(layerComposition, true);
+
+        cameras?.forEach((camera, i) => {
+            camera.frustumCulling = culling[i];
+        });
+
+        this.frameGraph.precompile();
     }
 
     // render a layer composition
@@ -1464,7 +1671,7 @@ class AppBase extends EventHandler {
      * @param {number|null} [settings.render.skybox] - The asset ID of the cube map texture to be
      * used as the scene's skybox. Defaults to null.
      * @param {number} [settings.render.skyboxIntensity] - Multiplier for skybox intensity. Defaults to 1.
-     * @param {number} [settings.render.skyboxLuminance] - Lux (lm/m^2) value for skybox intensity when physical light units are enabled. Defaults to 20000.
+     * @param {number} [settings.render.skyboxLuminance] - Brightness of the skybox and of the environment lighting in lux (lm/m^2) when physical light units are enabled. Defaults to 20000.
      * @param {number} [settings.render.skyboxMip] - The mip level of the skybox to be displayed. Defaults to 0.
      * Only valid for prefiltered cubemap skyboxes.
      * @param {number[]} [settings.render.skyboxRotation] - Rotation of skybox. Defaults to [0, 0, 0].
@@ -1474,6 +1681,7 @@ class AppBase extends EventHandler {
      * @param {number[]} [settings.render.skyMeshRotation] - The rotation of sky mesh. Ignored for {@link SKYTYPE_INFINITE}. Defaults to [0, 0, 0].
      * @param {number[]} [settings.render.skyMeshScale] - The scale of sky mesh. Ignored for {@link SKYTYPE_INFINITE}. Defaults to [1, 1, 1].
      * @param {number[]} [settings.render.skyCenter] - The center of the sky. Ignored for {@link SKYTYPE_INFINITE}. Defaults to [0, 1, 0].
+     * @param {boolean} [settings.render.skyDepthWrite] - Whether the sky writes depth. Ignored for {@link SKYTYPE_INFINITE}. Defaults to false.
      *
      * @param {number} settings.render.lightmapSizeMultiplier - The lightmap resolution multiplier.
      * @param {number} settings.render.lightmapMaxResolution - The maximum lightmap resolution.
@@ -1491,7 +1699,7 @@ class AppBase extends EventHandler {
      * @param {number} [settings.render.ambientBakeSpherePart] - How much of the sphere to include when baking ambient light. Defaults to 0.4.
      * @param {number} [settings.render.ambientBakeOcclusionBrightness] - Brightness of the baked ambient occlusion. Defaults to 0.
      * @param {number} [settings.render.ambientBakeOcclusionContrast] - Contrast of the baked ambient occlusion. Defaults to 0.
-     * @param {number} settings.render.ambientLuminance - Lux (lm/m^2) value for ambient light intensity.
+     * @param {number} [settings.render.ambientLuminance] - Lux (lm/m^2) value for ambient light intensity when physical light units are enabled. Defaults to 0.
      *
      * @param {boolean} [settings.render.clusteredLightingEnabled] - Enable clustered lighting. Defaults to false.
      * @param {boolean} [settings.render.lightingShadowsEnabled] - If set to true, the clustered lighting will support shadows. Defaults to true.
@@ -1599,6 +1807,7 @@ class AppBase extends EventHandler {
      * @param {number[]} ltcMat2 - LUT table of type `array` to be set.
      */
     setAreaLightLuts(ltcMat1, ltcMat2) {
+        Debug.assert(hasFeature(this.graphicsDevice, FEATURE_AREA_LIGHTS), 'setAreaLightLuts: area lights need the area lights feature to be installed.');
 
         if (ltcMat1 && ltcMat2) {
             AreaLightLuts.set(this.graphicsDevice, ltcMat1, ltcMat2);
@@ -1619,6 +1828,7 @@ class AppBase extends EventHandler {
                 this.assets.off(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.off(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.off('change', this._onSkyboxChanged, this);
+                this.scene.off('set:skyboxMip', this._onSkyboxMipChanged, this);
             }
 
             // set new asset
@@ -1627,15 +1837,30 @@ class AppBase extends EventHandler {
                 this.assets.on(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.once(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.on('change', this._onSkyboxChanged, this);
+                this.scene.on('set:skyboxMip', this._onSkyboxMipChanged, this);
 
-                if (this.scene.skyboxMip === 0 && !this._skyboxAsset.loadFaces) {
-                    this._skyboxAsset.loadFaces = true;
-                }
+                this._onSkyboxMipChanged();
 
                 this.assets.load(this._skyboxAsset);
             }
 
             this._onSkyboxChanged();
+        }
+    }
+
+    /**
+     * The faces of the skybox asset are loaded only for its display at mip level 0, which a scene
+     * displaying a blurrier level does not need. Loads them when the scene changes to level 0,
+     * which patches the loaded asset and updates the skybox of the scene once they load. While the
+     * asset loads, setting the flag is enough: the registry patches the asset once it has loaded,
+     * which loads the faces then.
+     *
+     * @private
+     */
+    _onSkyboxMipChanged() {
+        const asset = this._skyboxAsset;
+        if (asset && this.scene.skyboxMip === 0 && !asset.loadFaces) {
+            asset.loadFaces = true;
         }
     }
 
@@ -1681,24 +1906,18 @@ class AppBase extends EventHandler {
      * @param {boolean} [depthTest] - Specifies if the line is depth tested against the depth
      * buffer. Defaults to true.
      * @param {Layer} [layer] - The layer to render the line into. Defaults to {@link LAYERID_IMMEDIATE}.
+     * @deprecated Use {@link WireRenderer#line} instead.
      * @example
-     * // Render a 1-unit long white line
+     * // replacement: set the color, depth test and layer on the renderer
      * const start = new Vec3(0, 0, 0);
      * const end = new Vec3(1, 0, 0);
-     * app.drawLine(start, end);
-     * @example
-     * // Render a 1-unit long red line which is not depth tested and renders on top of other geometry
-     * const start = new Vec3(0, 0, 0);
-     * const end = new Vec3(1, 0, 0);
-     * app.drawLine(start, end, Color.RED, false);
-     * @example
-     * // Render a 1-unit long white line into the world layer
-     * const start = new Vec3(0, 0, 0);
-     * const end = new Vec3(1, 0, 0);
-     * const worldLayer = app.scene.layers.getLayerById(LAYERID_WORLD);
-     * app.drawLine(start, end, Color.WHITE, true, worldLayer);
+     * const wire = new WireRenderer(app);
+     * wire.color = Color.RED;
+     * wire.depthTest = false;
+     * wire.line(start, end);
      */
     drawLine(start, end, color, depthTest, layer) {
+        Debug.deprecated('AppBase#drawLine is deprecated. Use WireRenderer#line instead.');
         this.scene.drawLine(start, end, color, depthTest, layer);
     }
 
@@ -1717,32 +1936,16 @@ class AppBase extends EventHandler {
      * @param {boolean} [depthTest] - Specifies if the lines are depth tested against the depth
      * buffer. Defaults to true.
      * @param {Layer} [layer] - The layer to render the lines into. Defaults to {@link LAYERID_IMMEDIATE}.
+     * @deprecated Use {@link WireRenderer#lines} instead.
      * @example
-     * // Render a single line, with unique colors for each point
+     * // replacement: a single color is set on the renderer, per-point colors are passed in
      * const start = new Vec3(0, 0, 0);
      * const end = new Vec3(1, 0, 0);
-     * app.drawLines([start, end], [Color.RED, Color.WHITE]);
-     * @example
-     * // Render 2 discrete line segments
-     * const points = [
-     *     // Line 1
-     *     new Vec3(0, 0, 0),
-     *     new Vec3(1, 0, 0),
-     *     // Line 2
-     *     new Vec3(1, 1, 0),
-     *     new Vec3(1, 1, 1)
-     * ];
-     * const colors = [
-     *     // Line 1
-     *     Color.RED,
-     *     Color.YELLOW,
-     *     // Line 2
-     *     Color.CYAN,
-     *     Color.BLUE
-     * ];
-     * app.drawLines(points, colors);
+     * const wire = new WireRenderer(app);
+     * wire.lines([start, end], [Color.RED, Color.WHITE]);
      */
     drawLines(positions, colors, depthTest = true, layer = this.scene.defaultDrawLayer) {
+        Debug.deprecated('AppBase#drawLines is deprecated. Use WireRenderer#lines instead.');
         this.scene.drawLines(positions, colors, depthTest, layer);
     }
 
@@ -1759,27 +1962,14 @@ class AppBase extends EventHandler {
      * @param {boolean} [depthTest] - Specifies if the lines are depth tested against the depth
      * buffer. Defaults to true.
      * @param {Layer} [layer] - The layer to render the lines into. Defaults to {@link LAYERID_IMMEDIATE}.
+     * @deprecated Use {@link WireRenderer#linesPacked} instead.
      * @example
-     * // Render 2 discrete line segments
-     * const points = [
-     *     // Line 1
-     *     0, 0, 0,
-     *     1, 0, 0,
-     *     // Line 2
-     *     1, 1, 0,
-     *     1, 1, 1
-     * ];
-     * const colors = [
-     *     // Line 1
-     *     1, 0, 0, 1,  // red
-     *     0, 1, 0, 1,  // green
-     *     // Line 2
-     *     0, 0, 1, 1,  // blue
-     *     1, 1, 1, 1   // white
-     * ];
-     * app.drawLineArrays(points, colors);
+     * // replacement: a single color is set on the renderer, per-point colors are passed in
+     * const wire = new WireRenderer(app);
+     * wire.linesPacked([0, 0, 0, 1, 0, 0], [1, 0, 0, 1, 1, 1, 1, 1]);
      */
     drawLineArrays(positions, colors, depthTest = true, layer = this.scene.defaultDrawLayer) {
+        Debug.deprecated('AppBase#drawLineArrays is deprecated. Use WireRenderer#linesPacked instead.');
         this.scene.drawLineArrays(positions, colors, depthTest, layer);
     }
 
@@ -1857,6 +2047,16 @@ class AppBase extends EventHandler {
         this.fire('destroy', this); // fire destroy event
         this.off('librariesloaded');
 
+        // a precompile still in progress ends, resolved with the statistics collected so far
+        const precompile = this._precompile;
+        if (precompile) {
+            this._precompile = null;
+            precompile.deviceLost.off();
+            const stats = precompile.stats ?? { shaders: 0, pipelines: 0, frameTime: 0, time: 0 };
+            stats.time = now() - precompile.startTime;
+            precompile.resolve(stats);
+        }
+
         // Clean up gsplat sort timing event listener
         this._gsplatSortedEvt?.off();
         this._gsplatSortedEvt = null;
@@ -1900,10 +2100,10 @@ class AppBase extends EventHandler {
         this.systems.destroy();
 
         // destroy bundle registry
-        this.bundles.destroy();
+        this.bundles?.destroy();
         this.bundles = null;
 
-        this.i18n.destroy();
+        this.i18n?.destroy();
         this.i18n = null;
 
         const scriptHandler = this.loader.getHandler('script');

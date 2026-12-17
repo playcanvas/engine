@@ -17,8 +17,10 @@
 // 3DGS only. Fisheye is supported via the GSPLAT_FISHEYE define: when enabled
 // the projector writes (ndc.x, ndc.y, depthNdc, 1.0) into the cache (matching
 // gsplatCenter.js) and the hybrid VS reconstructs linear view depth from clip
-// via clipToViewZ = (0, 0, far - near, near). For perspective + orthographic
-// the projector keeps writing real clipPos and the VS uses the
+// via clipToViewZ = (0, 0, far - near, near), or (0, 0, near - far, far) for a
+// camera rendering with reverse-z, whose depthNdc is reversed. For perspective +
+// orthographic the projector keeps writing real clipPos (with the depth of the
+// camera's shader projection, reversed with reverse-z) and the VS uses the
 // inverse-projection-derived clipToViewZ.
 export const computeGsplatProjectorSource = /* wgsl */`
 
@@ -74,6 +76,7 @@ struct ProjectorUniforms {
         fisheye_inv_k: f32,
         fisheye_projMat00: f32,
         fisheye_projMat11: f32,
+        fisheye_reverseZ: u32,                // 1 for a camera rendering with reverse-z, 0 otherwise
     #endif
 }
 @group(0) @binding(6) var<uniform> uniforms: ProjectorUniforms;
@@ -190,15 +193,18 @@ fn main(
             // Fisheye: invert the screen→pixel mapping done by computeSplatCov to recover
             // NDC, then store NDC + linear depthNdc with w=1.0 (matches gsplatCenter.js).
             // The rasterizer's perspective divide is a no-op (w=1), so output.position is
-            // NDC directly. The VS recovers linear -view.z via clipToViewZ = (0, 0, far-near, near).
+            // NDC directly. The VS recovers linear -view.z via clipToViewZ = (0, 0, far-near, near),
+            // or (0, 0, near-far, far) for a camera with reverse-z, whose depthNdc is reversed.
             let viewCenter = uniforms.viewMatrix * vec4f(center, 1.0);
             let neg_z = -viewCenter.z;
             let ndcX = proj.screen.x / uniforms.viewportWidth * 2.0 - 1.0;
             let ndcY = proj.screen.y / uniforms.viewportHeight * 2.0 - 1.0;
-            let depthNdc = clamp(
+            let depthLinear = clamp(
                 (neg_z - uniforms.nearClip) / (uniforms.farClip - uniforms.nearClip),
                 0.0, 1.0
             );
+            // reverse-z: 1 at the near clip and 0 at the far clip
+            let depthNdc = select(depthLinear, 1.0 - depthLinear, uniforms.fisheye_reverseZ != 0u);
             clipPos = vec4f(ndcX, ndcY, depthNdc, 1.0);
         #else
             clipPos = uniforms.viewProj * vec4f(center, 1.0);

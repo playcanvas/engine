@@ -1,8 +1,11 @@
 import { expect } from 'chai';
+import { restore, stub } from 'sinon';
 
+import { Asset } from '../../../../src/framework/asset/asset.js';
 import { Entity } from '../../../../src/framework/entity.js';
 import { BatchGroup } from '../../../../src/scene/batching/batch-group.js';
 import { LAYERID_WORLD, SHADOW_CASCADE_0, SHADOW_CASCADE_1, SHADOW_CASCADE_ALL } from '../../../../src/scene/constants.js';
+import { StandardMaterial } from '../../../../src/scene/materials/standard-material.js';
 import { createApp } from '../../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../../jsdom.mjs';
 
@@ -15,9 +18,46 @@ describe('RenderComponent', function () {
     });
 
     afterEach(function () {
+        restore();
         app?.destroy();
         app = null;
         jsdomTeardown();
+    });
+
+    describe('asset id zero', function () {
+
+        it('assigns a material asset with id zero', function () {
+            const materialAsset = new Asset('material', 'material', null, {});
+            materialAsset.id = 0;
+            materialAsset.resource = new StandardMaterial();
+            materialAsset.loaded = true;
+            app.assets.add(materialAsset);
+
+            const entity = new Entity();
+            app.root.addChild(entity);
+            entity.addComponent('render', { type: 'box' });
+            entity.render.materialAssets = [0];
+
+            expect(entity.render.materialAssets).to.deep.equal([0]);
+            expect(entity.render.meshInstances[0].material).to.equal(materialAsset.resource);
+        });
+
+        it('loads a render asset with id zero when the entity is enabled', function () {
+            const renderAsset = new Asset('render', 'render', null, {});
+            renderAsset.id = 0;
+            app.assets.add(renderAsset);
+
+            const entity = new Entity();
+            entity.enabled = false;
+            app.root.addChild(entity);
+            entity.addComponent('render', { type: 'asset' });
+            entity.render.asset = 0;
+
+            const load = stub(app.assets, 'load');
+            entity.enabled = true;
+
+            expect(load.calledWith(renderAsset)).to.equal(true);
+        });
     });
 
     describe('#onBeforeRemove', function () {

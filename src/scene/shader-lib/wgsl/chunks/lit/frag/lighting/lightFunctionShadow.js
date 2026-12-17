@@ -64,7 +64,7 @@ export default /* wgsl */`
 
         #if LIGHT{i}TYPE == DIRECTIONAL
             // Beyond the shadow distance, skip cascade selection and shadow-map sampling.
-            if (1.0 / pcPosition.w > uniform.light{i}_shadowCascadeDistances.w) {
+            if (dViewDepth > uniform.light{i}_shadowCascadeDistances.w) {
                 return 1.0;
             }
         #endif
@@ -82,7 +82,7 @@ export default /* wgsl */`
         #if LIGHT{i}TYPE == OMNI
 
             // omni shadows use cubemap and sample by direction
-            var shadowCoord: vec3f = getShadowSampleCoordOmni{i}(uniform.light{i}_shadowParams, vPositionW, uniform.light{i}_position, &lightDirArg, dLightDirNormW, shadowNormal);
+            var shadowCoord: vec3f = getShadowSampleCoordOmni{i}(uniform.light{i}_shadowParams, litArgs_worldPosition, uniform.light{i}_position, &lightDirArg, dLightDirNormW, shadowNormal);
 
         #else
 
@@ -98,9 +98,9 @@ export default /* wgsl */`
             #endif
 
             #if LIGHT{i}TYPE == DIRECTIONAL
-                var shadowCoord: vec3f = getShadowSampleCoord{i}(shadowMatrix, uniform.light{i}_shadowParams, vPositionW, vec3f(0.0), &lightDirArg, dLightDirNormW, shadowNormal);
+                var shadowCoord: vec3f = getShadowSampleCoord{i}(shadowMatrix, uniform.light{i}_shadowParams, litArgs_worldPosition, vec3f(0.0), &lightDirArg, dLightDirNormW, shadowNormal);
             #else
-                var shadowCoord: vec3f = getShadowSampleCoord{i}(shadowMatrix, uniform.light{i}_shadowParams, vPositionW, uniform.light{i}_position, &lightDirArg, dLightDirNormW, shadowNormal);
+                var shadowCoord: vec3f = getShadowSampleCoord{i}(shadowMatrix, uniform.light{i}_shadowParams, litArgs_worldPosition, uniform.light{i}_position, &lightDirArg, dLightDirNormW, shadowNormal);
             #endif
 
         #endif
@@ -119,18 +119,16 @@ export default /* wgsl */`
 
             #if LIGHT{i}SHADOWTYPE == PCSS_32F
 
-                #if LIGHT{i}SHAPE != PUNCTUAL
-                    let shadowSearchArea = vec2f(length(uniform.light{i}_halfWidth), length(uniform.light{i}_halfHeight)) * uniform.light{i}_shadowSearchArea;
-                    return getShadowPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, uniform.light{i}_cameraParams, shadowSearchArea, lightDirW_in);
-                #else
-                    // Use the camera fitting stored with the cascade this fragment samples.
-                    var pcssCameraParams: vec4f = uniform.light{i}_cameraParams;
-                    #ifdef LIGHT{i}_SHADOW_CASCADES
-                        var cascadeParams: mat4x4f = uniform.light{i}_shadowCascadeParams;
-                        pcssCameraParams = cascadeParams[cascadeIndex];
-                    #endif
-                    return getShadowPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, pcssCameraParams, uniform.light{i}_softShadowParams, lightDirW_in);
+                // the softness of directional PCSS is set by the penumbra size in softShadowParams,
+                // for punctual and area shapes alike
+
+                // Use the camera fitting stored with the cascade this fragment samples.
+                var pcssCameraParams: vec4f = uniform.light{i}_cameraParams;
+                #ifdef LIGHT{i}_SHADOW_CASCADES
+                    var cascadeParams: mat4x4f = uniform.light{i}_shadowCascadeParams;
+                    pcssCameraParams = cascadeParams[cascadeIndex];
                 #endif
+                return getShadowPCSS(light{i}_shadowMap, light{i}_shadowMapSampler, shadowCoord, uniform.light{i}_shadowParams, pcssCameraParams, uniform.light{i}_softShadowParams, lightDirW_in);
 
             #endif
 

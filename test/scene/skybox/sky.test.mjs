@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 
+import { Vec3 } from '../../../src/core/math/vec3.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { LAYERID_SKYBOX, SKYTYPE_DOME } from '../../../src/scene/constants.js';
@@ -89,6 +90,189 @@ describe('Sky', function () {
             const { material } = sky.skyMesh.meshInstance;
             expect(material.getDefine('SKYMESH')).to.not.equal(undefined);
             expect(material.depthWrite).to.equal(true);
+        });
+    });
+
+    describe('#type', function () {
+
+        it('rebuilds the sky mesh without updating the shaders of the materials', function () {
+            const { scene } = app;
+            app.render();
+            const { meshInstance } = scene.sky.skyMesh;
+
+            scene.sky.type = SKYTYPE_DOME;
+            expect(scene.updateShaders).to.equal(false);
+            expect(scene.sky.skyMesh.meshInstance).to.not.equal(meshInstance);
+            expect(scene.sky.skyMesh.meshInstance.material.getDefine('SKYMESH')).to.not.equal(undefined);
+        });
+    });
+
+    describe('scene settings', function () {
+
+        /** @type {Texture} */
+        let cubemap;
+
+        beforeEach(function () {
+            cubemap = new Texture(app.graphicsDevice, { name: 'Skybox', cubemap: true, width: 4, height: 4 });
+        });
+
+        afterEach(function () {
+            cubemap.destroy();
+        });
+
+        it('applies the skybox intensity and luminance as a uniform, without rebuilding', function () {
+            const { scene } = app;
+            const intensityId = app.graphicsDevice.scope.resolve('skyboxIntensity');
+            app.render();
+            const { meshInstance } = scene.sky.skyMesh;
+
+            scene.skyboxIntensity = 2;
+            scene.skyboxLuminance = 5000;
+            expect(scene.updateShaders).to.equal(false);
+            app.render();
+            expect(scene.sky.skyMesh.meshInstance).to.equal(meshInstance);
+            expect(intensityId.value).to.equal(2);
+
+            scene.physicalUnits = true;
+            app.render();
+            expect(intensityId.value).to.equal(5000);
+        });
+
+        it('updates the highlight multiplier and mip level of the sky material in place', function () {
+            const { scene } = app;
+            app.render();
+            const { meshInstance } = scene.sky.skyMesh;
+
+            scene.skyboxHighlightMultiplier = 4;
+            scene.skyboxMip = 2;
+            expect(scene.updateShaders).to.equal(false);
+            expect(scene.sky.skyMesh.meshInstance).to.equal(meshInstance);
+            expect(meshInstance.material.getParameter('skyboxHighlightMultiplier').data).to.equal(4);
+            expect(meshInstance.material.getParameter('mipLevel').data).to.equal(2);
+        });
+
+        it('rebuilds the sky mesh, but not the shaders, when the mip level changes the displayed texture', function () {
+            const { scene } = app;
+            scene.skybox = cubemap;
+            app.render();
+            expect(scene.sky.skyMesh.texture).to.equal(cubemap);
+
+            // a level above 0 displays the env atlas
+            scene.skyboxMip = 1;
+            expect(scene.updateShaders).to.equal(false);
+            app.render();
+            expect(scene.sky.skyMesh.texture).to.equal(envAtlas);
+            expect(scene.sky.skyMesh.meshInstance.material.getParameter('mipLevel').data).to.equal(1);
+
+            scene.skyboxMip = 0;
+            app.render();
+            expect(scene.sky.skyMesh.texture).to.equal(cubemap);
+        });
+
+        it('defaults the skybox luminance to 20000 when created', function () {
+            expect(app.scene.skyboxLuminance).to.equal(20000);
+        });
+
+        it('fires set:skybox with the texture the sky displays when it is created', function () {
+            const textures = [];
+            app.scene.on('set:skybox', texture => textures.push(texture));
+            app.render();
+            expect(textures).to.deep.equal([envAtlas]);
+
+            // no new sky, so no event
+            app.scene.skyboxIntensity = 2;
+            app.render();
+            expect(textures).to.have.lengthOf(1);
+        });
+
+        it('applies settings changed before the sky mesh is created', function () {
+            const { scene } = app;
+            scene.skyboxHighlightMultiplier = 3;
+            scene.skyboxMip = 4;
+            app.render();
+            const { material } = scene.sky.skyMesh.meshInstance;
+            expect(material.getParameter('skyboxHighlightMultiplier').data).to.equal(3);
+            expect(material.getParameter('mipLevel').data).to.equal(4);
+        });
+    });
+
+    describe('#update', function () {
+
+        it('sets the center of the sky transformed by its node', function () {
+            const { sky } = app.scene;
+            sky.type = SKYTYPE_DOME;
+            sky.center = new Vec3(0, 2, 0);
+            sky.node.setLocalPosition(5, 10, 0);
+            sky.node.setLocalScale(2, 2, 2);
+            app.render();
+
+            const center = app.graphicsDevice.scope.resolve('projectedSkydomeCenter').value;
+            expect(Array.from(center)).to.deep.equal([5, 14, 0]);
+        });
+    });
+
+    describe('scene #applySettings', function () {
+
+        // the settings the scene requires, with the given render settings
+        const settings = render => ({
+            physics: { gravity: [0, -9.8, 0] },
+            render: {
+                global_ambient: [0, 0, 0],
+                fog: 'none',
+                fog_color: [0, 0, 0],
+                fog_start: 1,
+                fog_end: 1000,
+                fog_density: 0.01,
+                lightmapSizeMultiplier: 1,
+                lightmapMaxResolution: 1024,
+                lightmapMode: 1,
+                exposure: 1,
+                ...render
+            }
+        });
+
+        it('defaults the skybox luminance to 20000 and the ambient luminance to 0', function () {
+            const { scene } = app;
+            scene.skyboxLuminance = 5;
+            scene.ambientLuminance = 5;
+
+            scene.applySettings(settings({}));
+            expect(scene.skyboxLuminance).to.equal(20000);
+            expect(scene.ambientLuminance).to.equal(0);
+
+            scene.applySettings(settings({ skyboxLuminance: 1000, ambientLuminance: 300 }));
+            expect(scene.skyboxLuminance).to.equal(1000);
+            expect(scene.ambientLuminance).to.equal(300);
+        });
+
+        it('applies the depth write of the sky', function () {
+            const { scene } = app;
+            scene.applySettings(settings({ skyType: SKYTYPE_DOME, skyDepthWrite: true }));
+            expect(scene.sky.depthWrite).to.equal(true);
+            app.render();
+            expect(scene.sky.skyMesh.meshInstance.material.depthWrite).to.equal(true);
+
+            scene.applySettings(settings({ skyType: SKYTYPE_DOME }));
+            expect(scene.sky.depthWrite).to.equal(false);
+        });
+
+        it('keeps the center vector of the sky', function () {
+            const { sky } = app.scene;
+            const center = sky.center;
+            app.scene.applySettings(settings({ skyCenter: [1, 2, 3] }));
+            expect(sky.center).to.equal(center);
+            expect(sky.center.toString()).to.equal('[1, 2, 3]');
+        });
+
+        it('fires set:skyboxMip when the mip level changes', function () {
+            const { scene } = app;
+            const levels = [];
+            scene.on('set:skyboxMip', level => levels.push(level));
+
+            scene.applySettings(settings({ skyboxMip: 2 }));
+            scene.applySettings(settings({ skyboxMip: 2 }));
+            scene.skyboxMip = 0;
+            expect(levels).to.deep.equal([2, 0]);
         });
     });
 });

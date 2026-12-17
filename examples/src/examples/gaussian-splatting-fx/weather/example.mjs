@@ -211,6 +211,10 @@ const applyPreset = (name) => {
     data.set('drift', p.drift);
     data.set('angle', p.angle);
     data.set('opacity', p.opacity);
+    // a picked color is stored as an object, which the observer would merge into rather than replace
+    if (!Array.isArray(data.get('color'))) {
+        data.unset('color');
+    }
     data.set('color', [...p.color]);
     data.set('elongate', p.elongate);
     data.set('particleMinSize', sizeToSlider(p.particleMinSize));
@@ -267,7 +271,9 @@ data.on('opacity:set', () => {
     weather.opacity = data.get('opacity');
 });
 data.on('color:set', () => {
-    weather.color = data.get('color');
+    // the color picker stores an array-like object (not iterable), so copy it into a real array
+    const c = data.get('color');
+    weather.color = [c[0], c[1], c[2]];
 });
 data.on('elongate:set', () => {
     weather.elongate = data.get('elongate');

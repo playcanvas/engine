@@ -4,7 +4,7 @@ import { hashCode } from '../../core/hash.js';
 /**
  * @typedef {object} ChunkValidation
  * @property {string} [message] - Deprecation message to display.
- * @property {function(string, string):void} [callback] - Validation callback receiving chunk name and code.
+ * @property {(name: string, code: string) => void} [callback] - Validation callback receiving chunk name and code.
  * @property {string} [defaultCodeGLSL] - Default GLSL code. If matches, no warning.
  * @property {string} [defaultCodeWGSL] - Default WGSL code. If matches, no warning.
  */

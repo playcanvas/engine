@@ -37,7 +37,8 @@ const _point = new Vec3();
 const _invViewProjMat = new Mat4();
 const _xrViewProjMat = new Mat4();
 const _xrViewFrustum = new Frustum();
-const _frustumViewInvMat = new Mat4();
+const _publishProjMat = new Mat4();
+const _publishViewMat = new Mat4();
 const _frustumViewMat = new Mat4();
 const _frustumViewProjMat = new Mat4();
 const _frustumPoints = [new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3()];
@@ -90,6 +91,62 @@ class Camera {
             return out;
         }
         out.mul2(Camera._webGpuDepthRangeMatrix, projection);
+        return out;
+    }
+
+    /**
+     * Reverses the clip depth of a matrix with the WebGPU depth range, a projection built by
+     * {@link Camera.applyShaderProjectionTransform} or a view projection made from it, for reverse-z
+     * (see {@link Camera#reverseZ}): the clip depth z becomes w - z, so the depth is 1 at the near
+     * plane and 0 at the far plane. Applied to a reversed matrix, it gives back the standard one.
+     * Computed from the 32-bit terms of the matrix, it loses the precision of the depth with a
+     * large ratio of the far clip to the near clip, see {@link Camera.setReverseZDepth}.
+     *
+     * @param {Mat4} matrix - The matrix to reverse the clip depth of.
+     * @param {Mat4} out - Receives the result. Can be the matrix itself.
+     * @returns {Mat4} out
+     * @ignore
+     */
+    static reverseClipDepth(matrix, out) {
+        if (out !== matrix) {
+            out.copy(matrix);
+        }
+        const d = out.data;
+        d[2] = d[3] - d[2];
+        d[6] = d[7] - d[6];
+        d[10] = d[11] - d[10];
+        d[14] = d[15] - d[14];
+        return out;
+    }
+
+    /**
+     * Writes the depth of reverse-z, computed from the clip planes, to a projection built by
+     * {@link Camera.applyShaderProjectionTransform} from a built-in projection, with the WebGPU
+     * depth range: the depth is 1 at the near plane and 0 at the far plane. Computed in double
+     * precision, the far plane stays in place with any ratio of the far clip to the near clip,
+     * unlike reversing the 32-bit terms of the projection with {@link Camera.reverseClipDepth},
+     * which with a near clip of 0.01 and a far clip of 100000 moves it to about 83900.
+     *
+     * @param {Mat4} out - The projection to write the depth of. Its other terms are kept.
+     * @param {boolean} perspective - True for a perspective projection, false for an orthographic
+     * one.
+     * @param {number} near - The near clip distance.
+     * @param {number} far - The far clip distance.
+     * @returns {Mat4} out
+     * @ignore
+     */
+    static setReverseZDepth(out, perspective, near, far) {
+        const d = out.data;
+        const range = far - near;
+        if (perspective) {
+            // depth = (near * z + far * near) / (far - near) / -z, for the view space z
+            d[10] = near / range;
+            d[14] = far * near / range;
+        } else {
+            // depth = (z + far) / (far - near)
+            d[10] = 1 / range;
+            d[14] = far / range;
+        }
         return out;
     }
 
@@ -192,6 +249,14 @@ class Camera {
     jitter = 0;
 
     /**
+     * True when the camera is set to render with reverse-z, see {@link Camera#reverseZ}.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _reverseZ = false;
+
+    /**
      * The scale of the exposure the camera renders with, multiplying the exposure of the scene, or
      * of the physical camera with physical units. Set every frame by the effects adapting the
      * exposure, such as the auto exposure of the camera frame.
@@ -283,6 +348,7 @@ class Camera {
 
         // storage of actual matrices used by the shaders, needed by TAA
         this._shaderMatricesVersion = 0;
+        this._shaderMatricesFlipY = false;      // flipY of the render target the matrices were stored for
         this._viewProjInverse = new Mat4();     // inverse view projection matrix from the current frame
         this._viewProjCurrent = null;           // view projection matrix from the current frame
         this._viewProjPrevious = new Mat4();    // view projection matrix from the previous frame
@@ -363,8 +429,25 @@ class Camera {
         this.fillShaderParams(handle.cameraParams);
 
         // the matrices the shaders were given this frame, captured when the camera first rendered
-        // in it - see Camera#_storeShaderMatrices
-        handle.viewProjectionInverse.copy(this._viewProjInverse);
+        // in it - see Camera#_storeShaderMatrices. When the depth was rendered to a target of the
+        // other orientation, the clip space y of those is flipped to match it. A depth published
+        // before that, by a pass of the application, gets this frame's matrices computed the same
+        // way, without the jitter - see Camera#_centerShaderProjection and Camera#_centerViewInverse.
+        // In XR, where the views are rendered with matrices of their own and none are stored, the
+        // handle cannot describe them, and keeps the stored matrices as before
+        if (this._shaderMatricesVersion === renderVersion) {
+            if (this._shaderMatricesFlipY !== !!flipY) {
+                handle.viewProjectionInverse.mul2(this._viewProjInverse, Camera._flipYProjectionMatrix);
+            } else {
+                handle.viewProjectionInverse.copy(this._viewProjInverse);
+            }
+        } else if (!this._node || this.xrActive) {
+            handle.viewProjectionInverse.copy(this._viewProjInverse);
+        } else {
+            const projMat = this._centerShaderProjection(flipY, _publishProjMat);
+            const viewMat = this._centerViewInverse(_publishViewMat).invert();
+            handle.viewProjectionInverse.mul2(projMat, viewMat).invert();
+        }
 
         // the viewport the camera rendered to, the way Renderer#setupViewport sets it. WebGPU places
         // it from the top of the target, unless the target stores its rows from the bottom
@@ -400,10 +483,18 @@ class Camera {
 
     /**
      * Store camera matrices required by TAA. Only update them once per frame.
+     *
+     * @param {Mat4} viewProjMat - The view projection matrix the shaders were given.
+     * @param {number} jitterX - The horizontal jitter.
+     * @param {number} jitterY - The vertical jitter.
+     * @param {number} renderVersion - The render version of the frame.
+     * @param {boolean} [flipY] - The flipY of the render target rendered to. Defaults to false.
+     * @ignore
      */
-    _storeShaderMatrices(viewProjMat, jitterX, jitterY, renderVersion) {
+    _storeShaderMatrices(viewProjMat, jitterX, jitterY, renderVersion, flipY = false) {
         if (this._shaderMatricesVersion !== renderVersion) {
             this._shaderMatricesVersion = renderVersion;
+            this._shaderMatricesFlipY = !!flipY;
 
             this._viewProjPrevious.copy(this._viewProjCurrent ?? viewProjMat);
             this._viewProjCurrent ??= new Mat4();
@@ -648,6 +739,45 @@ class Camera {
 
     get frustumCulling() {
         return this._frustumCulling;
+    }
+
+    /**
+     * Sets whether the camera renders with a reversed depth buffer, see
+     * {@link CameraComponent#reverseZ}. The setting is kept on a device not supporting it (see
+     * {@link GraphicsDevice#supportsReverseZ}), which renders without it.
+     *
+     * @type {boolean}
+     */
+    set reverseZ(value) {
+        Debug.call(() => {
+            if (value && !this.device.supportsReverseZ) {
+                Debug.warnOnce('Camera#reverseZ is not supported by the device (GraphicsDevice#supportsReverseZ), rendering without it.');
+            }
+        });
+        this._reverseZ = value;
+    }
+
+    /**
+     * Gets whether the camera is set to render with a reversed depth buffer. See
+     * {@link Camera#reverseZActive} for whether it renders with it at the moment.
+     *
+     * @type {boolean}
+     */
+    get reverseZ() {
+        return this._reverseZ;
+    }
+
+    /**
+     * True when the camera renders with a reversed depth buffer: the depth is 1 at the near plane
+     * and 0 at the far plane, and the device reverses the depth clears and the depth tests of the
+     * camera. This is {@link Camera#reverseZ}, unless the device does not support it (see
+     * {@link GraphicsDevice#supportsReverseZ}), or the camera renders the views of an XR session,
+     * whose projections are not reversed.
+     *
+     * @type {boolean}
+     */
+    get reverseZActive() {
+        return this._reverseZ && this.device.supportsReverseZ && !this.xrActive;
     }
 
     set horizontalFov(newValue) {
@@ -926,6 +1056,7 @@ class Camera {
         this.cullFaces = other.cullFaces;
         this.flipFaces = other.flipFaces;
         this.frustumCulling = other.frustumCulling;
+        this.reverseZ = other.reverseZ;
         this.layers = other.layers;
         this.orthoHeight = other.orthoHeight;
         this.projection = other.projection;
@@ -1037,6 +1168,85 @@ class Camera {
     }
 
     /**
+     * Evaluates the projection matrix of the combined (VIEW_CENTER) view, the way the renderer
+     * uses it: {@link Camera#projectionMatrix}, with {@link Camera#calculateProjection} applied to
+     * it when set. Neither the flipY / depth range adjustment of
+     * {@link Camera.applyShaderProjectionTransform} nor any jitter is applied.
+     *
+     * @returns {Mat4} The projection matrix of the camera, which calculateProjection updates in
+     * place.
+     * @ignore
+     */
+    _centerProjection() {
+        const projMat = this.projectionMatrix;
+        if (this.calculateProjection) {
+            this.calculateProjection(projMat, VIEW_CENTER);
+        }
+        return projMat;
+    }
+
+    /**
+     * Evaluates the projection matrix of the combined (VIEW_CENTER) view the renderer gives the
+     * shaders of this camera: {@link Camera#_centerProjection}, with the flipY and depth range
+     * adjustment of {@link Camera.applyShaderProjectionTransform}, and the depth of reverse-z when
+     * the camera renders with it (see {@link Camera#reverseZActive}). The jitter is not applied.
+     *
+     * @param {boolean} flipY - The flipY of the render target rendered to.
+     * @param {Mat4} out - Receives the matrix.
+     * @returns {Mat4} The out matrix.
+     * @ignore
+     */
+    _centerShaderProjection(flipY, out) {
+        Camera.applyShaderProjectionTransform(this._centerProjection(), out, flipY, this.device.isWebGPU);
+        return this._applyReverseZDepth(out);
+    }
+
+    /**
+     * Writes the depth of reverse-z to a projection of this camera built by
+     * {@link Camera.applyShaderProjectionTransform}, when the camera renders with it (see
+     * {@link Camera#reverseZActive}), and leaves the projection as it is otherwise. This is the
+     * depth of the projection the renderer gives the shaders of the camera (see
+     * {@link Camera#_centerShaderProjection}), which the passes computing clip positions for the
+     * camera on their own, such as the projector of gaussian splats, need to match.
+     *
+     * @param {Mat4} out - The projection, modified in place.
+     * @returns {Mat4} The out matrix.
+     * @ignore
+     */
+    _applyReverseZDepth(out) {
+
+        // reverse-z: the depth of a built-in projection is computed from the clip planes, which
+        // keeps the far plane in place with a small near clip and a large far clip, while a
+        // projection the application calculates is reversed from its own terms
+        if (this.reverseZActive) {
+            if (this.calculateProjection) {
+                Camera.reverseClipDepth(out, out);
+            } else {
+                Camera.setReverseZDepth(out, this.projection === PROJECTION_PERSPECTIVE, this.nearClip, this.farClip);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Evaluates the inverse view matrix of the combined (VIEW_CENTER) view, the way the renderer
+     * uses it: from {@link Camera#calculateTransform} when set, otherwise from the world position
+     * and rotation of the camera's node, without its scale.
+     *
+     * @param {Mat4} out - Receives the matrix.
+     * @returns {Mat4} The out matrix.
+     * @ignore
+     */
+    _centerViewInverse(out) {
+        if (this.calculateTransform) {
+            this.calculateTransform(out, VIEW_CENTER);
+        } else {
+            out.setTRS(this._node.getPosition(), this._node.getRotation(), Vec3.ONE);
+        }
+        return out;
+    }
+
+    /**
      * Updates {@link Camera#frustum} for the camera's current transform and projection, for
      * visibility culling. Uses the combined (VIEW_CENTER) view; XR cameras delegate to
      * {@link Camera#updateXrFrustum}. Honors the {@link Camera#calculateProjection} and
@@ -1051,21 +1261,9 @@ class Camera {
             return;
         }
 
-        const projMat = this.projectionMatrix;
-        if (this.calculateProjection) {
-            this.calculateProjection(projMat, VIEW_CENTER);
-        }
-
-        if (this.calculateTransform) {
-            this.calculateTransform(_frustumViewInvMat, VIEW_CENTER);
-        } else {
-            const pos = this._node.getPosition();
-            const rot = this._node.getRotation();
-            _frustumViewInvMat.setTRS(pos, rot, Vec3.ONE);
-        }
-        _frustumViewMat.copy(_frustumViewInvMat).invert();
-
-        _frustumViewProjMat.mul2(projMat, _frustumViewMat);
+        const projMat = this._centerProjection();
+        const viewMat = this._centerViewInverse(_frustumViewMat).invert();
+        _frustumViewProjMat.mul2(projMat, viewMat);
         this.frustum.setFromMat4(_frustumViewProjMat);
     }
 

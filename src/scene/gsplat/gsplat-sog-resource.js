@@ -1,8 +1,8 @@
 import { Debug } from '../../core/debug.js';
-import { PIXELFORMAT_RGBA8, PIXELFORMAT_RGBA32F } from '../../platform/graphics/constants.js';
+import { PIXELFORMAT_RGBA8, PIXELFORMAT_RGBA32F, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
 import { GSplatResourceBase } from './gsplat-resource-base.js';
 import { GSplatFormat } from './gsplat-format.js';
-import { blindAccessors, parseBlindFields } from './gsplat-sog-blind.js';
+import { blindAccessors, blindRangeParameters, blindTextureFormats, parseBlindFields } from './gsplat-sog-blind.js';
 
 /**
  * @import { GSplatSogData } from './gsplat-sog-data.js'
@@ -27,6 +27,16 @@ class GSplatSogResource extends GSplatResourceBase {
     _blindDefines;
 
     /**
+     * The `blindRange_<name>` uniform of each unorm blind field and its `[min, max]` value. The
+     * ranges are uniforms rather than shader constants, so files that differ only in their ranges
+     * share a shader.
+     *
+     * @type {Array<[string, number[]]>}
+     * @private
+     */
+    _blindRanges = [];
+
+    /**
      * @param {GraphicsDevice} device - The graphics device.
      * @param {GSplatSogData} gsplatData - The splat data.
      * @param {object} [options] - Passed to {@link GSplatResourceBase} constructor.
@@ -36,10 +46,8 @@ class GSplatSogResource extends GSplatResourceBase {
         super(device, gsplatData, options);
 
         const { meta, means_l } = gsplatData;
-        // V2 and V3 both dequantize through the codebook LUT; V3 drops the quats texture (the
-        // rotation is packed into the alpha channels of means_l, means_u and scales)
+        // V2 and V3 both dequantize through the codebook LUT
         const isV2 = meta.version >= 2;
-        const isV3 = meta.version === 3;
         const hasSH = gsplatData.shBands > 0;
 
         // splat texture dimensions come from the source means_l texture - used for the
@@ -52,9 +60,7 @@ class GSplatSogResource extends GSplatResourceBase {
         // not destroyed here)
         this.streams.textures.set('means_l', gsplatData.means_l);
         this.streams.textures.set('means_u', gsplatData.means_u);
-        if (!isV3) {
-            this.streams.textures.set('quats', gsplatData.quats);
-        }
+        this.streams.textures.set('quats', gsplatData.quats);
         this.streams.textures.set('scales', gsplatData.scales);
         this.streams.textures.set('sh0', gsplatData.sh0);
         if (hasSH) {
@@ -77,7 +83,7 @@ class GSplatSogResource extends GSplatResourceBase {
         const streams = [
             { name: 'means_l', format: PIXELFORMAT_RGBA8 },
             { name: 'means_u', format: PIXELFORMAT_RGBA8 },
-            ...(isV3 ? [] : [{ name: 'quats', format: PIXELFORMAT_RGBA8 }]),
+            { name: 'quats', format: PIXELFORMAT_RGBA8 },
             { name: 'scales', format: PIXELFORMAT_RGBA8 },
             { name: 'sh0', format: PIXELFORMAT_RGBA8 }
         ];
@@ -85,22 +91,23 @@ class GSplatSogResource extends GSplatResourceBase {
             streams.push({ name: 'sh_labels', format: PIXELFORMAT_RGBA8 });
             streams.push({ name: 'sh_centroids', format: PIXELFORMAT_RGBA8 });
         }
-        // per-gaussian user data, one stream per blind texture, read in shaders through the
-        // generated getBlind_<name>() accessors (see gsplat-sog-blind.js)
-        for (let i = 0; i < gsplatData.blind.length; i++) {
-            streams.push({ name: `blind${i}`, format: PIXELFORMAT_RGBA8 });
-        }
+        // per-gaussian user data, one stream per blind texture (RGBA8, or an integer format), read
+        // in shaders through the generated getBlind_<name>() accessors (see gsplat-sog-blind.js)
+        blindTextureFormats(meta).forEach((format, i) => {
+            streams.push({ name: `blind${i}`, format });
+        });
         if (isV2) {
             streams.push({ name: 'sogCodebook', format: PIXELFORMAT_RGBA32F });
         }
 
         const fields = parseBlindFields(meta);
         this._blindDefines = fields.map(f => `SOG_BLIND_${f.id}`);
+        this._blindRanges = blindRangeParameters(fields);
 
         // Create format with streams and shader chunk include. The format only uses the read code
         // of the device's shader language, so only that one is generated.
         // Note: We don't call streams.init() as textures are externally managed by gsplatData
-        const read = `#include "gsplatSogVS"${blindAccessors(fields, device.isWebGPU)}`;
+        const read = `#include "gsplatSogVS"${blindAccessors(fields, device.shaderLanguage === SHADERLANGUAGE_WGSL)}`;
         this._format = new GSplatFormat(device, streams, {
             readGLSL: read,
             readWGSL: read
@@ -119,6 +126,13 @@ class GSplatSogResource extends GSplatResourceBase {
      */
     releaseTextureSources() {
         const d = /** @type {GSplatSogData} */ (this.gsplatData);
+
+        // shared textures: the first holder of a texture decides about its source
+        if (d.textureHandle) {
+            d.textureHandle.releaseSource();
+            return;
+        }
+
         d.means_l?.setReleaseSourceAfterUpload();
         d.means_u?.setReleaseSourceAfterUpload();
         d.quats?.setReleaseSourceAfterUpload();
@@ -154,6 +168,11 @@ class GSplatSogResource extends GSplatResourceBase {
      */
     _populateParameters() {
         const { meta } = /** @type {GSplatSogData} */ (this.gsplatData);
+
+        // blind data ranges
+        for (const [name, range] of this._blindRanges) {
+            this.parameters.set(name, range);
+        }
 
         // means
         if (meta.means) {

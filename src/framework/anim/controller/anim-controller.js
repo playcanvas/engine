@@ -104,6 +104,9 @@ class AnimController {
     /** @private */
     _timeInStateBefore = 0;
 
+    /** @private */
+    _playbackDirection = 1;
+
     /**
      * Create a new AnimController.
      *
@@ -154,6 +157,52 @@ class AnimController {
 
     get animEvaluator() {
         return this._animEvaluator;
+    }
+
+    /**
+     * Sets the component's playback direction. Reverse the clips rather than the elapsed time so state
+     * transitions continue to advance forwards. Playback continues from the current position.
+     *
+     * @param {number} direction - The playback direction, either 1 or -1.
+     */
+    setPlaybackDirection(direction) {
+        if (direction === this._playbackDirection) {
+            return;
+        }
+
+        // the progress through the active state, measured in the direction it played so far
+        const animations = this.activeState?.animations;
+        const activeClip = animations?.length > 0 ? this._animEvaluator.findClip(animations[0].name) : null;
+        const progress = activeClip ? this._getActiveStateProgressForTime(this._timeInState) : 0;
+
+        // every clip speed is created and updated multiplied by the playback direction, so flipping
+        // the sign of all clips keeps them in step with it
+        this._playbackDirection = direction;
+        const clips = this._animEvaluator.clips;
+        for (let i = 0; i < clips.length; i++) {
+            clips[i].speed = -clips[i].speed;
+        }
+
+        if (activeClip) {
+            // the clips stay where they are, so measure the progress from the end they now play away
+            // from. A looping state keeps the number of loops it completed. The time in state advances
+            // at the clip speed, so it is negative while playing backwards
+            const loop = this.activeState.loop;
+            const newProgress = loop ?
+                Math.floor(progress) + Math.ceil(progress) - progress :
+                1 - Math.min(Math.max(progress, 0), 1);
+            const time = newProgress * activeClip.track.duration * Math.sign(activeClip.speed);
+            this._timeInState = time;
+            this._timeInStateBefore = time;
+
+            // a non-looping clip pauses when it reaches its end, resume it so it plays back from there
+            for (let i = 0; i < animations.length; i++) {
+                const clip = this._animEvaluator.findClip(animations[i].name);
+                if (clip && !clip.playing) {
+                    clip.resume();
+                }
+            }
+        }
     }
 
     set activeState(stateName) {
@@ -273,7 +322,7 @@ class AnimController {
     get _activeStateTimeScale() {
         const animations = this.activeStateAnimations;
         const activeClip = animations.length > 0 ? this._animEvaluator.findClip(animations[0].name) : null;
-        return activeClip ? activeClip.speed : this.activeState.speed;
+        return activeClip ? activeClip.speed : this.activeState.speed * this._playbackDirection;
     }
 
     _getActiveStateProgressForTime(time) {
@@ -367,78 +416,108 @@ class AnimController {
         return true;
     }
 
+    /**
+     * Returns true if the transition can be taken this frame: it does not lead to the already
+     * active state, its exit time (if any) falls within the current frame and its conditions are
+     * met.
+     *
+     * @param {AnimTransition} transition - The transition to test.
+     * @returns {boolean} True if the transition can be taken.
+     * @private
+     */
+    _isTransitionValid(transition) {
+        // if the transition is moving to the already active state, ignore it
+        if (transition.to === this.activeStateName) {
+            return false;
+        }
+        // when an exit time is present, we should only exit if it falls within the current frame delta time.
+        // A transition out of a state without a timeline ignores its exit time, as it could never be met
+        if (transition.hasExitTime && hasTimeline(transition.from)) {
+            let progressBefore = this._getActiveStateProgressForTime(this._timeInStateBefore);
+            let progress = this._getActiveStateProgressForTime(this._timeInState);
+            // when the exit time is smaller than 1 and the state is looping, we should check for an exit each loop
+            if (transition.exitTime < 1.0 && this.activeState.loop) {
+                progressBefore -= Math.floor(progressBefore);
+                progress -= Math.floor(progress);
+            }
+            // if the delta time is 0 and the progress matches the exit time, the exitTime condition has been met
+            if (progress === progressBefore) {
+                if (progress !== transition.exitTime) {
+                    return false;
+                }
+            // otherwise if the delta time is greater than 0, return false if exit time isn't within the frames delta time
+            } else if (!(transition.exitTime > progressBefore && transition.exitTime <= progress)) {
+                return false;
+            }
+        }
+        // if the exitTime condition has been met or is not present, check condition parameters
+        return this._transitionHasConditionsMet(transition);
+    }
+
+    /**
+     * Returns the first transition in the priority sorted list which can be taken this frame.
+     *
+     * @param {AnimTransition[]} transitions - Transitions sorted in priority order.
+     * @returns {AnimTransition|null} The transition, or null if none can be taken.
+     * @private
+     */
+    _firstValidTransition(transitions) {
+        for (let i = 0; i < transitions.length; i++) {
+            if (this._isTransitionValid(transitions[i])) {
+                return transitions[i];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the first valid transition from the given states, in the order they are listed. This
+     * runs every frame, so it does not allocate.
+     *
+     * @param {string|null} a - The first state to look for transitions from.
+     * @param {string|null} b - The second state to look for transitions from.
+     * @param {string|null} [c] - The third state to look for transitions from.
+     * @returns {AnimTransition|null} The transition, or null if none can be taken.
+     * @private
+     */
+    _findTransitionFromStates(a, b, c = null) {
+        return this._firstValidTransition(this._findTransitionsFromState(a)) ??
+            this._firstValidTransition(this._findTransitionsFromState(b)) ??
+            (c !== null ? this._firstValidTransition(this._findTransitionsFromState(c)) : null);
+    }
+
     _findTransition(from, to) {
-        let transitions = [];
+        let transition = null;
 
         // If from and to are supplied, find transitions that include the required source and destination states
         if (from && to) {
-            transitions = transitions.concat(this._findTransitionsBetweenStates(from, to));
-        } else {
+            transition = this._firstValidTransition(this._findTransitionsBetweenStates(from, to));
+        } else if (!this._isTransitioning) {
             // If no transition is active, look for transitions from the active & any states.
-            if (!this._isTransitioning) {
-                transitions = transitions.concat(this._findTransitionsFromState(this._activeStateName));
-                transitions = transitions.concat(this._findTransitionsFromState(ANIM_STATE_ANY));
-            } else {
-                // Otherwise look for transitions from the previous and active states based on the current interruption source.
-                // Accept transitions from the any state unless the interruption source is set to none
-                switch (this._transitionInterruptionSource) {
-                    case ANIM_INTERRUPTION_PREV:
-                        transitions = transitions.concat(this._findTransitionsFromState(this._previousStateName));
-                        transitions = transitions.concat(this._findTransitionsFromState(ANIM_STATE_ANY));
-                        break;
-                    case ANIM_INTERRUPTION_NEXT:
-                        transitions = transitions.concat(this._findTransitionsFromState(this._activeStateName));
-                        transitions = transitions.concat(this._findTransitionsFromState(ANIM_STATE_ANY));
-                        break;
-                    case ANIM_INTERRUPTION_PREV_NEXT:
-                        transitions = transitions.concat(this._findTransitionsFromState(this._previousStateName));
-                        transitions = transitions.concat(this._findTransitionsFromState(this._activeStateName));
-                        transitions = transitions.concat(this._findTransitionsFromState(ANIM_STATE_ANY));
-                        break;
-                    case ANIM_INTERRUPTION_NEXT_PREV:
-                        transitions = transitions.concat(this._findTransitionsFromState(this._activeStateName));
-                        transitions = transitions.concat(this._findTransitionsFromState(this._previousStateName));
-                        transitions = transitions.concat(this._findTransitionsFromState(ANIM_STATE_ANY));
-                        break;
-                    case ANIM_INTERRUPTION_NONE:
-                    default:
-                }
+            transition = this._findTransitionFromStates(this._activeStateName, ANIM_STATE_ANY);
+        } else {
+            // Otherwise look for transitions from the previous and active states based on the current interruption source.
+            // Accept transitions from the any state unless the interruption source is set to none
+            switch (this._transitionInterruptionSource) {
+                case ANIM_INTERRUPTION_PREV:
+                    transition = this._findTransitionFromStates(this._previousStateName, ANIM_STATE_ANY);
+                    break;
+                case ANIM_INTERRUPTION_NEXT:
+                    transition = this._findTransitionFromStates(this._activeStateName, ANIM_STATE_ANY);
+                    break;
+                case ANIM_INTERRUPTION_PREV_NEXT:
+                    transition = this._findTransitionFromStates(this._previousStateName, this._activeStateName, ANIM_STATE_ANY);
+                    break;
+                case ANIM_INTERRUPTION_NEXT_PREV:
+                    transition = this._findTransitionFromStates(this._activeStateName, this._previousStateName, ANIM_STATE_ANY);
+                    break;
+                case ANIM_INTERRUPTION_NONE:
+                default:
             }
         }
 
-        // filter out transitions that don't have their conditions met
-        transitions = transitions.filter((transition) => {
-            // if the transition is moving to the already active state, ignore it
-            if (transition.to === this.activeStateName) {
-                return false;
-            }
-            // when an exit time is present, we should only exit if it falls within the current frame delta time.
-            // A transition out of a state without a timeline ignores its exit time, as it could never be met
-            if (transition.hasExitTime && hasTimeline(transition.from)) {
-                let progressBefore = this._getActiveStateProgressForTime(this._timeInStateBefore);
-                let progress = this._getActiveStateProgressForTime(this._timeInState);
-                // when the exit time is smaller than 1 and the state is looping, we should check for an exit each loop
-                if (transition.exitTime < 1.0 && this.activeState.loop) {
-                    progressBefore -= Math.floor(progressBefore);
-                    progress -= Math.floor(progress);
-                }
-                // if the delta time is 0 and the progress matches the exit time, the exitTime condition has been met
-                if (progress === progressBefore) {
-                    if (progress !== transition.exitTime) {
-                        return null;
-                    }
-                // otherwise if the delta time is greater than 0, return false if exit time isn't within the frames delta time
-                } else if (!(transition.exitTime > progressBefore && transition.exitTime <= progress)) {
-                    return null;
-                }
-            }
-            // if the exitTime condition has been met or is not present, check condition parameters
-            return this._transitionHasConditionsMet(transition);
-        });
-
         // return the highest priority transition to use
-        if (transitions.length > 0) {
-            const transition = transitions[0];
+        if (transition) {
             if (transition.to === ANIM_STATE_END) {
                 const startTransition = this._findTransitionsFromState(ANIM_STATE_START)[0];
                 transition.to = startTransition.to;
@@ -534,7 +613,7 @@ class AnimController {
             clip = this._animEvaluator.findClip(activeState.animations[i].name);
             if (!clip) {
                 const speed = Number.isFinite(activeState.animations[i].speed) ? activeState.animations[i].speed : activeState.speed;
-                clip = new AnimClip(activeState.animations[i].animTrack, this._timeInState, speed, true, activeState.loop, this._eventHandler);
+                clip = new AnimClip(activeState.animations[i].animTrack, this._timeInState, speed * this._playbackDirection, true, activeState.loop, this._eventHandler);
                 clip.name = activeState.animations[i].name;
                 this._animEvaluator.addClip(clip);
             } else {
@@ -549,7 +628,7 @@ class AnimController {
             if (hasTransitionOffset) {
                 clip.time = activeState.timelineDuration * transition.transitionOffset;
             } else {
-                const startTime = activeState.speed >= 0 ? 0 : this.activeStateDuration;
+                const startTime = clip.speed >= 0 ? 0 : this.activeStateDuration;
                 clip.time = startTime;
             }
         }
@@ -635,23 +714,32 @@ class AnimController {
         this._animEvaluator.rebind();
     }
 
-    update(dt) {
+    /**
+     * @param {number} dt - The time elapsed since the last update, in seconds.
+     * @param {boolean} [evaluate] - Whether the animation should be evaluated and applied. When
+     * false, the state graph, transitions and animation events still update.
+     */
+    update(dt, evaluate = true) {
         if (!this._playing) {
             return;
         }
         let state;
         let animation;
         let clip;
-        // update time when looping or when the active state is not at the end of its duration
-        if (this.activeState.loop || this._timeInState < this.activeStateDuration) {
-            const timeScale = this._activeStateTimeScale;
+        // update time when looping or when the active state is not at the end of its duration. The time
+        // in state advances at the time scale, so it runs towards the duration when playing forwards and
+        // towards minus the duration when playing backwards
+        const timeScale = this._activeStateTimeScale;
+        const reverse = timeScale < 0;
+        const stateEnd = reverse ? -this.activeStateDuration : this.activeStateDuration;
+        if (this.activeState.loop || (reverse ? this._timeInState > stateEnd : this._timeInState < stateEnd)) {
             this._timeInStateBefore = this._timeInState;
             this._timeInState += dt * timeScale;
-            // if the active state is not looping and the time in state is greater than the duration, set the time in state to the state duration
-            // and update the delta time accordingly. The time in state advances at the time scale, so divide by it to get back to real time
-            if (!this.activeState.loop && this._timeInState > this.activeStateDuration) {
-                this._timeInState = this.activeStateDuration;
-                dt = (this.activeStateDuration - this._timeInStateBefore) / timeScale;
+            // if the active state is not looping and the time in state is past its end, set the time in state to the end
+            // and update the delta time accordingly. Divide by the time scale to get back to real time
+            if (!this.activeState.loop && (reverse ? this._timeInState < stateEnd : this._timeInState > stateEnd)) {
+                this._timeInState = stateEnd;
+                dt = (stateEnd - this._timeInStateBefore) / timeScale;
             }
         }
 
@@ -711,13 +799,13 @@ class AnimController {
                     if (clip) {
                         clip.blendWeight = animation.normalizedWeight;
                         if (animation.parent.syncAnimations) {
-                            clip.speed = animation.speed;
+                            clip.speed = animation.speed * this._playbackDirection;
                         }
                     }
                 }
             }
         }
-        this._animEvaluator.update(dt, this.activeState.hasAnimations);
+        this._animEvaluator.update(dt, this.activeState.hasAnimations, evaluate);
     }
 
     findParameter = (name) => {

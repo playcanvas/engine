@@ -1,4 +1,4 @@
-import { hash32Fnv1a } from '../../core/hash.js';
+import { StringIds } from '../../core/string-ids.js';
 import {
     LIGHTTYPE_DIRECTIONAL,
     MASK_AFFECT_DYNAMIC, MASK_AFFECT_RUNTIME
@@ -36,8 +36,14 @@ const compareSlots = (a, b) => {
     return (a._type - b._type) || (lightSlotRank(a) - lightSlotRank(b)) || (a.key - b.key);
 };
 
-/** @type {number[]} */
-const _keys = [];
+/**
+ * The ids of the light list keys. A key is the layout of the lights, so its id stands for it in the
+ * shader variant hash. An id rather than a hash of the lights, as two layouts with the same hash
+ * would share their shaders, which are processed against the view uniform format of one of them.
+ *
+ * @type {StringIds}
+ */
+const _keyIds = new StringIds();
 
 /**
  * The lights of a set that take part in rendering, in the forms the renderer consumes. A layer
@@ -80,11 +86,11 @@ class LightList {
     key = '';
 
     /**
-     * A hash of {@link LightList#key}, for the shader variant hash.
+     * The unique id of {@link LightList#key}, for the shader variant hash.
      *
      * @type {number}
      */
-    hash = 0;
+    hash = _keyIds.get(this.key);
 
     /**
      * Whether the slots were built for clustered lighting.
@@ -127,13 +133,10 @@ class LightList {
 
         let key = '';
         for (let i = 0; i < slots.length; i++) {
-            const lightKey = slots[i].key;
-            _keys.push(lightKey);
-            key += `${lightKey},`;
+            key += `${slots[i].key},`;
         }
         this.key = key;
-        this.hash = _keys.length > 0 ? hash32Fnv1a(_keys) : 0;
-        _keys.length = 0;
+        this.hash = _keyIds.get(key);
     }
 }
 

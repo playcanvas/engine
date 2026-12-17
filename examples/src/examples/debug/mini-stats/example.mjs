@@ -1,5 +1,4 @@
 // @config
-// @flag ENGINE=performance
 //
 // Watch a field of objects build and dissolve as entities, materials, vertex buffers and textures
 // are allocated and released. A user counter plots a sine wave independently of the engine stats.
@@ -92,7 +91,7 @@ options.stats = [
         watermark: 2000
     },
 
-    // Total number of primitives, in 1000s (debug / profiler builds)
+    // Total number of primitives, in 1000s (debug builds only)
     {
         name: 'Primitives',
         stats: ['primitiveCount'],

@@ -30,6 +30,15 @@ class WebgpuXrBridge {
     _layer = null;
 
     /**
+     * A projection layer made at a new framebuffer scale that the session does not present yet.
+     * Frames draw into {@link WebgpuXrBridge#_layer} until the session presents it.
+     *
+     * @type {XRProjectionLayer|null}
+     * @private
+     */
+    _pendingLayer = null;
+
+    /**
      * Last known immersive color buffer size in pixels (updated in {@link WebgpuXrBridge#beginFrame}).
      *
      * @type {Vec2}
@@ -61,6 +70,7 @@ class WebgpuXrBridge {
     destroy(device) {
         this._binding = null;
         this._layer = null;
+        this._pendingLayer = null;
         this._acquireFailures = 0;
         this._cachedFramebufferSize.set(0, 0);
         device._clearXrState();
@@ -74,6 +84,7 @@ class WebgpuXrBridge {
         const device = this.xrBridge.device;
 
         device._clearXrState();
+        this._updateLayer();
 
         if (!this._binding || !this._layer || !referenceSpace) {
             return;
@@ -178,6 +189,22 @@ class WebgpuXrBridge {
     }
 
     /**
+     * Once the session presents a layer made at a new framebuffer scale, makes it the layer frames
+     * draw into and destroys the layer it replaces. Runs before every use of the layer in a frame,
+     * as the frame's size and viewports are read before {@link WebgpuXrBridge#beginFrame}.
+     *
+     * @private
+     */
+    _updateLayer() {
+        const pending = this._pendingLayer;
+        if (pending && this.xrBridge._session?.renderState.layers?.includes(pending)) {
+            this._layer?.destroy?.();
+            this._layer = pending;
+            this._pendingLayer = null;
+        }
+    }
+
+    /**
      * Makes the WebXR WebGPU binding and projection layer again for the current session, with the
      * session's own framebuffer scale and the lost layer's fixed foveation, and destroys the lost
      * layer. The depth range is left as it is, as one changed earlier in the frame is not yet in
@@ -258,10 +285,13 @@ class WebgpuXrBridge {
     }
 
     /**
+     * The newest projection layer, which the fixed foveation is set on: one made at a new
+     * framebuffer scale that the session does not present yet, or else the current one.
+     *
      * @returns {any} // `XRProjectionLayer | null`; using `any` to avoid exporting WebXR GPU types in published typings.
      */
     get presentationLayer() {
-        return this._layer;
+        return this._pendingLayer ?? this._layer;
     }
 
     /**
@@ -276,6 +306,7 @@ class WebgpuXrBridge {
      * @param {Vec2} out - Width in {@link Vec2#x}, height in {@link Vec2#y}.
      */
     getFramebufferSize(_frame, out) {
+        this._updateLayer();
         const layer = this._layer;
         if (layer) {
             const lw = layer.textureWidth ?? layer.width;
@@ -298,6 +329,7 @@ class WebgpuXrBridge {
      * @returns {XRViewport} Viewport for this view, or zeros if unavailable.
      */
     getViewport(_frame, xrView) {
+        this._updateLayer();
         if (this._binding && this._layer) {
             try {
                 const sub = this._binding.getViewSubImage(this._layer, xrView);
@@ -313,6 +345,8 @@ class WebgpuXrBridge {
     /**
      * Makes the binding and projection layer and presents the layer. Both are kept only once both
      * are made, so a failure to make the layer leaves the bridge's binding and layer as they were.
+     * A layer made at a new framebuffer scale that the session does not present yet is destroyed,
+     * as it never will be.
      *
      * @param {XRSession} session - XR session.
      * @param {object} options - Presentation options.
@@ -342,29 +376,13 @@ class WebgpuXrBridge {
             return;
         }
 
-        const colorFormat = binding.getPreferredColorFormat();
-
-        const layerOpts = {
-            colorFormat,
-            scaleFactor: options.framebufferScaleFactor
-        };
-
-        // Prefer texture-array for stereo (per-eye array layers); some runtimes only support 'texture'.
-        let layer;
-        try {
-            layer = binding.createProjectionLayer({
-                ...layerOpts,
-                textureType: 'texture-array'
-            });
-        } catch {
-            layer = binding.createProjectionLayer({
-                ...layerOpts,
-                textureType: 'texture'
-            });
-        }
+        const layer = this._createLayer(binding, options.framebufferScaleFactor);
 
         this._binding = binding;
         this._layer = layer;
+
+        this._pendingLayer?.destroy?.();
+        this._pendingLayer = null;
 
         const renderState = { layers: [layer] };
         if (options.depthNear !== undefined && options.depthFar !== undefined) {
@@ -372,6 +390,70 @@ class WebgpuXrBridge {
             renderState.depthFar = options.depthFar;
         }
         session.updateRenderState(renderState);
+    }
+
+    /**
+     * @param {XRGPUBinding} binding - The binding to make the layer with.
+     * @param {number} scaleFactor - Resolved framebuffer scale factor.
+     * @returns {XRProjectionLayer} A new projection layer, of the binding's preferred color format.
+     * @private
+     */
+    _createLayer(binding, scaleFactor) {
+        const layerOpts = {
+            colorFormat: binding.getPreferredColorFormat(),
+            scaleFactor
+        };
+
+        // Prefer texture-array for stereo (per-eye array layers); some runtimes only support 'texture'.
+        try {
+            return binding.createProjectionLayer({
+                ...layerOpts,
+                textureType: 'texture-array'
+            });
+        } catch {
+            return binding.createProjectionLayer({
+                ...layerOpts,
+                textureType: 'texture'
+            });
+        }
+    }
+
+    /**
+     * Makes a projection layer at a new framebuffer scale, with the fixed foveation of the newest
+     * layer, and presents it, leaving the depth range as it is. Until the session presents it, from
+     * the next frame, frames go on drawing into the current layer, as one the session does not
+     * present would never be seen. A layer made at a new scale earlier that the session does not
+     * present yet is destroyed. Reports, rather than throws, a failure to make the layer, which
+     * keeps the current one.
+     *
+     * @param {number} framebufferScaleFactor - Resolved framebuffer scale factor.
+     */
+    setFramebufferScaleFactor(framebufferScaleFactor) {
+        const session = this.xrBridge._session;
+        if (!session || !this._binding || !this._layer) {
+            return;
+        }
+
+        // the session may already present a layer made earlier, which then becomes the current one
+        this._updateLayer();
+
+        let layer;
+        try {
+            layer = this._createLayer(this._binding, framebufferScaleFactor);
+        } catch (ex) {
+            this.xrBridge._onBindingError?.(ex);
+            return;
+        }
+
+        const newest = this._pendingLayer ?? this._layer;
+        if ((newest.fixedFoveation ?? null) !== null && (layer.fixedFoveation ?? null) !== null) {
+            layer.fixedFoveation = newest.fixedFoveation;
+        }
+
+        this._pendingLayer?.destroy?.();
+        this._pendingLayer = layer;
+
+        session.updateRenderState({ layers: [layer] });
     }
 
     /**
@@ -447,6 +529,7 @@ class WebgpuXrBridge {
 
         this._binding = null;
         this._layer = null;
+        this._pendingLayer = null;
         this._acquireFailures = 0;
         this._cachedFramebufferSize.set(0, 0);
         device._clearXrState();

@@ -16,6 +16,7 @@ import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_R16F, PIXELFORMAT_R32F, PIXELFORMAT_RG16F, PIXELFORMAT_RG32F,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F,
     DISPLAYFORMAT_LDR,
+    SHADERLANGUAGE_GLSL,
     semanticToLocation,
     FRONTFACE_CCW
 } from './constants.js';
@@ -39,6 +40,7 @@ import { UniformBuffer } from './uniform-buffer.js';
  * @import { MeshInstanceStorage } from './mesh-instance-storage.js'
  * @import { RenderTarget } from './render-target.js'
  * @import { Shader } from './shader.js'
+ * @import { ShaderChunkCollection } from './shader-chunk-collection.js'
  * @import { Texture } from './texture.js'
  * @import { DrawCommands } from './draw-commands.js';
  */
@@ -289,6 +291,17 @@ class GraphicsDevice extends EventHandler {
     supportsIndirectDraw = false;
 
     /**
+     * True if indirect draw commands can use a non-zero `firstInstance` (WebGPU only, requires the
+     * `indirect-first-instance` feature). When false, the GPU skips any indirect draw whose
+     * `firstInstance` is not zero. This applies to {@link DrawCommands#add} on WebGPU, and to the
+     * commands written for {@link MeshInstance#setIndirect}.
+     *
+     * @type {boolean}
+     * @readonly
+     */
+    supportsIndirectFirstInstance = false;
+
+    /**
      * True if the vertex shaders can read the model and normal matrices of a mesh instance from
      * a storage buffer the device holds, see {@link GraphicsDevice#meshInstanceStorage} (WebGPU
      * only).
@@ -315,6 +328,62 @@ class GraphicsDevice extends EventHandler {
      * @type {boolean}
      */
     supportsCompute = false;
+
+    /**
+     * The shading language the engine generates its shaders in on this device,
+     * {@link SHADERLANGUAGE_GLSL} or {@link SHADERLANGUAGE_WGSL}. Shader code selects the language
+     * using this instead of the type of the device, so that the null device can generate either.
+     *
+     * @type {string}
+     * @ignore
+     */
+    shaderLanguage = SHADERLANGUAGE_GLSL;
+
+    /**
+     * The platform chunks added to every GLSL vertex and fragment shader: `vertexHeader`,
+     * `fragmentHeader` and `shared`. Null when the device cannot run GLSL shaders. Each device
+     * implementation imports only its own chunks, so the chunks of other devices can be dropped by
+     * tree-shaking.
+     *
+     * @type {ShaderChunkCollection|null}
+     * @ignore
+     */
+    platformChunksGLSL = null;
+
+    /**
+     * The platform chunks added to every WGSL vertex and fragment shader: `vertexHeader`,
+     * `fragmentHeader`, `shared` and `halfTypes`. Null when the device cannot run WGSL shaders.
+     *
+     * @type {ShaderChunkCollection|null}
+     * @ignore
+     */
+    platformChunksWGSL = null;
+
+    /**
+     * The built-in includes available to every compute shader, keyed by include name. Null when the
+     * device does not support compute shaders.
+     *
+     * @type {ShaderChunkCollection|null}
+     * @ignore
+     */
+    computeChunks = null;
+
+    /**
+     * The features installed on the device, so that each is installed once.
+     *
+     * @type {Set<object>}
+     * @ignore
+     */
+    features = new Set();
+
+    /**
+     * The names of the features installed on the device, recorded in debug builds only. Debug
+     * checks ask for a feature by name, so that they do not import, and bundle, the feature itself.
+     *
+     * @type {Set<string>}
+     * @ignore
+     */
+    featureNames = new Set();
 
     /**
      * True if the device can read from StorageTexture in the compute shader. By default, the
@@ -476,6 +545,39 @@ class GraphicsDevice extends EventHandler {
     shaders = [];
 
     /**
+     * True while a precompile pass renders, see {@link GraphicsDevice#startPrecompilePass}.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    _precompilePass = false;
+
+    /**
+     * True when a precompile, see {@link AppBase#precompile}, needs a warm-up step to fully compile
+     * the shaders. On some backends a shader is not fully compiled when its compilation reports
+     * completion - the browser finishes compiling it the first time it is used for a draw, which
+     * then causes a stall during rendering. For example, WebGL in Chrome on macOS translates it
+     * to Metal, and compiles it for the GPU only when it first draws with it.
+     *
+     * On such a device, once the shaders have compiled, the precompile renders the frame once more
+     * with the draws enabled - the warm-up - so that this last step happens during loading instead.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    precompileNeedsWarmup = false;
+
+    /**
+     * True while the warm-up of a precompile renders, see
+     * {@link GraphicsDevice#precompileNeedsWarmup}. The precompile passes then draw, while
+     * otherwise they skip the draws.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    precompileWarmup = false;
+
+    /**
      * A set of currently created textures.
      *
      * @type {Set<Texture>}
@@ -527,6 +629,15 @@ class GraphicsDevice extends EventHandler {
      * @ignore
      */
     usesMeshBindGroups = false;
+
+    /**
+     * True if the device supports rendering with a reversed depth buffer, see
+     * {@link CameraComponent#reverseZ}. Supported on WebGPU.
+     *
+     * @type {boolean}
+     * @readonly
+     */
+    supportsReverseZ = false;
 
     /**
      * True if the device supports clip distances (WebGPU only). Clip distances allow you to restrict
@@ -609,6 +720,23 @@ class GraphicsDevice extends EventHandler {
     supportsShaderF16 = false;
 
     /**
+     * True if the device supports 64-bit unsigned atomic minimum and maximum operations on
+     * `atomic<vec2u>` values in storage buffers (WebGPU only). Component 0 holds the least
+     * significant 32 bits and component 1 the most significant 32 bits, and the values are
+     * compared as a single 64-bit unsigned integer. Shaders use the `atomicStoreMin` and
+     * `atomicStoreMax` built-in functions, which do not return a value; `atomicLoad` is not
+     * available, so read the results in a later pass by binding the buffer as `array<vec2u>`. A
+     * typical use is a visibility buffer for software rasterization, with the depth in the most
+     * significant bits and an ID in the least significant bits. The
+     * `enable atomic_vec2u_min_max;` directive is automatically injected into WGSL shaders, and
+     * the shader define `CAPS_ATOMIC_VEC2U_MIN_MAX` is set, when this feature is available.
+     *
+     * @type {boolean}
+     * @readonly
+     */
+    supportsAtomicVec2uMinMax = false;
+
+    /**
      * True if HTML elements (e.g. `<div>`) can be used as texture sources via the HTML-in-Canvas
      * API. When supported, an HTML element with the `drawable` attribute, appended to a canvas with
      * the `content="drawable"` attribute, can be passed to {@link Texture#setSource} and rendered as
@@ -637,7 +765,8 @@ class GraphicsDevice extends EventHandler {
 
     /**
      * True if small-float textures with format {@link PIXELFORMAT_RG11B10F} can be used as a frame
-     * buffer. This is always true on WebGL2, but optional on WebGPU device.
+     * buffer. On WebGL2 this requires the EXT_color_buffer_float extension, and so matches
+     * {@link GraphicsDevice#textureFloatRenderable}. It is optional on WebGPU device.
      *
      * @type {boolean}
      * @readonly
@@ -811,16 +940,25 @@ class GraphicsDevice extends EventHandler {
         this.buffers = new Set();
 
         this._vram = {
-            // #if _PROFILER
             texShadow: 0,
             texAsset: 0,
             texLightmap: 0,
-            // #endif
             tex: 0,
             vb: 0,
             ib: 0,
             ub: 0,
-            sb: 0
+            sb: 0,
+
+            // the totals, read by AppStats#vram of every application on this device
+            get totalUsed() {
+                return this.tex + this.vb + this.ib + this.ub + this.sb;
+            },
+            get geom() {
+                return this.vb + this.ib;
+            },
+            get buffers() {
+                return this.ub + this.sb;
+            }
         };
 
         this._shaderStats = {
@@ -892,6 +1030,7 @@ class GraphicsDevice extends EventHandler {
         if (this.supportsDualSourceBlending) capsDefines.set('CAPS_DUAL_SOURCE_BLENDING', '');
         if (this.supportsPrimitiveIndex) capsDefines.set('CAPS_PRIMITIVE_INDEX', '');
         if (this.supportsShaderF16) capsDefines.set('CAPS_SHADER_F16', '');
+        if (this.supportsAtomicVec2uMinMax) capsDefines.set('CAPS_ATOMIC_VEC2U_MIN_MAX', '');
         if (this.supportsSubgroups) capsDefines.set('CAPS_SUBGROUPS', '');
         if (this.supportsSubgroupSizeControl) capsDefines.set('CAPS_SUBGROUP_SIZE_CONTROL', '');
         if (this.supportsSubgroupId) capsDefines.set('CAPS_SUBGROUP_ID', '');
@@ -1419,6 +1558,17 @@ class GraphicsDevice extends EventHandler {
     }
 
     /**
+     * Sets whether the current render pass renders into a reversed depth buffer, see
+     * {@link RenderPass#reverseZ}. Called by the render pass when it renders.
+     *
+     * @param {boolean} reverseZ - True for a reversed depth buffer.
+     * @ignore
+     */
+    setReverseZ(reverseZ) {
+        Debug.assert(!reverseZ || this.supportsReverseZ, 'Reverse-z is not supported by the graphics device.');
+    }
+
+    /**
      * Controls how triangles are culled based on their face direction. The default cull mode is
      * {@link CULLFACE_BACK}.
      *
@@ -1515,6 +1665,51 @@ class GraphicsDevice extends EventHandler {
     }
 
     /**
+     * Starts a precompile pass: the rendering until {@link GraphicsDevice#endPrecompilePass}
+     * compiles the shaders and the render pipelines it needs, without rendering anything, see
+     * {@link AppBase#precompile}. Shaders and pipelines which are not ready yet are compiled in
+     * parallel, and their draws are skipped instead of waiting for them.
+     *
+     * @param {RenderTarget|null} renderTarget - The render target the rendering is for, or null
+     * for the back buffer. It is not rendered to.
+     * @ignore
+     */
+    startPrecompilePass(renderTarget) {
+    }
+
+    /**
+     * Ends a precompile pass started by {@link GraphicsDevice#startPrecompilePass}.
+     *
+     * @ignore
+     */
+    endPrecompilePass() {
+    }
+
+    /**
+     * Ends a frame which only precompiled, without rendering, see {@link AppBase#precompile}. The
+     * frame does not start or end as a rendered frame does, as that would present an empty frame,
+     * but the work recorded during it, such as compute dispatches, is completed as at the end of
+     * a frame.
+     *
+     * @ignore
+     */
+    precompileFrameEnd() {
+        // expire frame-scoped draw commands, as frameEnd does
+        this.drawCommandsVersion++;
+    }
+
+    /**
+     * Returns the number of shaders and render pipelines still compiling, see
+     * {@link AppBase#precompile}. Zero on devices which cannot tell.
+     *
+     * @returns {number} The number of shaders and render pipelines still compiling.
+     * @ignore
+     */
+    getPrecompilePendingCount() {
+        return 0;
+    }
+
+    /**
      * Retrieves the first available slot in the {@link indirectDrawBuffer} used for indirect
      * rendering, which can be utilized by a {@link Compute} shader to generate indirect draw
      * parameters and by {@link MeshInstance#setIndirect} to configure indirect draw calls.
@@ -1535,7 +1730,9 @@ class GraphicsDevice extends EventHandler {
      * Returns the buffer used to store arguments for indirect draw calls. The size of the buffer is
      * controlled by the {@link maxIndirectDrawCount} property. This buffer can be passed to a
      * {@link Compute} shader along with a slot obtained by calling {@link getIndirectDrawSlot}, in
-     * order to prepare indirect draw parameters. Also see {@link MeshInstance#setIndirect}.
+     * order to prepare indirect draw parameters. Also see {@link MeshInstance#setIndirect}. The
+     * buffer can also be read back, see {@link StorageBuffer#read}, for example to inspect the
+     * parameters a compute shader wrote.
      *
      * Only available on WebGPU, returns null on other platforms.
      *
@@ -1563,7 +1760,8 @@ class GraphicsDevice extends EventHandler {
      * Returns the buffer used to store arguments for indirect compute dispatch calls. The size of
      * the buffer is controlled by the {@link maxIndirectDispatchCount} property. This buffer can
      * be passed to a {@link Compute} shader along with a slot obtained by calling
-     * {@link getIndirectDispatchSlot}, in order to prepare indirect dispatch parameters.
+     * {@link getIndirectDispatchSlot}, in order to prepare indirect dispatch parameters. The
+     * buffer can also be read back, see {@link StorageBuffer#read}.
      *
      * Only available on WebGPU, returns null on other platforms.
      *
@@ -1595,20 +1793,16 @@ class GraphicsDevice extends EventHandler {
 
         if (target.initialized) return;
 
-        // #if _PROFILER
         const startTime = now();
         this.fire('fbo:create', {
             timestamp: startTime,
             target: this
         });
-        // #endif
 
         target.init();
         this.targets.add(target);
 
-        // #if _PROFILER
         this._renderTargetCreationTime += now() - startTime;
-        // #endif
     }
 
     /**
@@ -1822,7 +2016,7 @@ class GraphicsDevice extends EventHandler {
      * - {@link DEVICETYPE_WEBGL2}
      * - {@link DEVICETYPE_WEBGPU}
      *
-     * @type {DEVICETYPE_WEBGL2|DEVICETYPE_WEBGPU}
+     * @type {typeof DEVICETYPE_WEBGL2|typeof DEVICETYPE_WEBGPU}
      */
     get deviceType() {
         return this._deviceType;

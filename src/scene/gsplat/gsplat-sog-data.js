@@ -18,6 +18,18 @@ import { ShaderUtils } from '../shader-lib/shader-utils.js';
 import glslSogCentersPS from '../shader-lib/glsl/chunks/gsplat/frag/gsplatSogCenters.js';
 import wgslSogCentersPS from '../shader-lib/wgsl/chunks/gsplat/frag/gsplatSogCenters.js';
 
+/**
+ * A holder's handle on its source textures, which may be shared with other holders. Issued by the
+ * texture cache of the framework-level SOG parsers.
+ *
+ * @typedef {object} GSplatTextureHandle
+ * @property {() => void} release - Releases the textures; each is destroyed once nothing holds it.
+ * Calling it again does nothing.
+ * @property {() => void} releaseSource - Drops the CPU-side source of the textures this holder
+ * was the first to hold; the first holder of a texture decides for all that share it.
+ * @ignore
+ */
+
 const SH_C0 = 0.28209479177387814;
 
 const readImageDataAsync = (texture) => {
@@ -69,10 +81,10 @@ class GSplatSogIterator {
         const v3 = meta.version === 3;
         // v2 and v3 dequantize through codebooks, v1 through min/max ranges
         const codebooks = meta.version >= 2;
-        const means_l_data = (p || (r && v3)) && data.means_l._levels[0];
-        const means_u_data = (p || (r && v3)) && data.means_u._levels[0];
-        const quats_data = r && !v3 && data.quats._levels[0];
-        const scales_data = (s || (r && v3)) && data.scales._levels[0];
+        const means_l_data = p && data.means_l._levels[0];
+        const means_u_data = p && data.means_u._levels[0];
+        const quats_data = r && data.quats._levels[0];
+        const scales_data = s && data.scales._levels[0];
         const sh0_data = c && data.sh0._levels[0];
         const sh_labels_data = sh && data.sh_labels._levels[0];
         const sh_centroids_data = sh && data.sh_centroids._levels[0];
@@ -95,11 +107,11 @@ class GSplatSogIterator {
             }
 
             if (r && v3) {
-                // v3: 24-bit exponential map, one byte in each of the means_l, means_u and scales
-                // alpha channels: p = (b - 128) / 127, q = (cos t, sin t * p / |p|), t = |p| * pi / 2
-                const px = (means_l_data[i * 4 + 3] - 128) / 127;
-                const py = (means_u_data[i * 4 + 3] - 128) / 127;
-                const pz = (scales_data[i * 4 + 3] - 128) / 127;
+                // v3: 24-bit exponential map in the quats rgb channels:
+                // p = (b - 128) / 127, q = (cos t, sin t * p / |p|), t = |p| * pi / 2
+                const px = (quats_data[i * 4 + 0] - 128) / 127;
+                const py = (quats_data[i * 4 + 1] - 128) / 127;
+                const pz = (quats_data[i * 4 + 2] - 128) / 127;
                 const len = Math.sqrt(px * px + py * py + pz * pz);
                 const t = len * Math.PI * 0.5;
                 const k = len > 1e-12 ? Math.sin(t) / len : Math.PI * 0.5;
@@ -206,11 +218,32 @@ class GSplatSogData {
     sh_labels;
 
     /**
-     * V3 per-gaussian blind data textures (RGBA8), one per `meta.blind` entry.
+     * V3 per-gaussian blind data textures, one per `meta.blind` entry: RGBA8 (from WebP), or an
+     * integer format (R32U / RG32U / RGBA32U) for entries with a `format`.
      *
      * @type {Texture[]}
      */
     blind = [];
+
+    /**
+     * Textures this data owns and destroys even when its other textures come from a shared
+     * texture cache (see {@link GSplatSogData#textureHandle}): the integer blind textures, which
+     * the parser creates from raw data.
+     *
+     * @type {Texture[]}
+     */
+    ownedTextures = [];
+
+    /**
+     * Handle on the source textures, set by the parser when it takes them from a shared texture
+     * cache. When set, {@link GSplatSogData#destroy} releases the handle instead of destroying the
+     * textures, and the cache destroys each texture once nothing holds it, so several SOG files
+     * can share one texture (for example one SH palette). When null, this data owns its source
+     * textures and destroys them.
+     *
+     * @type {GSplatTextureHandle|null}
+     */
+    textureHandle = null;
 
     /**
      * V2/V3 codebook LUT (256x1 RGBA32F): .r = scales, .g = sh0, .b = shN, .a unused.
@@ -250,14 +283,24 @@ class GSplatSogData {
     shBands = 0;
 
     _destroyGpuResources() {
-        this.means_l?.destroy();
-        this.means_u?.destroy();
-        this.quats?.destroy();
-        this.scales?.destroy();
-        this.sh0?.destroy();
-        this.sh_centroids?.destroy();
-        this.sh_labels?.destroy();
-        this.blind.forEach(t => t.destroy());
+        if (this.textureHandle) {
+            // shared textures: the cache destroys them once their last holder releases them.
+            // Releasing the handle again does nothing, so destroy() stays safe to repeat.
+            this.textureHandle.release();
+        } else {
+            this.means_l?.destroy();
+            this.means_u?.destroy();
+            this.quats?.destroy();
+            this.scales?.destroy();
+            this.sh0?.destroy();
+            this.sh_centroids?.destroy();
+            this.sh_labels?.destroy();
+            this.blind.forEach((t) => {
+                if (!this.ownedTextures.includes(t)) t.destroy();
+            });
+        }
+        this.ownedTextures.forEach(t => t.destroy());
+        this.ownedTextures.length = 0;
         this.codebookTexture?.destroy();
         this.codebookTexture = null;
     }
@@ -344,7 +387,7 @@ class GSplatSogData {
         const { means_l, means_u, quats, scales, sh0, sh_labels, sh_centroids } = this;
         means_l._levels[0] = await readImageDataAsync(means_l);
         means_u._levels[0] = await readImageDataAsync(means_u);
-        if (quats) quats._levels[0] = await readImageDataAsync(quats);
+        quats._levels[0] = await readImageDataAsync(quats);
         scales._levels[0] = await readImageDataAsync(scales);
         sh0._levels[0] = await readImageDataAsync(sh0);
 

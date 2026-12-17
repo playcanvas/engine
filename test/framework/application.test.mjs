@@ -15,7 +15,9 @@ import { Lightmapper } from '../../src/framework/lightmapper/lightmapper.js';
 import { SceneRegistry } from '../../src/framework/scene-registry.js';
 import { ScriptRegistry } from '../../src/framework/script/script-registry.js';
 import { XrManager } from '../../src/framework/xr/xr-manager.js';
+import { PIXELFORMAT_RGBA8 } from '../../src/platform/graphics/constants.js';
 import { GraphicsDevice } from '../../src/platform/graphics/graphics-device.js';
+import { Texture } from '../../src/platform/graphics/texture.js';
 import { BatchManager } from '../../src/scene/batching/batch-manager.js';
 import { Mesh } from '../../src/scene/mesh.js';
 import { Render } from '../../src/scene/render.js';
@@ -199,6 +201,99 @@ describe('Application', function () {
             expect(done.calledOnce).to.equal(true);
         });
 
+    });
+
+    describe('#setSkybox', function () {
+
+        const faceUrls = ['posx.png', 'negx.png', 'posy.png', 'negy.png', 'posz.png', 'negz.png'];
+
+        beforeEach(function () {
+            // images can't be decoded here, so the image parser skips the decode and creates the
+            // texture it would create for a PNG image
+            const imgParser = app.loader.getHandler('texture').imgParser;
+            imgParser.load = (url, callback) => callback(null, {});
+            imgParser.open = (url, data, device, textureOptions) => new Texture(device, {
+                width: 4,
+                height: 4,
+                format: PIXELFORMAT_RGBA8,
+                ...textureOptions
+            });
+        });
+
+        // a skybox asset with a prefiltered env atlas and the faces of the cubemap
+        const createSkyboxAsset = () => {
+            const asset = new Asset('sky', 'cubemap', { url: 'atlas.png', filename: 'atlas.png' }, { textures: faceUrls });
+            app.assets.add(asset);
+            return asset;
+        };
+
+        const loaded = asset => new Promise((resolve) => {
+            asset.ready(resolve);
+        });
+        const changed = asset => new Promise((resolve) => {
+            asset.once('change', resolve);
+        });
+
+        it('loads the faces once the scene displays the skybox at mip level 0', async function () {
+            const { scene } = app;
+            scene.skyboxMip = 2;
+            const asset = createSkyboxAsset();
+            app.setSkybox(asset);
+            await loaded(asset);
+            expect(asset.loadFaces).to.not.equal(true);
+            expect(scene.skybox).to.equal(null);
+            expect(scene.envAtlas).to.not.equal(null);
+
+            const facesLoaded = changed(asset);
+            scene.skyboxMip = 0;
+            expect(asset.loadFaces).to.equal(true);
+            await facesLoaded;
+            expect(scene.skybox.cubemap).to.equal(true);
+        });
+
+        it('loads the faces when the scene changes to mip level 0 after the load chose its textures', async function () {
+            const { scene } = app;
+
+            // the images load later, so that the mip level changes while the asset loads
+            const requested = [];
+            let onRequest;
+            const firstRequest = new Promise((resolve) => {
+                onRequest = resolve;
+            });
+            app.loader.getHandler('texture').imgParser.load = (url, callback) => {
+                requested.push(url);
+                onRequest();
+                setTimeout(() => callback(null, {}), 10);
+            };
+
+            scene.skyboxMip = 2;
+            const asset = createSkyboxAsset();
+            app.setSkybox(asset);
+
+            // change the mip level once the load has chosen its textures: the atlas, not the faces
+            await firstRequest;
+            expect(requested).to.have.lengthOf(1);
+            expect(asset.loading).to.equal(true);
+            scene.skyboxMip = 0;
+
+            await loaded(asset);
+            expect(asset.loadFaces).to.equal(true);
+            await changed(asset);
+            expect(scene.skybox.cubemap).to.equal(true);
+            expect(requested).to.have.lengthOf(7);
+        });
+
+        it('stops following the mip level of the scene once the skybox is removed', async function () {
+            const { scene } = app;
+            scene.skyboxMip = 2;
+            const asset = createSkyboxAsset();
+            app.setSkybox(asset);
+            await loaded(asset);
+
+            app.setSkybox(null);
+            scene.skyboxMip = 0;
+            expect(asset.loadFaces).to.not.equal(true);
+        });
     });
 
 });

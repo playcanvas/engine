@@ -56,6 +56,13 @@ describe('ImageElement', function () {
         }
     }
 
+    // whether the element follows an asset, through the asset's own events or the registry's
+    // events for it. The change event is left out, as the sprite asset handler listens to it.
+    function isFollowed(asset) {
+        return asset.hasEvent('load') || asset.hasEvent('remove') ||
+            ['load', 'remove', 'unload'].some(name => app.assets.hasEvent(`${name}:${asset.id}`));
+    }
+
     function loadAllAssets(cb) {
         app.assets.prefix = '';
 
@@ -116,43 +123,18 @@ describe('ImageElement', function () {
 
     it('Destroy Sprite Image Element', function () {
         const e = new Entity();
-
-        // patch
-        let destroyed = false;
-        const _onSpriteAssetLoaded = ImageElement.prototype._onSpriteAssetLoaded;
-        ImageElement.prototype._onSpriteAssetLoaded = function () {
-            if (destroyed) {
-                ok(false, '_onSpriteAssetLoaded called after Element is destroyed'); // eslint-disable-line no-undef
-            } else {
-                _onSpriteAssetLoaded.apply(this, arguments);
-            }
-        };
-
         e.addComponent('element', {
             type: 'image',
             spriteAsset: assets.sprite
         });
 
         e.destroy();
-        destroyed = true;
 
         expect(!e.element).to.exist;
+        expect(isFollowed(assets.sprite)).to.be.false;
     });
 
     it('Destroy Texture Image Element', function (done) {
-        // patch
-        let destroyed = false;
-        const _onTextureLoad = ImageElement.prototype._onTextureLoad;
-        ImageElement.prototype._onTextureLoad = function () {
-            if (destroyed) {
-                fail('_onTextureLoad called after Element is destroyed'); // eslint-disable-line no-undef
-                done();
-            } else {
-                _onTextureLoad.apply(this, arguments);
-            }
-        };
-
-
         const e = new Entity();
         e.addComponent('element', {
             type: 'image',
@@ -160,33 +142,18 @@ describe('ImageElement', function () {
         });
 
         e.destroy();
-        destroyed = true;
+        expect(isFollowed(assets.texture)).to.be.false;
 
         assets.texture.unload();
         app.assets.load(assets.texture);
 
         assets.texture.once('load', function () {
             expect(!e.element).to.exist;
-
-            ImageElement.prototype._onTextureLoad = _onTextureLoad;
             done();
         });
     });
 
     it('Destroy Material Image Element', function (done) {
-        // patch
-        let destroyed = false;
-        const _onMaterialLoad = ImageElement.prototype._onMaterialLoad;
-        ImageElement.prototype._onMaterialLoad = function () {
-            if (destroyed) {
-                fail(false, '_onMaterialLoad called after Element is destroyed'); // eslint-disable-line no-undef
-                done();
-            } else {
-                _onMaterialLoad.apply(this, arguments);
-            }
-        };
-
-
         const e = new Entity();
         e.addComponent('element', {
             type: 'image',
@@ -194,21 +161,18 @@ describe('ImageElement', function () {
         });
 
         e.destroy();
-        destroyed = true;
+        expect(isFollowed(assets.material)).to.be.false;
 
         assets.material.unload();
         app.assets.load(assets.material);
         assets.material.once('load', function () {
             expect(!e.element).to.exist;
-            ImageElement.prototype._onMaterialLoad = _onMaterialLoad;
             done();
         });
     });
 
     it('Texture asset unbound on destroy', function () {
-        expect(assets.texture.hasEvent('change')).to.be.false;
-        expect(assets.texture.hasEvent('load')).to.be.false;
-        expect(assets.texture.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.texture)).to.be.false;
 
         const e = new Entity();
         e.addComponent('element', {
@@ -217,21 +181,15 @@ describe('ImageElement', function () {
         });
         app.root.addChild(e);
 
-        expect(assets.texture.hasEvent('change')).to.be.true;
-        expect(assets.texture.hasEvent('load')).to.be.true;
-        expect(assets.texture.hasEvent('remove')).to.be.true;
+        expect(isFollowed(assets.texture)).to.be.true;
 
         e.destroy();
 
-        expect(assets.texture.hasEvent('change')).to.be.false;
-        expect(assets.texture.hasEvent('load')).to.be.false;
-        expect(assets.texture.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.texture)).to.be.false;
     });
 
     it('Texture asset unbound on reset', function () {
-        expect(assets.texture.hasEvent('change')).to.be.false;
-        expect(assets.texture.hasEvent('load')).to.be.false;
-        expect(assets.texture.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.texture)).to.be.false;
 
         const e = new Entity();
         e.addComponent('element', {
@@ -240,21 +198,15 @@ describe('ImageElement', function () {
         });
         app.root.addChild(e);
 
-        expect(assets.texture.hasEvent('change')).to.be.true;
-        expect(assets.texture.hasEvent('load')).to.be.true;
-        expect(assets.texture.hasEvent('remove')).to.be.true;
+        expect(isFollowed(assets.texture)).to.be.true;
 
         e.element.textureAsset = null;
 
-        expect(assets.texture.hasEvent('change')).to.be.false;
-        expect(assets.texture.hasEvent('load')).to.be.false;
-        expect(assets.texture.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.texture)).to.be.false;
     });
 
     it('Texture asset unbound when sprite assigned', function () {
-        expect(assets.texture.hasEvent('change')).to.be.false;
-        expect(assets.texture.hasEvent('load')).to.be.false;
-        expect(assets.texture.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.texture)).to.be.false;
 
         const e = new Entity();
         e.addComponent('element', {
@@ -263,21 +215,15 @@ describe('ImageElement', function () {
         });
         app.root.addChild(e);
 
-        expect(assets.texture.hasEvent('change')).to.be.true;
-        expect(assets.texture.hasEvent('load')).to.be.true;
-        expect(assets.texture.hasEvent('remove')).to.be.true;
+        expect(isFollowed(assets.texture)).to.be.true;
 
         e.element.sprite = assets.sprite.resource;
 
-        expect(assets.texture.hasEvent('change')).to.be.false;
-        expect(assets.texture.hasEvent('load')).to.be.false;
-        expect(assets.texture.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.texture)).to.be.false;
     });
 
     it('Sprites assets unbound on destroy', function () {
-        // expect(assets.sprite.hasEvent('change')).to.be.false;
-        expect(assets.sprite.hasEvent('load')).to.be.false;
-        expect(assets.sprite.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.sprite)).to.be.false;
 
         const e = new Entity();
         e.addComponent('element', {
@@ -286,21 +232,15 @@ describe('ImageElement', function () {
         });
         app.root.addChild(e);
 
-        // expect(assets.sprite.hasEvent('change')).to.be.true;
-        expect(assets.sprite.hasEvent('load')).to.be.true;
-        expect(assets.sprite.hasEvent('remove')).to.be.true;
+        expect(isFollowed(assets.sprite)).to.be.true;
 
         e.destroy();
 
-        // expect(assets.sprite.hasEvent('change')).to.be.false;
-        expect(assets.sprite.hasEvent('load')).to.be.false;
-        expect(assets.sprite.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.sprite)).to.be.false;
     });
 
     it('Sprites assets unbound when reset', function () {
-        // expect(assets.sprite.hasEvent('change')).to.be.false;
-        expect(assets.sprite.hasEvent('load')).to.be.false;
-        expect(assets.sprite.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.sprite)).to.be.false;
 
         const e = new Entity();
         e.addComponent('element', {
@@ -309,22 +249,16 @@ describe('ImageElement', function () {
         });
         app.root.addChild(e);
 
-        // expect(assets.sprite.hasEvent('change')).to.be.true;
-        expect(assets.sprite.hasEvent('load')).to.be.true;
-        expect(assets.sprite.hasEvent('remove')).to.be.true;
+        expect(isFollowed(assets.sprite)).to.be.true;
 
         e.element.spriteAsset = null;
 
-        // expect(assets.sprite.hasEvent('change')).to.be.false;
-        expect(assets.sprite.hasEvent('load')).to.be.false;
-        expect(assets.sprite.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.sprite)).to.be.false;
     });
 
 
     it('Sprites assets unbound when texture set', function () {
-        // expect(assets.sprite.hasEvent('change')).to.be.false;
-        expect(assets.sprite.hasEvent('load')).to.be.false;
-        expect(assets.sprite.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.sprite)).to.be.false;
 
         const e = new Entity();
         e.addComponent('element', {
@@ -333,15 +267,11 @@ describe('ImageElement', function () {
         });
         app.root.addChild(e);
 
-        // expect(assets.sprite.hasEvent('change')).to.be.true;
-        expect(assets.sprite.hasEvent('load')).to.be.true;
-        expect(assets.sprite.hasEvent('remove')).to.be.true;
+        expect(isFollowed(assets.sprite)).to.be.true;
 
         e.element.texture = assets.texture.resource;
 
-        // expect(assets.sprite.hasEvent('change')).to.be.false;
-        expect(assets.sprite.hasEvent('load')).to.be.false;
-        expect(assets.sprite.hasEvent('remove')).to.be.false;
+        expect(isFollowed(assets.sprite)).to.be.false;
     });
 
     it('Sprite resource unbound on destroy', function () {

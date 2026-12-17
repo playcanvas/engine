@@ -94,7 +94,7 @@ This hierarchy ensures:
 
 - JSDoc comments are used to generate TypeScript definitions
 - Run `npm run build:types` to generate `.d.ts` files
-- Test types with `npm run test:types`. This compiles the bundled declarations and the consumer-side type tests in `test/type-tests`, which check inference and augmentation against `build/playcanvas.d.ts`
+- Test types with `npm run test:types`. This compiles the bundled declarations on their own (`test/type-tests/tsconfig.declarations.json`: strict, with no `@types` packages loaded unless the bundle references them) and the consumer-side type tests in `test/type-tests`, which check inference and augmentation against `build/playcanvas.d.ts`
 - Use proper JSDoc type annotations:
   - `@type {TypeName}` for variables
   - `@param {TypeName} paramName` for parameters
@@ -114,7 +114,7 @@ This hierarchy ensures:
 
 ### 5. Testing
 
-- **Write tests** for all new features and bug fixes if instructed
+- **Write tests** for new features and bug fixes
 - **Test location**: `test/` directory, organized by module
 - **Test naming**: Use descriptive names that explain what is being tested
 - **Run tests**: `npm test` (or `npm run test:coverage` for coverage)
@@ -132,12 +132,12 @@ This hierarchy ensures:
 
 ### 6. Performance Considerations
 
-This is a **performance-critical** engine. Always consider:
+This is a **performance-critical** engine. The rules below apply to hot paths: code that runs every frame, or per draw call, mesh instance, particle or vertex. Elsewhere (setup, loading, editor-facing APIs), prefer clear code.
 
-- **Avoid allocations in hot paths**: Reuse objects, use object pools
-- **Minimize function calls**: Inline critical code when necessary
-- **Cache property access**: Store frequently accessed properties in local variables
-- **Use typed arrays**: For numeric data (Float32Array, Uint8Array, etc.)
+- **Avoid allocations**: Reuse objects and use object pools. Per-frame garbage triggers garbage collection pauses, which show up as frame hitches
+- **Inline only where it is measured**: In the innermost loops, inline small calls when profiling shows the call overhead matters; don't inline speculatively
+- **Cache property access**: Store repeated lookups in local variables inside loops, since a property may be a getter that does work on every access
+- **Use typed arrays**: For numeric data (Float32Array, Uint8Array, etc.). They are compact, avoid boxing and can be uploaded to the GPU directly
 
 ### 7. Graphics API Considerations
 
@@ -161,25 +161,30 @@ This is a **performance-critical** engine. Always consider:
   2. Add console warning in development builds
   3. Keep deprecated code for at least one major version
   4. Consider removing jsdocs completely
+- **Deprecated or removed**: an API that still works is deprecated, one that no longer does anything is removed
+  - Deprecated: keep it working, and call `Debug.deprecated()` with a message naming the replacement
+  - Removed: keep a stub of the same name, such as a getter returning `undefined` or a function doing nothing, which calls `Debug.removed()` with a message naming the replacement. Without the stub, code using a removed setter, option or function keeps running and its author never learns that it does nothing
+  - Tag both `@deprecated` and `@ignore`; accessors take `@type`, not `@returns`
+- **Where they live**: in the module that owns the functionality, next to the code that replaces them, so they ship only with it. A class member is a getter, setter or method of the class, and a function stays in the module it was exported from. `src/deprecated/deprecated.js` only holds constant aliases and functions whose module no longer exists (see section 9)
 - **Never remove public APIs** without proper deprecation cycle
 
 ### 9. Build System
 
 - **Source is in `src/`**: Never edit files in `build/` directory
 - **Module exports**: Main exports defined in `src/index.js`
-- **Bundler**: `build.mjs` drives esbuild (`utils/esbuild-build-target.mjs`). Each build type (`rel`, `dbg`, `prf`, `min`) is emitted as a UMD bundle (`build/playcanvas*.js`) and an ESM bundle (`build/playcanvas*.mjs`). The `rel`, `dbg` and `prf` ESM builds also emit an unbundled module tree (`build/playcanvas/src/`, `build/playcanvas.dbg/src/`, `build/playcanvas.prf/src/`), which is what `import 'playcanvas'` resolves to
+- **Bundler**: `build.mjs` drives esbuild (`utils/esbuild-build-target.mjs`). Each build type (`rel`, `dbg`, `min`) is emitted as a UMD bundle (`build/playcanvas*.js`) and an ESM bundle (`build/playcanvas*.mjs`). The `rel` and `dbg` ESM builds also emit an unbundled module tree (`build/playcanvas/src/`, `build/playcanvas.dbg/src/`), which is what `import 'playcanvas'` resolves to
 - **Type declarations**: `npm run build:types` runs `tsc` over the JSDoc, patches the output with `utils/plugins/rollup-types-fixup.mjs` (hand-declared `StandardMaterial` accessors, optional `ScriptType` lifecycle methods, and the `AssetMap` typedef rewritten into an augmentable interface) and bundles it with Rollup (`rollup-plugin-dts`) into `build/playcanvas.d.ts`
-- **Debug stripping**: the `Debug`, `DebugHelper`, `DebugGraphics` and `WebgpuDebug` calls listed in `STRIP_FUNCTIONS` (`utils/esbuild-build-target.mjs`) are removed from every build except `dbg`. `// #if _DEBUG` blocks survive only in `dbg`; `// #if _PROFILER` blocks survive in `dbg` and `prf`
+- **Debug stripping**: the `Debug`, `DebugHelper`, `DebugGraphics` and `WebgpuDebug` calls listed in `STRIP_FUNCTIONS` (`utils/esbuild-build-target.mjs`) are removed from every build except `dbg`. `// #if _DEBUG` blocks survive only in `dbg`. There is no profiler build, so profiling code ships in release: keep it cheap (no per-draw-call work)
 - **Tree shaking**: `package.json` declares `"sideEffects": false`, so consumers' bundlers drop every module they don't import from. Therefore:
   - Never add module-scope side effects (top-level calls, prototype patches, registry writes, `window` access). Do registration inside constructors or functions
-  - Deprecated constant aliases and helper functions go in `src/deprecated/deprecated.js`, which must stay free of module-scope side effects
-  - Deprecated prototype shims (e.g. `Object.defineProperty(Foo.prototype, ...)`) go at the bottom of the module that defines the class, so they ship only when that class does
+  - Deprecated and removed members are getters, setters or methods of their class, not prototype patches (`Object.defineProperty(Foo.prototype, ...)`), which are module-scope side effects. A patch the class syntax cannot express, such as accessors generated in a loop, goes at the bottom of the module that defines the class, so it ships only when that class does
+  - `src/deprecated/deprecated.js` holds the constant aliases and functions whose module no longer exists, and must stay free of module-scope side effects
   - `test/bundles/treeshake.test.mjs` guards both rules
 
 ### 10. Dependencies
 
 - **Minimal dependencies**: Avoid adding new dependencies unless absolutely necessary
-- **Types only**: `@types/*` and `@webgpu/types` are the main dependencies
+- **Types only**: `@types/webxr` is the only runtime dependency, because the published declarations use the WebXR types. Type packages needed only to check the engine source, such as `@webgpu/types`, are dev dependencies
 
 ### 11. Error Handling
 
@@ -193,13 +198,11 @@ This is a **performance-critical** engine. Always consider:
 
 ### 12. Code Comments
 
-- **Explain "why" not "what"**: Code should be self-documenting, but comments help with quick understanding
-- **Complex algorithms**: Explain the approach and any non-obvious optimizations
+- **Match the surrounding code**: Follow its comment density and style
 - **TODOs**: Include issue reference or context
   ```javascript
   // TODO: Optimize this when texture streaming is implemented (#1234)
   ```
-- **Avoid very obvious comments**: Don't state what the code clearly does
 
 ### 13. Commit and PR Guidelines
 
@@ -266,17 +269,9 @@ class Resource {
 }
 ```
 
-### 17. Root Cause Analysis
-
-Always address the root cause of issues rather than implementing workarounds that hide or suppress problems:
-
-- **Identify the root cause**: When you encounter an error or unexpected behavior, investigate why it's happening
-- **Don't mask symptoms**: Avoid solutions that simply hide errors or suppress warnings without fixing the underlying issue
-- **Fix at the source**: When you identify the root cause, fix it where the problem originates, not where it manifests
-
 ## Things to Avoid
 
-### 18. Anti-Patterns
+### 17. Anti-Patterns
 
 - **Don't use `var`**: Use `const` or `let` (except in legacy `scripts/` directory)
 - **Avoid `any` types**: Be specific in JSDoc type annotations
@@ -286,32 +281,33 @@ Always address the root cause of issues rather than implementing workarounds tha
 - **Don't bypass abstractions**: Use the platform API, not direct WebGL/WebGPU calls
 - **Don't suppress linter warnings**: Fix the underlying issue
 
-### 19. Performance Anti-Patterns
+### 18. Performance Anti-Patterns
 
-- **No allocations in render loop**: Pre-allocate and reuse if feasible
-- **Don't use `try/catch` in hot paths**: It prevents optimizations
-- **No string concatenation in loops**: Build arrays and join
-- **Don't create functions in loops**: Define functions outside
+These apply to hot paths (see section 6), where per-frame garbage causes collection pauses and frame hitches:
+
+- **No allocations in the render loop**: Pre-allocate and reuse if feasible
+- **Don't use `try/catch`**: It prevents optimizations
+- **No string building**: Each concatenation allocates a new string. Build strings such as cache keys or shader source once and cache them
+- **Don't create functions in loops**: Each iteration allocates a new closure. Define functions once, outside the loop
 
 ## AI Agent-Specific Guidelines
 
-### 20. When Making Changes
+### 19. When Making Changes
 
-- **Read existing code first**: Understand the context and patterns
-- **Follow existing style**: Match the style of surrounding code
 - **Lint your changes**: Run `npm run lint`
 - **Update documentation**: Modify JSDoc comments when changing APIs
-- **Consider performance**: This is a real-time engine, every microsecond counts
+- **Consider performance**: This is a real-time engine; see section 6 for hot paths
 - **Check both WebGL and WebGPU**: Changes may affect both backends
 
-### 21. When Creating Examples
+### 20. When Creating Examples
 
 - Each example is a folder, `examples/src/examples/<category>/<example>/`, holding `example.mjs`, optional `controls.jsx`, any other files it imports, and its `thumbnail-large.webp` / `thumbnail-small.webp`
 - Follow existing example structure (see other `example.mjs` files)
 - Include descriptive comments
 - Keep examples simple and focused on one feature
+- Commit PNG and JPEG files losslessly optimized: run `npm run optimize:images` in `examples/` before committing them, as CI fails on an added or changed image that would shrink (`npm run check:images`). Scripts that generate PNGs write them with `encodePng` from `examples/utils/image-optimizer.mjs`
 
-### 22. When Authoring Scripts
+### 21. When Authoring Scripts
 
 - Reusable scripts live in `scripts/esm/` and expose their configuration as script attributes
 - **Attribute enums must use readable string values**: declare them as `@enum {string}` with
@@ -322,21 +318,6 @@ Always address the root cause of issues rather than implementing workarounds tha
     them (see `scripts/esm/camera-frame.mjs` for the pattern)
   - Keep accepting raw numeric values (pass them through unchanged) so existing attribute data
     continues to work
-
-### 23. When Writing PR Descriptions
-
-- **Format as a single code block**: Always deliver PR descriptions wrapped in triple backticks for easy copy/paste
-- **Structure**:
-  - Brief title and overview
-  - Bullet points for functionality changes
-  - Technical details section (if relevant)
-  - **Clearly list all public API changes** with before/after code examples
-  - List updated examples (if applicable)
-  - Performance considerations (if relevant)
-- **Focus on user-facing changes**: What developers using the engine will see/use
-- **Be concise but complete**: Include all breaking changes and new APIs
-- **Avoid excessive detail**: Group related changes together, don't list every tiny implementation detail or internal refactoring
-- **Only document public APIs**: Do not list functionality tagged with `@ignore`, `@protected`, or `@private` as these are internal implementation details
 
 ## Resources
 

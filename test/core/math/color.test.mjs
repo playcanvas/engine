@@ -121,6 +121,24 @@ describe('Color', function () {
             expect(c.a).to.be.closeTo(0.5019607843137255, 0.0001);
         });
 
+        it('parses a CSS shorthand hex string', function () {
+            const c = new Color();
+            c.fromString('#F0c');
+            expect(c.r).to.equal(1);
+            expect(c.g).to.equal(0);
+            expect(c.b).to.equal(0xcc / 255);
+            expect(c.a).to.equal(1);
+        });
+
+        it('parses a CSS shorthand hex string with alpha', function () {
+            const c = new Color();
+            c.fromString('#f008');
+            expect(c.r).to.equal(1);
+            expect(c.g).to.equal(0);
+            expect(c.b).to.equal(0);
+            expect(c.a).to.equal(0x88 / 255);
+        });
+
     });
 
     describe('#linear', function () {
@@ -258,6 +276,22 @@ describe('Color', function () {
         it('returns a string representation of an arbitrary color (with double digit alpha)', function () {
             const c = new Color(0.1, 0.2, 0.3, 0.4);
             expect(c.toString(true)).to.equal('#1a334d66');
+        });
+
+        it('returns a two digit alpha when alpha rounds up to 16', function () {
+            const c = new Color(0.1, 0.2, 0.3, 0.062);
+            expect(c.toString(true)).to.equal('#1a334d10');
+            expect(new Color().fromString(c.toString(true)).a).to.equal(16 / 255);
+        });
+
+        it('clamps an alpha above 1 to ff', function () {
+            const c = new Color(0.1, 0.2, 0.3, 1.5);
+            expect(c.toString(true)).to.equal('#1a334dff');
+        });
+
+        it('clamps negative components to 00', function () {
+            const c = new Color(-0.1, 0.2, 0.3, -0.1);
+            expect(c.toString(true)).to.equal('#00334d00');
         });
 
     });

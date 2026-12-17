@@ -31,6 +31,51 @@ describe('AssetReference', function () {
         restore();
     });
 
+    it('tracks the lifecycle of an asset with id zero', function () {
+        const unload = fake();
+        const reg = new AssetReference('propName', parent, app.assets, { load, remove, add, unload });
+        const asset = new Asset('zero', 'json', null, { ready: true });
+        asset.id = 0;
+        reg.id = 0;
+
+        app.assets.add(asset);
+        expect(add.callCount).to.equal(1);
+        expect(reg.asset).to.equal(asset);
+        app.assets.load(asset);
+        expect(load.callCount).to.equal(1);
+        expect(load.args[0][2]).to.equal(asset);
+        asset.unload();
+        expect(unload.callCount).to.equal(1);
+        app.assets.remove(asset);
+        expect(remove.callCount).to.equal(1);
+        expect(reg.asset).to.equal(null);
+    });
+
+    it('unbinds an existing zero-id asset when the reference is cleared', function () {
+        const asset = new Asset('zero', 'json', null, {});
+        asset.id = 0;
+        app.assets.add(asset);
+        const reg = new AssetReference('propName', parent, app.assets, { load });
+        reg.id = 0;
+        expect(reg.asset).to.equal(asset);
+        app.assets.load(asset);
+        expect(load.callCount).to.equal(1);
+
+        reg.id = null;
+        asset.unload();
+        app.assets.load(asset);
+        expect(load.callCount).to.equal(1);
+        expect(reg.asset).to.equal(null);
+    });
+
+    it('rejects a URL while id zero is selected', function () {
+        const reg = new AssetReference('propName', parent, app.assets, { load });
+        reg.id = 0;
+        expect(() => {
+            reg.url = '/asset.json';
+        }).to.throw('Can\'t set id and url');
+    });
+
     it('should call load callback when asset is loaded', function (done) {
         const reg = new AssetReference('propName', parent, app.assets, {
             load: load

@@ -1,4 +1,5 @@
 import { Debug } from '../../../core/debug.js';
+import { PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL } from '../../../platform/graphics/constants.js';
 import { LAYERID_UI, LAYERID_DEPTH, SHADER_FORWARD } from '../../../scene/constants.js';
 import { Camera } from '../../../scene/camera.js';
 import { ShaderPass } from '../../../scene/shader-pass.js';
@@ -20,6 +21,7 @@ import { PostEffectQueue } from './post-effect-queue.js';
  * @import { RenderTarget } from '../../../platform/graphics/render-target.js'
  * @import { SceneColorMapHandle } from '../../../platform/graphics/scene-color-map-handle.js'
  * @import { SceneDepthMapHandle } from '../../../platform/graphics/scene-depth-map-handle.js'
+ * @import { Texture } from '../../../platform/graphics/texture.js'
  * @import { FogParams } from '../../../scene/fog-params.js'
  * @import { Vec2 } from '../../../core/math/vec2.js'
  * @import { Vec3 } from '../../../core/math/vec3.js'
@@ -829,6 +831,63 @@ class CameraComponent extends Component {
     }
 
     /**
+     * Sets whether the camera renders with a reversed depth buffer (reverse-z), which stores a
+     * depth of 1 at the near plane and 0 at the far plane. Together with a floating point depth
+     * buffer, such as that of a render target created without a stencil, this keeps the depth
+     * precise over large view distances, avoiding the z-fighting of distant surfaces.
+     *
+     * The rest of the engine keeps the standard depth convention, which the graphics device
+     * reverses: it clears the depth buffer to the reverse of the clear depth of the camera (to 0
+     * for the default of 1), and reverses the depth test functions and biases, which keep their
+     * meaning - {@link FUNC_LESSEQUAL} still passes the nearer fragments. Shaders are compiled
+     * with the `REVERSE_Z` define, which custom shaders writing or reading the depth of the camera
+     * need to handle. Cameras rendering to the same depth buffer need the same setting.
+     *
+     * The precision gain needs a floating point depth buffer. On WebGPU, a depth buffer without a
+     * stencil is `depth32float`: the one a render target allocates for itself, unless it is
+     * created with `stencil: true`, and a provided {@link PIXELFORMAT_DEPTH} depth buffer, with or
+     * without MSAA. A depth buffer with a stencil is `depth24plus-stencil8`, which may store 24-bit
+     * fixed-point depth, so reverse-z alone does not guarantee a precision gain with it. The back
+     * buffer has a stencil unless the graphics device is created without one (the `stencil`
+     * option of {@link createGraphicsDevice}), as do render targets created with `stencil: true`
+     * and those given a {@link PIXELFORMAT_DEPTHSTENCIL} depth buffer. A
+     * {@link PIXELFORMAT_DEPTH16} depth buffer stores 16-bit fixed-point depth.
+     *
+     * The depth of the built-in projections is computed from the clip planes, keeping the far
+     * plane in place with any ratio of the far clip to the near clip. A projection calculated by
+     * {@link CameraComponent#calculateProjection} is reversed from its own 32-bit terms, which
+     * loses some of that precision with a large ratio.
+     *
+     * A device not supporting reverse-z renders without it, keeping the setting, see
+     * {@link GraphicsDevice#supportsReverseZ}, which is true on WebGPU. It is not applied to the
+     * views of an XR session. The features reading the depth the camera renders do not support it
+     * yet: the scene depth map ({@link CameraComponent#requestSceneDepthMap}), the depth prepass of
+     * the camera frame and picking.
+     *
+     * Gaussian splats render with it. Those sorted on the GPU are projected before the camera
+     * renders, so a change of the setting from a {@link Scene.EVENT_PRERENDER} handler, which
+     * fires as the camera renders, leaves them with the depth of the previous setting for that
+     * frame, and they render incorrectly once. Change it earlier, for example in a handler of the
+     * application's `prerender` event. Defaults to false.
+     *
+     * @type {boolean}
+     */
+    set reverseZ(value) {
+        this._camera.reverseZ = value;
+    }
+
+    /**
+     * Gets whether the camera is set to render with a reversed depth buffer. It stays set on a
+     * device not supporting it, and while the camera renders the views of an XR session, which
+     * both render without it.
+     *
+     * @type {boolean}
+     */
+    get reverseZ() {
+        return this._camera.reverseZ;
+    }
+
+    /**
      * Sets whether the camera's field of view ({@link fov}) is horizontal or vertical. Defaults to
      * false (meaning it is vertical by default).
      *
@@ -1336,6 +1395,63 @@ class CameraComponent extends Component {
         this.system.app.scene.layers.markDirty();
     }
 
+    /**
+     * Publishes a scene depth map rendered by a frame pass of the application, as the depth map of
+     * this camera. Its consumers then read it in the same frame: the materials sampling the scene
+     * depth, {@link SceneDepthReader}, and the compute shaders given
+     * {@link CameraComponent#sceneDepthMapHandle} (see {@link Compute#setSceneDepthMap}).
+     *
+     * Call it after the depth was rendered, in each frame it is rendered, typically from
+     * {@link FramePass#onAfter} of the pass that rendered it. For example, a depth pre-pass of the
+     * large occluders, added to {@link CameraComponent#beforePasses}, can publish its depth for a
+     * {@link ComputePass} placed after it, which culls the geometry the camera is about to render
+     * against it, in the same frame. A depth published before the camera renders in the frame
+     * comes with the camera's matrices of this frame, without the jitter of
+     * {@link CameraComponent#jitter}. In an XR session, where each view renders with matrices of its
+     * own, the matrices published with the depth do not describe the views.
+     *
+     * The texture must store the depth the way the shaders of this camera read it: the depth buffer
+     * values, or the linear depth when the camera's {@link CameraFrame} renders the depth. A camera
+     * that renders its own depth map, requested by {@link CameraComponent#requestSceneDepthMap} or by
+     * its {@link CameraFrame}, publishes it the same way later in the frame, and its consumers read
+     * that one from then on.
+     *
+     * The texture must not be an attachment of a render target the camera renders into, such as the
+     * depth buffer of {@link CameraComponent#renderTarget} primed by a depth pre-pass: materials
+     * sampling the scene depth would read the texture they render to. Render or copy the depth to a
+     * texture of its own instead. Debug builds warn about it, and about a depth texture published to
+     * a camera whose shaders read the linear depth.
+     *
+     * @param {Texture} texture - The texture the depth was rendered to: a depth texture, or a single
+     * channel float texture holding the depth.
+     * @param {object} [options] - Options.
+     * @param {boolean} [options.flipY] - The flipY of the render target the depth was rendered to,
+     * which the texture matches the layout of. The viewport and the matrices published with it match
+     * it too, also when the camera rendered to a target of the other orientation. Defaults to false.
+     * @example
+     * // a depth pre-pass of the application, rendering the hardware depth of a few occluders
+     * depthPass.onAfter = () => {
+     *     cameraEntity.camera.publishSceneDepthMap(depthTexture, {
+     *         flipY: depthPass.renderTarget.flipY
+     *     });
+     * };
+     */
+    publishSceneDepthMap(texture, options = {}) {
+        const { flipY = false } = options;
+        Debug.assert(texture, 'CameraComponent.publishSceneDepthMap requires a texture');
+        Debug.assert(!texture || texture.device, `CameraComponent.publishSceneDepthMap: the texture [${texture?.name}] has been destroyed`);
+        Debug.assert(!this._camera.sceneDepthMapHandle.destroyed, `CameraComponent.publishSceneDepthMap: the camera [${this.entity?.name}] has been destroyed`);
+        const { sceneDepthMapLinear, sceneDepthMapPacked, sceneDepthMapReciprocal } = this._camera.shaderParams;
+        Debug.call(() => {
+            const format = texture?.format;
+            if (sceneDepthMapLinear && (format === PIXELFORMAT_DEPTH || format === PIXELFORMAT_DEPTH16 || format === PIXELFORMAT_DEPTHSTENCIL)) {
+                Debug.warnOnce(`CameraComponent.publishSceneDepthMap: the depth texture [${texture.name}] is published to the camera [${this.entity?.name}], whose shaders read the linear depth, as its CameraFrame renders it. Publish a texture holding the linear depth instead.`);
+            }
+        });
+        this._camera.publishSceneDepthMap(texture, this.system.app.graphicsDevice.renderVersion,
+            sceneDepthMapLinear, sceneDepthMapPacked, sceneDepthMapReciprocal, flipY);
+    }
+
     dirtyLayerCompositionCameras() {
         // layer composition needs to update order
         const layerComp = this.system.app.scene.layers;
@@ -1666,6 +1782,7 @@ class CameraComponent extends Component {
         this.fov = source.fov;
         this.frustumCulling = source.frustumCulling;
         this.horizontalFov = source.horizontalFov;
+        this.reverseZ = source.reverseZ;
         this.layers = source.layers;
         this.nearClip = source.nearClip;
         this.orthoHeight = source.orthoHeight;

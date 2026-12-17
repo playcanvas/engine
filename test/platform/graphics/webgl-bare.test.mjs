@@ -1,6 +1,8 @@
 import { expect } from 'chai';
 
-import { DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE } from '../../../src/platform/graphics/constants.js';
+import {
+    DEVICETYPE_WEBGL2, DEVICETYPE_WEBGL2_BARE, PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F
+} from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { WebglGraphicsDevice } from '../../../src/platform/graphics/webgl/webgl-graphics-device.js';
 
@@ -32,9 +34,10 @@ const allExtensions = [
  * capabilities. Each parameter is given its own token, so that reads cannot alias.
  *
  * @param {Record<string, number>} params - The capabilities to report, keyed by parameter name.
+ * @param {string[]} [extensions] - The extensions to expose. Defaults to all of them.
  * @returns {object} The context.
  */
-const createGl = (params) => {
+const createGl = (params, extensions = allExtensions) => {
     const values = new Map();
     let nextToken = 0x8000;
 
@@ -51,7 +54,7 @@ const createGl = (params) => {
     const vendorToken = token('Test Vendor');
 
     const gl = {
-        getSupportedExtensions: () => allExtensions.slice(),
+        getSupportedExtensions: () => extensions.slice(),
         getParameter: id => values.get(id),
         getExtension: (name) => {
             if (name === 'EXT_texture_filter_anisotropic') {
@@ -95,14 +98,15 @@ const fullCapabilities = {
  *
  * @param {string} deviceType - The requested device type.
  * @param {Record<string, number>} [params] - The capabilities the context reports.
+ * @param {string[]} [extensions] - The extensions the context exposes.
  * @returns {object} The device.
  */
-const initDevice = (deviceType, params = fullCapabilities) => {
+const initDevice = (deviceType, params = fullCapabilities, extensions = allExtensions) => {
     const device = new NullGraphicsDevice({ width: 4, height: 4 });
     const proto = WebglGraphicsDevice.prototype;
 
     device.initOptions.deviceType = deviceType;
-    device.gl = createGl(params);
+    device.gl = createGl(params, extensions);
     device.getPrecision = () => 'highp';
     device.getExtension = proto.getExtension;
     Object.defineProperty(device, 'bare', Object.getOwnPropertyDescriptor(proto, 'bare'));
@@ -233,4 +237,30 @@ describe('WebglGraphicsDevice bare device type', function () {
         expect(bare.fragmentUniformsCount).to.equal(224);
         expect(bare.maxAnisotropy).to.equal(2);
     });
+});
+
+describe('WebglGraphicsDevice RG11B10F render targets', function () {
+
+    let dev;
+
+    afterEach(function () {
+        dev?.destroy();
+        dev = null;
+    });
+
+    it('reports RG11B10F renderable with EXT_color_buffer_float', function () {
+        dev = initDevice(DEVICETYPE_WEBGL2);
+        expect(dev.textureRG11B10Renderable).to.be.true;
+        expect(dev.getRenderableHdrFormat()).to.equal(PIXELFORMAT_RG11B10F);
+    });
+
+    it('does not report RG11B10F renderable without EXT_color_buffer_float', function () {
+        // R11F_G11F_B10F is not color-renderable in WebGL2 without the extension, so the
+        // HDR format falls through to half float
+        const extensions = allExtensions.filter(name => name !== 'EXT_color_buffer_float');
+        dev = initDevice(DEVICETYPE_WEBGL2, fullCapabilities, extensions);
+        expect(dev.textureRG11B10Renderable).to.be.false;
+        expect(dev.getRenderableHdrFormat()).to.equal(PIXELFORMAT_RGBA16F);
+    });
+
 });

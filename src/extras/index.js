@@ -24,8 +24,16 @@ export { WireRenderer } from './renderers/wire-renderer.js';
 // GRID
 export { Grid } from './grid/grid.js';
 
+// DEBUG
+export { WorldClustersDebug } from './debug/world-clusters-debug.js';
+
 // VOXELS
 export * from './voxel/voxel-occupancy.js';
+
+// PROBE VOLUMES
+export { PROBESOURCE_GBUFFER, PROBESOURCE_SCENE } from './probe-volume/constants.js';
+export { ProbeVolume } from './probe-volume/probe-volume.js';
+export { ProbeVolumeBaker } from './probe-volume/probe-volume-baker.js';
 
 // EXPORTERS
 export { UsdzExporter } from './exporters/usdz-exporter.js';

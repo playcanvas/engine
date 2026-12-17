@@ -10,10 +10,11 @@
         "noUnusedLocals": true,
         "outDir": "types",
         "rootDir": ".",
+        "strict": false,
         "strictNullChecks": true,
         "strictPropertyInitialization": true,
         "target": "es6",
-        "typeRoots": [ "./node_modules/@webgpu/types", "./node_modules/@types" ]
+        "types": [ "@webgpu/types", "node", "webxr" ]
     },
     "include": ["src/**/*.js", "scripts/**/*.mjs", "playcanvas.d.ts"],
 }

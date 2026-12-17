@@ -45,15 +45,9 @@
     },
     {
       "matchPackageNames": [
-        "eslint"
-      ],
-      "allowedVersions": "<10.0.0"
-    },
-    {
-      "matchPackageNames": [
         "typescript"
       ],
-      "allowedVersions": "<6.0.0"
+      "allowedVersions": "<7.0.0"
     }
   ],
   "ignorePaths": [

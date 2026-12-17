@@ -249,7 +249,7 @@ cameraFrame.rendering.renderFormats = [PIXELFORMAT_RGBA16F];
 // SSAO, applied to the ambient lighting (not as a post-process), toggled from the UI
 cameraFrame.ssao.type = SSAOTYPE_LIGHTING;
 cameraFrame.ssao.blurEnabled = true;
-cameraFrame.ssao.intensity = 0.4;
+cameraFrame.ssao.intensity = 0.55;
 cameraFrame.ssao.power = 6;
 cameraFrame.ssao.radius = 30;
 cameraFrame.ssao.samples = 12;

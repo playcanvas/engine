@@ -31,6 +31,7 @@ const ATTRIBUTE_TAGS = [
  */
 const engineSymbols = {
     classes: [
+        'AnimComponent',
         'AppBase',
         'Asset',
         'BoundingBox',
@@ -66,10 +67,14 @@ const engineSymbols = {
     types: [
         'HandleEventCallback'
     ],
-    variables: [],
+    variables: [
+        'OFFSCREENUPDATE_FULL'
+    ],
     functions: [],
     // Class.member references, mapped to lowercased anchors on the class page
     members: [
+        'AnimComponent.evaluationInterval',
+        'AnimComponent.offscreenUpdate',
         'EventHandle.off',
         'Scene.ambientLight'
     ]
@@ -101,7 +106,10 @@ export default {
     defaultCategory: 'Supporting Types',
     compilerOptions: {
         allowSyntheticDefaultImports: true,
-        checkJs: false
+        checkJs: false,
+        // tsconfig.json also loads @webgpu/types, whose declarations conflict with the WebGPU
+        // types in TypeScript 6's DOM library
+        types: ['node', 'webxr']
     },
     excludeTags: [...OptionDefaults.excludeTags, ...ATTRIBUTE_TAGS.filter(t => t !== '@description')],
     entryPoints: [

@@ -1,5 +1,4 @@
 import { EventHandler } from '../../core/event-handler.js';
-import { platform } from '../../core/platform.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import { XRHAND_LEFT } from './constants.js';
 import { XrFinger } from './xr-finger.js';
@@ -11,23 +10,25 @@ import { XrJoint } from './xr-joint.js';
  */
 
 /**
+ * The joints of each finger, from the palm to the tip.
+ *
  * @type {string[][]}
  */
-let fingerJointIds = [];
+const fingerJointIds = [
+    ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'],
+    ['index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip'],
+    ['middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip'],
+    ['ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip'],
+    ['pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-phalanx-distal', 'pinky-finger-tip']
+];
+
+// A hand with every fingertip this close to its wrist (1 cm, squared) has collapsed to a point: no
+// real hand is that small, even as a fist
+const COLLAPSED_DISTANCE_SQ = 0.01 * 0.01;
 
 const vecA = new Vec3();
 const vecB = new Vec3();
 const vecC = new Vec3();
-
-if (platform.browser && window.XRHand) {
-    fingerJointIds = [
-        ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'],
-        ['index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip'],
-        ['middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip'],
-        ['ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip'],
-        ['pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-phalanx-distal', 'pinky-finger-tip']
-    ];
-}
 
 /**
  * Represents a hand with fingers and joints.
@@ -103,6 +104,14 @@ class XrHand extends EventHandler {
     _wrist = null;
 
     /**
+     * The pose of each joint, held while the hand updates.
+     *
+     * @type {(XRJointPose|null)[]}
+     * @private
+     */
+    _poses = [];
+
+    /**
      * Represents a hand with fingers and joints.
      *
      * @param {XrInputSource} inputSource - Input Source that hand is related to.
@@ -142,6 +151,8 @@ class XrHand extends EventHandler {
                 finger._joints.push(joint);
             }
         }
+
+        this._poses = new Array(this._joints.length).fill(null);
     }
 
     /**
@@ -150,37 +161,79 @@ class XrHand extends EventHandler {
      */
     update(frame) {
         const xrInputSource = this._inputSource._xrInputSource;
+        const joints = this._joints;
+        const poses = this._poses;
 
-        // joints
-        for (let j = 0; j < this._joints.length; j++) {
-            const joint = this._joints[j];
-            const jointSpace = xrInputSource.hand.get(joint._id);
-            if (jointSpace) {
-                let pose;
+        // The pose of every joint comes first, before any joint moves, as a hand that is lost keeps
+        // its joints where they were
+        let wristPose = null;
+        if (frame.session.visibilityState !== 'hidden') {
+            for (let j = 0; j < joints.length; j++) {
+                const joint = joints[j];
+                const jointSpace = xrInputSource.hand.get(joint._id);
+                const pose = jointSpace ? frame.getJointPose(jointSpace, this._manager._referenceSpace) : null;
 
-                if (frame.session.visibilityState !== 'hidden') {
-                    pose = frame.getJointPose(jointSpace, this._manager._referenceSpace);
+                if (joint.isWrist) {
+                    // a hand is tracked while its wrist has a pose
+                    if (!pose) break;
+                    wristPose = pose;
                 }
-
-                if (pose) {
-                    joint.update(pose);
-
-                    if (joint.isWrist && !this._tracking) {
-                        this._tracking = true;
-                        this.fire('tracking');
-                    }
-                } else if (joint.isWrist) {
-                    // lost tracking
-
-                    if (this._tracking) {
-                        this._tracking = false;
-                        this.fire('trackinglost');
-                    }
-                    break;
-                }
+                poses[j] = pose ?? null;
             }
         }
 
+        // Quest Browser goes on posing a hand it has lost, with every joint at one point
+        const tracking = !!wristPose && !this._isCollapsed(wristPose);
+
+        if (tracking) {
+            for (let j = 0; j < joints.length; j++) {
+                const pose = poses[j];
+                if (pose) {
+                    joints[j].update(pose);
+                }
+            }
+        }
+        poses.fill(null);
+
+        if (tracking !== this._tracking) {
+            this._tracking = tracking;
+            this.fire(tracking ? 'tracking' : 'trackinglost');
+        }
+
+        // a controller's hand (posed from its finger sensors) keeps the controller's own squeeze,
+        // and a hand that is not tracked keeps its last one
+        if (!this._inputSource._bareHand || !tracking) return;
+
+        // emulate squeeze events by folding all 4 fingers
+        const squeezing = this._fingerIsClosed(1) && this._fingerIsClosed(2) && this._fingerIsClosed(3) && this._fingerIsClosed(4);
+
+        if (squeezing) {
+            if (!this._inputSource._squeezing) {
+                this._inputSource._squeezing = true;
+                this._inputSource.fire('squeezestart');
+                this._manager.input.fire('squeezestart', this._inputSource);
+            }
+        } else {
+            if (this._inputSource._squeezing) {
+                this._inputSource._squeezing = false;
+
+                this._inputSource.fire('squeeze');
+                this._manager.input.fire('squeeze', this._inputSource);
+
+                this._inputSource.fire('squeezeend');
+                this._manager.input.fire('squeezeend', this._inputSource);
+            }
+        }
+    }
+
+    /**
+     * Aims the target ray of a bare hand from its joints, where the browser poses none. The ray
+     * starts between the tips of the thumb and index finger, and points halfway between the normal
+     * of the palm and the direction from the wrist to the knuckles.
+     *
+     * @ignore
+     */
+    _updateRay() {
         const j1 = this._jointsById['thumb-metacarpal'];
         const j4 = this._jointsById['thumb-tip'];
         const j6 = this._jointsById['index-finger-phalanx-proximal'];
@@ -219,27 +272,6 @@ class XrHand extends EventHandler {
             // mix normal vector (A) with hand directional vector (B)
             this._inputSource._rayLocal.direction.lerp(vecC, vecA, 0.5).normalize();
         }
-
-        // emulate squeeze events by folding all 4 fingers
-        const squeezing = this._fingerIsClosed(1) && this._fingerIsClosed(2) && this._fingerIsClosed(3) && this._fingerIsClosed(4);
-
-        if (squeezing) {
-            if (!this._inputSource._squeezing) {
-                this._inputSource._squeezing = true;
-                this._inputSource.fire('squeezestart');
-                this._manager.input.fire('squeezestart', this._inputSource);
-            }
-        } else {
-            if (this._inputSource._squeezing) {
-                this._inputSource._squeezing = false;
-
-                this._inputSource.fire('squeeze');
-                this._manager.input.fire('squeeze', this._inputSource);
-
-                this._inputSource.fire('squeezeend');
-                this._manager.input.fire('squeezeend', this._inputSource);
-            }
-        }
     }
 
     /**
@@ -252,6 +284,34 @@ class XrHand extends EventHandler {
         vecA.sub2(finger.joints[0]._localPosition, finger.joints[1]._localPosition).normalize();
         vecB.sub2(finger.joints[2]._localPosition, finger.joints[3]._localPosition).normalize();
         return vecA.dot(vecB) < -0.8;
+    }
+
+    /**
+     * @param {XRJointPose} wristPose - The pose of the wrist, this frame.
+     * @returns {boolean} True if every fingertip posed this frame is at the wrist, as no real hand
+     * can be.
+     * @private
+     */
+    _isCollapsed(wristPose) {
+        const joints = this._joints;
+        const poses = this._poses;
+        const wrist = wristPose.transform.position;
+
+        let tips = 0;
+        for (let j = 0; j < joints.length; j++) {
+            const pose = poses[j];
+            if (!pose || !joints[j].isTip) continue;
+
+            const position = pose.transform.position;
+            const dx = position.x - wrist.x;
+            const dy = position.y - wrist.y;
+            const dz = position.z - wrist.z;
+            if (dx * dx + dy * dy + dz * dz > COLLAPSED_DISTANCE_SQ) {
+                return false;
+            }
+            tips++;
+        }
+        return tips > 0;
     }
 
     /**

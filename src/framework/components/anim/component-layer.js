@@ -93,6 +93,15 @@ class AnimComponentLayer {
         this._component = component;
         this._weight = weight;
         this._blendType = blendType;
+        this._setPlaybackDirection(component.speed < 0 ? -1 : 1);
+    }
+
+    /**
+     * @param {number} direction - The component's playback direction, either 1 or -1.
+     * @ignore
+     */
+    _setPlaybackDirection(direction) {
+        this._controller.setPlaybackDirection(direction);
     }
 
     /**
@@ -321,7 +330,12 @@ class AnimComponentLayer {
         this._controller.rebind();
     }
 
-    update(dt) {
+    /**
+     * @param {number} dt - The time elapsed since the last update, in seconds.
+     * @param {boolean} [evaluate] - Whether the animation should be evaluated and applied.
+     * @ignore
+     */
+    update(dt, evaluate = true) {
         if (this._blendTime) {
             if (this._blendTimeElapsed < this._blendTime) {
                 this.weight = math.lerp(this._startingWeight, this._targetWeight, this._blendTimeElapsed / this._blendTime);
@@ -334,7 +348,7 @@ class AnimComponentLayer {
                 this._targetWeight = 0;
             }
         }
-        this._controller.update(dt);
+        this._controller.update(dt, evaluate);
     }
 
 

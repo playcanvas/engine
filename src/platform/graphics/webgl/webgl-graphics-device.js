@@ -35,6 +35,7 @@ import { RenderTarget } from '../render-target.js';
 import { Texture } from '../texture.js';
 import { TextureView } from '../texture-view.js';
 import { DebugGraphics } from '../debug-graphics.js';
+import { webglChunksGLSL } from '../shader-chunks/webgl-chunks-glsl.js';
 import { WebglVertexBuffer } from './webgl-vertex-buffer.js';
 import { WebglIndexBuffer } from './webgl-index-buffer.js';
 import { WebglShader } from './webgl-shader.js';
@@ -160,6 +161,15 @@ class WebglGraphicsDevice extends GraphicsDevice {
     gl;
 
     /**
+     * The render targets of the precompile passes, by the formats of their attachments and their
+     * number of samples.
+     *
+     * @type {Map<string, RenderTarget>}
+     * @private
+     */
+    _precompileRenderTargets = new Map();
+
+    /**
      * WebGLFramebuffer object that represents the backbuffer of the device for a rendering frame.
      * When null, this is a framebuffer created when the device was created, otherwise it is a
      * framebuffer supplied by the XR session.
@@ -202,6 +212,175 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @private
      */
     _readbackCopies = new Set();
+
+    /**
+     * The EXT_color_buffer_float extension, which makes float textures renderable, or null if
+     * unsupported.
+     *
+     * @type {EXT_color_buffer_float|null}
+     * @ignore
+     */
+    extColorBufferFloat = null;
+
+    /**
+     * The EXT_color_buffer_half_float extension, or null if unsupported.
+     *
+     * @type {EXT_color_buffer_half_float|null}
+     * @ignore
+     */
+    extColorBufferHalfFloat = null;
+
+    /**
+     * The WEBGL_debug_renderer_info extension, or null if unsupported.
+     *
+     * @type {WEBGL_debug_renderer_info|null}
+     * @ignore
+     */
+    extDebugRendererInfo = null;
+
+    /**
+     * The OES_texture_float_linear extension, which makes float textures filterable, or null if
+     * unsupported.
+     *
+     * @type {OES_texture_float_linear|null}
+     * @ignore
+     */
+    extTextureFloatLinear = null;
+
+    /**
+     * The EXT_float_blend extension, which allows blending into float render targets, or null if
+     * unsupported.
+     *
+     * @type {EXT_float_blend|null}
+     * @ignore
+     */
+    extFloatBlend = null;
+
+    /**
+     * The WEBGL_blend_func_extended extension, which enables dual source blending, or null if
+     * unsupported. Untyped, as the DOM library has no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    extBlendFuncExtended = null;
+
+    /**
+     * The OES_draw_buffers_indexed extension, which enables blending per render target, or null if
+     * unsupported.
+     *
+     * @type {OES_draw_buffers_indexed|null}
+     * @ignore
+     */
+    extDrawBuffersIndexed = null;
+
+    /**
+     * The EXT_texture_filter_anisotropic extension, or null if unsupported.
+     *
+     * @type {EXT_texture_filter_anisotropic|null}
+     * @ignore
+     */
+    extTextureFilterAnisotropic = null;
+
+    /**
+     * The KHR_parallel_shader_compile extension, or null if unsupported.
+     *
+     * @type {KHR_parallel_shader_compile|null}
+     * @ignore
+     */
+    extParallelShaderCompile = null;
+
+    /**
+     * The WEBGL_provoking_vertex extension, or null if unsupported. Untyped, as the DOM library has
+     * no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    extProvokingVertex = null;
+
+    /**
+     * The WEBGL_multi_draw extension, or null if unsupported.
+     *
+     * @type {WEBGL_multi_draw|null}
+     * @ignore
+     */
+    extMultiDraw = null;
+
+    /**
+     * The WEBGL_compressed_texture_etc1 extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_etc1|null}
+     * @ignore
+     */
+    extCompressedTextureETC1 = null;
+
+    /**
+     * The WEBGL_compressed_texture_etc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_etc|null}
+     * @ignore
+     */
+    extCompressedTextureETC = null;
+
+    /**
+     * The WEBGL_compressed_texture_pvrtc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_pvrtc|null}
+     * @ignore
+     */
+    extCompressedTexturePVRTC = null;
+
+    /**
+     * The WEBGL_compressed_texture_s3tc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_s3tc|null}
+     * @ignore
+     */
+    extCompressedTextureS3TC = null;
+
+    /**
+     * The WEBGL_compressed_texture_s3tc_srgb extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_s3tc_srgb|null}
+     * @ignore
+     */
+    extCompressedTextureS3TC_SRGB = null;
+
+    /**
+     * The WEBGL_compressed_texture_atc extension, or null if unsupported. Untyped, as the DOM
+     * library has no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    extCompressedTextureATC = null;
+
+    /**
+     * The WEBGL_compressed_texture_astc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_astc|null}
+     * @ignore
+     */
+    extCompressedTextureASTC = null;
+
+    /**
+     * The EXT_texture_compression_bptc extension, or null if unsupported.
+     *
+     * @type {EXT_texture_compression_bptc|null}
+     * @ignore
+     */
+    extTextureCompressionBPTC = null;
+
+    /**
+     * The disjoint timer query extension, fetched on first use by
+     * {@link WebglGraphicsDevice#extDisjointTimerQuery}. Untyped, as the DOM library has no
+     * interface for it.
+     *
+     * @type {any}
+     * @private
+     */
+    _extDisjointTimerQuery = null;
 
     /**
      * Creates a new WebglGraphicsDevice instance.
@@ -300,6 +479,10 @@ class WebglGraphicsDevice extends GraphicsDevice {
         this.gl = gl;
         this.isWebGL2 = true;
         this._deviceType = DEVICETYPE_WEBGL2;
+        this.platformChunksGLSL = webglChunksGLSL;
+
+        // the browser can finish compiling a shader only at its first draw, see precompileNeedsWarmup
+        this.precompileNeedsWarmup = true;
 
         // pixel format of the framebuffer
         this.updateBackbufferFormat(null);
@@ -742,6 +925,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
         this._mipmapRenderer?.destroy();
         this._mipmapRenderer = null;
 
+        this._precompileRenderTargets.forEach((rt) => {
+            rt.destroyTextureBuffers();
+            rt.destroy();
+        });
+        this._precompileRenderTargets.clear();
+
         this.canvas.removeEventListener('webglcontextlost', this._contextLostHandler, false);
         this.canvas.removeEventListener('webglcontextrestored', this._contextRestoredHandler, false);
 
@@ -930,15 +1119,29 @@ class WebglGraphicsDevice extends GraphicsDevice {
         return precision;
     }
 
-    getExtension() {
-        for (let i = 0; i < arguments.length; i++) {
-            if (this.supportedExtensions.indexOf(arguments[i]) !== -1) {
-                return this.gl.getExtension(arguments[i]);
+    /**
+     * Returns the first of the named extensions that the device supports.
+     *
+     * @param {...string} names - The names of the extension, in order of preference.
+     * @returns {object|null} The extension, or null if none of the names is supported.
+     * @ignore
+     */
+    getExtension(...names) {
+        for (let i = 0; i < names.length; i++) {
+            if (this.supportedExtensions.indexOf(names[i]) !== -1) {
+                return this.gl.getExtension(names[i]);
             }
         }
         return null;
     }
 
+    /**
+     * The disjoint timer query extension, or null if unsupported. Untyped, as the DOM library has
+     * no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
     get extDisjointTimerQuery() {
         // lazy evaluation as this is not typically used
         if (!this._extDisjointTimerQuery) {
@@ -975,11 +1178,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
             this.supportedExtensions = this.supportedExtensions.filter(name => bareExtensions.has(name));
         }
 
-        this.textureRG11B10Renderable = true;
-
         // In WebGL2 float texture renderability is dictated by the EXT_color_buffer_float extension
         this.extColorBufferFloat = this.getExtension('EXT_color_buffer_float');
         this.textureFloatRenderable = !!this.extColorBufferFloat;
+
+        // R11F_G11F_B10F is color-renderable in WebGL2 only with EXT_color_buffer_float as well
+        this.textureRG11B10Renderable = this.textureFloatRenderable;
 
         // iOS exposes this for half precision render targets on WebGL2 from iOS v 14.5beta
         this.extColorBufferHalfFloat = this.getExtension('EXT_color_buffer_half_float');
@@ -1272,6 +1476,13 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @param {number} h - The height of the viewport in pixels.
      */
     setViewport(x, y, w, h) {
+        // the warm-up of a precompile renders a single pixel, see startPrecompilePass
+        if (this.precompileWarmup) {
+            x = 0;
+            y = 0;
+            w = 1;
+            h = 1;
+        }
         if ((this.vx !== x) || (this.vy !== y) || (this.vw !== w) || (this.vh !== h)) {
             this.gl.viewport(x, y, w, h);
             this.vx = x;
@@ -1290,6 +1501,13 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @param {number} h - The height of the scissor rectangle in pixels.
      */
     setScissor(x, y, w, h) {
+        // the warm-up of a precompile renders a single pixel, see startPrecompilePass
+        if (this.precompileWarmup) {
+            x = 0;
+            y = 0;
+            w = 1;
+            h = 1;
+        }
         if ((this.sx !== x) || (this.sy !== y) || (this.sw !== w) || (this.sh !== h)) {
             this.gl.scissor(x, y, w, h);
             this.sx = x;
@@ -1495,6 +1713,98 @@ class WebglGraphicsDevice extends GraphicsDevice {
         DebugGraphics.popGpuMarker(this);
 
         return true;
+    }
+
+    startPrecompilePass(renderTarget) {
+        Debug.assert(!this.insideRenderPass, 'A precompile pass cannot be started inside a render pass.');
+
+        // the pass renders to a small render target of its own with the same formats, so that
+        // nothing renders visibly. The exception is the warm-up of the back buffer, whose actual
+        // format the browser does not expose: it renders to the back buffer itself, right before the
+        // frame renders over it, as the warm-up runs in the same frame, and the browser only
+        // presents the back buffer once the frame ends
+        const target = renderTarget ?? this.backBuffer;
+        const toBackBuffer = this.precompileWarmup && target === this.backBuffer;
+        this.renderTarget = toBackBuffer ? target : this.getPrecompileRenderTarget(target);
+        this.updateBegin();
+
+        // during the warm-up, setViewport and setScissor keep the rendering to a single pixel, which
+        // is all a draw needs to set up its state, and which limits the warm-up of the back buffer
+        // to a pixel
+        this.setViewport(0, 0, 1, 1);
+        this.setScissor(0, 0, 1, 1);
+
+        // a shader compiles when it is created, and the draws are skipped, see setShader, as they
+        // would only wait for it. Once compiled, the warm-up draws them, as the browser may complete
+        // the compilation only at the first draw - ANGLE on Metal creates the pipeline state, which
+        // runs the final compilation, at the first draw with each combination of the state
+        this.shader = null;
+        this.insideRenderPass = true;
+        this._precompilePass = !this.precompileWarmup;
+    }
+
+    /**
+     * Returns a small render target with the same formats of the attachments and the same number
+     * of samples as a render target, as they take part in the pipeline state of a draw, see
+     * {@link WebglGraphicsDevice#startPrecompilePass}. For the back buffer, which is only used for
+     * this while nothing draws, the format is the one reported for it.
+     *
+     * @param {RenderTarget} target - The render target.
+     * @returns {RenderTarget} The render target to precompile with.
+     * @private
+     */
+    getPrecompileRenderTarget(target) {
+        const colorFormats = target === this.backBuffer ? [this.backBufferFormat] :
+            (target._colorBuffers?.map(colorBuffer => colorBuffer.format) ?? []);
+        const depthFormat = target.depthBuffer?.format;
+        const { depth, stencil, samples } = target;
+        const key = `${colorFormats.join(',')}|${depthFormat ?? (depth ? (stencil ? 'depthstencil' : 'depth') : 'none')}|${samples}`;
+
+        let rt = this._precompileRenderTargets.get(key);
+        if (!rt) {
+            const createTexture = format => new Texture(this, {
+                name: 'PrecompileTarget',
+                width: 1,
+                height: 1,
+                format,
+                mipmaps: false
+            });
+            rt = new RenderTarget({
+                name: 'PrecompileTarget',
+                graphicsDevice: this,
+                colorBuffers: colorFormats.length > 0 ? colorFormats.map(createTexture) : undefined,
+                depthBuffer: depthFormat !== undefined ? createTexture(depthFormat) : undefined,
+                depth: depthFormat === undefined && depth,
+                stencil: depthFormat === undefined && stencil,
+                samples
+            });
+            this._precompileRenderTargets.set(key, rt);
+        }
+        return rt;
+    }
+
+    endPrecompilePass() {
+        this.unbindVertexArray();
+        this.renderTarget = null;
+        this.shader = null;
+        this.insideRenderPass = false;
+        this._precompilePass = false;
+    }
+
+    getPrecompilePendingCount() {
+
+        // the shaders start compiling and linking when they are created, and are pending until
+        // linked. Without the parallel shader compile extension a shader cannot be tested for
+        // completion and is not pending, and the first draw using it waits for it
+        let count = 0;
+        const shaders = this.shaders;
+        for (let i = 0; i < shaders.length; i++) {
+            const shader = shaders[i];
+            if (!shader.ready && !shader.failed && shader.impl?.glProgram && !shader.impl.isLinked(this)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     frameStart() {
@@ -2349,7 +2659,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
                 this._drawCallsPerFrame++;
 
-                // #if _PROFILER
+                // #if _DEBUG
                 if (drawCommands) {
                     // use pre-calculated primitive count from drawCommands
                     this._primitiveCount += drawCommands.getPrimitiveCount(primitive.type, numInstances > 0);
@@ -3188,11 +3498,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
         if (shader !== this.shader) {
             this.shader = shader;
             this.shaderAsyncCompile = asyncCompile;
-            this.shaderValid = undefined;   // need to run activation / validation
 
-            // #if _PROFILER
+            // need to run activation / validation. A precompile pass skips the draws, see
+            // startPrecompilePass
+            this.shaderValid = this._precompilePass ? false : undefined;
+
             this._shaderSwitchesPerFrame++;
-            // #endif
         }
     }
 

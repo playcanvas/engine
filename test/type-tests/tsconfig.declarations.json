@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "noEmit": true,
+        "skipLibCheck": false,
+        "strict": true,
+        "target": "es2022",
+        "types": []
+    },
+    "files": [
+        "../../build/playcanvas.d.ts"
+    ]
+}

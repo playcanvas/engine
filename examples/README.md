@@ -205,7 +205,7 @@ Examples can also contain comments which allow you to define the default configu
 // license: CC BY 4.0
 //
 // @flag HIDDEN
-// @flag ENGINE=performance
+// @flag ENGINE=debug
 // @flag NO_DEVICE_SELECTOR
 // @flag NO_MINISTATS
 // @flag WEBGPU_DISABLED
@@ -280,12 +280,24 @@ const assets = {
 
 Sidecar text files with `.frag`, `.vert`, `.wgsl`, `.glsl`, `.html`, `.css`, and `.txt` extensions are imported as strings. JSON files are imported as parsed values. Shared example assets use plain runtime URLs starting with `./assets/...`, shared engine ESM scripts are imported from `playcanvas/scripts/esm/...`, and local `.mjs` files are imported as standard JavaScript modules. Classic scripts are loaded as script assets from `./scripts/...`. When using these modules outside the examples browser, configure your bundler to load text extensions as strings.
 
+### Images
+
+PNG and JPEG files are committed losslessly optimized. Before you commit new or changed images, run:
+```
+npm run optimize:images
+```
+
+It rewrites the images changed on your branch, but only those that shrink by at least 5% and 2 KB with exactly the same pixels, keeping their metadata. JPEG files need `jpegtran` from libjpeg-turbo (`brew install jpeg-turbo`, or `apt install libjpeg-turbo-progs`). CI fails when an image a pull request adds or changes would shrink. To run the same check locally:
+```
+npm run check:images
+```
+
 ### Testing your example
 Run `npm run dev` from the `Local examples browser development` section to serve the examples browser with Vite. Use `npm run develop` when automatic reloads should be disabled.
 
 You can view an individual iframe directly, for example [http://localhost:5555/iframe/misc_hello-world.html]().
 
-### Debug and performance engine development
+### Built engine development
 By default, `npm run dev` and `npm run develop` serve the engine from `../src/index.js`. To test against a built ESM engine instead, pass `ENGINE_PATH`, for example `ENGINE_PATH=../build/playcanvas.mjs npm run dev`.
 
 ## Example Modules

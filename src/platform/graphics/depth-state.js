@@ -1,10 +1,23 @@
 import { BitPacking } from '../../core/math/bit-packing.js';
 import { StringIds } from '../../core/string-ids.js';
 import {
-    FUNC_LESSEQUAL, FUNC_ALWAYS
+    FUNC_NEVER, FUNC_LESS, FUNC_EQUAL, FUNC_LESSEQUAL, FUNC_GREATER, FUNC_NOTEQUAL, FUNC_GREATEREQUAL,
+    FUNC_ALWAYS
 } from './constants.js';
 
 const stringIds = new StringIds();
+
+// the depth test functions with a reversed depth buffer, indexed by the function they replace: a
+// nearer fragment has the greater depth
+const reverseZFunc = [];
+reverseZFunc[FUNC_NEVER] = FUNC_NEVER;
+reverseZFunc[FUNC_LESS] = FUNC_GREATER;
+reverseZFunc[FUNC_EQUAL] = FUNC_EQUAL;
+reverseZFunc[FUNC_LESSEQUAL] = FUNC_GREATEREQUAL;
+reverseZFunc[FUNC_GREATER] = FUNC_LESS;
+reverseZFunc[FUNC_NOTEQUAL] = FUNC_NOTEQUAL;
+reverseZFunc[FUNC_GREATEREQUAL] = FUNC_LESSEQUAL;
+reverseZFunc[FUNC_ALWAYS] = FUNC_ALWAYS;
 
 // masks (to only keep relevant bits)
 const funcMask = 0b111;
@@ -132,9 +145,10 @@ class DepthState {
     }
 
     /**
-     * Sets the constant depth bias added to each fragment's depth. Useful for decals to prevent
-     * z-fighting. Typically a small negative value (-0.1) is used to render the mesh slightly
-     * closer to the camera. Defaults to 0.
+     * Sets the constant depth bias added to each fragment's depth, in steps of the precision of
+     * the depth buffer. Useful for decals to prevent z-fighting. Use whole numbers, typically -1
+     * to -4 to render the mesh slightly closer to the camera: a fraction of a step has little
+     * effect on WebGL, and WebGPU drops the fractional part. Defaults to 0.
      *
      * @type {number}
      */
@@ -153,7 +167,9 @@ class DepthState {
     }
 
     /**
-     * Sets the depth bias that scales with the fragment's slope. Defaults to 0.
+     * Sets the depth bias that scales with the fragment's slope relative to the camera, so surfaces
+     * seen at a steep angle are offset more. Used together with {@link DepthState#depthBias},
+     * typically -1 to -4 for decals. Defaults to 0.
      *
      * @type {number}
      */
@@ -181,6 +197,26 @@ class DepthState {
         this.data = rhs.data;
         this._depthBias = rhs._depthBias;
         this._depthBiasSlope = rhs._depthBiasSlope;
+        this.key = rhs.key;
+        return this;
+    }
+
+    /**
+     * Copies a source depth state to this depth state, reversed for rendering into a reversed
+     * depth buffer (see {@link RenderPass#reverseZ}): the depth test function is reversed, so that
+     * it keeps passing the nearer or the farther fragments, and so are the depth biases, so that
+     * they keep moving the depth towards or away from the camera. The key is copied from the
+     * source without being updated, as the reversed state is used only by the graphics device,
+     * which compares the keys of the source depth states.
+     *
+     * @param {DepthState} rhs - A depth state to copy from.
+     * @returns {DepthState} Self for chaining.
+     * @ignore
+     */
+    copyReversed(rhs) {
+        this.data = BitPacking.set(rhs.data, reverseZFunc[rhs.func], funcShift, funcMask);
+        this._depthBias = -rhs._depthBias;
+        this._depthBiasSlope = -rhs._depthBiasSlope;
         this.key = rhs.key;
         return this;
     }

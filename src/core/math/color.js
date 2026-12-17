@@ -1,5 +1,13 @@
 import { math } from './math.js';
 
+/**
+ * Converts a 0-1 color component to a 0-255 byte, clamping values outside that range.
+ *
+ * @param {number} v - The color component.
+ * @returns {number} The byte value.
+ */
+const toByte = v => math.clamp(Math.round(v * 255), 0, 255);
+
 // The sRGB transfer functions (IEC 61966-2-1), which GPUs apply when they sample an sRGB texture
 // or write an sRGB render target, so a color converted here matches theirs exactly
 const srgbToLinear = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
@@ -260,11 +268,12 @@ class Color {
     }
 
     /**
-     * Set the values of the color from a string representation '#11223344' or '#112233'.
+     * Set the values of the color from a string representation '#11223344', '#112233', '#1234' or
+     * '#123'.
      *
-     * @param {string} hex - A string representation in the format '#RRGGBBAA' or '#RRGGBB'. Where
-     * RR, GG, BB, AA are red, green, blue and alpha values. This is the same format used in
-     * HTML/CSS.
+     * @param {string} hex - A string representation in the format '#RRGGBBAA', '#RRGGBB', '#RGBA'
+     * or '#RGB'. Where RR, GG, BB, AA (or R, G, B, A) are red, green, blue and alpha values. This
+     * is the same format used in HTML/CSS: '#f00' is the same as '#ff0000'.
      * @returns {Color} Self for chaining.
      * @example
      * const c = new Color();
@@ -272,6 +281,11 @@ class Color {
      * // c is now [1, 0, 0, 1]
      */
     fromString(hex) {
+        const digits = hex.replace('#', '');
+        if (digits.length === 3 || digits.length === 4) {
+            // CSS shorthand: each digit stands for itself twice, '#f00' is '#ff0000'
+            hex = `#${digits.replace(/./g, '$&$&')}`;
+        }
         const i = parseInt(hex.replace('#', '0x'), 16);
         let bytes;
         if (hex.length > 7) {
@@ -310,7 +324,9 @@ class Color {
     /**
      * Converts the color to string form. The format is '#RRGGBBAA', where RR, GG, BB, AA are the
      * red, green, blue and alpha values. When the alpha value is not included (the default), this
-     * is the same format as used in HTML/CSS.
+     * is the same format as used in HTML/CSS. Negative components, and an alpha above 1, are
+     * clamped to the 0-1 range so the output always has two hex digits per component. If r, g or b
+     * exceeds 1 (HDR), the components are returned as comma-separated numbers instead.
      *
      * @param {boolean} alpha - If true, the output string will include the alpha value.
      * @param {boolean} [asArray] - If true, the output will be an array of numbers. Defaults to false.
@@ -329,14 +345,9 @@ class Color {
             return `${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}, ${a.toFixed(3)}`;
         }
 
-        let s = `#${((1 << 24) + (Math.round(r * 255) << 16) + (Math.round(g * 255) << 8) + Math.round(b * 255)).toString(16).slice(1)}`;
+        let s = `#${((1 << 24) + (toByte(r) << 16) + (toByte(g) << 8) + toByte(b)).toString(16).slice(1)}`;
         if (alpha === true) {
-            const aa = Math.round(a * 255).toString(16);
-            if (this.a < 16 / 255) {
-                s += `0${aa}`;
-            } else {
-                s += aa;
-            }
+            s += toByte(a).toString(16).padStart(2, '0');
         }
         return s;
     }

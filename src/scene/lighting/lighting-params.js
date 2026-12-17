@@ -1,3 +1,4 @@
+import { Debug } from '../../core/debug.js';
 import { math } from '../../core/math/math.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import { LIGHTSHAPE_DISK, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE, SHADOW_PCF3_32F } from '../constants.js';
@@ -44,15 +45,6 @@ class LightingParams {
 
     /** @private */
     _cookieAtlasResolution = 2048;
-
-    /**
-     * Layer ID of a layer to contain the debug rendering of clustered lighting. Defaults to
-     * undefined, which disables the debug rendering. Debug rendering is only included in the debug
-     * version of the engine.
-     *
-     * @type {number}
-     */
-    debugLayer;
 
     /**
      * Atlas textures split description, which applies to both the shadow and cookie texture atlas.
@@ -362,6 +354,11 @@ class LightingParams {
     /**
      * Sets whether clustered lighting supports shadow casting. Defaults to true.
      *
+     * When enabled, shadow sampling code is compiled into every lit shader, whether or not any
+     * omni or spot light casts shadows. Lights that do not cast shadows skip this code at runtime,
+     * so it costs little per frame, but it makes shaders larger and slower to compile. Set this to
+     * false when no omni or spot light casts shadows. Changing it rebuilds lit shaders.
+     *
      * @type {boolean}
      */
     set shadowsEnabled(value) {
@@ -380,6 +377,15 @@ class LightingParams {
      */
     get shadowsEnabled() {
         return this._shadowsEnabled;
+    }
+
+    set debugLayer(value) {
+        Debug.removed('LightingParams#debugLayer is removed. Use WorldClustersDebug#layer from the extras instead.');
+    }
+
+    get debugLayer() {
+        Debug.removed('LightingParams#debugLayer is removed. Use WorldClustersDebug#layer from the extras instead.');
+        return undefined;
     }
 }
 

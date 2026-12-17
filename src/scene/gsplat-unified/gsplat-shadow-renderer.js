@@ -18,7 +18,7 @@ import {
 import { BLEND_PREMULTIPLIED } from '../constants.js';
 import { ShaderMaterial } from '../materials/shader-material.js';
 import { MeshInstance } from '../mesh-instance.js';
-import { needsShadowRendering } from '../renderer/shadow-renderer.js';
+import { needsShadowRendering } from '../light.js';
 import { GSplatResourceBase } from '../gsplat/gsplat-resource-base.js';
 import { computeGsplatShadowCullSource } from '../shader-lib/wgsl/chunks/gsplat/compute-gsplat-shadow-cull.js';
 import { computeGsplatShadowIndirectArgsSource } from '../shader-lib/wgsl/chunks/gsplat/compute-gsplat-shadow-indirect-args.js';
@@ -350,6 +350,15 @@ class GSplatShadowRenderer {
     }
 
     /**
+     * Forces the next shadow cull to re-upload interval metadata, even for the same world-state
+     * version. Called after a work-buffer rebuild, where bounds indices may have shifted, or the
+     * intervals buffer was recreated empty by a device restore.
+     */
+    invalidateCullUpload() {
+        this._compaction?.invalidateUpload();
+    }
+
+    /**
      * Rebinds to a new work buffer after a format/resize swap. The per-light materials read the
      * work-buffer textures, so they must be re-pointed when the manager recreates it.
      *
@@ -357,7 +366,7 @@ class GSplatShadowRenderer {
      */
     setDataSource(workBuffer) {
         // Force a re-upload of intervals; offsets/bounds indices may have shifted.
-        this._compaction?.invalidateUpload();
+        this.invalidateCullUpload();
         // Force a cull-shader rebuild against the new work-buffer format (a swapped format object
         // can reset its version, so don't rely on extraStreamsVersion alone).
         this._cullFormatVersion = -1;
@@ -800,7 +809,7 @@ class GSplatShadowRenderer {
         const wbFormat = workBuffer.format;
 
         // format declarations + read code
-        const chunks = this.device.isWebGPU ? material.shaderChunks.wgsl : material.shaderChunks.glsl;
+        const chunks = material.shaderChunks[this.device.shaderLanguage];
         chunks.set('gsplatDeclarationsVS', wbFormat.getInputDeclarations());
         chunks.set('gsplatReadVS', wbFormat.getReadCode());
 

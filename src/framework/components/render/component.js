@@ -806,7 +806,7 @@ class RenderComponent extends Component {
                 );
             }
 
-            if (value[i]) {
+            if (value[i] || value[i] === 0) {
                 const id = value[i] instanceof Asset ? value[i].id : value[i];
                 if (this._materialReferences[i].id !== id) {
                     this._materialReferences[i].id = id;
@@ -1070,7 +1070,7 @@ class RenderComponent extends Component {
         const isAsset = (this._type === 'asset');
         if (this._meshInstances && this._meshInstances.length) {
             this.addToLayers();
-        } else if (isAsset && this.asset) {
+        } else if (isAsset && (this.asset || this.asset === 0)) {
             this._onRenderAssetAdded();
         }
 

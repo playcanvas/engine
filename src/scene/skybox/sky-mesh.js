@@ -35,6 +35,13 @@ class SkyMesh {
      */
     meshInstance = null;
 
+    /**
+     * The texture the sky displays.
+     *
+     * @type {Texture}
+     */
+    texture;
+
     /** @private */
     _depthWrite = false;
 
@@ -46,6 +53,8 @@ class SkyMesh {
      * @param {string} type - The type of the sky. One of the SKYTYPE_* constants.
      */
     constructor(device, scene, node, texture, type) {
+
+        this.texture = texture;
 
         const material = new ShaderMaterial({
             uniqueName: 'SkyMaterial',
@@ -63,14 +72,12 @@ class SkyMesh {
         if (type !== SKYTYPE_INFINITE) material.setDefine('SKYMESH', '');
         if (texture.cubemap) material.setDefine('SKY_CUBEMAP', '');
 
-        material.setParameter('skyboxHighlightMultiplier', scene.skyboxHighlightMultiplier);
-
         if (texture.cubemap) {
             material.setParameter('texture_cubeMap', texture);
         } else {
             material.setParameter('texture_envAtlas', texture);
-            material.setParameter('mipLevel', scene.skyboxMip);
         }
+        this._setParameters(material, scene);
 
         // render inside of the geometry
         material.cull = CULLFACE_FRONT;
@@ -105,6 +112,31 @@ class SkyMesh {
             }
             this.meshInstance.destroy();
             this.meshInstance = null;
+        }
+    }
+
+    /**
+     * Applies the sky settings of the scene that are material parameters, and so change without
+     * recreating the sky mesh.
+     *
+     * @param {Scene} scene - The scene owning the sky.
+     */
+    updateParameters(scene) {
+        const material = this.meshInstance?.material;
+        if (material) {
+            this._setParameters(material, scene);
+        }
+    }
+
+    /**
+     * @param {ShaderMaterial} material - The sky material.
+     * @param {Scene} scene - The scene owning the sky.
+     * @private
+     */
+    _setParameters(material, scene) {
+        material.setParameter('skyboxHighlightMultiplier', scene.skyboxHighlightMultiplier);
+        if (!this.texture.cubemap) {
+            material.setParameter('mipLevel', scene.skyboxMip);
         }
     }
 

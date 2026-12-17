@@ -3,3 +3,7 @@
 
 # Cache directory
 cache
+
+# Renders, intermediate bakes and Python caches of the Blender scripts
+utils/blender/out
+utils/blender/__pycache__

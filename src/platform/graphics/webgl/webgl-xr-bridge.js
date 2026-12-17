@@ -143,13 +143,7 @@ class WebglXrBridge {
     attachPresentation(session, options) {
         const device = this.xrBridge.device;
 
-        this._presentationLayer = new XRWebGLLayer(session, device.gl, {
-            alpha: true,
-            depth: true,
-            stencil: true,
-            framebufferScaleFactor: options.framebufferScaleFactor,
-            antialias: false
-        });
+        this._presentationLayer = this._createLayer(session, options.framebufferScaleFactor);
 
         if (window.XRWebGLBinding) {
             try {
@@ -167,6 +161,54 @@ class WebglXrBridge {
     }
 
     /**
+     * @param {XRSession} session - XR session.
+     * @param {number} framebufferScaleFactor - Resolved framebuffer scale factor.
+     * @returns {XRWebGLLayer} A new base layer for the session.
+     * @private
+     */
+    _createLayer(session, framebufferScaleFactor) {
+        return new XRWebGLLayer(session, this.xrBridge.device.gl, {
+            alpha: true,
+            depth: true,
+            stencil: true,
+            framebufferScaleFactor,
+            antialias: false
+        });
+    }
+
+    /**
+     * Replaces the session's base layer with one at a new framebuffer scale, which keeps the fixed
+     * foveation of the layer it replaces and leaves the depth range as it is. Until the session
+     * presents it, from the next frame, frames go on drawing into the layer it replaces, as they
+     * follow the session's base layer. Reports, rather than throws, a failure to make it, which
+     * keeps the current layer.
+     *
+     * @param {number} framebufferScaleFactor - Resolved framebuffer scale factor.
+     */
+    setFramebufferScaleFactor(framebufferScaleFactor) {
+        const session = this.xrBridge._session;
+        const replaced = this._presentationLayer;
+        if (!session || !replaced) {
+            return;
+        }
+
+        let layer;
+        try {
+            layer = this._createLayer(session, framebufferScaleFactor);
+        } catch (ex) {
+            this.xrBridge._onBindingError?.(ex);
+            return;
+        }
+
+        if ((replaced.fixedFoveation ?? null) !== null && (layer.fixedFoveation ?? null) !== null) {
+            layer.fixedFoveation = replaced.fixedFoveation;
+        }
+
+        this._presentationLayer = layer;
+        session.updateRenderState({ baseLayer: layer });
+    }
+
+    /**
      * Matches {@link XrManager#end} clearing {@link XrManager#graphicsBinding} only.
      */
     releasePresentation() {
@@ -179,7 +221,8 @@ class WebglXrBridge {
      * binding is unavailable or the camera image is not ready this frame.
      *
      * @param {any} xrCamera - The XR camera whose image should be copied (XRCamera from WebXR API).
-     * @param {Texture} texture - Destination engine texture (must be GPU-uploaded).
+     * @param {Texture} texture - Destination engine texture, created on the GPU here if nothing has
+     * used it yet.
      */
     syncCameraColorTexture(xrCamera, texture) {
         if (!this._graphicsBinding) {
@@ -190,8 +233,20 @@ class WebglXrBridge {
         const gl = device.gl;
 
         const src = this._graphicsBinding.getCameraImage(xrCamera);
+
+        // Chrome binds the camera image to the active texture unit as it makes it, which WebGL
+        // does not track, so bind back the texture the engine has there: otherwise the next draw
+        // that uses that texture on that unit samples the camera image instead
+        gl.bindTexture(gl.TEXTURE_2D, device.textureUnits[device.textureUnit][0]);
+
         if (!src) {
             return;
+        }
+
+        // the texture is created on the GPU when something first uses it, which may not have
+        // happened yet: create it now, so the camera image is copied from the first frame
+        if (!texture.impl._glTexture) {
+            device.setTexture(texture, 0);
         }
 
         if (!this._cameraFbSource) {

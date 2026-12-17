@@ -165,7 +165,7 @@ export function Controls({ observer }) {
                         ]}
                         binding={new BindingTwoWay()}
                         link={{ observer, path: 'subject.proj' }}
-                        onSelect={(value) => setSubjectProj((parseInt(value, 10) || 1) - 1)}
+                        onSelect={(value) => setSubjectProj((Number(value) || 1) - 1)}
                     />
                 </LabelGroup>
                 {subjectProj === PROJECTION_PERSPECTIVE ? (
@@ -216,7 +216,7 @@ export function Controls({ observer }) {
                         ]}
                         binding={new BindingTwoWay()}
                         link={{ observer, path: 'camera.proj' }}
-                        onSelect={(value) => setProj((parseInt(value, 10) || 1) - 1)}
+                        onSelect={(value) => setProj((Number(value) || 1) - 1)}
                     />
                 </LabelGroup>
                 {proj === PROJECTION_PERSPECTIVE && (

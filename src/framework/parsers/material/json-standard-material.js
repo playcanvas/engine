@@ -94,7 +94,7 @@ class JsonStandardMaterialParser {
             } else if (type === 'texture') {
                 if (value instanceof Texture) {
                     material[key] = value;
-                } else if (!(material[key] instanceof Texture && value)) {
+                } else if (!(material[key] instanceof Texture && (value || value === 0))) {
                     material[key] = null;
                 }
                 // OTHERWISE: the data references a texture asset - by its id, which is negative for
@@ -103,7 +103,7 @@ class JsonStandardMaterialParser {
             } else if (type === 'cubemap') {
                 if (value instanceof Texture) {
                     material[key] = value;
-                } else if (!(material[key] instanceof Texture && value)) {
+                } else if (!(material[key] instanceof Texture && (value || value === 0))) {
                     material[key] = null;
                 }
 

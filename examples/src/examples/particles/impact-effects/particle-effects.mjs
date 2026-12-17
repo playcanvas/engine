@@ -89,7 +89,7 @@ const getDecalMaterial = (decal) => {
         material.depthWrite = false;
         // pull the decal towards the camera in the depth test, so the surface doesn't hide it,
         // even when seen at a grazing angle
-        material.depthBias = -0.1;
+        material.depthBias = -1;
         material.slopeDepthBias = -2;
         if (decal.glow) {
             material.diffuse.set(0, 0, 0);

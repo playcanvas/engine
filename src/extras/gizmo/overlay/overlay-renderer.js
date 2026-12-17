@@ -63,6 +63,14 @@ const CONES = {
     frustum: { segments: 4, twist: 45 }
 };
 
+/**
+ * A kind of cone, one of the keys of CONES. Spelled out rather than `keyof typeof CONES`, which
+ * would publish CONES in the declarations.
+ *
+ * @typedef {'cone'|'disk'|'cylinder'|'triangle'|'frustum'} ConeKind
+ * @ignore
+ */
+
 const PEAK_TOLERANCE = 1e-3;
 const FILL_DEPTH_BIAS = 2;
 
@@ -114,6 +122,22 @@ class OverlayRenderer {
      * @type {Color|null}
      */
     tint = null;
+
+    /**
+     * The depth bias of filled shapes.
+     *
+     * @type {number}
+     * @private
+     */
+    _fillDepthBias = FILL_DEPTH_BIAS;
+
+    /**
+     * The pools of filled shapes.
+     *
+     * @type {ShapePool[]}
+     * @private
+     */
+    _fills = [];
 
     /**
      * @type {Gizmo}
@@ -241,10 +265,15 @@ class OverlayRenderer {
 
         // filled shapes sit just behind their surface, so lines and matching meshes don't z-fight
         const filled = (/** @type {Shape} */ shape) => {
-            shape.depthBias = FILL_DEPTH_BIAS;
+            shape.depthBias = this._fillDepthBias;
             return shape;
         };
-        this._boxes = pool((base, occluded) => filled(new BoxShape(device, args(base, occluded))), FILL_DRAW_ORDER);
+        const fill = (/** @type {(base: Color, occluded: Color) => Shape} */ create) => {
+            const p = pool((base, occluded) => filled(create(base, occluded)), FILL_DRAW_ORDER);
+            this._fills.push(p);
+            return p;
+        };
+        this._boxes = fill((base, occluded) => new BoxShape(device, args(base, occluded)));
 
         // bracket arms draw over the shapes behind them
         this._arms = pool((base, occluded) => {
@@ -266,14 +295,14 @@ class OverlayRenderer {
             gizmo.intersectShapes.push(disc);
             return disc;
         });
-        this._spheres = pool((base, occluded) => filled(new SphereShape(device, args(base, occluded))), FILL_DRAW_ORDER);
-        this._capsules = pool((base, occluded) => filled(new CapsuleShape(device, args(base, occluded))), FILL_DRAW_ORDER);
+        this._spheres = fill((base, occluded) => new SphereShape(device, args(base, occluded)));
+        this._capsules = fill((base, occluded) => new CapsuleShape(device, args(base, occluded)));
 
-        const cone = (/** @type {keyof CONES} */ kind) => pool((base, occluded) => filled(new ConeShape(device, { ...args(base, occluded), ...CONES[kind] })), FILL_DRAW_ORDER);
+        const cone = (/** @type {ConeKind} */ kind) => fill((base, occluded) => new ConeShape(device, { ...args(base, occluded), ...CONES[kind] }));
         /**
          * The pools of each kind of cone.
          *
-         * @type {{ [K in keyof CONES]: ShapePool }}
+         * @type {{ [K in ConeKind]: ShapePool }}
          */
         this._cones = {
             cone: cone('cone'),
@@ -297,6 +326,30 @@ class OverlayRenderer {
                 return glyph;
             });
         }
+    }
+
+    /**
+     * Sets the depth bias of filled shapes. Positive values push them away from the camera.
+     *
+     * @type {number}
+     */
+    set fillDepthBias(value) {
+        this._fillDepthBias = value;
+        for (let i = 0; i < this._fills.length; i++) {
+            const { items } = this._fills[i];
+            for (let j = 0; j < items.length; j++) {
+                items[j].shape.depthBias = value;
+            }
+        }
+    }
+
+    /**
+     * Gets the depth bias of filled shapes.
+     *
+     * @type {number}
+     */
+    get fillDepthBias() {
+        return this._fillDepthBias;
     }
 
     /**
@@ -857,7 +910,7 @@ class OverlayRenderer {
      * triangle are meant to be flattened by the size; a cylinder keeps its radius to the peak; a
      * frustum is a square pyramid.
      *
-     * @param {keyof CONES} kind - The kind of cone.
+     * @param {ConeKind} kind - The kind of cone.
      * @param {Vec3} center - The world center.
      * @param {Quat} rotation - The world rotation.
      * @param {Vec3} size - The size along each axis of the rotation; 1 gives a base radius of 0.5.

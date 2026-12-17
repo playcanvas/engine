@@ -11,9 +11,13 @@ void evaluateLight{i}(
     // light color
     vec3 lightColor = light{i}_color;
 
-    #if LIGHT{i}TYPE == DIRECTIONAL && !defined(LIT_SHADOW_CATCHER)
-        // early return if the light color is black (used by shadow catcher - this way this light is very cheap)
+    // early return if the light color is black, which makes a light at intensity 0 nearly free.
+    // The color is a uniform, so the whole draw takes the same branch. A shadow catcher still
+    // needs the shadow of a black directional light, but not of an omni or spot light. The
+    // attenuation is zeroed as the lightmapper reads it after the light is evaluated
+    #if LIGHT{i}TYPE != DIRECTIONAL || !defined(LIT_SHADOW_CATCHER)
         if (all(equal(lightColor, vec3(0.0)))) {
+            dAtten = 0.0;
             return;
         }
     #endif
@@ -143,7 +147,7 @@ void evaluateLight{i}(
         #ifdef LIGHT{i}_SHADOW_CASCADE_BLEND
             // Fade to fully lit at the shadow distance without sampling another cascade.
             float shadowDistance = light{i}_shadowCascadeDistances.w;
-            float shadowFade = smoothstep(light{i}_shadowCascadeBlend * shadowDistance, shadowDistance, 1.0 / gl_FragCoord.w);
+            float shadowFade = smoothstep(light{i}_shadowCascadeBlend * shadowDistance, shadowDistance, dViewDepth);
             shadow = mix(shadow, 1.0, shadowFade);
         #endif
 

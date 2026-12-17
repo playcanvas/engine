@@ -8,6 +8,8 @@ import { SkyMesh } from './sky-mesh.js';
  * @import { Scene } from '../scene.js'
  */
 
+const _worldCenter = new Vec3();
+
 /**
  * Implementation of the sky.
  *
@@ -73,9 +75,6 @@ class Sky {
         this.device = scene.device;
         this.scene = scene;
 
-        // defaults
-        this.center = new Vec3(0, 1, 0);
-
         this.centerArray = new Float32Array(3);
         this.projectedSkydomeCenterId = this.device.scope.resolve('projectedSkydomeCenter');
 
@@ -92,8 +91,10 @@ class Sky {
         this.node.setLocalPosition(new Vec3(render.skyMeshPosition ?? [0, 0, 0]));
         this.node.setLocalEulerAngles(new Vec3(render.skyMeshRotation ?? [0, 0, 0]));
         this.node.setLocalScale(new Vec3(render.skyMeshScale ?? [1, 1, 1]));
+        this.depthWrite = render.skyDepthWrite ?? false;
         if (render.skyCenter) {
-            this._center = new Vec3(render.skyCenter);
+            // keep the vector, which can be referenced through the center property
+            this._center.set(render.skyCenter[0], render.skyCenter[1], render.skyCenter[2]);
         }
     }
 
@@ -145,7 +146,8 @@ class Sky {
     set type(value) {
         if (this._type !== value) {
             this._type = value;
-            this.scene.updateShaders = true;
+
+            // only the sky material depends on the type, and it is recreated with the sky mesh
             this.updateSkyMesh();
         }
     }
@@ -264,6 +266,25 @@ class Sky {
         this.skyMesh = null;
     }
 
+    /**
+     * Applies a changed {@link Scene#skyboxMip} or {@link Scene#skyboxHighlightMultiplier} to the
+     * sky. The sky mesh is recreated only when the texture it displays changes, and the shaders of
+     * the scene's materials are left alone, as they do not depend on these settings.
+     *
+     * @ignore
+     */
+    updateParameters() {
+        const { skyMesh } = this;
+        if (skyMesh) {
+            if (skyMesh.texture === this.scene._getSkyboxTex()) {
+                skyMesh.updateParameters(this.scene);
+            } else {
+                // recreated with the new texture before the next frame renders
+                this.resetSkyMesh();
+            }
+        }
+    }
+
     update() {
 
         // uniforms
@@ -271,12 +292,11 @@ class Sky {
             const { center, centerArray } = this;
 
             // tripod position is relative to the node, transform it to the world space
-            const temp = new Vec3();
-            this.node.getWorldTransform().transformPoint(center, temp);
+            this.node.getWorldTransform().transformPoint(center, _worldCenter);
 
-            centerArray[0] = temp.x;
-            centerArray[1] = temp.y;
-            centerArray[2] = temp.z;
+            centerArray[0] = _worldCenter.x;
+            centerArray[1] = _worldCenter.y;
+            centerArray[2] = _worldCenter.z;
             this.projectedSkydomeCenterId.setValue(centerArray);
         }
     }

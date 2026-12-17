@@ -448,6 +448,7 @@ class GSplatDirector {
 
             // update gsplat managers
             if (cameraData) {
+
                 for (const layerData of cameraData.layersMap.values()) {
                     if (layerData.gsplatManager) {
                         gsplatCount += layerData.gsplatManager.update();

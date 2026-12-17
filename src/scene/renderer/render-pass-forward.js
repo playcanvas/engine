@@ -13,6 +13,7 @@ import { EVENT_POSTRENDER, EVENT_POSTRENDER_LAYER, EVENT_PRERENDER, EVENT_PREREN
  * @import { CameraComponent } from '../../framework/components/camera/component.js'
  * @import { FramePass } from '../../platform/graphics/frame-pass.js'
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
+ * @import { Texture } from '../../platform/graphics/texture.js'
  * @import { Camera } from '../camera.js'
  * @import { LayerComposition } from '../composition/layer-composition.js'
  * @import { Renderer } from './renderer.js'
@@ -297,7 +298,7 @@ class RenderPassForward extends RenderPass {
                     renderer.culler.dirLightShadows.set(light, shadowCamera);
 
                     // render the shadow before this render pass
-                    const shadowPass = renderer._shadowRendererDirectional.getLightRenderPass(light, shadowCamera);
+                    const shadowPass = renderer._shadowRendererDirectional?.getLightRenderPass(light, shadowCamera);
                     if (shadowPass) {
                         this.internalBeforePasses.push(shadowPass);
                     }
@@ -432,6 +433,45 @@ class RenderPassForward extends RenderPass {
         }
     }
 
+    /**
+     * The scene depth published for the camera of this pass earlier in the current frame, by a pass
+     * of the application (see {@link CameraComponent#publishSceneDepthMap}), or null when there is
+     * none, or when it is an attachment of the render target this pass renders into.
+     *
+     * @returns {Texture|null} The texture.
+     * @private
+     */
+    _publishedSceneDepth() {
+        const handle = this.cameraComponent.camera.sceneDepthMapHandle;
+        const { texture } = handle;
+        if (!texture || handle.renderVersion !== this.device.renderVersion || this._isAttachment(texture)) {
+            return null;
+        }
+        return texture;
+    }
+
+    /**
+     * Whether a texture is an attachment of the render target this pass renders into.
+     *
+     * @param {Texture} texture - The texture.
+     * @returns {boolean} True when it is the depth buffer or a color buffer of the render target.
+     * @private
+     */
+    _isAttachment(texture) {
+        const rt = this.renderTarget;
+        if (rt) {
+            if (rt.depthBuffer === texture) {
+                return true;
+            }
+            for (let i = 0; i < rt.colorBufferCount; i++) {
+                if (rt.getColorBuffer(i) === texture) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     before() {
 
         // Clear the uniforms the scene textures are published to, so that a material sampling them
@@ -439,21 +479,35 @@ class RenderPassForward extends RenderPass {
         // frame yet - instead of silently reading a texture this pass renders into, or one that another
         // camera published earlier in the frame. Only the first pass rendering to the render target they
         // are attached to does this, and only when no depth prepass published to those uniforms before it.
+        // A depth the application published for this camera earlier in the frame stays readable.
         if (this.clearSceneTextures) {
             const { device } = this;
             this.sceneTextures.forEach((name) => {
                 if (name === SCENETEXTURE_DEPTH) {
-                    SceneDepthMapHandle.setUniform(device, null);
+                    SceneDepthMapHandle.setUniform(device, this._publishedSceneDepth());
                 } else {
                     device.scope.resolve(sceneTextureUniformNames[name]).setValue(null);
                 }
             });
         }
 
+        // the scene depth materials sample must not be a texture this pass renders into, which a depth
+        // published by the application can be, for a camera that renders without a CameraFrame
+        Debug.call(() => {
+            const sceneDepth = this.device.scope.resolve(SceneDepthMapHandle.uniformName).value;
+            if (sceneDepth && this._isAttachment(sceneDepth)) {
+                Debug.warnOnce(`RenderPassForward: the scene depth map [${sceneDepth.name}] is an attachment of the render target [${this.renderTarget.name}] the pass renders into, so materials sampling the scene depth read the texture they render to. Publish a depth rendered to another texture, see CameraComponent#publishSceneDepthMap.`);
+            }
+        });
+
         // onPreRender event
         if (this.firstCameraUse) {
             this.scene.fire(EVENT_PRERENDER, this.cameraComponent);
         }
+
+        // the device reverses the depth clears and depth states of a camera rendering with
+        // reverse-z. Read after the prerender handlers, which can still change it.
+        this.reverseZ = this.cameraComponent.camera.reverseZActive;
     }
 
     execute() {
@@ -475,14 +529,35 @@ class RenderPassForward extends RenderPass {
         }
     }
 
-    after() {
+    precompile() {
 
-        // Publish the scene textures this pass rendered, making them available to the passes which
-        // consume them. This happens before the events below, so that a handler reading them sees the
-        // ones from this frame. Note that the depth prepass publishes its own depth to the same
-        // uniform, from its own after - the two are producers of the same thing, and this pass runs
-        // later, so the scene texture depth, which additionally covers the blended geometry, is what
-        // the consumers sample.
+        // the layers render as when the pass executes, into a precompile pass of the device, which
+        // compiles the shaders and the render pipelines without rendering. The layer events are
+        // not fired, as nothing renders
+        const { device, layerComposition, layerRenderSteps } = this;
+        device.startPrecompilePass(this.renderTarget);
+        for (let i = 0; i < layerRenderSteps.length; i++) {
+            const step = layerRenderSteps[i];
+            if (layerComposition.isEnabled(step.layer, step.transparent)) {
+                this.renderLayerRenderStep(step, i === 0, true);
+            }
+        }
+        device.endPrecompilePass();
+
+        // the passes which read the scene textures of the pass bind them as in a frame
+        this.publishSceneTextures();
+    }
+
+    /**
+     * Publishes the scene textures this pass rendered, making them available to the passes which
+     * consume them. Note that the depth prepass publishes its own depth to the same uniform, from
+     * its own after - the two are producers of the same thing, and this pass runs later, so the
+     * scene texture depth, which additionally covers the blended geometry, is what the consumers
+     * sample.
+     *
+     * @private
+     */
+    publishSceneTextures() {
         const sceneTextures = this.sceneTextures;
         if (this.sceneTexturesCamera && sceneTextures?.length) {
             const { renderTarget } = this;
@@ -504,6 +579,13 @@ class RenderPassForward extends RenderPass {
                 }
             }
         }
+    }
+
+    after() {
+
+        // Publish the scene textures before the events below, so that a handler reading them sees
+        // the ones from this frame
+        this.publishSceneTextures();
 
         // onPostRender event
         if (this.lastCameraUse) {
@@ -514,9 +596,11 @@ class RenderPassForward extends RenderPass {
     /**
      * @param {LayerRenderStep} step - The layer render step.
      * @param {boolean} firstStep - True if this is the first render step in the render pass.
+     * @param {boolean} [precompile] - True when the step only precompiles, see
+     * {@link FramePass#precompile}, which does not fire the layer events.
      * @ignore
      */
-    renderLayerRenderStep(step, firstStep) {
+    renderLayerRenderStep(step, firstStep, precompile = false) {
 
         const { renderer, scene } = this;
         const device = renderer.device;
@@ -527,9 +611,7 @@ class RenderPassForward extends RenderPass {
 
         DebugGraphics.pushGpuMarker(this.device, `Camera: ${cameraComponent ? cameraComponent.entity.name : 'Unnamed'}, Layer: ${layer.name}(${transparent ? 'TRANSP' : 'OPAQUE'})`);
 
-        // #if _PROFILER
         const drawTime = now();
-        // #endif
 
         if (cameraComponent) {
 
@@ -542,7 +624,9 @@ class RenderPassForward extends RenderPass {
             if (this.toneMapping !== undefined) cameraComponent.toneMapping = this.toneMapping;
 
             // layer pre render event
-            scene.fire(EVENT_PRERENDER_LAYER, cameraComponent, layer, transparent);
+            if (!precompile) {
+                scene.fire(EVENT_PRERENDER_LAYER, cameraComponent, layer, transparent);
+            }
 
             const options = {
                 lightClusters: step.lightClusters
@@ -585,7 +669,9 @@ class RenderPassForward extends RenderPass {
             device.setAlphaToCoverage(false);
 
             // layer post render event
-            scene.fire(EVENT_POSTRENDER_LAYER, cameraComponent, layer, transparent);
+            if (!precompile) {
+                scene.fire(EVENT_POSTRENDER_LAYER, cameraComponent, layer, transparent);
+            }
 
             // restore gamma correction, tone mapping and scene texture settings
             if (this.gammaCorrection !== undefined) cameraComponent.gammaCorrection = originalGammaCorrection;
@@ -595,9 +681,7 @@ class RenderPassForward extends RenderPass {
 
         DebugGraphics.popGpuMarker(this.device);
 
-        // #if _PROFILER
         layer._renderTime += now() - drawTime;
-        // #endif
     }
 
     // #if _DEBUG

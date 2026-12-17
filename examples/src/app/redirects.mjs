@@ -81,11 +81,22 @@ export const exampleRedirects = {
     'graphics/volumetric-fog': 'camera-frame/volumetric-fog',
     'graphics/volumetric-fog-local-lights': 'camera-frame/volumetric-fog-local-lights',
     'graphics/volumetric-fog-shafts': 'camera-frame/volumetric-fog-shafts',
+    'loaders/draco-glb': 'loaders/compressed-meshes',
     'loaders/loaders-gl': 'integrations/loaders-gl',
     'misc/spineboy': 'integrations/spine',
     'render-targets/render-pass': 'render-targets/render-pass-camera',
     'shaders/integer-textures': 'render-targets/integer-textures',
-    'shaders/paint-mesh': 'render-targets/paint-mesh'
+    'shaders/paint-mesh': 'render-targets/paint-mesh',
+    'xr/ar-anchors-persistence': 'xr/ar-anchors',
+    'xr/ar-camera-color': 'xr/ar-camera-access',
+    'xr/ar-depth-sensing-placer': 'xr/ar-camera-depth',
+    'xr/ar-hit-test-anchors': 'xr/ar-anchors',
+    'xr/ar-mesh-detection': 'xr/ar-room-understanding',
+    'xr/ar-plane-detection': 'xr/ar-room-understanding',
+    'xr/vr-controllers': 'xr/xr-controllers',
+    'xr/vr-movement': 'xr/vr-locomotion',
+    'xr/vr-test-bed': 'xr/xr-performance',
+    'xr/xr-picking': 'xr/xr-grab'
 };
 
 /**
