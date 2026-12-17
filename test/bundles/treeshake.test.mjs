@@ -19,7 +19,7 @@ describe('build / treeshake', function () {
     const ESM_TREE_INDEX = fileURLToPath(new URL('../../build/playcanvas/src/index.js', import.meta.url));
     const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
-    const bundle = (contents, format = 'esm') => esbuild.build({
+    const bundle = (contents, format = 'esm', options = {}) => esbuild.build({
         stdin: { contents, resolveDir: REPO_ROOT, loader: 'js' },
         alias: { playcanvas: ESM_TREE_INDEX },
         bundle: true,
@@ -31,7 +31,8 @@ describe('build / treeshake', function () {
         // the engine's worker sources import these for node support; real app bundlers must
         // externalize them the same way
         external: ['node:worker_threads', 'url'],
-        logLevel: 'silent'
+        logLevel: 'silent',
+        ...options
     });
 
     it('a single small import stays small', async function () {
@@ -223,6 +224,34 @@ describe('build / treeshake', function () {
             globalThis.__cameraFrame = [CameraFrame, AutoExposureEffect];
         `);
         expect(withAutoExposure.some(path => path.endsWith('/effects/auto-exposure/auto-exposure-effect.js')), 'bundled auto exposure effect').to.equal(true);
+    });
+
+    // every application loads geometry-utils.js, which Geometry imports to generate normals and
+    // tangents, so GeometryUtils is dropped only while nothing every application loads uses it
+    it('an application does not retain GeometryUtils, which is only bundled when used', async function () {
+        const geometryUtilsCode = async (contents) => {
+            // keep the names, so the output can be searched for the class and its helpers. minify
+            // would rename them whatever minifyIdentifiers says
+            const result = await bundle(contents, 'esm', { minify: false, minifySyntax: true, minifyWhitespace: true });
+            const output = Object.values(result.metafile.outputs)[0];
+            const inputs = Object.keys(output.inputs);
+            expect(inputs.some(path => path.endsWith('/scene/geometry/geometry-utils.js')), 'bundled geometry-utils.js').to.equal(true);
+
+            const code = result.outputFiles[0].text;
+            return ['GeometryUtils', 'transformDirections', 'swapTriangleVertices'].filter(name => code.includes(name));
+        };
+
+        const withoutGeometryUtils = await geometryUtilsCode(`
+            import { Application } from "playcanvas";
+            globalThis.__application = Application;
+        `);
+        expect(withoutGeometryUtils, 'retained GeometryUtils code').to.deep.equal([]);
+
+        const withGeometryUtils = await geometryUtilsCode(`
+            import { GeometryUtils } from "playcanvas";
+            globalThis.__geometryUtils = GeometryUtils;
+        `);
+        expect(withGeometryUtils, 'bundled GeometryUtils code').to.deep.equal(['GeometryUtils', 'transformDirections', 'swapTriangleVertices']);
     });
 
     it('deprecated shims survive tree-shaking and still apply', async function () {
