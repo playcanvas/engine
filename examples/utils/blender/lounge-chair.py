@@ -5,8 +5,10 @@ with four tapered legs. It's 78 cm wide and 76 cm tall, stands at the origin and
 way the engine sees it.
 
 Its materials are physically based, lit at runtime: baked colour, normals and occlusion, with
-sheen on the wool. A soft contact shadow, baked under a white sky, comes with it as a
-transparent square, so it sits on any floor, the real one in AR included.
+sheen on the wool. The wool's colour texture holds only the shading of its loops, and the colour
+of the yarn is the material's base color factor, so an app can change the fabric's colour. A soft
+contact shadow, baked under a white sky, comes with it as a transparent square, so it sits on any
+floor, the real one in AR included.
 
 Run from the examples folder:
 
@@ -47,7 +49,7 @@ ARM_TOP = 0.6
 BACK_TOP = 0.76
 NOSE = 0.045         # radius of the rounded ends of the arms
 CUSHION = 0.16       # thickness of the seat cushion
-WOOL = '#6e7858'
+WOOL = '#717b5a'     # the colour of the yarn, which is a little darker between the loops
 
 scene = common.reset_scene()
 world = bpy.data.worlds.new('World')
@@ -93,8 +95,8 @@ links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 shade = nodes.new('ShaderNodeMapRange')
 shade.inputs['From Min'].default_value = 0.0
 shade.inputs['From Max'].default_value = 0.6
-shade.inputs['To Min'].default_value = 1.06
-shade.inputs['To Max'].default_value = 0.8
+shade.inputs['To Min'].default_value = 1.0
+shade.inputs['To Max'].default_value = 0.755
 links.new(loops.outputs['Distance'], shade.inputs['Value'])
 tint = nodes.new('ShaderNodeMix')
 tint.data_type = 'RGBA'
@@ -379,8 +381,9 @@ def bake_textures(name, obj, size, normals):
     return color, normal, occlusion
 
 
-def pbr(name, color, normal, occlusion, roughness, sheen=None):
-    """The exported material: the baked images, with constant roughness."""
+def pbr(name, color, normal, occlusion, roughness, sheen=None, factor=None):
+    """The exported material: the baked images, with constant roughness, and the colour image
+    multiplied by a constant colour, which exports as the base color factor."""
     mat, tree, out = common.node_material(name)
     mat.use_backface_culling = True
     bsdf = tree.nodes.new('ShaderNodeBsdfPrincipled')
@@ -388,7 +391,16 @@ def pbr(name, color, normal, occlusion, roughness, sheen=None):
     bsdf.inputs['Roughness'].default_value = roughness
     tex = tree.nodes.new('ShaderNodeTexImage')
     tex.image = color
-    tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    if factor:
+        mul = tree.nodes.new('ShaderNodeMix')
+        mul.data_type = 'RGBA'
+        mul.blend_type = 'MULTIPLY'
+        mul.inputs['Factor'].default_value = 1.0
+        tree.links.new(tex.outputs['Color'], mul.inputs['A'])
+        mul.inputs['B'].default_value = common.srgb(factor)
+        tree.links.new(mul.outputs['Result'], bsdf.inputs['Base Color'])
+    else:
+        tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
     if normal:
         tex = tree.nodes.new('ShaderNodeTexImage')
         tex.image = normal
@@ -405,8 +417,12 @@ def pbr(name, color, normal, occlusion, roughness, sheen=None):
     return mat
 
 
+# the wool's colour texture holds only the shading of its loops: the yarn's colour is its factor
+tint.inputs['A'].default_value = (1, 1, 1, 1)
+
 materials = {
-    upholstery: pbr('Wool', *bake_textures('lounge-chair-wool', upholstery, 2048, True), 0.9, ('#cdd3bd', 0.4)),
+    upholstery: pbr('Wool', *bake_textures('lounge-chair-wool', upholstery, 2048, True), 0.9, ('#cdd3bd', 0.4),
+                    factor=WOOL),
     frame: pbr('Oak', *bake_textures('lounge-chair-oak', frame, 1024, False), 0.45)
 }
 for obj, mat in materials.items():
