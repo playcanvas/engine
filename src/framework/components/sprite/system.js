@@ -12,7 +12,7 @@ import { SpriteComponent } from './component.js';
 /**
  * @import { AppBase } from '../../app-base.js'
  * @import { Entity } from '../../entity.js'
- * @import { Sprite } from '../../../scene/sprite.js'
+ * @import { Sprite, TileHalfTexel } from '../../../scene/sprite.js'
  * @import { SpriteAnimationClip } from './sprite-animation-clip.js'
  */
 
@@ -91,6 +91,15 @@ class SpriteComponentSystem extends ComponentSystem {
          * @private
          */
         this._updating = false;
+
+        /**
+         * The tiling insets of the 9-sliced sprites, kept in step with the filtering of their
+         * textures.
+         *
+         * @type {Set<TileHalfTexel>}
+         * @ignore
+         */
+        this._tileHalfTexels = new Set();
 
         this.app.systems.on('update', this.onUpdate, this);
         this.on('beforeremove', this.onBeforeRemove, this);
@@ -308,6 +317,10 @@ class SpriteComponentSystem extends ComponentSystem {
     }
 
     onUpdate(dt) {
+        for (const tileHalfTexel of this._tileHalfTexels) {
+            tileHalfTexel.update();
+        }
+
         const playing = this._playingClips;
         if (playing.size === 0) return;
 
