@@ -221,7 +221,8 @@ class WebglXrBridge {
      * binding is unavailable or the camera image is not ready this frame.
      *
      * @param {any} xrCamera - The XR camera whose image should be copied (XRCamera from WebXR API).
-     * @param {Texture} texture - Destination engine texture (must be GPU-uploaded).
+     * @param {Texture} texture - Destination engine texture, created on the GPU here if nothing has
+     * used it yet.
      */
     syncCameraColorTexture(xrCamera, texture) {
         if (!this._graphicsBinding) {
@@ -232,8 +233,20 @@ class WebglXrBridge {
         const gl = device.gl;
 
         const src = this._graphicsBinding.getCameraImage(xrCamera);
+
+        // Chrome binds the camera image to the active texture unit as it makes it, which WebGL
+        // does not track, so bind back the texture the engine has there: otherwise the next draw
+        // that uses that texture on that unit samples the camera image instead
+        gl.bindTexture(gl.TEXTURE_2D, device.textureUnits[device.textureUnit][0]);
+
         if (!src) {
             return;
+        }
+
+        // the texture is created on the GPU when something first uses it, which may not have
+        // happened yet: create it now, so the camera image is copied from the first frame
+        if (!texture.impl._glTexture) {
+            device.setTexture(texture, 0);
         }
 
         if (!this._cameraFbSource) {
