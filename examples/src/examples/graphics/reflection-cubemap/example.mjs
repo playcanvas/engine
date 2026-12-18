@@ -7,7 +7,7 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     Layer,
@@ -275,8 +275,9 @@ const textureEqui2 = createReprojectionTexture(TEXTUREPROJECTION_EQUIRECT, 256);
 const textureOcta = createReprojectionTexture(TEXTUREPROJECTION_OCTAHEDRAL, 64);
 const textureOcta2 = createReprojectionTexture(TEXTUREPROJECTION_OCTAHEDRAL, 32);
 
-// Create one envAtlas texture
-const textureAtlas = createReprojectionTexture(TEXTUREPROJECTION_OCTAHEDRAL, 512);
+// Create one envAtlas texture, and the generator that prefilters the cubemap into it
+const textureAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice, 512);
+const envLightingGenerator = new EnvLightingGenerator(app.graphicsDevice);
 
 // Update things each frame
 let time = 0;
@@ -326,8 +327,6 @@ app.on('update', (dt) => {
     textures.draw(textureEqui2, 0.65, 0.775, 0.3, 0.15);
 
     // Cube -> envAtlas
-    EnvLighting.generateAtlas(srcCube, {
-        target: textureAtlas
-    });
+    envLightingGenerator.fromTexture(srcCube, textureAtlas);
     textures.draw(textureAtlas, 0.375, 0.75, 0.25, 0.2);
 });

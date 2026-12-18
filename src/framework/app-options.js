@@ -200,7 +200,8 @@ class AppOptions {
      *
      * featureLegacy
      * ├─ featureLegacyMaterials
-     * └─ featureLegacyLightDirection
+     * ├─ featureLegacyLightDirection
+     * └─ featureLegacySky
      * ```
      *
      * To bundle less, list the features below a feature that the application uses instead of the
@@ -215,8 +216,8 @@ class AppOptions {
      * List {@link featureLegacy} next to the other features while an application moves to the
      * current APIs, for example `[featureAll, featureLegacy]`, or only the deprecated APIs it
      * uses, such as {@link featureLegacyMaterials} for the gloss API of {@link StandardMaterial},
-     * or {@link featureLegacyLightDirection} for lights shining along the negative y-axis of their
-     * entity.
+     * {@link featureLegacyLightDirection} for lights shining along the negative y-axis of their
+     * entity, or {@link featureLegacySky} for the sky and environment API of engine V2.
      *
      * @type {Feature[]}
      * @example

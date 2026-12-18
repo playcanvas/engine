@@ -20,7 +20,7 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     Layer,
@@ -30,8 +30,6 @@ import {
     RESOLUTION_AUTO,
     SHADOW_PCF5_16F,
     StandardMaterial,
-    TEXTUREPROJECTION_EQUIRECT,
-    TEXTURETYPE_RGBM,
     TONEMAP_ACES,
     Texture,
     TextureRenderer,
@@ -130,17 +128,9 @@ app.scene.layers.insert(excludedLayer, app.scene.layers.getTransparentIndex(worl
 const LIGHT_LAYERS = [worldLayer.id, excludedLayer.id];
 
 // The environment atlas the cubemap rendered by the probe is prefiltered into, holding the
-// reflection for each level of roughness
-const envAtlas = new Texture(app.graphicsDevice, {
-    width: 512,
-    height: 512,
-    format: PIXELFORMAT_RGBA8,
-    type: TEXTURETYPE_RGBM,
-    projection: TEXTUREPROJECTION_EQUIRECT,
-    addressU: ADDRESS_CLAMP_TO_EDGE,
-    addressV: ADDRESS_CLAMP_TO_EDGE,
-    mipmaps: false
-});
+// reflection for each level of roughness, and the generator that prefilters it
+const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice, 512);
+const envLightingGenerator = new EnvLightingGenerator(app.graphicsDevice);
 
 // The box projection uses the inside of the room. The probe renders from the center of the box,
 // which is where box projection expects the cubemap to be rendered from.
@@ -399,9 +389,7 @@ app.root.addChild(probe);
 // the reflections for the rest of the frame
 probe.on('onCubemapPostRender', () => {
     // @ts-ignore
-    EnvLighting.generateAtlas(probe.script.cubemapRenderer.cubeMap, {
-        target: envAtlas
-    });
+    envLightingGenerator.fromTexture(probe.script.cubemapRenderer.cubeMap, envAtlas);
 });
 
 const applySettings = () => {

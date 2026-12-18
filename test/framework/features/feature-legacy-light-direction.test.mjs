@@ -19,6 +19,7 @@ import { LightCamera } from '../../../src/scene/renderer/light-camera.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 import { useLegacyMaterials } from '../../legacy-materials.mjs';
+import { useLegacySky } from '../../legacy-sky.mjs';
 
 // the rotations of engine V2 lights, and the rotation that keeps their lighting without the feature
 const rotations = [[45, 30, 0], [-60, 20, 10], [0, 0, 0], [90, 0, 0], [12, -135, 70]];
@@ -98,8 +99,10 @@ describe('Legacy light direction feature', function () {
 
     describe('featureLegacy', function () {
 
-        // featureLegacy also brings the gloss API, which installs globally, restored after these tests
+        // featureLegacy also brings the gloss API and the sky API, which install globally, restored
+        // after these tests
         useLegacyMaterials();
+        useLegacySky();
 
         it('brings it', function () {
             app?.destroy();

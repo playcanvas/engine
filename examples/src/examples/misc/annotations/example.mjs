@@ -15,6 +15,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     Mouse,
     NullGraphicsDevice,
@@ -102,9 +103,10 @@ const applyHdri = (source) => {
     const skybox = EnvLighting.generateSkyboxCubemap(source);
     app.scene.skybox = skybox;
 
-    const lighting = EnvLighting.generateLightingSource(source);
-    const envAtlas = EnvLighting.generateAtlas(lighting);
-    lighting.destroy();
+    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(source, envAtlas);
+    generator.destroy();
     app.scene.envAtlas = envAtlas;
 };
 

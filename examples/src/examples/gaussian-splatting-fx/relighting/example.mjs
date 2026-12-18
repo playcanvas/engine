@@ -26,6 +26,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     FOG_EXP,
     FOG_NONE,
@@ -653,9 +654,10 @@ const applyEnvironment = async (/** @type {string} */ name) => {
 
         const source = asset.resource;
         const skybox = EnvLighting.generateSkyboxCubemap(source);
-        const lighting = EnvLighting.generateLightingSource(source);
-        const envAtlas = EnvLighting.generateAtlas(lighting);
-        lighting.destroy();
+        const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+        const generator = new EnvLightingGenerator(app.graphicsDevice);
+        generator.fromTexture(source, envAtlas);
+        generator.destroy();
         hdriCache.set(url, { source, skybox, envAtlas });
     }
 
@@ -670,9 +672,9 @@ device.on('devicerestored', () => {
     hdriCache.forEach((cached) => {
         const oldSkybox = cached.skybox;
         cached.skybox = EnvLighting.generateSkyboxCubemap(cached.source);
-        const lighting = EnvLighting.generateLightingSource(cached.source);
-        EnvLighting.generateAtlas(lighting, { target: cached.envAtlas });
-        lighting.destroy();
+        const generator = new EnvLightingGenerator(app.graphicsDevice);
+        generator.fromTexture(cached.source, cached.envAtlas);
+        generator.destroy();
 
         if (app.scene.skybox === oldSkybox) {
             app.scene.skybox = cached.skybox;

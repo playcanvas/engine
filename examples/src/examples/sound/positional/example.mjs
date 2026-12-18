@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -95,9 +96,11 @@ app.root.addChild(camera);
 // away from the sun is not black
 const applyHdri = (/** @type {Texture} */ source) => {
     app.scene.skybox = EnvLighting.generateSkyboxCubemap(source);
-    const lighting = EnvLighting.generateLightingSource(source);
-    app.scene.envAtlas = EnvLighting.generateAtlas(lighting);
-    lighting.destroy();
+    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(source, envAtlas);
+    generator.destroy();
+    app.scene.envAtlas = envAtlas;
 };
 applyHdri(assets.hdri.resource);
 

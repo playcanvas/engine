@@ -15,7 +15,7 @@ import { Texture } from '../../../platform/graphics/texture.js';
 import { LAYERID_SKYBOX, PROJECTION_PERSPECTIVE, SKYTYPE_INFINITE } from '../../../scene/constants.js';
 import { FogParams } from '../../../scene/fog-params.js';
 import { GraphNode } from '../../../scene/graph-node.js';
-import { EnvLighting } from '../../../scene/graphics/env-lighting.js';
+import { prefilterEnvLighting } from '../../../scene/graphics/env-lighting.js';
 import { getBlueNoiseTexture } from '../../../scene/graphics/noise-textures.js';
 import { RenderPassShaderQuad } from '../../../scene/graphics/render-pass-shader-quad.js';
 import { ShaderMaterial } from '../../../scene/materials/shader-material.js';
@@ -2099,9 +2099,8 @@ class DynamicSkyEffect extends CameraFrameEffect {
             bakePass.render();
         }
 
-        EnvLighting.generateAtlas(this._lightingSource, {
-            target: atlas,
-            size: atlas.width,
+        // the lighting source is rendered above, so only the prefilter step runs
+        prefilterEnvLighting(this._lightingSource, atlas, {
             numReflectionSamples: LIGHTING_REFLECTION_SAMPLES,
             numAmbientSamples: LIGHTING_AMBIENT_SAMPLES
         });

@@ -12,7 +12,7 @@
 import {
     ADDRESS_CLAMP_TO_EDGE,
     Color,
-    EnvLighting,
+    EnvLightingGenerator,
     FILTER_LINEAR,
     Mat4,
     PIXELFORMAT_RGBA8,
@@ -387,7 +387,7 @@ const SKYBOX_OVERRIDE_WGSL = /* wgsl */ `
 `;
 
 // Fullscreen pass that renders the procedural sky into an equirectangular RGBM render target,
-// which is then prefiltered by EnvLighting into the scene's env-atlas (the lighting source).
+// which is then prefiltered by EnvLightingGenerator into the scene's env-atlas (the lighting).
 const EQUIRECT_VS_GLSL = /* glsl */ `
     attribute vec2 vertex_position;
     varying vec2 vUv0;
@@ -711,8 +711,8 @@ class ProceduralSky extends Script {
     /** @type {import('playcanvas').Shader|null} */
     _equirectShader = null;
 
-    /** @type {Texture|null} */
-    _lightingSource = null;
+    /** @type {EnvLightingGenerator|null} */
+    _lightingGenerator = null;
 
     /** @type {Texture|null} */
     _envAtlas = null;
@@ -888,16 +888,12 @@ class ProceduralSky extends Script {
         // device scope by update())
         drawQuadWithShader(device, this._equirectRT, this._equirectShader);
 
-        // prefilter into a lighting source cubemap and then the env-atlas, reusing the targets
-        this._lightingSource = EnvLighting.generateLightingSource(this._equirectRT.colorBuffer, {
-            target: this._lightingSource,
-            size: 64
-        });
-
+        // prefilter into the env-atlas, reusing it and the generator's lighting source
         const firstBake = !this._envAtlas;
-        this._envAtlas = EnvLighting.generateAtlas(this._lightingSource, {
-            target: this._envAtlas,
-            size: this.atlasSize,
+        this._lightingGenerator ??= new EnvLightingGenerator(device);
+        this._envAtlas ??= EnvLightingGenerator.createTarget(device, this.atlasSize);
+        this._lightingGenerator.fromTexture(this._equirectRT.colorBuffer, this._envAtlas, {
+            sourceSize: 64,
             numReflectionSamples: 256,
             numAmbientSamples: 512
         });
@@ -1026,10 +1022,10 @@ class ProceduralSky extends Script {
 
         this._equirectRT?.colorBuffer?.destroy();
         this._equirectRT?.destroy();
-        this._lightingSource?.destroy();
+        this._lightingGenerator?.destroy();
         this._envAtlas?.destroy();
         this._equirectRT = null;
-        this._lightingSource = null;
+        this._lightingGenerator = null;
         this._envAtlas = null;
     }
 }
