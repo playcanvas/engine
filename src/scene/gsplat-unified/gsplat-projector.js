@@ -613,7 +613,8 @@ class GSplatProjector {
             this._allocatedCacheCount = capacity;
             this._allocatedCacheStride = cacheStride;
             this.projCache = new StorageBuffer(this.device, capacity * cacheStride * 4);
-            this.sortKeys = new StorageBuffer(this.device, capacity * 4, BUFFERUSAGE_COPY_SRC);
+            // OneSweep reads the keys as vec4<u32>: at least 16 bytes, whole vec4s
+            this.sortKeys = new StorageBuffer(this.device, Math.ceil(Math.max(capacity, 1) / 4) * 16, BUFFERUSAGE_COPY_SRC);
             DebugHelper.setName(this.projCache, 'GsplatProjector.projCache');
             DebugHelper.setName(this.sortKeys, 'GsplatProjector.sortKeys');
         }
