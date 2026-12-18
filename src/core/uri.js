@@ -158,10 +158,14 @@ class URI {
         const result = {};
 
         if (this.query) {
-            const queryParams = decodeURIComponent(this.query).split('&');
-            for (const queryParam of queryParams) {
-                const pair = queryParam.split('=');
-                result[pair[0]] = pair[1];
+            // split before decoding, so that an encoded '&' or '=' stays part of the
+            // key or value, and only the first '=' separates the key from the value
+            for (const queryParam of this.query.split('&')) {
+                if (!queryParam) continue;
+                const index = queryParam.indexOf('=');
+                const key = index === -1 ? queryParam : queryParam.slice(0, index);
+                const value = index === -1 ? '' : queryParam.slice(index + 1);
+                result[decodeURIComponent(key)] = decodeURIComponent(value);
             }
         }
 

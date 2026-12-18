@@ -100,6 +100,32 @@ describe('URI', function () {
             expect(q.c).to.equal('something spaced');
         });
 
+        it('keeps encoded separators inside keys and values', function () {
+            const uri = new URI('http://example.com/test?q=a%26b%3Dc&k%3D1=v');
+
+            expect(uri.getQuery()).to.deep.equal({ q: 'a&b=c', 'k=1': 'v' });
+        });
+
+        it('keeps \'=\' after the first one as part of the value', function () {
+            const uri = new URI('http://example.com/test?sig=YWJjZA==&a=1');
+
+            expect(uri.getQuery()).to.deep.equal({ sig: 'YWJjZA==', a: '1' });
+        });
+
+        it('reads a parameter without a value as an empty string', function () {
+            const uri = new URI('http://example.com/test?v2&a=1&&b=');
+
+            expect(uri.getQuery()).to.deep.equal({ v2: '', a: '1', b: '' });
+        });
+
+        it('round trips values set with setQuery', function () {
+            const params = { q: 'a&b=c', 'k=1': 'x y', token: 'YWJjZA==' };
+            const uri = new URI('http://example.com/test');
+            uri.setQuery(params);
+
+            expect(new URI(uri.toString()).getQuery()).to.deep.equal(params);
+        });
+
         it('handles an empty query string', function () {
             const s = 'http://example.com/test';
             const uri = new URI(s);
