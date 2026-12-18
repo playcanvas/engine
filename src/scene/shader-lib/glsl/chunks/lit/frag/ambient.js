@@ -38,7 +38,7 @@ void addAmbient(vec3 worldNormal) {
     #if LIT_AMBIENT_SOURCE == ENVALATLAS
 
         vec3 dir = normalize(cubeMapRotate(worldNormal) * vec3(-1.0, 1.0, 1.0));
-        vec2 uv = mapUv(toSphericalUv(dir), vec4(128.0, 256.0 + 128.0, 64.0, 32.0) / atlasSize);
+        vec2 uv = mapUv(toSphericalUv(dir), vec4(128.0, 256.0 + 128.0, 64.0, 32.0) / atlasLayoutSize);
 
         vec4 raw = texture2D({LIT_ENV_ATLAS}, uv);
         vec3 linear = {ambientDecode}(raw);

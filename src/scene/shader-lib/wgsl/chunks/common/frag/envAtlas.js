@@ -3,9 +3,12 @@ export default /* wgsl */`
 #ifndef _ENVATLAS_INCLUDED_
 #define _ENVATLAS_INCLUDED_
 
-// the envAtlas is fixed at 512 pixels. every equirect is generated with 1 pixel boundary.
-const atlasSize : f32 = 512.0;
-const seamSize : f32 = 1.0 / atlasSize;
+// the unit the atlas layout is described in, not the resolution of the atlas: an atlas of any size
+// is generated as fractions of its width, with seams of width / 512 pixels, so each rectangle and
+// its seam cover the same fraction of the texture at every resolution. Code that depends on the
+// actual resolution reads it from the texture.
+const atlasLayoutSize : f32 = 512.0;
+const seamSize : f32 = 1.0 / atlasLayoutSize;
 
 // map a normalized equirect UV to the given rectangle (taking 1 pixel seam into account).
 fn mapUv(uv : vec2f, rect : vec4f) -> vec2f {
