@@ -330,7 +330,6 @@ class Scene extends EventHandler {
         this._skyboxMip = 0;
         this._skyboxHighlightMultiplier = 1;
 
-        this._skyboxRotationShaderInclude = false;
         this._skyboxRotation = new Quat();
         this._skyboxRotationMat3 = new Mat3();
         this._skyboxRotationMat4 = new Mat4();
@@ -749,17 +748,12 @@ class Scene extends EventHandler {
             const isIdentity = value.equals(Quat.IDENTITY);
             this._skyboxRotation.copy(value);
 
+            // the shaders always apply the rotation, so changing it only updates the matrix uniform
             if (isIdentity) {
                 this._skyboxRotationMat3.setIdentity();
             } else {
                 this._skyboxRotationMat4.setTRS(Vec3.ZERO, value, Vec3.ONE);
                 this._skyboxRotationMat3.invertMat4(this._skyboxRotationMat4);
-            }
-
-            // only reset sky / rebuild scene shaders if rotation changed away from identity for the first time
-            if (!this._skyboxRotationShaderInclude && !isIdentity) {
-                this._skyboxRotationShaderInclude = true;
-                this._resetSkyMesh();
             }
         }
     }

@@ -155,7 +155,7 @@ class LitMaterialOptionsBuilder {
 
         const hasSkybox = litOptions.reflectionSource !== REFLECTIONSRC_NONE;
         litOptions.skyboxIntensity = hasSkybox;
-        litOptions.useCubeMapRotation = hasSkybox && scene._skyboxRotationShaderInclude;
+        litOptions.useCubeMapRotation = hasSkybox;
     }
 
     static updateLightingOptions(litOptions, material, scene, objDefs, lightList) {
