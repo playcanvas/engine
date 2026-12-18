@@ -975,7 +975,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('metalness constant', function () {
-        const scene = { envAtlas: null, skybox: null, _skyboxRotationShaderInclude: false };
+        const scene = { envAtlas: null, skybox: null };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1004,7 +1004,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('constants applied as uniforms', function () {
-        const scene = { envAtlas: null, skybox: null, _skyboxRotationShaderInclude: false };
+        const scene = { envAtlas: null, skybox: null };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1079,8 +1079,7 @@ describe('StandardMaterial', function () {
         const envTexture = name => ({ name, encoding: 'rgbm' });
         const scene = {
             envAtlas: envTexture('sceneAtlas'),
-            skybox: envTexture('sceneSkybox'),
-            _skyboxRotationShaderInclude: false
+            skybox: envTexture('sceneSkybox')
         };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
@@ -1138,6 +1137,14 @@ describe('StandardMaterial', function () {
             expect(lit.useSceneEnv).to.equal(false);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+        });
+
+        it('rotates the scene environment only, without depending on the rotation', function () {
+            const material = new StandardMaterial();
+            expect(resolve(material).useCubeMapRotation).to.equal(true);
+
+            material.cubeMap = envTexture('materialCubemap');
+            expect(resolve(material).useCubeMapRotation).to.equal(false);
         });
 
         it('switches every role to the material when it has an environment texture', function () {

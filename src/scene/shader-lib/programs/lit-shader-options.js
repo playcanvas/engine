@@ -249,7 +249,8 @@ class LitShaderOptions {
     skyboxIntensity = 1.0;
 
     /**
-     * If cube map rotation is enabled.
+     * If the rotation of the scene environment is applied, which is whenever the environment
+     * lighting comes from the scene.
      */
     useCubeMapRotation = false;
 

@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 
+import { Quat } from '../../../src/core/math/quat.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -104,6 +105,22 @@ describe('Sky', function () {
             expect(scene.updateShaders).to.equal(false);
             expect(scene.sky.skyMesh.meshInstance).to.not.equal(meshInstance);
             expect(scene.sky.skyMesh.meshInstance.material.getDefine('SKYMESH')).to.not.equal(undefined);
+        });
+    });
+
+    describe('rotation', function () {
+
+        it('keeps the sky mesh and the shaders of the materials when the sky is rotated', function () {
+            const { scene } = app;
+            app.render();
+            const { meshInstance } = scene.sky.skyMesh;
+
+            scene.skyboxRotation = new Quat().setFromEulerAngles(0, 50, 0);
+            expect(scene.updateShaders).to.equal(false);
+            expect(scene.sky.skyMesh.meshInstance).to.equal(meshInstance);
+
+            scene.skyboxRotation = Quat.IDENTITY;
+            expect(scene.updateShaders).to.equal(false);
         });
     });
 

@@ -336,9 +336,10 @@ class StandardMaterialOptionsBuilder {
             }
         }
 
-        // TODO: add a test for if non skybox cubemaps have rotation (when this is supported) - for now assume no non-skybox cubemap rotation
+        // the rotation of the scene environment applies to it alone, not to the environment textures
+        // of the material, and is always applied, so a rotation of the sky does not rebuild shaders
         options.litOptions.skyboxIntensity = usingSceneEnv;
-        options.litOptions.useCubeMapRotation = usingSceneEnv && scene._skyboxRotationShaderInclude;
+        options.litOptions.useCubeMapRotation = usingSceneEnv;
 
         // the environment chunks sample either the scene or the material textures, which use different uniforms
         options.litOptions.useSceneEnv = usingSceneEnv;
