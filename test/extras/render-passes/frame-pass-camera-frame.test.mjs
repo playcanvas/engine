@@ -21,7 +21,10 @@ import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA8 } from '../../../src/platform/graph
 import { FramePass } from '../../../src/platform/graphics/frame-pass.js';
 import { SceneDepthMapHandle } from '../../../src/platform/graphics/scene-depth-map-handle.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
-import { LAYERID_IMMEDIATE, LAYERID_WORLD, PROJECTION_ORTHOGRAPHIC, TONEMAP_ACES, TONEMAP_NONE } from '../../../src/scene/constants.js';
+import {
+    ASPECT_MANUAL, LAYERID_IMMEDIATE, LAYERID_WORLD, PROJECTION_ORTHOGRAPHIC, TONEMAP_ACES, TONEMAP_LINEAR, TONEMAP_NEUTRAL,
+    TONEMAP_NONE
+} from '../../../src/scene/constants.js';
 import { ShaderUtils } from '../../../src/scene/shader-lib/shader-utils.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
@@ -1459,6 +1462,92 @@ describe('FramePassCameraFrame', function () {
             cameraFrame.ssao.type = SSAOTYPE_NONE;
             cameraFrame.update();
             expect(cameraFrame.renderPassCamera.composePass.debug).to.equal(null);
+        });
+
+        describe('projection', function () {
+
+            // renders a frame, and returns the projection the occlusion pass set its uniforms to,
+            // with the height of its render target
+            const renderProjection = () => {
+                app.render();
+                const { scope } = app.graphicsDevice;
+                return {
+                    positionParams: [...scope.resolve('uPositionParams').value],
+                    orthographic: scope.resolve('uOrthographic').value,
+                    projectionScaleRadius: scope.resolve('uProjectionScaleRadius').value,
+                    height: ssaoPass().renderTarget.colorBuffer.height
+                };
+            };
+
+            beforeEach(function () {
+                const camera = cameraFrame.cameraComponent;
+                camera.aspectRatioMode = ASPECT_MANUAL;
+                camera.aspectRatio = 2;
+                cameraFrame.ssao.type = SSAOTYPE_COMBINE;
+                cameraFrame.ssao.radius = 3;
+                cameraFrame.update();
+            });
+
+            it('reconstructs positions and sizes its sampling disk from the field of view', function () {
+                for (const fov of [30, 45, 90]) {
+                    cameraFrame.cameraComponent.fov = fov;
+                    const { positionParams, orthographic, projectionScaleRadius, height } = renderProjection();
+
+                    // the view-space height of the screen at a unit depth
+                    const extent = 2 * Math.tan(fov * Math.PI / 360);
+                    expect(positionParams[0]).to.be.closeTo(extent * 2, 1e-5);
+                    expect(positionParams[1]).to.be.closeTo(extent, 1e-5);
+                    expect(orthographic).to.equal(0);
+
+                    // the radius in pixels at a unit depth
+                    expect(projectionScaleRadius).to.be.closeTo(height / extent * 3, 1e-4);
+                }
+            });
+
+            it('reconstructs positions and sizes its sampling disk from the view size of an orthographic camera', function () {
+                const camera = cameraFrame.cameraComponent;
+                camera.projection = PROJECTION_ORTHOGRAPHIC;
+                camera.orthoHeight = 4;
+                const { positionParams, orthographic, projectionScaleRadius, height } = renderProjection();
+
+                // the view-space size of the screen, at any depth
+                expect(positionParams[0]).to.be.closeTo(16, 1e-5);
+                expect(positionParams[1]).to.be.closeTo(8, 1e-5);
+                expect(orthographic).to.equal(1);
+
+                // the radius in pixels, at any depth
+                expect(projectionScaleRadius).to.be.closeTo(height / 8 * 3, 1e-4);
+            });
+        });
+    });
+
+    describe('tone mapping', function () {
+
+        // the warnings about the tone mapping of the camera
+        const toneMappingWarnings = warnOnce => warnOnce.getCalls().filter(call => String(call.args[0]).includes('tone mapping'));
+
+        it('warns that the tone mapping set on the camera is not applied', function () {
+            const warnOnce = stub(Debug, 'warnOnce');
+            cameraFrame.cameraComponent.toneMapping = TONEMAP_NEUTRAL;
+            cameraFrame.update();
+
+            const warnings = toneMappingWarnings(warnOnce);
+            expect(warnings).to.have.lengthOf(1);
+            expect(warnings[0].args[0]).to.include('NEUTRAL');
+            expect(cameraFrame.renderPassCamera.composePass.toneMapping).to.equal(TONEMAP_LINEAR);
+        });
+
+        it('does not warn when the frame tone maps as the camera does, or the camera keeps the default', function () {
+            const warnOnce = stub(Debug, 'warnOnce');
+            cameraFrame.cameraComponent.toneMapping = TONEMAP_NEUTRAL;
+            cameraFrame.rendering.toneMapping = TONEMAP_NEUTRAL;
+            cameraFrame.update();
+
+            cameraFrame.cameraComponent.toneMapping = TONEMAP_LINEAR;
+            cameraFrame.rendering.toneMapping = TONEMAP_ACES;
+            cameraFrame.update();
+
+            expect(toneMappingWarnings(warnOnce)).to.have.lengthOf(0);
         });
     });
 

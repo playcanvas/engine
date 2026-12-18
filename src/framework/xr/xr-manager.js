@@ -191,6 +191,15 @@ class XrManager extends EventHandler {
     _starting = false;
 
     /**
+     * True from when the session starts to end, by {@link XrManager#end} or otherwise, until it has
+     * ended, as it can present nothing new by then.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _ending = false;
+
+    /**
      * Graphics-backend XR glue for the active session.
      *
      * @type {XrBridge|null}
@@ -495,7 +504,8 @@ class XrManager extends EventHandler {
      * @param {object} [options] - Object with additional options for XR session initialization.
      * @param {number} [options.framebufferScaleFactor] - Framebuffer scale factor should
      * be higher than 0.0, by default 1.0 (no scaling). A value of 0.5 will reduce the resolution
-     * of an XR session in half, and a value of 2.0 will double the resolution.
+     * of an XR session in half, and a value of 2.0 will double the resolution. It can be changed
+     * during the session with {@link XrManager#framebufferScaleFactor}.
      * @param {string[]} [options.optionalFeatures] - Optional features for XRSession start. It is
      * used for getting access to additional WebXR spec extensions.
      * @param {boolean} [options.anchors] - Set to true to attempt to enable
@@ -725,6 +735,7 @@ class XrManager extends EventHandler {
         }
 
         this.xrBridge?.releasePresentation();
+        this._ending = true;
 
         if (callback) this.once('end', callback);
 
@@ -879,6 +890,8 @@ class XrManager extends EventHandler {
             session.removeEventListener('visibilitychange', onVisibilityChange);
             session.removeEventListener('frameratechange', onFrameRateChange);
 
+            this._ending = true;
+
             try {
                 // fired before the session state is reset, so that its handlers, including those
                 // of the input sources removed as it ends, can still use the camera
@@ -899,6 +912,7 @@ class XrManager extends EventHandler {
                 }
 
                 this._session = null;
+                this._ending = false;
                 this._referenceSpace = null;
                 this._width = 0;
                 this._height = 0;
@@ -949,16 +963,10 @@ class XrManager extends EventHandler {
             this._camera.on('set:nearClip', onNearClipChange);
             this._camera.on('set:farClip', onFarClipChange);
 
-            // A framebufferScaleFactor scale of 1 is the full resolution of the display
-            // so we need to calculate this based on devicePixelRatio of the display and what
-            // we've set this in the graphics device
             Debug.assert(window, 'window is needed to scale the XR framebuffer. Are you running XR headless?');
 
-            const gd = this.app.graphicsDevice;
-            const framebufferScaleFactor = (gd.maxPixelRatio / window.devicePixelRatio) * this._framebufferScaleFactor;
-
             this.xrBridge.attachPresentation(this._session, {
-                framebufferScaleFactor,
+                framebufferScaleFactor: this._getLayerScaleFactor(),
                 depthNear: this._depthNear,
                 depthFar: this._depthFar,
                 onBindingError: (ex) => {
@@ -989,6 +997,18 @@ class XrManager extends EventHandler {
             if (callback) callback(null);
             this.fire('start');
         }).catch(abortStart);
+    }
+
+    /**
+     * The framebuffer scale factor to make the layer of the session with. A framebuffer scale
+     * factor of 1 is the full resolution of the display, so the factor is scaled by the graphics
+     * device's maximum pixel ratio relative to the display's devicePixelRatio.
+     *
+     * @returns {number} The framebuffer scale factor of the layer.
+     * @private
+     */
+    _getLayerScaleFactor() {
+        return (this.app.graphicsDevice.maxPixelRatio / window.devicePixelRatio) * this._framebufferScaleFactor;
     }
 
     /**
@@ -1168,8 +1188,33 @@ class XrManager extends EventHandler {
     }
 
     /**
-     * Framebuffer scale factor. This value is read-only and can only be set when starting a new
-     * XR session.
+     * Sets the framebuffer scale factor of the XR session, which scales the resolution it renders
+     * at: 1 is no scaling, and 0.5 renders at half the width and height. A session starts at the
+     * `framebufferScaleFactor` option of {@link XrManager#start}. Changing it during the session
+     * replaces the layer the session renders into with one at the new scale, from the next frame,
+     * keeping its fixed foveation. Each change allocates a new layer, so avoid changing it on every
+     * frame, such as while a slider is dragged. Setting it while no session is starting or active,
+     * or once the session starts to end, does nothing.
+     *
+     * @type {number}
+     * @example
+     * // render at 70% of the resolution, to raise the frame rate of a scene that is limited by the
+     * // GPU
+     * app.xr.framebufferScaleFactor = 0.7;
+     */
+    set framebufferScaleFactor(value) {
+        if (value === this._framebufferScaleFactor || this._ending || (!this._session && !this._starting)) {
+            return;
+        }
+
+        this._framebufferScaleFactor = value;
+
+        // a session still starting makes its layer at this scale when it starts
+        this.xrBridge?.setFramebufferScaleFactor(this._getLayerScaleFactor());
+    }
+
+    /**
+     * Gets the framebuffer scale factor of the XR session.
      *
      * @type {number}
      */
@@ -1181,15 +1226,20 @@ class XrManager extends EventHandler {
      * Set fixed foveation to the value between 0 and 1. Where 0 is no foveation and 1 is highest
      * foveation. It only can be set during an active XR session. Fixed foveation will reduce the
      * resolution of the back buffer at the edges of the screen, which can improve rendering
-     * performance.
+     * performance. On WebGL, it has no effect while the graphics device renders with MSAA, as it
+     * does when created with `antialias` set to true.
      *
      * @type {number}
      */
     set fixedFoveation(value) {
         const layer = this.xrBridge?.presentationLayer;
         if ((layer?.fixedFoveation ?? null) !== null) {
-            if (this.app.graphicsDevice.samples > 1) {
-                Debug.warn('Fixed Foveation is ignored. Disable anti-aliasing for it to be effective.');
+            // WebGL draws with MSAA into a buffer of the graphics device's own, which the layer's
+            // foveation does not apply to, and then copies it into the layer. On WebGPU, the
+            // render pass that draws resolves MSAA into the layer, and foveation still applies.
+            const device = this.app.graphicsDevice;
+            if (device.isWebGL2 && device.samples > 1) {
+                Debug.warnOnce('XrManager#fixedFoveation has no effect on WebGL while the graphics device renders with MSAA. Create it with antialias set to false for foveation to take effect.');
             }
 
             layer.fixedFoveation = value;

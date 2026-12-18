@@ -16,6 +16,8 @@ import fs from 'node:fs';
 
 import sharp from 'sharp';
 
+import { encodePng } from './image-optimizer.mjs';
+
 const SCALE = 2;
 const GUTTER = 4;
 const WIDTH = 1024;
@@ -348,13 +350,11 @@ const rasterize = async (def) => {
     return { def, w, h, data, x: 0, y: 0 };
 };
 
-// lossless: sharp's effort option would quantize to a palette
-const PNG = { compressionLevel: 9, adaptiveFiltering: true, palette: false };
 fs.mkdirSync(OUT, { recursive: true });
 
 await Promise.all(TEXTURES.map(async (def) => {
     const { w, h, data } = await rasterize(def);
-    await sharp(data, { raw: { width: w, height: h, channels: 4 } }).png(PNG).toFile(`${OUT}/${def.name}.png`);
+    fs.writeFileSync(`${OUT}/${def.name}.png`, await encodePng(data, w, h));
 }));
 
 const frames = await Promise.all(FRAMES.map(rasterize));
@@ -390,7 +390,7 @@ for (const f of packed) {
     }
 }
 
-await sharp(atlas, { raw: { width: WIDTH, height, channels: 4 } }).png(PNG).toFile(`${OUT}/ui-atlas.png`);
+fs.writeFileSync(`${OUT}/ui-atlas.png`, await encodePng(atlas, WIDTH, height));
 
 // frame rects are measured in pixels from the bottom-left corner of the texture
 const entries = frames.map(({ def, x: fx, y: fy, w, h }) => {

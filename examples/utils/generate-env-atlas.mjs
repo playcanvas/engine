@@ -14,7 +14,8 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { launch } from 'puppeteer';
-import sharp from 'sharp';
+
+import { encodePng } from './image-optimizer.mjs';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
@@ -116,9 +117,7 @@ try {
     const base64 = await page.evaluate((url, size) => window.generate(url, size), '/source.hdr', SIZE);
 
     const raw = Buffer.from(base64, 'base64');
-    await sharp(raw, { raw: { width: SIZE, height: SIZE, channels: 4 } })
-    .png({ compressionLevel: 9 })
-    .toFile(output);
+    fs.writeFileSync(output, await encodePng(raw, SIZE, SIZE));
     console.log(`wrote ${output}`);
 } finally {
     await browser.close();

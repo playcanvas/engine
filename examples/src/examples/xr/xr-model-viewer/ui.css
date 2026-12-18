@@ -1,0 +1,52 @@
+.xr-buttons {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+}
+.xr-buttons[hidden] {
+    display: none;
+}
+.xr-enter {
+    padding: 14px 32px;
+    border: none;
+    border-radius: 24px;
+    font-family: 'Helvetica Neue', Arial, Helvetica, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    color: #fff;
+    background: #f60;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+.xr-enter:hover {
+    background: #ff7a1f;
+}
+.xr-enter:disabled {
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(40, 40, 46, 0.7);
+    box-shadow: none;
+    cursor: default;
+}
+.xr-message {
+    position: fixed;
+    left: 50%;
+    top: 24px;
+    transform: translateX(-50%);
+    max-width: calc(100% - 48px);
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-family: 'Helvetica Neue', Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(20, 20, 24, 0.6);
+}
+.xr-message:empty {
+    display: none;
+}

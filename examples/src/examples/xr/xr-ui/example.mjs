@@ -279,9 +279,7 @@ skylight.addComponent('light', {
     shadowType: SHADOW_PCF5_16F,
     shadowResolution: 1024,
     shadowDistance: 3,
-    shadowIntensity: 0.6,
-    shadowBias: 0.05,
-    normalOffsetBias: 0
+    shadowIntensity: 0.6
 });
 
 // a light shines along the negative z-axis of its entity, so it is turned to point down

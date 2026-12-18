@@ -75,6 +75,54 @@ const createViewerFrame = (session) => {
 };
 
 /**
+ * Stand-in for a source of animation frames, such as the window or an XRSession. It keeps the
+ * callbacks requested until a test runs a frame.
+ */
+class FakeAnimationFrames {
+    /**
+     * The callbacks waiting for a frame, by the handles of their requests.
+     *
+     * @type {Map<number, Function>}
+     */
+    _callbacks = new Map();
+
+    _lastHandle = 0;
+
+    /**
+     * @param {Function} callback - The callback to call on the next frame.
+     * @returns {number} The handle of the request.
+     */
+    request(callback) {
+        this._lastHandle++;
+        this._callbacks.set(this._lastHandle, callback);
+        return this._lastHandle;
+    }
+
+    /**
+     * @param {number} handle - The handle of the request to cancel.
+     */
+    cancel(handle) {
+        this._callbacks.delete(handle);
+    }
+
+    /**
+     * Runs a frame. Like the browser, it calls the callbacks requested before it, except any that
+     * an earlier one cancels. A callback requested during the frame waits for the next one.
+     *
+     * @param {...*} args - The arguments of the callbacks.
+     */
+    run(...args) {
+        for (const handle of [...this._callbacks.keys()]) {
+            const callback = this._callbacks.get(handle);
+            if (callback) {
+                this._callbacks.delete(handle);
+                callback(...args);
+            }
+        }
+    }
+}
+
+/**
  * Stand-in for an XRSession, implementing what XrManager uses to start and end a session.
  */
 class FakeXRSession {
@@ -104,6 +152,8 @@ class FakeXRSession {
     listenerErrors = [];
 
     _listeners = new Map();
+
+    _frames = new FakeAnimationFrames();
 
     /**
      * @param {object[]} inputSources - The input sources of the session.
@@ -143,11 +193,24 @@ class FakeXRSession {
         return Promise.resolve({ type });
     }
 
-    requestAnimationFrame() {
-        return 1;
+    requestAnimationFrame(callback) {
+        return this._frames.request(callback);
     }
 
-    cancelAnimationFrame() {
+    cancelAnimationFrame(handle) {
+        this._frames.cancel(handle);
+    }
+
+    /**
+     * Runs an animation frame of the session, in which the viewer is at the origin. An ended
+     * session has no frames.
+     *
+     * @param {number} time - The time of the frame, in milliseconds.
+     */
+    runFrame(time) {
+        if (!this.ended) {
+            this._frames.run(time, createViewerFrame(this));
+        }
     }
 
     updateRenderState(state) {
@@ -254,4 +317,4 @@ class FakeXRSystem extends EventTarget {
     }
 }
 
-export { createController, createFrame, createViewerFrame, FakeXRSession, FakeXRSystem };
+export { createController, createFrame, createViewerFrame, FakeAnimationFrames, FakeXRSession, FakeXRSystem };
