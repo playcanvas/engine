@@ -56,30 +56,36 @@ const path = {
         const trail = pathname.endsWith(path.delimiter);
 
         const parts = pathname.split('/');
-
-        let result = '';
-
-        let cleaned = [];
+        const cleaned = [];
 
         for (let i = 0; i < parts.length; i++) {
-            if (parts[i] === '') continue;
-            if (parts[i] === '.') continue;
-            if (parts[i] === '..' && cleaned.length > 0) {
-                cleaned = cleaned.slice(0, cleaned.length - 2);
+            const part = parts[i];
+
+            if (part === '' || part === '.') {
                 continue;
             }
 
-            if (i > 0) cleaned.push(path.delimiter);
-            cleaned.push(parts[i]);
+            if (part === '..') {
+                if (cleaned.length > 0 && cleaned[cleaned.length - 1] !== '..') {
+                    cleaned.pop();
+                } else if (!lead) {
+                    cleaned.push(part);
+                }
+                continue;
+            }
+
+            cleaned.push(part);
         }
 
+        let result = cleaned.join(path.delimiter);
 
-        result = cleaned.join('');
-        if (!lead && result[0] === path.delimiter) {
-            result = result.slice(1);
+        if (lead) {
+            result = path.delimiter + result;
+        } else if (result === '' && (pathname === '.' || pathname.startsWith('./'))) {
+            result = '.';
         }
 
-        if (trail && result[result.length - 1] !== path.delimiter) {
+        if (trail && result !== '' && !result.endsWith(path.delimiter)) {
             result += path.delimiter;
         }
 
