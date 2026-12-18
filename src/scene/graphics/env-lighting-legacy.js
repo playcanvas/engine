@@ -26,8 +26,8 @@ const generateLightingSource = (source, options) => {
 
 /**
  * @param {Texture} source - The lighting source cubemap.
- * @param {{ target?: Texture, size?: number, numReflectionSamples?: number, numAmbientSamples?: number }} [options] -
- * The target, or the size of a new one, 512 by default, and the sample counts.
+ * @param {{ target?: Texture, size?: number, numReflectionSamples?: number, numAmbientSamples?: number }} [options] - The
+ * target, or the size of a new one, 512 by default, and the sample counts.
  * @returns {Texture} The atlas.
  */
 const generateAtlas = (source, options) => {

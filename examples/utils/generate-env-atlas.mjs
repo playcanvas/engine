@@ -1,6 +1,6 @@
 /**
  * Generates an environment atlas from an equirectangular HDR image, the way the engine's
- * `EnvLighting` builds one at runtime, and saves it as an RGBP encoded PNG. Load the PNG as a
+ * `EnvLightingGenerator` builds one at runtime, and saves it as an RGBP encoded PNG. Load the PNG as a
  * texture asset with `{ type: TEXTURETYPE_RGBP, mipmaps: false }` and set it as the scene's
  * `envAtlas`.
  *
@@ -55,19 +55,10 @@ window.generate = async (url, size) => {
         app.assets.load(asset);
     });
 
-    const lighting = pc.EnvLighting.generateLightingSource(asset.resource);
-    const atlas = new pc.Texture(device, {
-        name: 'envAtlas',
-        width: size,
-        height: size,
-        format: pc.PIXELFORMAT_RGBA8,
-        type: pc.TEXTURETYPE_RGBP,
-        projection: pc.TEXTUREPROJECTION_EQUIRECT,
-        mipmaps: false,
-        addressU: pc.ADDRESS_CLAMP_TO_EDGE,
-        addressV: pc.ADDRESS_CLAMP_TO_EDGE
-    });
-    pc.EnvLighting.generateAtlas(lighting, { target: atlas });
+    const atlas = pc.EnvLightingGenerator.createTarget(device, size);
+    const generator = new pc.EnvLightingGenerator(device);
+    generator.fromTexture(asset.resource, atlas);
+    generator.destroy();
     const data = await atlas.read(0, 0, size, size, { immediate: true });
 
     let binary = '';
