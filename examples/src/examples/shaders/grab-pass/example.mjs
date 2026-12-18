@@ -19,6 +19,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     LAYERID_DEPTH,
     MIPMAPFILTER_BOX,
@@ -109,10 +110,12 @@ const applyHdri = () => {
     const source = assets.hdri.resource;
     app.scene.skybox?.destroy();
     app.scene.skybox = EnvLighting.generateSkyboxCubemap(source);
-    const lighting = EnvLighting.generateLightingSource(source);
     app.scene.envAtlas?.destroy();
-    app.scene.envAtlas = EnvLighting.generateAtlas(lighting);
-    lighting.destroy();
+    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(source, envAtlas);
+    generator.destroy();
+    app.scene.envAtlas = envAtlas;
 };
 applyHdri();
 device.on('devicerestored', applyHdri);

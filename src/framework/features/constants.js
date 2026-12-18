@@ -272,3 +272,11 @@ export const FEATURE_CUBEMAP_ASSETS = 'cubemapAssets';
  * @ignore
  */
 export const FEATURE_LEGACY_LIGHT_DIRECTION = 'legacyLightDirection';
+
+/**
+ * The name of the legacy sky and environment feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_LEGACY_SKY = 'legacySky';

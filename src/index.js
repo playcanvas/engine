@@ -178,6 +178,7 @@ export { TextureAtlas } from './scene/texture-atlas.js';
 // SCENE / GRAPHICS
 export { ComputeRadixSort } from './scene/graphics/radix-sort/compute-radix-sort.js';
 export { EnvLighting } from './scene/graphics/env-lighting.js';
+export { EnvLightingGenerator } from './scene/graphics/env-lighting-generator.js';
 export { FramePass } from './platform/graphics/frame-pass.js';
 export { FramePassColorGrab } from './scene/graphics/frame-pass-color-grab.js';
 export { RenderPassShaderQuad } from './scene/graphics/render-pass-shader-quad.js';
@@ -406,6 +407,7 @@ export { featureGltfMeshopt } from './framework/features/feature-gltf-meshopt.js
 export { featureLegacy } from './framework/features/feature-legacy.js';
 export { featureLegacyMaterials } from './framework/features/feature-legacy-materials.js';
 export { featureLegacyLightDirection } from './framework/features/feature-legacy-light-direction.js';
+export { featureLegacySky } from './framework/features/feature-legacy-sky.js';
 
 // FRAMEWORK / GRAPHICS
 export { Picker } from './framework/graphics/picker.js';

@@ -28,6 +28,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     Geometry,
     LAYERID_DEPTH,
@@ -289,9 +290,11 @@ const applyHdri = () => {
 
     const hdri = assets.hdri.resource;
     app.scene.skybox = EnvLighting.generateSkyboxCubemap(hdri);
-    const lightingSource = EnvLighting.generateLightingSource(hdri);
-    app.scene.envAtlas = EnvLighting.generateAtlas(lightingSource);
-    lightingSource.destroy();
+    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(hdri, envAtlas);
+    generator.destroy();
+    app.scene.envAtlas = envAtlas;
 
     oldSkybox?.destroy();
     oldEnvAtlas?.destroy();

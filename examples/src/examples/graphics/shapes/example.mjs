@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     Mesh,
     MeshInstance,
@@ -85,9 +86,11 @@ app.start();
 // Use the HDRI for the skybox, and for the lighting and reflections
 const applyHdri = (/** @type {Texture} */ source) => {
     app.scene.skybox = EnvLighting.generateSkyboxCubemap(source);
-    const lighting = EnvLighting.generateLightingSource(source);
-    app.scene.envAtlas = EnvLighting.generateAtlas(lighting);
-    lighting.destroy();
+    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(source, envAtlas);
+    generator.destroy();
+    app.scene.envAtlas = envAtlas;
 };
 applyHdri(assets.hdri.resource);
 

@@ -22,6 +22,7 @@ import {
     DISPLAYFORMAT_HDR,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GAMMA_SRGB,
     Mouse,
@@ -175,9 +176,10 @@ const applyHdri = (source) => {
 
     // Generate env-atlas texture for the lighting
     // This would also be used as low resolution skybox if high resolution is not available
-    const lighting = EnvLighting.generateLightingSource(source);
-    const envAtlas = EnvLighting.generateAtlas(lighting);
-    lighting.destroy();
+    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(source, envAtlas);
+    generator.destroy();
     app.scene.envAtlas = envAtlas;
 
     oldSkybox?.destroy();

@@ -29,6 +29,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_NEAREST,
@@ -254,9 +255,10 @@ const applyHdri = () => {
     app.scene.skybox = skybox;
 
     // Generate env-atlas texture for the lighting
-    const lighting = EnvLighting.generateLightingSource(hdriSource);
-    const envAtlas = EnvLighting.generateAtlas(lighting);
-    lighting.destroy();
+    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(hdriSource, envAtlas);
+    generator.destroy();
     app.scene.envAtlas = envAtlas;
 
     oldSkybox?.destroy();

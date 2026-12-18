@@ -17,6 +17,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GSPLATDATA_COMPACT,
     GSPLATDATA_LARGE,
@@ -284,9 +285,10 @@ const applySkydome = () => {
         app.scene.skybox = skybox;
 
         // Generate env-atlas for lighting
-        const lighting = EnvLighting.generateLightingSource(hdriTexture);
-        const envAtlas = EnvLighting.generateAtlas(lighting);
-        lighting.destroy();
+        const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+        const generator = new EnvLightingGenerator(app.graphicsDevice);
+        generator.fromTexture(hdriTexture, envAtlas);
+        generator.destroy();
         app.scene.envAtlas = envAtlas;
     } else {
         app.scene.skybox = null;

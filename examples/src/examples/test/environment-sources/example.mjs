@@ -28,6 +28,7 @@ import {
     ELEMENTTYPE_TEXT,
     Entity,
     EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     LAYERID_SKYBOX,
     LAYERID_UI,
@@ -145,9 +146,10 @@ app.start();
  * @returns {Texture} The atlas.
  */
 const createAtlas = (source, name) => {
-    const lighting = EnvLighting.generateLightingSource(source);
-    const atlas = EnvLighting.generateAtlas(lighting);
-    lighting.destroy();
+    const atlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
+    const generator = new EnvLightingGenerator(app.graphicsDevice);
+    generator.fromTexture(source, atlas);
+    generator.destroy();
     atlas.name = name;
     return atlas;
 };

@@ -1,3 +1,4 @@
+import { Debug } from '../../core/debug.js';
 import { Vec4 } from '../../core/math/vec4.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { reprojectTexture } from './reproject-texture.js';
@@ -8,6 +9,10 @@ import {
     PIXELFORMAT_RGBA8, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F
 } from '../../platform/graphics/constants.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
+
+/**
+ * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
+ */
 
 // calculate the number of mipmap levels given texture dimensions
 const calcLevels = (width, height = 0) => {
@@ -49,6 +54,146 @@ const createCubemap = (device, size, format, mipmaps) => {
 };
 
 /**
+ * Creates the cubemap a source is reprojected into before it is prefiltered, stored as HDR where
+ * the device can render it, with mipmaps.
+ *
+ * @param {GraphicsDevice} device - The graphics device.
+ * @param {number} size - The width and height of each face.
+ * @returns {Texture} The lighting source cubemap.
+ * @ignore
+ */
+const createLightingSource = (device, size) => {
+    const format = lightingSourcePixelFormat(device);
+    return new Texture(device, {
+        name: 'lighting-source',
+        cubemap: true,
+        width: size,
+        height: size,
+        format: format,
+        type: format === PIXELFORMAT_RGBA8 ? RGBA8_TYPE : TEXTURETYPE_DEFAULT,
+        addressU: ADDRESS_CLAMP_TO_EDGE,
+        addressV: ADDRESS_CLAMP_TO_EDGE,
+        mipmaps: true
+    });
+};
+
+/**
+ * Reprojects a cubemap or an equirect texture into a lighting source cubemap.
+ *
+ * @param {Texture} source - The cubemap, or the 2D texture in equirect format.
+ * @param {Texture} target - The lighting source cubemap, see {@link createLightingSource}.
+ * @ignore
+ */
+const reprojectLightingSource = (source, target) => {
+    const device = source.device;
+    DebugGraphics.pushGpuMarker(device, 'genLightingSource');
+
+    // a source without mipmaps is filtered while it is reprojected
+    reprojectTexture(source, target, {
+        numSamples: source.mipmaps ? 1 : 1024
+    });
+
+    DebugGraphics.popGpuMarker(device);
+};
+
+/**
+ * Creates a texture for environment lighting: a square 2D texture holding the atlas of prefiltered
+ * reflections and ambient light, in the pixel format of runtime environment lighting.
+ *
+ * @param {GraphicsDevice} device - The graphics device.
+ * @param {number} size - The width and height of the texture.
+ * @returns {Texture} The texture.
+ * @ignore
+ */
+const createEnvLightingAtlas = (device, size) => {
+    const format = lightingPixelFormat(device);
+    return new Texture(device, {
+        name: 'envAtlas',
+        width: size,
+        height: size,
+        format: format,
+        type: format === PIXELFORMAT_RGBA8 ? RGBA8_TYPE : TEXTURETYPE_DEFAULT,
+        projection: TEXTUREPROJECTION_EQUIRECT,
+        addressU: ADDRESS_CLAMP_TO_EDGE,
+        addressV: ADDRESS_CLAMP_TO_EDGE,
+        mipmaps: false
+    });
+};
+
+/**
+ * Prefilters a lighting source cubemap into an environment lighting atlas: the reflections at
+ * each roughness level, and the ambient light.
+ *
+ * @param {Texture} source - The lighting source cubemap, see {@link reprojectLightingSource}.
+ * @param {Texture} target - The atlas, see {@link createEnvLightingAtlas}.
+ * @param {object} [options] - The prefilter options.
+ * @param {number} [options.numReflectionSamples] - The number of samples of the rough
+ * reflections. Defaults to 1024.
+ * @param {number} [options.numAmbientSamples] - The number of samples of the ambient light.
+ * Defaults to 2048.
+ * @param {string} [options.distribution] - The distribution of the rough reflections. Defaults to
+ * 'ggx'.
+ * @ignore
+ */
+const prefilterEnvLighting = (source, target, options) => {
+    const device = source.device;
+
+    DebugGraphics.pushGpuMarker(device, 'genAtlas');
+    DebugGraphics.pushGpuMarker(device, 'mipmaps');
+
+    const s = target.width / 512;
+
+    // generate mipmaps
+    const rect = new Vec4(0, 0, 512 * s, 256 * s);
+    const levels = calcLevels(256) - calcLevels(4);
+    for (let i = 0; i < levels; ++i) {
+        reprojectTexture(source, target, {
+            numSamples: 1,
+            rect: rect,
+            seamPixels: s
+        });
+
+        rect.x += rect.w;
+        rect.y += rect.w;
+        rect.z = Math.max(1, Math.floor(rect.z * 0.5));
+        rect.w = Math.max(1, Math.floor(rect.w * 0.5));
+    }
+
+    DebugGraphics.popGpuMarker(device);
+    DebugGraphics.pushGpuMarker(device, 'reflections');
+
+    // generate blurry reflections
+    rect.set(0, 256 * s, 256 * s, 128 * s);
+    for (let i = 1; i < 7; ++i) {
+        reprojectTexture(source, target, {
+            numSamples: options?.numReflectionSamples || 1024,
+            distribution: options?.distribution || 'ggx',
+            specularPower: Math.max(1, 2048 >> (i * 2)),
+            rect: rect,
+            seamPixels: s
+        });
+        rect.y += rect.w;
+        rect.z = Math.max(1, Math.floor(rect.z * 0.5));
+        rect.w = Math.max(1, Math.floor(rect.w * 0.5));
+    }
+
+    DebugGraphics.popGpuMarker(device);
+    DebugGraphics.pushGpuMarker(device, 'ambient');
+
+    // generate ambient
+    rect.set(128 * s, (256 + 128) * s, 64 * s, 32 * s);
+    reprojectTexture(source, target, {
+        numSamples: options?.numAmbientSamples || 2048,
+        distribution: 'lambert',
+        rect: rect,
+        seamPixels: s
+    });
+
+    DebugGraphics.popGpuMarker(device);
+    DebugGraphics.popGpuMarker(device);
+};
+
+/**
  * Helper functions to support prefiltering lighting data.
  *
  * @ignore
@@ -79,136 +224,42 @@ class EnvLighting {
     }
 
     /**
-     * Create a texture in the format needed to precalculate lighting data.
+     * Create a texture in the format needed to precalculate lighting data. Only defined with
+     * featureLegacySky.
      *
-     * @param {Texture} source - The source texture. This is either a 2d texture in equirect format
-     * or a cubemap.
-     * @param {object} [options] - Specify generation options.
-     * @param {Texture} [options.target] - The target texture. If one is not provided then a
-     * new texture will be created and returned.
-     * @param {number} [options.size] - Size of the lighting source cubemap texture. Only used
-     * if target isn't specified. Defaults to 128.
-     * @returns {Texture} The resulting cubemap.
+     * @type {(source: Texture, options?: { target?: Texture, size?: number }) => Texture}
+     * @deprecated Use {@link EnvLightingGenerator#fromTexture}, which keeps its own lighting source.
      */
-    static generateLightingSource(source, options) {
-        const device = source.device;
-
-        DebugGraphics.pushGpuMarker(device, 'genLightingSource');
-
-        const format = lightingSourcePixelFormat(device);
-        const result = options?.target || new Texture(device, {
-            name: 'lighting-source',
-            cubemap: true,
-            width: options?.size || 128,
-            height: options?.size || 128,
-            format: format,
-            type: format === PIXELFORMAT_RGBA8 ? RGBA8_TYPE : TEXTURETYPE_DEFAULT,
-            addressU: ADDRESS_CLAMP_TO_EDGE,
-            addressV: ADDRESS_CLAMP_TO_EDGE,
-            mipmaps: true
-        });
-
-        // copy into top level
-        reprojectTexture(source, result, {
-            numSamples: source.mipmaps ? 1 : 1024
-        });
-
-        DebugGraphics.popGpuMarker(device);
-
-        // generate mipmaps
-        return result;
-    }
+    static generateLightingSource;
 
     /**
-     * Generate the environment lighting atlas containing prefiltered reflections and ambient.
+     * Generate the environment lighting atlas containing prefiltered reflections and ambient. Only
+     * defined with featureLegacySky.
      *
-     * @param {Texture} source - The source lighting texture, generated by generateLightingSource.
-     * @param {object} [options] - Specify prefilter options.
-     * @param {Texture} [options.target] - The target texture. If one is not provided then a
-     * new texture will be created and returned.
-     * @param {number} [options.size] - Size of the target texture to create. Only used if
-     * target isn't specified. Defaults to 512.
-     * @param {number} [options.numReflectionSamples] - Number of samples to use when generating
-     * rough reflections. Defaults to 1024.
-     * @param {number} [options.numAmbientSamples] - Number of samples to use when generating ambient
-     * lighting. Defaults to 2048.
-     * @returns {Texture} The resulting atlas
+     * @type {(source: Texture, options?: { target?: Texture, size?: number, numReflectionSamples?: number, numAmbientSamples?: number }) => Texture}
+     * @deprecated Use {@link EnvLightingGenerator#fromTexture} with a target from
+     * {@link EnvLightingGenerator.createTarget}.
      */
-    static generateAtlas(source, options) {
-        const device = source.device;
-        const format = lightingPixelFormat(device);
-
-        DebugGraphics.pushGpuMarker(device, 'genAtlas');
-
-        const result = options?.target || new Texture(device, {
-            name: 'envAtlas',
-            width: options?.size || 512,
-            height: options?.size || 512,
-            format: format,
-            type: format === PIXELFORMAT_RGBA8 ? RGBA8_TYPE : TEXTURETYPE_DEFAULT,
-            projection: TEXTUREPROJECTION_EQUIRECT,
-            addressU: ADDRESS_CLAMP_TO_EDGE,
-            addressV: ADDRESS_CLAMP_TO_EDGE,
-            mipmaps: false
-        });
-
-        DebugGraphics.pushGpuMarker(device, 'mipmaps');
-
-        const s = result.width / 512;
-
-        // generate mipmaps
-        const rect = new Vec4(0, 0, 512 * s, 256 * s);
-        const levels = calcLevels(256) - calcLevels(4);
-        for (let i = 0; i < levels; ++i) {
-            reprojectTexture(source, result, {
-                numSamples: 1,
-                rect: rect,
-                seamPixels: s
-            });
-
-            rect.x += rect.w;
-            rect.y += rect.w;
-            rect.z = Math.max(1, Math.floor(rect.z * 0.5));
-            rect.w = Math.max(1, Math.floor(rect.w * 0.5));
-        }
-
-        DebugGraphics.popGpuMarker(device);
-        DebugGraphics.pushGpuMarker(device, 'reflections');
-
-        // generate blurry reflections
-        rect.set(0, 256 * s, 256 * s, 128 * s);
-        for (let i = 1; i < 7; ++i) {
-            reprojectTexture(source, result, {
-                numSamples: options?.numReflectionSamples || 1024,
-                distribution: options?.distribution || 'ggx',
-                specularPower: Math.max(1, 2048 >> (i * 2)),
-                rect: rect,
-                seamPixels: s
-            });
-            rect.y += rect.w;
-            rect.z = Math.max(1, Math.floor(rect.z * 0.5));
-            rect.w = Math.max(1, Math.floor(rect.w * 0.5));
-        }
-
-        DebugGraphics.popGpuMarker(device);
-        DebugGraphics.pushGpuMarker(device, 'ambient');
-
-        // generate ambient
-        rect.set(128 * s, (256 + 128) * s, 64 * s, 32 * s);
-        reprojectTexture(source, result, {
-            numSamples: options?.numAmbientSamples || 2048,
-            distribution: 'lambert',
-            rect: rect,
-            seamPixels: s
-        });
-
-        DebugGraphics.popGpuMarker(device);
-        DebugGraphics.popGpuMarker(device);
-
-        return result;
-    }
+    static generateAtlas;
 }
 
+// #if _DEBUG
+// The deprecated calls are only defined by featureLegacySky. Without it, debug builds define these
+// stubs, which point at EnvLightingGenerator and at the feature. The feature replaces them.
+EnvLighting.generateLightingSource = () => {
+    Debug.errorOnce('EnvLighting.generateLightingSource is deprecated and removed. Use EnvLightingGenerator#fromTexture instead, which keeps its own lighting source. Or add featureLegacySky to AppOptions#features to keep using it.');
+    return null;
+};
+EnvLighting.generateAtlas = () => {
+    Debug.errorOnce('EnvLighting.generateAtlas is deprecated and removed. Use EnvLightingGenerator#fromTexture instead, with a target from EnvLightingGenerator.createTarget. Or add featureLegacySky to AppOptions#features to keep using it.');
+    return null;
+};
+// #endif
+
 export {
-    EnvLighting
+    EnvLighting,
+    createEnvLightingAtlas,
+    createLightingSource,
+    prefilterEnvLighting,
+    reprojectLightingSource
 };
