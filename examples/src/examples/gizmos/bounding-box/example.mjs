@@ -19,6 +19,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureDefaultMaterial,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -50,7 +51,14 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featureScripts,
+    featureRender,
+    featureDefaultMaterial
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

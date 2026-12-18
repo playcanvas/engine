@@ -20,6 +20,7 @@ import {
     Vec4,
     WebglGraphicsDevice,
     WebgpuGraphicsDevice,
+    featureDefaultMaterial,
     featureFontAssets,
     featureLights,
     featureRender,
@@ -69,7 +70,14 @@ async function createApp(deviceType) {
 
     const createOptions = new AppOptions();
     createOptions.graphicsDevice = device;
-    createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureRender];
+    createOptions.features = [
+        featureTextureAssets,
+        featureFontAssets,
+        featureLights,
+        featureUi,
+        featureRender,
+        featureDefaultMaterial
+    ];
 
     const app = new AppBase(canvas);
     app.init(createOptions);

@@ -10,9 +10,12 @@ import { featureDefaultMaterial } from '../../src/framework/features/feature-def
 import { featureLights } from '../../src/framework/features/feature-lights.js';
 import { featureRender } from '../../src/framework/features/feature-render.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../src/platform/graphics/constants.js';
+import { BoxGeometry } from '../../src/scene/geometry/box-geometry.js';
 import { getDefaultMaterial } from '../../src/scene/materials/default-material.js';
 import { LitMaterial } from '../../src/scene/materials/lit-material.js';
 import { StandardMaterial } from '../../src/scene/materials/standard-material.js';
+import { MeshInstance } from '../../src/scene/mesh-instance.js';
+import { Mesh } from '../../src/scene/mesh.js';
 import { litChunksGLSL } from '../../src/scene/shader-lib/glsl/collections/lit-chunks-glsl.js';
 import { shaderChunksGLSL } from '../../src/scene/shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { standardChunksGLSL } from '../../src/scene/shader-lib/glsl/collections/standard-chunks-glsl.js';
@@ -98,18 +101,35 @@ describe('Default material', function () {
         expect(shaderChunksGLSL).to.have.property('opacityDitherPS');
     });
 
-    it('does not render meshes without a material without a default material, and warns', function () {
+    it('does not render meshes without a material without a default material, and warns naming the node', function () {
         createApp([featureRender, featureLights]);
 
         expect(getDefaultMaterial(app.graphicsDevice)).to.equal(null);
         expect(app.systems.render.defaultMaterial).to.equal(null);
 
         let box;
-        expect(warnings(() => {
+        const messages = warnings(() => {
             box = renderBox(true);
-        }).some(message => message.startsWith(NO_MATERIAL_WARNING))).to.equal(true);
+        }).filter(message => message.startsWith(NO_MATERIAL_WARNING));
+        expect(messages).to.have.lengthOf.at.least(1);
+        expect(messages[0]).to.include(`"${box.name}"`);
         expect(box.render.meshInstances[0].material).to.equal(null);
         expect(ShaderChunks.get(app.graphicsDevice, SHADERLANGUAGE_WGSL).has('litMainPS')).to.equal(false);
+    });
+
+    it('warns for a mesh instance without a node, without naming one', function () {
+        createApp([featureRender, featureLights]);
+
+        const meshInstance = new MeshInstance(Mesh.fromGeometry(app.graphicsDevice, new BoxGeometry()), null);
+        let rendered;
+        const messages = warnings(() => {
+            rendered = meshInstance.ensureMaterial(app.graphicsDevice);
+        }).filter(message => message.startsWith(NO_MATERIAL_WARNING));
+        expect(rendered).to.equal(false);
+        expect(messages).to.have.lengthOf(1);
+        expect(messages[0]).to.include('which has no node');
+        expect(messages[0]).to.not.include('undefined');
+        meshInstance.destroy();
     });
 
     it('is part of featureAll', function () {
