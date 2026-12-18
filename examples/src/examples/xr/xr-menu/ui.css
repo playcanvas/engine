@@ -1,60 +1,44 @@
-body {
-    font-family: 'Helvetica Neue', Arial, Helvetica, sans-serif;
-}
-.container {
-    display: flex;
+.xr-enter {
     position: fixed;
     left: 50%;
     bottom: 32px;
     transform: translateX(-50%);
-    gap: 8px;
-}
-.container > .button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 14px 28px;
-    color: rgba(255, 255, 255, 0.35);
-    background: rgba(40, 40, 50, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 18px;
-    font-weight: 500;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 24px;
+    font-family: 'Helvetica Neue', Arial, Helvetica, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
     letter-spacing: 0.5px;
-    text-transform: uppercase;
-    cursor: default;
-    transition: all 0.15s ease;
-    user-select: none;
-}
-.container > .button.active {
     color: #fff;
-    background: rgba(255, 102, 0, 0.9);
-    border-color: rgba(255, 140, 60, 0.4);
+    background: #f60;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
     cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
 }
-.container > .button.active:hover {
-    background: rgba(255, 120, 30, 0.95);
+.xr-enter:hover {
+    background: #ff7a1f;
 }
-.container > .button.active:active {
-    background: rgba(230, 90, 0, 0.95);
+.xr-enter:disabled {
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(40, 40, 46, 0.7);
+    box-shadow: none;
+    cursor: default;
 }
-.message {
+.xr-message {
     position: fixed;
     left: 50%;
-    top: 32px;
+    top: 24px;
     transform: translateX(-50%);
-    padding: 10px 20px;
-    color: rgba(255, 255, 255, 0.9);
-    background: rgba(0, 0, 0, 0.5);
-    border-radius: 4px;
+    max-width: calc(100% - 48px);
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-family: 'Helvetica Neue', Arial, Helvetica, sans-serif;
     font-size: 14px;
     text-align: center;
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(20, 20, 24, 0.6);
 }
-@media only screen and (max-width: 600px) {
-    .container {
-        bottom: 24px;
-    }
-    .container > .button {
-        padding: 12px 20px;
-        font-size: 15px;
-    }
+.xr-message:empty {
+    display: none;
 }

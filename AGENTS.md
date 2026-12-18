@@ -305,6 +305,7 @@ These apply to hot paths (see section 6), where per-frame garbage causes collect
 - Follow existing example structure (see other `example.mjs` files)
 - Include descriptive comments
 - Keep examples simple and focused on one feature
+- Commit PNG and JPEG files losslessly optimized: run `npm run optimize:images` in `examples/` before committing them, as CI fails on an added or changed image that would shrink (`npm run check:images`). Scripts that generate PNGs write them with `encodePng` from `examples/utils/image-optimizer.mjs`
 
 ### 21. When Authoring Scripts
 

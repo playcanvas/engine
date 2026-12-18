@@ -208,6 +208,23 @@ def remove_faces(obj, *normals, threshold=0.99):
     bm.free()
 
 
+def split_off(obj, materials, name):
+    """Moves the faces of an object that have any of the given materials to a new object, which
+    takes the given name. The faces left keep their UVs, so images baked for them still fit."""
+    part = link(obj.copy())
+    part.data = obj.data.copy()
+    part.name = part.data.name = name
+    for target, keep in ((part, True), (obj, False)):
+        indices = {i for i, slot in enumerate(target.material_slots) if slot.material in materials}
+        bm = bmesh.new()
+        bm.from_mesh(target.data)
+        faces = [f for f in bm.faces if (f.material_index in indices) != keep]
+        bmesh.ops.delete(bm, geom=faces, context='FACES')
+        bm.to_mesh(target.data)
+        bm.free()
+    return part
+
+
 def face_towards(obj, point):
     """Turns the faces of an object to face a point, such as the walls of a room towards its
     middle. Baking lights only the side a face faces."""
@@ -488,35 +505,57 @@ def image_from_pixels(name, data):
     return image
 
 
-def bake_lightmap(name, objs, size, samples, out_dir):
+def bake_lightmap(path, objs, size, samples, emission=False):
     """Bakes the light falling on the objects, denoises it, and multiplies it by their colour,
-    baked apart so it stays sharp. Returns the image as it looks through the view transform."""
+    baked apart so it stays sharp. With emission, it adds the light the objects give off, such as
+    a glowing lamp shade. Saves it to a PNG or WebP file, as the path's extension says, and returns
+    it as it looks through the view transform."""
+    name = os.path.splitext(os.path.basename(path))[0]
     light = bpy.data.images.new(f'{name} light', size, size, alpha=False, float_buffer=True)
     bake(objs, light, 'DIFFUSE', samples, {'DIRECT', 'INDIRECT'})
     color = bpy.data.images.new(f'{name} color', size, size, alpha=False, float_buffer=True)
     bake(objs, color, 'DIFFUSE', 16, {'COLOR'})
 
     lit = denoise(light) * pixels(color)
+    if emission:
+        emit = bpy.data.images.new(f'{name} emission', size, size, alpha=False, float_buffer=True)
+        bake(objs, emit, 'EMIT', 16)
+        lit += pixels(emit)
+        bpy.data.images.remove(emit)
     lit[..., 3] = 1
+    # a float image of 2048 pixels square is 64 MB: the bakes are let go once they're used
+    bpy.data.images.remove(light)
+    bpy.data.images.remove(color)
     result = image_from_pixels(name, lit)
-    return save_display_image(result, os.path.join(out_dir, f'{name}.png'))
+    saved = save_display_image(result, path)
+    bpy.data.images.remove(result)
+    return saved
 
 
-def bake_emission(name, objs, size, out_dir):
-    """Bakes the light the objects emit, and returns it as it looks through the view transform."""
+def bake_emission(path, objs, size):
+    """Bakes the light the objects emit, saves it to a PNG or WebP file, as the path's extension
+    says, and returns it as it looks through the view transform."""
+    name = os.path.splitext(os.path.basename(path))[0]
     emit = bpy.data.images.new(f'{name} emission', size, size, alpha=False, float_buffer=True)
     bake(objs, emit, 'EMIT', 16)
-    return save_display_image(emit, os.path.join(out_dir, f'{name}.png'))
+    saved = save_display_image(emit, path)
+    bpy.data.images.remove(emit)
+    return saved
 
 
 def save_display_image(image, path):
     """Saves a baked image the way it looks in the render: through the scene's view transform,
-    then 8 bits sRGB."""
+    then 8 bits sRGB, as a PNG or, if the path ends in .webp, a WebP of the quality the glTF
+    exporter gives the images of a GLB.
+
+    The image must be saved from its float pixels like this: an image loaded from a file and saved
+    with Image.save to another format is only a copy of the file."""
     scene = bpy.context.scene
     settings = scene.render.image_settings
-    settings.file_format = 'PNG'
+    settings.file_format = 'WEBP' if path.endswith('.webp') else 'PNG'
     settings.color_mode = 'RGB'
     settings.color_depth = '8'
+    settings.quality = 90
     image.save_render(path, scene=scene)
     saved = bpy.data.images.load(path, check_existing=False)
     saved.name = os.path.splitext(os.path.basename(path))[0]

@@ -1,6 +1,6 @@
 {
   "name": "playcanvas",
-  "version": "2.25.0-beta.29",
+  "version": "2.26.0-beta.1",
   "packageManager": "npm@11.21.3",
   "author": "PlayCanvas <support@playcanvas.com>",
   "homepage": "https://playcanvas.com",
@@ -237,7 +237,6 @@
     "node": ">=18.3.0"
   },
   "allowScripts": {
-    "canvas": true,
     "esbuild": true,
     "unrs-resolver": true,
     "webgpu": true

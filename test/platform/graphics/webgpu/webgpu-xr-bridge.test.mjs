@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { EventHandler } from '../../../../src/core/event-handler.js';
+import { Vec2 } from '../../../../src/core/math/vec2.js';
 import { WebgpuXrBridge } from '../../../../src/platform/graphics/webgpu/webgpu-xr-bridge.js';
 import { XrBridge } from '../../../../src/platform/graphics/xr-bridge.js';
 
@@ -35,7 +36,14 @@ describe('WebgpuXrBridge', function () {
                 if (newLayersFail) {
                     throw new Error('Unable to create the WebGPU projection layer.');
                 }
-                const layer = { options, lost: newLayersLost, fixedFoveation: 0, destroy: sinon.spy() };
+                const layer = {
+                    options,
+                    lost: newLayersLost,
+                    fixedFoveation: 0,
+                    textureWidth: 64 * options.scaleFactor,
+                    textureHeight: 32 * options.scaleFactor,
+                    destroy: sinon.spy()
+                };
                 layers.push(layer);
                 return layer;
             }
@@ -293,5 +301,123 @@ describe('WebgpuXrBridge', function () {
 
         bridge.impl.onGraphicsDeviceLost();
         expect(bridge.impl._acquireFailures).to.equal(0);
+    });
+
+    describe('#setFramebufferScaleFactor', function () {
+
+        // like the browser, the session presents the layers of an update to its render state from
+        // the next frame
+        const present = (session) => {
+            session.renderState.layers = session.updateRenderState.lastCall.args[0].layers;
+        };
+
+        it('makes the projection layer again at the new scale, and draws into it from the frame the session presents it in', function () {
+            const bridge = createBridge();
+            const session = bridge._session;
+            present(session);
+            const binding = bridge.impl.graphicsBinding;
+            const getViewSubImage = sinon.spy(binding, 'getViewSubImage');
+            const [replaced] = layers;
+
+            bridge.setFramebufferScaleFactor(0.5);
+            expect(layers).to.have.length(2);
+            const layer = layers[1];
+            expect(layer.options).to.deep.equal({ colorFormat: 'bgra8unorm', scaleFactor: 0.5, textureType: 'texture-array' });
+            expect(session.updateRenderState.lastCall.args[0]).to.deep.equal({ layers: [layer] });
+            expect(bridge.impl.graphicsBinding).to.equal(binding);
+
+            // until then, frames draw into the layer it replaces
+            const size = new Vec2();
+            bridge.impl.getFramebufferSize(frame(1), size);
+            expect(size).to.deep.equal(new Vec2(64, 32));
+            bridge.impl.beginFrame(frame(1), {});
+            expect(getViewSubImage.lastCall.args[0]).to.equal(replaced);
+            expect(replaced.destroy.called).to.be.false;
+
+            // from then, the size and viewports read before beginFrame follow it, and the layer it
+            // replaces is destroyed
+            present(session);
+            bridge.impl.getFramebufferSize(frame(1), size);
+            expect(size).to.deep.equal(new Vec2(32, 16));
+            expect(replaced.destroy.calledOnce).to.be.true;
+            bridge.impl.getViewport(frame(1), { index: 0 });
+            expect(getViewSubImage.lastCall.args[0]).to.equal(layer);
+            bridge.impl.beginFrame(frame(1), {});
+            expect(getViewSubImage.lastCall.args[0]).to.equal(layer);
+            expect(bridge.device.xrSubImages).to.have.length(1);
+            expect(layer.destroy.called).to.be.false;
+        });
+
+        it('keeps the fixed foveation of the newest projection layer', function () {
+            const bridge = createBridge();
+            bridge.impl.presentationLayer.fixedFoveation = 0.5;
+            bridge.setFramebufferScaleFactor(0.5);
+            expect(layers[1].fixedFoveation).to.equal(0.5);
+
+            // the foveation is set on the new layer before the session presents it
+            bridge.impl.presentationLayer.fixedFoveation = 1;
+            expect(layers[1].fixedFoveation).to.equal(1);
+            bridge.setFramebufferScaleFactor(0.25);
+            expect(layers[2].fixedFoveation).to.equal(1);
+        });
+
+        it('destroys a projection layer made at a new scale that the session never presents', function () {
+            const bridge = createBridge();
+            const session = bridge._session;
+            present(session);
+
+            bridge.setFramebufferScaleFactor(0.5);
+            bridge.setFramebufferScaleFactor(0.25);
+            const [replaced, skipped, layer] = layers;
+            expect(skipped.destroy.calledOnce).to.be.true;
+            expect(replaced.destroy.called).to.be.false;
+
+            present(session);
+            bridge.impl.beginFrame(frame(1), {});
+            expect(replaced.destroy.calledOnce).to.be.true;
+            expect(layer.destroy.called).to.be.false;
+            expect(bridge.impl.presentationLayer).to.equal(layer);
+        });
+
+        it('reports a failure to make the projection layer, and keeps the current one', function () {
+            const bridge = createBridge();
+            const layer = bridge.impl.presentationLayer;
+            newLayersFail = true;
+
+            expect(() => bridge.setFramebufferScaleFactor(0.5)).to.not.throw();
+            expect(bridge._onBindingError.calledOnce).to.be.true;
+            expect(bridge.impl.presentationLayer).to.equal(layer);
+            expect(bridge._session.updateRenderState.calledOnce).to.be.true;
+        });
+
+        it('makes a lost projection layer again at the new scale, in place of one the session does not present yet', function () {
+            const bridge = createBridge();
+            const lost = bridge.impl.presentationLayer;
+            bridge.setFramebufferScaleFactor(0.5);
+            const pending = layers[1];
+
+            lost.lost = true;
+            for (let i = 0; i < 2; i++) bridge.impl.beginFrame(frame(1), {});
+            expect(layers).to.have.length(3);
+            expect(layers[2].options.scaleFactor).to.equal(0.5);
+            expect(pending.destroy.calledOnce).to.be.true;
+            expect(lost.destroy.calledOnce).to.be.true;
+            expect(bridge.impl.presentationLayer).to.equal(layers[2]);
+        });
+
+        it('makes no projection layer while the graphics device is lost, and makes the restored one at the new scale', async function () {
+            const bridge = createBridge();
+            bridge.impl.onGraphicsDeviceLost();
+            bridge.setFramebufferScaleFactor(0.5);
+            expect(layers).to.have.length(1);
+
+            bridge.impl.onGraphicsDeviceRestored();
+            await new Promise((resolve) => {
+                setTimeout(resolve);
+            });
+            expect(layers).to.have.length(2);
+            expect(layers[1].options.scaleFactor).to.equal(0.5);
+        });
+
     });
 });
