@@ -104,6 +104,7 @@ describe('CameraComponent', function () {
                 projection: PROJECTION_ORTHOGRAPHIC,
                 projectionOffset: new Vec2(0.1, -0.2),
                 rect: new Vec4(0.1, 0.1, 0.5, 0.5),
+                renderBackground: false,
                 scissorRect: new Vec4(0.2, 0.2, 0.6, 0.6),
                 aperture: 8,
                 shutter: 1 / 500,
@@ -146,6 +147,7 @@ describe('CameraComponent', function () {
             expect(c.projection).to.equal(PROJECTION_ORTHOGRAPHIC);
             expect(c.projectionOffset.equals(new Vec2(0.1, -0.2))).to.equal(true);
             expect(c.rect.equals(new Vec4(0.1, 0.1, 0.5, 0.5))).to.equal(true);
+            expect(c.renderBackground).to.equal(false);
             expect(c.scissorRect.equals(new Vec4(0.2, 0.2, 0.6, 0.6))).to.equal(true);
             expect(c.aperture).to.equal(8);
             expect(c.shutter).to.equal(1 / 500);

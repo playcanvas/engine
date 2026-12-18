@@ -16,11 +16,13 @@ import { ShaderChunks } from '../shader-lib/shader-chunks.js';
 
 /**
  * The visibility function of the sky mesh instance: each camera decides whether it renders the sky.
+ * The application turns the background off for a camera, and the camera frame while one of its
+ * effects renders the sky in its place.
  *
  * @param {Camera} camera - The camera.
  * @returns {boolean} True if the camera renders the sky.
  */
-const isSkyVisible = camera => camera.skyVisible;
+const isSkyVisible = camera => camera.renderBackground && camera.skyVisible;
 
 /**
  * A visual representation of the sky.

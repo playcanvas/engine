@@ -65,6 +65,7 @@ const _properties = [
     'projectionOffset',
     'priority',
     'rect',
+    'renderBackground',
     'reverseZ',
     'scissorRect',
     'aperture',

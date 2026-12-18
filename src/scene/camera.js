@@ -266,8 +266,18 @@ class Camera {
     exposureScale = 1;
 
     /**
-     * Whether the camera renders the sky of the scene. Cleared by the camera frame while one of its
-     * effects renders the sky for the camera in its place.
+     * Whether the camera renders the background of the scene, see
+     * {@link CameraComponent#renderBackground}.
+     *
+     * @type {boolean}
+     */
+    renderBackground = true;
+
+    /**
+     * Whether the camera frame lets the camera render the sky of the scene. Cleared by the camera
+     * frame while one of its effects renders the sky for the camera in its place. It is separate
+     * from {@link Camera#renderBackground}, the setting of the application, which the camera frame
+     * never changes.
      *
      * @type {boolean}
      */
@@ -1056,6 +1066,7 @@ class Camera {
         this.cullFaces = other.cullFaces;
         this.flipFaces = other.flipFaces;
         this.frustumCulling = other.frustumCulling;
+        this.renderBackground = other.renderBackground;
         this.reverseZ = other.reverseZ;
         this.layers = other.layers;
         this.orthoHeight = other.orthoHeight;
