@@ -1838,7 +1838,7 @@ class MeshInstance {
         if (!this.material) {
             const material = getDefaultMaterial(device);
             if (!material) {
-                Debug.warnOnce(`A mesh without a material is not rendered, as the application has no default material. Give the mesh of node "${this.node?.name}" a material, set AppOptions#defaultMaterial, or list featureDefaultMaterial in AppOptions#features, which featureAll includes.`);
+                Debug.warnOnce(`A mesh without a material is not rendered, as the application has no default material. Give the mesh ${this.node ? `of node "${this.node.name}"` : 'instance, which has no node,'} a material, set AppOptions#defaultMaterial, or list featureDefaultMaterial in AppOptions#features, which featureAll includes.`);
                 return false;
             }
             this.material = material;
