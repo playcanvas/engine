@@ -1072,6 +1072,28 @@ class CameraComponent extends Component {
         return this._camera.rect;
     }
 
+    /**
+     * Sets whether the camera renders the background of the scene: the skybox drawn behind the
+     * geometry. With false, the camera does not draw it. Clearing is separate and unchanged: it
+     * happens at the start of the camera's pass, and the background, when drawn, renders after the
+     * opaque geometry, in layer order. Use it in place of removing the Skybox layer from the camera.
+     * Defaults to true.
+     *
+     * @type {boolean}
+     */
+    set renderBackground(value) {
+        this._camera.renderBackground = value;
+    }
+
+    /**
+     * Gets whether the camera renders the background of the scene.
+     *
+     * @type {boolean}
+     */
+    get renderBackground() {
+        return this._camera.renderBackground;
+    }
+
     set renderSceneColorMap(value) {
         if (value && !this._sceneColorMapRequested) {
             this.requestSceneColorMap(true);
@@ -1726,6 +1748,7 @@ class CameraComponent extends Component {
         this.projection = source.projection;
         this.projectionOffset = source.projectionOffset;
         this.rect = source.rect;
+        this.renderBackground = source.renderBackground;
         this.renderTarget = source.renderTarget;
         this.scissorRect = source.scissorRect;
         this.sensitivity = source.sensitivity;

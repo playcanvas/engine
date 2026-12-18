@@ -56,6 +56,34 @@ describe('SkyMesh', function () {
         expect(skyRendered(second)).to.equal(true);
     });
 
+    it('is not rendered by a camera with renderBackground off', function () {
+        const first = createCamera('First');
+        const second = createCamera('Second');
+        expect(second.renderBackground).to.equal(true);
+
+        second.renderBackground = false;
+        app.render();
+        expect(skyRendered(first)).to.equal(true);
+        expect(skyRendered(second)).to.equal(false);
+
+        second.renderBackground = true;
+        app.render();
+        expect(skyRendered(second)).to.equal(true);
+    });
+
+    it('keeps renderBackground off when the camera frame lets the camera render the sky', function () {
+        const first = createCamera('First');
+        const second = createCamera('Second');
+        second.renderBackground = false;
+
+        // the camera frame sets its own flag, and never changes the setting of the application
+        second.camera.skyVisible = true;
+        app.render();
+        expect(skyRendered(first)).to.equal(true);
+        expect(skyRendered(second)).to.equal(false);
+        expect(second.renderBackground).to.equal(false);
+    });
+
     it('stays hidden from a camera when the sky is rebuilt', function () {
         const first = createCamera('First');
         const second = createCamera('Second');
