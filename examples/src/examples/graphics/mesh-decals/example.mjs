@@ -20,6 +20,7 @@ import {
     TONEMAP_NONE,
     Vec3,
     createGraphicsDevice,
+    featureDefaultMaterial,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -48,7 +49,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureLights, featureRender];
+createOptions.features = [featureTextureAssets, featureLights, featureRender, featureDefaultMaterial];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

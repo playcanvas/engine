@@ -98,16 +98,18 @@ describe('Default material', function () {
         expect(shaderChunksGLSL).to.have.property('opacityDitherPS');
     });
 
-    it('does not render meshes without a material without a default material, and warns', function () {
+    it('does not render meshes without a material without a default material, and warns naming the node', function () {
         createApp([featureRender, featureLights]);
 
         expect(getDefaultMaterial(app.graphicsDevice)).to.equal(null);
         expect(app.systems.render.defaultMaterial).to.equal(null);
 
         let box;
-        expect(warnings(() => {
+        const messages = warnings(() => {
             box = renderBox(true);
-        }).some(message => message.startsWith(NO_MATERIAL_WARNING))).to.equal(true);
+        }).filter(message => message.startsWith(NO_MATERIAL_WARNING));
+        expect(messages).to.have.lengthOf.at.least(1);
+        expect(messages[0]).to.include(`"${box.name}"`);
         expect(box.render.meshInstances[0].material).to.equal(null);
         expect(ShaderChunks.get(app.graphicsDevice, SHADERLANGUAGE_WGSL).has('litMainPS')).to.equal(false);
     });

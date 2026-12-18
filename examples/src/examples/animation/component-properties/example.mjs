@@ -21,6 +21,7 @@ import {
     TouchDevice,
     createGraphicsDevice,
     featureAnim,
+    featureDefaultMaterial,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -55,7 +56,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.elementInput = new ElementInput(canvas);
 
-createOptions.features = [featureTextureAssets, featureAnim, featureLights, featureRender];
+createOptions.features = [featureTextureAssets, featureAnim, featureLights, featureRender, featureDefaultMaterial];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

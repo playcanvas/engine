@@ -21,6 +21,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
+    featureDefaultMaterial,
     featureLights,
     featureRender,
     featureScripts,
@@ -66,7 +67,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureDefaultMaterial];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

@@ -18,6 +18,7 @@ import {
     XRTRACKABLE_MESH,
     XRTYPE_AR,
     createGraphicsDevice,
+    featureDefaultMaterial,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -66,7 +67,14 @@ createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureXr, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featureXr,
+    featureRender,
+    featureDefaultMaterial
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

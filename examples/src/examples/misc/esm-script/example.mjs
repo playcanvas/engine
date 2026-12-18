@@ -11,6 +11,7 @@ import {
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     createGraphicsDevice,
+    featureDefaultMaterial,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -35,7 +36,14 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureScripts, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featureScripts,
+    featureRender,
+    featureDefaultMaterial
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
