@@ -5,6 +5,7 @@ export default /* wgsl */`
     #ifdef MESH_COLOR
         // Linear RGB replaces material emission; alpha replaces material opacity.
         uniform mesh_color: vec4f;
+        uniform mesh_addColor: vec3f;
     #endif
 
     // globals
