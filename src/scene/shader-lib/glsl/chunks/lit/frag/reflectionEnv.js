@@ -29,8 +29,9 @@ vec3 calcReflection(vec3 reflDir, float roughness) {
     float level = saturate(roughness) * 5.0;
     float ilevel = floor(level);
 
-    // accessing the shiny (top level) reflection - perform manual mipmap lookup
-    float level2 = shinyMipLevel(uv * atlasSize);
+    // accessing the shiny (top level) reflection - perform manual mipmap lookup, in the texels of
+    // the atlas, so that each resolution selects its own level
+    float level2 = shinyMipLevel(uv * float(textureSize({LIT_ENV_ATLAS}, 0).x));
     float ilevel2 = floor(level2);
 
     vec2 uv0, uv1;

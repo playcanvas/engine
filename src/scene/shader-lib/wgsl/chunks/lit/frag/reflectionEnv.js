@@ -30,8 +30,9 @@ fn calcReflection(reflDir: vec3f, roughness: f32) -> vec3f {
     let level: f32 = saturate(roughness) * 5.0;
     let ilevel: f32 = floor(level);
 
-    // accessing the shiny (top level) reflection - perform manual mipmap lookup
-    let level2: f32 = shinyMipLevel(uv * atlasSize);
+    // accessing the shiny (top level) reflection - perform manual mipmap lookup, in the texels of
+    // the atlas, so that each resolution selects its own level
+    let level2: f32 = shinyMipLevel(uv * f32(textureDimensions({LIT_ENV_ATLAS}).x));
     let ilevel2: f32 = floor(level2);
 
     var uv0: vec2f;
