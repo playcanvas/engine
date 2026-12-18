@@ -65,11 +65,11 @@ class I18n extends EventHandler {
             const id = this._assets[i];
             if (!index[id]) {
                 this._app.assets.off(`add:${id}`, this._onAssetAdd, this);
+                this._assets.splice(i, 1);
                 const asset = this._app.assets.get(id);
                 if (asset) {
                     this._onAssetRemove(asset);
                 }
-                this._assets.splice(i, 1);
             }
         }
 
@@ -381,6 +381,9 @@ class I18n extends EventHandler {
      * Frees up memory.
      */
     destroy() {
+        if (this._assets) {
+            this.assets = [];
+        }
         this._translations = null;
         this._availableLangs = null;
         this._assets = null;
@@ -442,7 +445,9 @@ class I18n extends EventHandler {
             this.removeData(asset.resource);
         }
 
-        this._app.assets.once(`add:${asset.id}`, this._onAssetAdd, this);
+        if (this._assets.includes(asset.id)) {
+            this._app.assets.once(`add:${asset.id}`, this._onAssetAdd, this);
+        }
     }
 
     _onAssetUnload(asset) {
