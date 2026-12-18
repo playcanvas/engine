@@ -370,7 +370,16 @@ class I18n extends EventHandler {
             // delete the locale
             if (Object.keys(translations).length === 0) {
                 delete this._translations[locale];
-                delete this._availableLangs[getLang(locale)];
+                const lang = getLang(locale);
+                if (this._availableLangs[lang] === locale) {
+                    delete this._availableLangs[lang];
+                    for (const availableLocale of Object.keys(this._translations)) {
+                        if (getLang(availableLocale) === lang) {
+                            this._availableLangs[lang] = availableLocale;
+                            break;
+                        }
+                    }
+                }
             }
 
             this.fire('data:remove', locale, messages);
