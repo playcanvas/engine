@@ -4,7 +4,7 @@ import {
     SHADERSTAGE_VERTEX, SHADERSTAGE_FRAGMENT,
     SAMPLETYPE_FLOAT, SAMPLETYPE_DEPTH, SAMPLETYPE_UNFILTERABLE_FLOAT,
     TEXTUREDIMENSION_2D, TEXTUREDIMENSION_2D_ARRAY, TEXTUREDIMENSION_CUBE, TEXTUREDIMENSION_3D,
-    TYPE_FLOAT32, TYPE_INT8, TYPE_INT16, TYPE_INT32, TYPE_FLOAT16, SAMPLETYPE_INT, SAMPLETYPE_UINT,
+    TYPE_INT8, TYPE_INT16, TYPE_INT32, SAMPLETYPE_INT, SAMPLETYPE_UINT,
     BINDGROUP_MESH_UB, BINDGROUP_VIEW,
     UNUSED_UNIFORM_NAME,
     UNIFORMTYPE_FLOAT,
@@ -13,6 +13,7 @@ import {
 import { UniformFormat, UniformBufferFormat } from './uniform-buffer-format.js';
 import { BindGroupFormat, BindTextureFormat } from './bind-group-format.js';
 import { getViewBindGroupFormat } from './view-bind-group-format.js';
+import { VertexFormat } from './vertex-format.js';
 
 /**
  * @import { GraphicsDevice } from './graphics-device.js'
@@ -476,7 +477,7 @@ class ShaderProcessorGLSL {
                 const element = processingOptions.getVertexElement(semantic);
                 if (element) {
                     const dataType = element.dataType;
-                    if (dataType !== TYPE_FLOAT32 && dataType !== TYPE_FLOAT16 && !element.normalize && !element.asInt) {
+                    if (VertexFormat.isIntegerToFloat(element)) {
 
                         const attribNumElements = ShaderProcessorGLSL.getTypeCount(type);
                         const newName = `_private_${name}`;

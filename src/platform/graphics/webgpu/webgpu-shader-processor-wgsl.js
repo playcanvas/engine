@@ -10,11 +10,12 @@ import {
     bindGroupNames,
     UNIFORMTYPE_FLOAT,
     UNUSED_UNIFORM_NAME,
-    TYPE_FLOAT32, TYPE_FLOAT16, TYPE_INT8, TYPE_INT16, TYPE_INT32
+    TYPE_INT8, TYPE_INT16, TYPE_INT32
 } from '../constants.js';
 import { UniformFormat, UniformBufferFormat } from '../uniform-buffer-format.js';
 import { BindGroupFormat, BindStorageBufferFormat, BindStorageTextureFormat, BindTextureFormat, BindUniformBufferFormat } from '../bind-group-format.js';
 import { getViewBindGroupFormat } from '../view-bind-group-format.js';
+import { VertexFormat } from '../vertex-format.js';
 import { gpuTextureFormats, uniformTypeToNameWGSL, uniformTypeToNameMapWGSL } from './constants.js';
 
 /**
@@ -1300,7 +1301,7 @@ class WebgpuShaderProcessorWGSL {
                 const element = processingOptions.getVertexElement(semantic);
                 if (element) {
                     const dataType = element.dataType;
-                    if (dataType !== TYPE_FLOAT32 && dataType !== TYPE_FLOAT16 && !element.normalize && !element.asInt) {
+                    if (VertexFormat.isIntegerToFloat(element)) {
 
                         // new attribute type, based on the vertex format element type
                         const isSignedType = dataType === TYPE_INT8 || dataType === TYPE_INT16 || dataType === TYPE_INT32;
