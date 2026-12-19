@@ -1,5 +1,10 @@
 import { expect } from 'chai';
 
+import {
+    SEMANTIC_COLOR, SEMANTIC_POSITION, SEMANTIC_TEXCOORD0, TYPE_FLOAT32, TYPE_UINT8
+} from '../../../../src/platform/graphics/constants.js';
+import { ShaderProcessorOptions } from '../../../../src/platform/graphics/shader-processor-options.js';
+import { VertexFormat } from '../../../../src/platform/graphics/vertex-format.js';
 import { WebgpuShaderProcessorWGSL } from '../../../../src/platform/graphics/webgpu/webgpu-shader-processor-wgsl.js';
 
 describe('WebgpuShaderProcessorWGSL', function () {
@@ -22,6 +27,34 @@ describe('WebgpuShaderProcessorWGSL', function () {
         expect(fragmentCode).to.contain('var<private> id: u32;');
         expect(fragmentCode).to.contain('color = input.color;');
         expect(fragmentCode).to.contain('id = input.id;');
+    });
+
+    it('generates the same attributes for vertex formats sharing the shader processing key', function () {
+        const device = { isWebGPU: true };
+        const attributes = { vertex_position: SEMANTIC_POSITION, vertex_color: SEMANTIC_COLOR };
+        const lines = ['vertex_position: vec3f', 'vertex_color: vec4f'];
+        const position = { semantic: SEMANTIC_POSITION, components: 3, type: TYPE_FLOAT32 };
+
+        const process = (elements) => {
+            const options = new ShaderProcessorOptions(null, new VertexFormat(device, elements));
+            const { code } = WebgpuShaderProcessorWGSL.processAttributes(lines, attributes, new Map(), options, null, device);
+            return { code, key: options.generateKey(device) };
+        };
+
+        // float color, normalized color in another order with an unused uv set
+        const a = process([position, { semantic: SEMANTIC_COLOR, components: 4, type: TYPE_FLOAT32 }]);
+        const b = process([
+            { semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8, normalize: true },
+            { semantic: SEMANTIC_TEXCOORD0, components: 2, type: TYPE_FLOAT32 },
+            position
+        ]);
+        expect(b.key).to.equal(a.key);
+        expect(b.code).to.equal(a.code);
+
+        // an unnormalized color is converted from integers, and needs a different shader
+        const c = process([position, { semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8 }]);
+        expect(c.key).to.not.equal(a.key);
+        expect(c.code).to.contain('vertex_color: vec4u');
     });
 
     it('inserts generated declarations after WGSL directives', function () {
