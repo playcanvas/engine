@@ -318,6 +318,7 @@ class VertexFormat {
         const stringElementsBatch = [];
         const stringElementsRender = [];
         const stringElementsShader = [];
+        const shaderSemantics = new Set();
         const len = this._elements.length;
         for (let i = 0; i < len; i++) {
             const { name, dataType, numComponents, normalize, offset, stride, size, asInt } = this._elements[i];
@@ -330,11 +331,13 @@ class VertexFormat {
             const stringElementRender = stringElementBatch + offset + stride + size;
             stringElementsRender.push(stringElementRender);
 
-            // shader processing only depends on the elements converted from integer to float, and their sign
-            if (VertexFormat.isIntegerToFloat(this._elements[i])) {
+            // shader processing only depends on the elements converted from integer to float, and their sign.
+            // The processors use the first element of each semantic, so ignore any later ones.
+            if (!shaderSemantics.has(name) && VertexFormat.isIntegerToFloat(this._elements[i])) {
                 const signed = dataType === TYPE_INT8 || dataType === TYPE_INT16 || dataType === TYPE_INT32;
                 stringElementsShader.push((signed ? 'i' : 'u') + name);
             }
+            shaderSemantics.add(name);
         }
 
         // sort batching ones alphabetically to make the hash order independent

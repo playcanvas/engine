@@ -131,6 +131,13 @@ describe('VertexFormat', function () {
             expect(shaderKey([color, normal, uv0])).to.equal(shaderKey([uv0, normal, color]));
         });
 
+        it('uses the first element of a semantic listed more than once, as the shader processors do', function () {
+            const unsignedColor = { semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8 };
+
+            expect(shaderKey([floatColor, unsignedColor])).to.equal(shaderKey([floatColor]));
+            expect(shaderKey([unsignedColor, floatColor])).to.equal(shaderKey([unsignedColor]));
+        });
+
         it('ignores elements accessed as integers in the shader', function () {
             expect(shaderKey([{ semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8, asInt: true }]))
             .to.equal(shaderKey([floatColor]));
