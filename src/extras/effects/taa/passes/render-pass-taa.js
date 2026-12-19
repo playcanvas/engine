@@ -44,12 +44,13 @@ const _inverse = new Float64Array(16);
  *
  * @param {Mat4} previous - The view projection of the previous frame.
  * @param {Mat4} current - The view projection of the current frame.
- * @param {boolean} reverseZ - Whether the current frame rendered with reverse-z. The resolve
- * rebuilds the standard depth of the pixel, which the matrix then reverses.
+ * @param {boolean} reverseDepth - Whether the matrix reverses the depth the resolve gives it: the
+ * standard depth it rebuilds from a linear depth map, when the current frame rendered with
+ * reverse-z.
  * @param {Mat4} out - Receives the matrix.
  * @returns {Mat4} The out matrix.
  */
-const computeReprojection = (previous, current, reverseZ, out) => {
+const computeReprojection = (previous, current, reverseDepth, out) => {
     const s = current.data;
 
     const a00 = s[0];
@@ -108,9 +109,10 @@ const computeReprojection = (previous, current, reverseZ, out) => {
     }
 
     // With reverse-z, the current frame rendered the depth 1 - z of the standard depth z the
-    // resolve rebuilds (reverse-z only exists with the WebGPU depth range of 0 to 1). Taking z to
-    // 1 - z before the inverse negates its third column and adds that column to the fourth.
-    if (reverseZ) {
+    // resolve rebuilds from a linear depth map (reverse-z only exists with the WebGPU depth range
+    // of 0 to 1). Taking z to 1 - z before the inverse negates its third column and adds that
+    // column to the fourth.
+    if (reverseDepth) {
         for (let i = 8; i < 12; i++) {
             t[i + 4] += t[i];
             t[i] = -t[i];
@@ -197,6 +199,16 @@ class RenderPassTAA extends RenderPassShaderQuad {
     reprojection = new Mat4();
 
     /**
+     * Whether the resolve reads a linear depth map, from which it rebuilds the standard depth of a
+     * pixel, which the reprojection reverses when the camera renders with reverse-z. A raw depth
+     * buffer gives back the depth as it was rendered, reversed or not.
+     *
+     * @type {boolean}
+     * @private
+     */
+    linearDepth = false;
+
+    /**
      * @param {GraphicsDevice} device - The graphics device.
      * @param {CameraComponent} cameraComponent - The camera, whose jitter and matrices the
      * resolve reprojects the history with.
@@ -235,6 +247,7 @@ class RenderPassTAA extends RenderPassShaderQuad {
         } else {
             depthKey = ShaderUtils.addScreenDepthChunkDefines(cameraComponent.shaderParams, defines);
         }
+        this.linearDepth = defines.has('SCENE_DEPTHMAP_LINEAR');
 
         this.shader = ShaderUtils.createShader(device, {
             uniqueName: `TaaResolveShader${this.upscale ? 'Upscale' : ''}${depthKey}`,
@@ -348,7 +361,8 @@ class RenderPassTAA extends RenderPassShaderQuad {
         // until the camera stores its matrices, both are the identity, as is the reprojection
         const camera = this.cameraComponent.camera;
         const current = camera._viewProjCurrent ?? camera._viewProjPrevious;
-        computeReprojection(camera._viewProjPrevious, current, camera.reverseZActive, this.reprojection);
+        const reverseDepth = this.linearDepth && camera.reverseZActive;
+        computeReprojection(camera._viewProjPrevious, current, reverseDepth, this.reprojection);
         this.reprojectionId.setValue(this.reprojection.data);
         this.jittersId.setValue(camera._jitters);
 

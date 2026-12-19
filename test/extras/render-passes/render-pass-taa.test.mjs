@@ -149,8 +149,10 @@ describe('RenderPassTAA', function () {
         // Two frames of a camera 1e5 units from the origin, which moves and turns between them, and a
         // point 40 units in front of it. Returns how far from where the stored previous view projection
         // places the point the uploaded matrix reprojects it, in pixels, from the normalized device
-        // coordinates of the point in the current frame and the standard depth the resolve rebuilds.
-        const reprojectionError = (reverseZ) => {
+        // coordinates of the point in the current frame and the depth the resolve rebuilds: from a
+        // linear depth map, as the camera frame gives it, the standard depth, and from a raw depth
+        // buffer, the depth as it was rendered.
+        const reprojectionError = (reverseZ, linearDepth) => {
             const jitterPrevious = [0.3 / width, -0.2 / height];
             const jitterCurrent = [-0.4 / width, 0.1 / height];
             const position = new Vec3(1e5 + 0.5, 20, 1e5 - 0.25);
@@ -159,6 +161,7 @@ describe('RenderPassTAA', function () {
             const current = storedViewProjection(position, yaw, jitterCurrent, reverseZ);
 
             const cameraComponent = createCamera();
+            cameraComponent.shaderParams.sceneDepthMapLinear = linearDepth;
             cameraComponent.camera = {
                 _viewProjPrevious: previous,
                 _viewProjCurrent: current,
@@ -166,6 +169,7 @@ describe('RenderPassTAA', function () {
                 reverseZActive: reverseZ,
                 fillShaderParams: out => out
             };
+            pass?.destroy();
             pass = new RenderPassTAA(device, cameraComponent);
             pass.setSourceTexture(createTexture(64, 64));
             pass.before();
@@ -176,7 +180,7 @@ describe('RenderPassTAA', function () {
             const clip = transform(current.data, point);
             const depth = clip[2] / clip[3];
             expect(depth).to.be.closeTo(reverseZ ? 0 : 1, 0.01);
-            const ndc = [f(clip[0] / clip[3]), f(clip[1] / clip[3]), f(reverseZ ? 1 - depth : depth), 1];
+            const ndc = [f(clip[0] / clip[3]), f(clip[1] / clip[3]), f(reverseZ && linearDepth ? 1 - depth : depth), 1];
 
             const reprojected = transformFloat32(matrix, ndc);
             const expected = transform(previous.data, point);
@@ -186,11 +190,16 @@ describe('RenderPassTAA', function () {
         };
 
         it('reprojects the history within a hundredth of a pixel far from the origin', function () {
-            expect(reprojectionError(false)).to.be.below(0.01);
+            expect(reprojectionError(false, true)).to.be.below(0.01);
+            expect(reprojectionError(false, false)).to.be.below(0.01);
         });
 
-        it('reprojects the standard depth the resolve rebuilds when the camera renders with reverse-z', function () {
-            expect(reprojectionError(true)).to.be.below(0.01);
+        it('reverses the standard depth rebuilt from a linear depth map when the camera renders with reverse-z', function () {
+            expect(reprojectionError(true, true)).to.be.below(0.01);
+        });
+
+        it('keeps the reversed depth of a raw depth buffer when the camera renders with reverse-z', function () {
+            expect(reprojectionError(true, false)).to.be.below(0.01);
         });
     });
 });
