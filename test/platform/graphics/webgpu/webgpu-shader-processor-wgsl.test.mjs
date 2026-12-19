@@ -38,7 +38,7 @@ describe('WebgpuShaderProcessorWGSL', function () {
         const process = (elements) => {
             const options = new ShaderProcessorOptions(null, new VertexFormat(device, elements));
             const { code } = WebgpuShaderProcessorWGSL.processAttributes(lines, attributes, new Map(), options, null, device);
-            return { code, key: options.vertexFormat.shaderProcessingHashString };
+            return { code, key: options.generateKey(device) };
         };
 
         // float color, normalized color in another order with an unused uv set

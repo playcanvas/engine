@@ -2,7 +2,8 @@ import { expect } from 'chai';
 
 import {
     SEMANTIC_COLOR, SEMANTIC_NORMAL, SEMANTIC_POSITION, SEMANTIC_TANGENT, SEMANTIC_TEXCOORD,
-    SEMANTIC_TEXCOORD0, SEMANTIC_TEXCOORD1, SEMANTIC_TEXCOORD5, TYPE_FLOAT32, TYPE_INT8, TYPE_UINT8
+    SEMANTIC_TEXCOORD0, SEMANTIC_TEXCOORD1, SEMANTIC_TEXCOORD5, TYPE_FLOAT16, TYPE_FLOAT32, TYPE_INT8,
+    TYPE_INT16, TYPE_UINT8
 } from '../../../src/platform/graphics/constants.js';
 import { VertexFormat } from '../../../src/platform/graphics/vertex-format.js';
 import { createGraphicsDevice } from '../../device.mjs';
@@ -105,6 +106,7 @@ describe('VertexFormat', function () {
             expect(shaderKey([{ semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8, normalize: true }])).to.equal(key);
             expect(shaderKey([floatColor, uv0])).to.equal(key);
             expect(shaderKey([])).to.equal(key);
+            expect(shaderKey([{ semantic: SEMANTIC_COLOR, components: 4, type: TYPE_FLOAT16 }])).to.equal(key);
         });
 
         it('differs for elements converted from integers to floats, and by their sign', function () {
@@ -114,6 +116,12 @@ describe('VertexFormat', function () {
             expect(unsigned).to.not.equal(shaderKey([floatColor]));
             expect(signed).to.not.equal(shaderKey([floatColor]));
             expect(signed).to.not.equal(unsigned);
+
+            // the integer width and component count do not change the generated attributes
+            expect(shaderKey([{ semantic: SEMANTIC_COLOR, components: 2, type: TYPE_INT16 }])).to.equal(signed);
+
+            // while the attribute they apply to does
+            expect(shaderKey([{ semantic: SEMANTIC_NORMAL, components: 4, type: TYPE_INT8 }])).to.not.equal(signed);
         });
 
         it('does not depend on the order of the elements', function () {
