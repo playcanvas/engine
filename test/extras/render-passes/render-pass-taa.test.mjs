@@ -1,10 +1,14 @@
 import { expect } from 'chai';
 import { restore, spy, stub } from 'sinon';
 
+import { Mat4 } from '../../../src/core/math/mat4.js';
+import { Quat } from '../../../src/core/math/quat.js';
+import { Vec3 } from '../../../src/core/math/vec3.js';
 import { RenderPassTAA } from '../../../src/extras/effects/taa/passes/render-pass-taa.js';
 import { PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
+import { Camera } from '../../../src/scene/camera.js';
 import { createGraphicsDevice, setupShaderLibrary } from '../../device.mjs';
 
 describe('RenderPassTAA', function () {
@@ -111,5 +115,82 @@ describe('RenderPassTAA', function () {
         renderTargets.forEach(destroy => expect(destroy.calledOnce).to.equal(true));
         expect(pass.historyTextures).to.have.lengthOf(0);
         expect(pass.historyRenderTargets).to.have.lengthOf(0);
+    });
+
+    describe('reprojection', function () {
+
+        const width = 1920;
+        const height = 1080;
+        const near = 0.1;
+        const far = 1000;
+        const f = Math.fround;
+
+        // the view projection the renderer stores for a camera on WebGPU, as Renderer#setCameraUniforms
+        // builds it: in float32, with the depth range of 0 to 1, reverse-z when the camera renders with
+        // it, and the jitter
+        const storedViewProjection = (position, yaw, jitter, reverseZ) => {
+            const perspective = new Mat4().setPerspective(45, width / height, near, far);
+            const projection = Camera.applyShaderProjectionTransform(perspective, new Mat4(), false, true);
+            if (reverseZ) {
+                Camera.setReverseZDepth(projection, true, near, far);
+            }
+            projection.data[8] += jitter[0];
+            projection.data[9] += jitter[1];
+            const view = new Mat4().setTRS(position, new Quat().setFromEulerAngles(0, yaw, 0), Vec3.ONE).invert();
+            return new Mat4().mul2(projection, view);
+        };
+
+        // a matrix times a point, in double precision
+        const transform = (m, v) => [0, 1, 2, 3].map(row => m[row] * v[0] + m[row + 4] * v[1] + m[row + 8] * v[2] + m[row + 12] * v[3]);
+
+        // a matrix times a point, in the float32 arithmetic of the shader
+        const transformFloat32 = (m, v) => [0, 1, 2, 3].map(row => f(f(f(f(m[row] * v[0]) + f(m[row + 4] * v[1])) + f(m[row + 8] * v[2])) + f(m[row + 12] * v[3])));
+
+        // Two frames of a camera 1e5 units from the origin, which moves and turns between them, and a
+        // point 40 units in front of it. Returns how far from where the stored previous view projection
+        // places the point the uploaded matrix reprojects it, in pixels, from the normalized device
+        // coordinates of the point in the current frame and the standard depth the resolve rebuilds.
+        const reprojectionError = (reverseZ) => {
+            const jitterPrevious = [0.3 / width, -0.2 / height];
+            const jitterCurrent = [-0.4 / width, 0.1 / height];
+            const position = new Vec3(1e5 + 0.5, 20, 1e5 - 0.25);
+            const yaw = 30.5;
+            const previous = storedViewProjection(new Vec3(1e5, 20, 1e5), 30, jitterPrevious, reverseZ);
+            const current = storedViewProjection(position, yaw, jitterCurrent, reverseZ);
+
+            const cameraComponent = createCamera();
+            cameraComponent.camera = {
+                _viewProjPrevious: previous,
+                _viewProjCurrent: current,
+                _jitters: [...jitterCurrent, ...jitterPrevious],
+                reverseZActive: reverseZ,
+                fillShaderParams: out => out
+            };
+            pass = new RenderPassTAA(device, cameraComponent);
+            pass.setSourceTexture(createTexture(64, 64));
+            pass.before();
+            const matrix = device.scope.resolve('matrix_reprojection').value;
+
+            const angle = yaw * Math.PI / 180;
+            const point = [position.x - 40 * Math.sin(angle) + 2, position.y + 1.5, position.z - 40 * Math.cos(angle), 1];
+            const clip = transform(current.data, point);
+            const depth = clip[2] / clip[3];
+            expect(depth).to.be.closeTo(reverseZ ? 0 : 1, 0.01);
+            const ndc = [f(clip[0] / clip[3]), f(clip[1] / clip[3]), f(reverseZ ? 1 - depth : depth), 1];
+
+            const reprojected = transformFloat32(matrix, ndc);
+            const expected = transform(previous.data, point);
+            const dx = (reprojected[0] / reprojected[3] - expected[0] / expected[3]) * width / 2;
+            const dy = (reprojected[1] / reprojected[3] - expected[1] / expected[3]) * height / 2;
+            return Math.hypot(dx, dy);
+        };
+
+        it('reprojects the history within a hundredth of a pixel far from the origin', function () {
+            expect(reprojectionError(false)).to.be.below(0.01);
+        });
+
+        it('reprojects the standard depth the resolve rebuilds when the camera renders with reverse-z', function () {
+            expect(reprojectionError(true)).to.be.below(0.01);
+        });
     });
 });

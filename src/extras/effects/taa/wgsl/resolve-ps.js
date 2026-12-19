@@ -7,8 +7,7 @@ export default /* wgsl */`
     var sourceTextureSampler: sampler;
     var historyTexture: texture_2d<f32>;
     var historyTextureSampler: sampler;
-    uniform matrix_viewProjectionPrevious: mat4x4f;
-    uniform matrix_viewProjectionInverse: mat4x4f;
+    uniform matrix_reprojection: mat4x4f;   // NDC of the current frame to clip space of the previous one
     uniform taaExposure: f32;   // the exposure the scene is displayed with
     uniform jitters: vec4f;   // xy: current frame, zw: previous frame
     uniform textureSize: vec2f;
@@ -32,12 +31,10 @@ export default /* wgsl */`
         // remove jitter from the current frame
         ndc = vec4f(ndc.xy - uniform.jitters.xy, ndc.zw);
 
-        // Transform NDC to world space of the current frame
-        var worldPosition = uniform.matrix_viewProjectionInverse * ndc;
-        worldPosition = worldPosition / worldPosition.w;
-
-        // world position to screen space of the previous frame
-        let screenPrevious = uniform.matrix_viewProjectionPrevious * worldPosition;
+        // to clip space of the previous frame, through the previous view projection times the inverse
+        // of the current one, which the CPU multiplies in double precision: in float32, the camera's
+        // distance from the origin would cost the precision to place the history within a pixel
+        let screenPrevious = uniform.matrix_reprojection * ndc;
 
         // remove the jitter of the previous frame, as the history holds the image without it, and
         // flip the result back to texture sampling convention

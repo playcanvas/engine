@@ -5,8 +5,7 @@ export default /* glsl */`
 
     uniform sampler2D sourceTexture;
     uniform sampler2D historyTexture;
-    uniform mat4 matrix_viewProjectionPrevious;
-    uniform mat4 matrix_viewProjectionInverse;
+    uniform mat4 matrix_reprojection;   // NDC of the current frame to clip space of the previous one
     uniform float taaExposure;   // the exposure the scene is displayed with
     uniform vec4 jitters;   // xy: current frame, zw: previous frame
     uniform vec2 textureSize;
@@ -28,12 +27,10 @@ export default /* glsl */`
         // remove jitter from the current frame
         ndc.xy -= jitters.xy;
 
-        // Transform NDC to world space of the current frame
-        vec4 worldPosition = matrix_viewProjectionInverse * ndc;
-        worldPosition /= worldPosition.w;
-
-        // world position to screen space of the previous frame
-        vec4 screenPrevious = matrix_viewProjectionPrevious * worldPosition;
+        // to clip space of the previous frame, through the previous view projection times the inverse
+        // of the current one, which the CPU multiplies in double precision: in float32, the camera's
+        // distance from the origin would cost the precision to place the history within a pixel
+        vec4 screenPrevious = matrix_reprojection * ndc;
 
         // remove the jitter of the previous frame, as the history holds the image without it
         return (screenPrevious.xy / screenPrevious.w + jitters.zw) * 0.5 + 0.5;

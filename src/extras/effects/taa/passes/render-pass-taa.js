@@ -1,3 +1,4 @@
+import { Mat4 } from '../../../../core/math/mat4.js';
 import {
     FILTER_LINEAR,
     ADDRESS_CLAMP_TO_EDGE,
@@ -24,6 +25,113 @@ import { ShaderChunks } from '../../../../scene/shader-lib/shader-chunks.js';
  * @import { CameraFrameEffectDepth } from '../../../render-passes/camera-frame-effect.js'
  * @import { GraphicsDevice } from '../../../../platform/graphics/graphics-device.js'
  */
+
+// the inverse of the view projection of the current frame, in double precision
+const _inverse = new Float64Array(16);
+
+/**
+ * Computes the matrix the resolve reprojects the history with: the view projection of the
+ * previous frame times the inverse of the view projection of the current frame. It takes the
+ * normalized device coordinates of a pixel of the current frame to the clip space of the previous
+ * frame.
+ *
+ * The matrices are multiplied in double precision from the float32 matrices the frames rendered
+ * with, and the result is rounded to float32 once. The inverse alone holds terms of about the
+ * camera's distance from the origin divided by the near clip, which cancel when a shader multiplies
+ * by it in float32: tens of meters from the origin, that fetches the history a fraction of a pixel
+ * or more off, differently every frame. The product holds only the change of the camera between
+ * the frames.
+ *
+ * @param {Mat4} previous - The view projection of the previous frame.
+ * @param {Mat4} current - The view projection of the current frame.
+ * @param {boolean} reverseZ - Whether the current frame rendered with reverse-z. The resolve
+ * rebuilds the standard depth of the pixel, which the matrix then reverses.
+ * @param {Mat4} out - Receives the matrix.
+ * @returns {Mat4} The out matrix.
+ */
+const computeReprojection = (previous, current, reverseZ, out) => {
+    const s = current.data;
+
+    const a00 = s[0];
+    const a01 = s[1];
+    const a02 = s[2];
+    const a03 = s[3];
+    const a10 = s[4];
+    const a11 = s[5];
+    const a12 = s[6];
+    const a13 = s[7];
+    const a20 = s[8];
+    const a21 = s[9];
+    const a22 = s[10];
+    const a23 = s[11];
+    const a30 = s[12];
+    const a31 = s[13];
+    const a32 = s[14];
+    const a33 = s[15];
+
+    const b00 = a00 * a11 - a01 * a10;
+    const b01 = a00 * a12 - a02 * a10;
+    const b02 = a00 * a13 - a03 * a10;
+    const b03 = a01 * a12 - a02 * a11;
+    const b04 = a01 * a13 - a03 * a11;
+    const b05 = a02 * a13 - a03 * a12;
+    const b06 = a20 * a31 - a21 * a30;
+    const b07 = a20 * a32 - a22 * a30;
+    const b08 = a20 * a33 - a23 * a30;
+    const b09 = a21 * a32 - a22 * a31;
+    const b10 = a21 * a33 - a23 * a31;
+    const b11 = a22 * a33 - a23 * a32;
+
+    const det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    const t = _inverse;
+    if (det === 0) {
+        t.fill(0);
+        t[0] = t[5] = t[10] = t[15] = 1;
+    } else {
+        const invDet = 1 / det;
+        t[0] = (a11 * b11 - a12 * b10 + a13 * b09) * invDet;
+        t[1] = (-a01 * b11 + a02 * b10 - a03 * b09) * invDet;
+        t[2] = (a31 * b05 - a32 * b04 + a33 * b03) * invDet;
+        t[3] = (-a21 * b05 + a22 * b04 - a23 * b03) * invDet;
+        t[4] = (-a10 * b11 + a12 * b08 - a13 * b07) * invDet;
+        t[5] = (a00 * b11 - a02 * b08 + a03 * b07) * invDet;
+        t[6] = (-a30 * b05 + a32 * b02 - a33 * b01) * invDet;
+        t[7] = (a20 * b05 - a22 * b02 + a23 * b01) * invDet;
+        t[8] = (a10 * b10 - a11 * b08 + a13 * b06) * invDet;
+        t[9] = (-a00 * b10 + a01 * b08 - a03 * b06) * invDet;
+        t[10] = (a30 * b04 - a31 * b02 + a33 * b00) * invDet;
+        t[11] = (-a20 * b04 + a21 * b02 - a23 * b00) * invDet;
+        t[12] = (-a10 * b09 + a11 * b07 - a12 * b06) * invDet;
+        t[13] = (a00 * b09 - a01 * b07 + a02 * b06) * invDet;
+        t[14] = (-a30 * b03 + a31 * b01 - a32 * b00) * invDet;
+        t[15] = (a20 * b03 - a21 * b01 + a22 * b00) * invDet;
+    }
+
+    // With reverse-z, the current frame rendered the depth 1 - z of the standard depth z the
+    // resolve rebuilds (reverse-z only exists with the WebGPU depth range of 0 to 1). Taking z to
+    // 1 - z before the inverse negates its third column and adds that column to the fourth.
+    if (reverseZ) {
+        for (let i = 8; i < 12; i++) {
+            t[i + 4] += t[i];
+            t[i] = -t[i];
+        }
+    }
+
+    // the previous view projection times the inverse, rounded to float32 when stored
+    const p = previous.data;
+    const r = out.data;
+    for (let col = 0; col < 16; col += 4) {
+        const c0 = t[col];
+        const c1 = t[col + 1];
+        const c2 = t[col + 2];
+        const c3 = t[col + 3];
+        for (let row = 0; row < 4; row++) {
+            r[col + row] = p[row] * c0 + p[row + 4] * c1 + p[row + 8] * c2 + p[row + 12] * c3;
+        }
+    }
+
+    return out;
+};
 
 /**
  * A render pass implementation of Temporal Anti-Aliasing (TAA).
@@ -77,6 +185,16 @@ class RenderPassTAA extends RenderPassShaderQuad {
      * @type {number}
      */
     toneMapping = TONEMAP_LINEAR;
+
+    /**
+     * The matrix the resolve reprojects the history with, from the normalized device coordinates of
+     * the current frame to the clip space of the previous frame, computed each frame from the view
+     * projections of the camera in double precision.
+     *
+     * @type {Mat4}
+     * @private
+     */
+    reprojection = new Mat4();
 
     /**
      * @param {GraphicsDevice} device - The graphics device.
@@ -133,8 +251,7 @@ class RenderPassTAA extends RenderPassShaderQuad {
         this.historySizeId = scope.resolve('historySize');
         this.historySize = new Float32Array(2);
         this.historyTextureId = scope.resolve('historyTexture');
-        this.viewProjPrevId = scope.resolve('matrix_viewProjectionPrevious');
-        this.viewProjInvId = scope.resolve('matrix_viewProjectionInverse');
+        this.reprojectionId = scope.resolve('matrix_reprojection');
         this.jittersId = scope.resolve('jitters');
         this.cameraParams = new Float32Array(4);
         this.cameraParamsId = scope.resolve('camera_params');
@@ -228,9 +345,11 @@ class RenderPassTAA extends RenderPassShaderQuad {
         this.historySize[1] = history.height;
         this.historySizeId.setValue(this.historySize);
 
+        // until the camera stores its matrices, both are the identity, as is the reprojection
         const camera = this.cameraComponent.camera;
-        this.viewProjPrevId.setValue(camera._viewProjPrevious.data);
-        this.viewProjInvId.setValue(camera._viewProjInverse.data);
+        const current = camera._viewProjCurrent ?? camera._viewProjPrevious;
+        computeReprojection(camera._viewProjPrevious, current, camera.reverseZActive, this.reprojection);
+        this.reprojectionId.setValue(this.reprojection.data);
         this.jittersId.setValue(camera._jitters);
 
         this.cameraParamsId.setValue(camera.fillShaderParams(this.cameraParams));
