@@ -70,17 +70,25 @@ export default /* glsl */`
         return faceNormal(dFdx(position), dFdy(position));
     }
 
+    // the tangent of the surface at the position, along the offset, from its neighbours on either
+    // side. It takes the neighbour whose depth is nearer the position's: a neighbour across a
+    // silhouette would give a surface spanning the gap, tilted so that the samples around all
+    // occlude it. A neighbour off the screen has no depth, so the other one is taken
+    highp vec3 computeViewSpaceTangent(const highp vec3 position, const highp vec2 uv, const highp vec2 offset) {
+        highp vec2 uvNext = snapToDepthTexelCenter(uv + offset);
+        highp vec2 uvPrev = snapToDepthTexelCenter(uv - offset);
+        highp vec3 pNext = computeViewSpacePositionFromDepth(uvNext, -getLinearScreenDepth(uvNext));
+        highp vec3 pPrev = computeViewSpacePositionFromDepth(uvPrev, -getLinearScreenDepth(uvPrev));
+        bool nextOnScreen = all(lessThanEqual(abs(uvNext - 0.5), vec2(0.5)));
+        bool prevOnScreen = all(lessThanEqual(abs(uvPrev - 0.5), vec2(0.5)));
+        bool useNext = nextOnScreen && (!prevOnScreen || abs(pNext.z - position.z) <= abs(pPrev.z - position.z));
+        return useNext ? pNext - position : position - pPrev;
+    }
+
     // Compute normals directly from the depth texture, resulting in full resolution normals
-    // Note: This is actually as cheap as using derivatives because the texture fetches
-    //       are essentially equivalent to textureGather (which we don't have on ES3.0),
-    //       and this is executed just once.
     highp vec3 computeViewSpaceNormal(const highp vec3 position, const highp vec2 uv) {
-        highp vec2 uvdx = snapToDepthTexelCenter(uv + vec2(uInvResolution.x, 0.0));
-        highp vec2 uvdy = snapToDepthTexelCenter(uv + vec2(0.0, uInvResolution.y));
-        highp vec3 px = computeViewSpacePositionFromDepth(uvdx, -getLinearScreenDepth(uvdx));
-        highp vec3 py = computeViewSpacePositionFromDepth(uvdy, -getLinearScreenDepth(uvdy));
-        highp vec3 dpdx = px - position;
-        highp vec3 dpdy = py - position;
+        highp vec3 dpdx = computeViewSpaceTangent(position, uv, vec2(uInvResolution.x, 0.0));
+        highp vec3 dpdy = computeViewSpaceTangent(position, uv, vec2(0.0, uInvResolution.y));
         return faceNormal(dpdx, dpdy);
     }
 
@@ -89,16 +97,8 @@ export default /* glsl */`
     // 'Scalable Ambient Obscurance' by Morgan McGuire, Michael Mara and David Luebke
 
     uniform vec2 uSampleCount;
-    uniform float uSpiralTurns;
 
     #define PI (3.14159)
-
-    mediump vec3 tapLocation(mediump float i, const mediump float noise) {
-        mediump float offset = ((2.0 * PI) * 2.4) * noise;
-        mediump float angle = ((i * uSampleCount.y) * uSpiralTurns) * (2.0 * PI) + offset;
-        mediump float radius = (i + noise + 0.5) * uSampleCount.y;
-        return vec3(cos(angle), sin(angle), radius * radius);
-    }
 
     highp vec2 startPosition(const float noise) {
         float angle = ((2.0 * PI) * 2.4) * noise;
@@ -131,7 +131,9 @@ export default /* glsl */`
 
         mediump float ssRadius = max(1.0, tap.z * ssDiskRadius); // at least 1 pixel screen-space radius
 
-        mediump vec2 uvSamplePos = snapToDepthTexelCenter(uv + vec2(ssRadius * tap.xy) * uInvResolution);
+        // highp, as in half precision the uv rounds off the center of its texel, and on a screen
+        // 2048 or more pixels across, onto a neighbouring texel
+        highp vec2 uvSamplePos = snapToDepthTexelCenter(uv + vec2(ssRadius * tap.xy) * uInvResolution);
 
         // TODO: level is not used, but could be used with mip-mapped depth texture
         mediump float level = clamp(floor(log2(ssRadius)) - kLog2LodRate, 0.0, float(uMaxLevel));
@@ -189,6 +191,13 @@ export default /* glsl */`
         highp vec2 uv = snapToDepthTexelCenter(uv0);
 
         highp float depth = -getLinearScreenDepth(uv);
+
+        // the sky, and anything else at the far clip, is unoccluded: skip its normal and samples
+        if (-depth >= 0.999 * camera_params.y) {
+            gl_FragColor = vec4(1.0);
+            return;
+        }
+
         highp vec3 origin = computeViewSpacePositionFromDepth(uv, depth);
         vec3 normal = computeViewSpaceNormal(origin, uv);
 

@@ -15,6 +15,10 @@ import { ShaderUtils } from '../../../../scene/shader-lib/shader-utils.js';
 import glslSsaoPS from '../glsl/ssao-ps.js';
 import wgslSsaoPS from '../wgsl/ssao-ps.js';
 
+// the angle between consecutive taps of the spiral. It spreads any number of taps evenly around
+// the circle, where a fixed number of turns bunches some numbers of them together
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
 /**
  * Render pass implementation of Screen-Space Ambient Occlusion (SSAO) based on the non-linear depth
  * buffer.
@@ -39,7 +43,7 @@ class RenderPassSsao extends RenderPassShaderQuad {
     power = 1;
 
     /**
-     * The number of samples to take.
+     * The number of samples to take, rounded and clamped to 1-64 when rendering.
      */
     sampleCount = 10;
 
@@ -144,7 +148,6 @@ class RenderPassSsao extends RenderPassShaderQuad {
         this.invResolutionId = scope.resolve('uInvResolution');
         this.sampleCountId = scope.resolve('uSampleCount');
         this.minHorizonAngleSineSquaredId = scope.resolve('uMinHorizonAngleSineSquared');
-        this.spiralTurnsId = scope.resolve('uSpiralTurns');
         this.angleIncCosSinId = scope.resolve('uAngleIncCosSin');
         this.maxLevelId = scope.resolve('uMaxLevel');
         this.invRadiusSquaredId = scope.resolve('uInvRadiusSquared');
@@ -198,8 +201,12 @@ class RenderPassSsao extends RenderPassShaderQuad {
 
     execute() {
 
-        const { sampleCount, minAngle, cameraComponent } = this;
+        const { minAngle, cameraComponent } = this;
         const { width, height } = this.renderTarget.colorBuffer;
+
+        // a whole number of samples from 1 to 64: the intensity is divided by it, and the shader
+        // loops of the two languages round a fraction differently
+        const sampleCount = math.clamp(Math.round(this.sampleCount), 1, 64);
 
         // the view-space extent of the screen per unit of depth (in total, with an orthographic
         // camera), for the shader to reconstruct view-space positions from the depth
@@ -223,9 +230,6 @@ class RenderPassSsao extends RenderPassShaderQuad {
         const minAngleSin = Math.sin(minAngle * math.DEG_TO_RAD);
         this.minHorizonAngleSineSquaredId.setValue(minAngleSin * minAngleSin);
 
-        const spiralTurns = 10.0;
-        const step = (1.0 / (sampleCount - 0.5)) * spiralTurns * 2.0 * 3.141;
-
         // world-space radius is independent of the render target scale, keeping the AO look
         // consistent when rendering at lower resolution
         const radius = this.radius;
@@ -238,11 +242,10 @@ class RenderPassSsao extends RenderPassShaderQuad {
         // orthographic camera), at the actual (possibly scaled) render target height. The sampling
         // disk then covers the world-space radius at any field of view and render target scale
         const projectionScale = 0.5 * height * projMat[5];
-        this.spiralTurnsId.setValue(spiralTurns);
 
         const angleIncCosSin = this._angleIncCosSin;
-        angleIncCosSin[0] = Math.cos(step);
-        angleIncCosSin[1] = Math.sin(step);
+        angleIncCosSin[0] = Math.cos(GOLDEN_ANGLE);
+        angleIncCosSin[1] = Math.sin(GOLDEN_ANGLE);
         this.angleIncCosSinId.setValue(angleIncCosSin);
 
         this.maxLevelId.setValue(0.0);
