@@ -234,13 +234,18 @@ describe('StandardMaterial parallax mapping', function () {
         }
     });
 
-    it('offsets the uv along increasing v, not along the tangent frame y axis', function () {
-        // the y axis of the TBN points along decreasing v, which is the convention normal maps are
-        // authored in, so the offset's v component must be negated - without it the parallax is
-        // inverted whenever the surface is viewed from above or below
-        const body = functionBody(fragmentSource(createMaterial(), SHADER_FORWARD), 'getParallax');
-        expect(body).to.include('-viewDirT.y');
-    });
+    for (const hasTangents of [true, false]) {
+        it(`uses the mesh UV convention for view offsets and self shadows (tangents: ${hasTangents})`, function () {
+            const defs = SHADERDEF_UV0 | (hasTangents ? SHADERDEF_TANGENTS : 0);
+            const options = { parallaxMode: PARALLAX_OCCLUSION, parallaxShadowSamples: 8 };
+            const source = fragmentSource(createMaterial(options), SHADER_FORWARD, defs);
+
+            expect(source).to.include(hasTangents ? 'return vec2(dir.x, dir.y);' : 'return vec2(dir.x, -dir.y);');
+            expect(source).to.not.include(hasTangents ? 'return vec2(dir.x, -dir.y);' : 'return vec2(dir.x, dir.y);');
+            expect(functionBody(source, 'getParallax')).to.include('parallaxDirUv(viewDirT)');
+            expect(source).to.include('parallaxDirUv(lightDirT)');
+        });
+    }
 
     it('does not apply the parallax offset to the uv used to build the TBN matrix', function () {
         // the TBN matrix is evaluated before the parallax offset is known, so using the offset
