@@ -53,8 +53,12 @@ fn getLinearScreenDepth(uv: vec2f) -> f32 {
         #ifdef SCENE_DEPTHMAP_RECIPROCAL
 
             // a coverage weighted average of the reciprocals of the depths, inverted back into a
-            // depth. Zero is a pixel nothing was rendered to, which reads as the far clip.
-            let recip: f32 = textureLoad(uSceneDepthMap, texel, 0).r;
+            // depth. Zero is a pixel nothing was rendered to, which reads as the far clip, and so
+            // does the white texture bound in place of the depth where it is not available, such
+            // as for the materials of the scene pass rendering it. The depth is stored in a single
+            // channel, and so reads no green, which tells that texture apart.
+            let value: vec4f = textureLoad(uSceneDepthMap, texel, 0);
+            let recip: f32 = select(0.0, value.r, value.g == 0.0);
             return select(uniform.camera_params.y, 1.0 / recip, recip > 0.0);
         #else
             return textureLoad(uSceneDepthMap, texel, 0).r;
