@@ -14,7 +14,9 @@ import { COMPOSESLOT_HDR } from '../../render-passes/constants.js';
  * less-saturated colors more than already-saturated ones, and dehaze removes atmospheric haze to
  * increase clarity and contrast.
  *
- * Applied in linear HDR space, before tone mapping and before the color grading.
+ * Applied in linear HDR space, before tone mapping and before the color grading. The adjustments
+ * are evaluated on the exposed image, so they look the same at any exposure, also with physical
+ * units or {@link AutoExposureEffect}.
  *
  * Every {@link CameraFrame} constructs and registers one, available as
  * {@link CameraFrame#colorEnhance}.
@@ -48,7 +50,7 @@ class ColorEnhanceEffect extends CameraFrameEffect {
     /**
      * The vibrance (smart saturation), -1 to 1 range. Positive values boost saturation of
      * less-saturated colors more than already-saturated ones. Negative values desaturate.
-     * Defaults to 0.
+     * Neutral colors and the luminance are unchanged. Defaults to 0.
      *
      * @type {number}
      */

@@ -3,7 +3,12 @@ export default /* wgsl */`
     uniform colorEnhanceMidtones: f32;
 
     fn applyColorEnhance(color: vec3f, uv: vec2f) -> vec3f {
-        var colorOut = color;
+        // The adjustments are defined on the exposed color, the midtones around middle gray at 0.18
+        // and the shadows and highlights around 1, so they are evaluated on it and give the same
+        // result at any exposure. The guard only avoids a division by a zero exposure, as physical
+        // camera settings reach exposures well below 1e-6.
+        let e = max(getExposure(), 1e-20);
+        var colorOut = color * e;
         var maxChannel = max(colorOut.r, max(colorOut.g, colorOut.b));
         var lum = dot(colorOut, vec3f(0.2126, 0.7152, 0.0722));
 
@@ -40,12 +45,10 @@ export default /* wgsl */`
             maxChannel = max(colorOut.r, max(colorOut.g, colorOut.b));
             let sat = (maxChannel - minChannel) / max(maxChannel, 0.001);
 
+            // saturate around the luminance, which leaves neutral colors and the luminance unchanged
             lum = dot(colorOut, vec3f(0.2126, 0.7152, 0.0722));
-            let normalizedLum = lum / max(1.0, maxChannel);
-            let gray = vec3f(normalizedLum) * maxChannel;
-
             let satBoost = uniform.colorEnhanceParams.z * (1.0 - sat);
-            colorOut = mix(gray, colorOut, 1.0 + satBoost);
+            colorOut = mix(vec3f(lum), colorOut, 1.0 + satBoost);
         }
 
         // Dehaze - skip if zero (coherent branch)
@@ -72,6 +75,6 @@ export default /* wgsl */`
             colorOut = dehazed * scale;
         }
 
-        return max(vec3f(0.0), colorOut);
+        return max(vec3f(0.0), colorOut) / e;
     }
 `;
