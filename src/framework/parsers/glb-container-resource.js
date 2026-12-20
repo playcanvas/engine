@@ -8,6 +8,8 @@ import { SkinInstance } from '../../scene/skin-instance.js';
 
 import { Entity } from '../entity.js';
 import { Asset } from '../asset/asset.js';
+import { setNodeVisible } from '../anim/binder/node-visibility.js';
+import { isGltfNodeVisible } from './glb/extensions/khr-node-visibility.js';
 import { VertexFormat } from '../../platform/graphics/vertex-format.js';
 import { VertexBuffer } from '../../platform/graphics/vertex-buffer.js';
 
@@ -96,6 +98,7 @@ class GlbContainerResource {
 
         const defaultMaterial = this._defaultMaterial;
         const skinnedMeshInstances = [];
+        const hiddenEntities = [];
 
         const createMeshInstance = function (root, mesh, materials, meshDefaultMaterials, skins, gltfNode, nodeInstancingMap) {
 
@@ -203,6 +206,11 @@ class GlbContainerResource {
                             cameraEntity.camera.system.cloneComponent(cameraEntity, entity);
                         }
                     }
+
+                    // KHR_node_visibility - hidden once the hierarchy is created
+                    if (!isGltfNodeVisible(gltfNode)) {
+                        hiddenEntities.push(entity);
+                    }
                 }
             }
 
@@ -238,6 +246,11 @@ class GlbContainerResource {
         // releases the skin instances it creates, so they are not created here.
         skinnedMeshInstances.forEach((data) => {
             data.meshInstance.node.render.rootBone = data.rootBone;
+        });
+
+        // hide the hidden nodes, which hides the visual components of their descendants too
+        hiddenEntities.forEach((entity) => {
+            setNodeVisible(entity, false);
         });
 
         // return the scene hierarchy created from scene clones

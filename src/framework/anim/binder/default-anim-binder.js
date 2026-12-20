@@ -2,6 +2,7 @@ import { Debug } from '../../../core/debug.js';
 import { AnimBinder } from './anim-binder.js';
 import { AnimTarget } from '../evaluator/anim-target.js';
 import { Entity } from '../../entity.js';
+import { setNodeVisible } from './node-visibility.js';
 
 /**
  * Implementation of {@link AnimBinder} for animating a skeleton in the graph-node hierarchy.
@@ -112,6 +113,14 @@ class DefaultAnimBinder {
                     return DefaultAnimBinder.createAnimTarget(func, 'number', 1, node, `weight.${weightName}`);
                 }
                 return null;
+            },
+            // the visible flag of the node, see node-visibility.js. The value is a number, which
+            // is converted to a boolean at the midpoint, so that cross-fades switch it halfway
+            'visible': function (node) {
+                const func = function (value) {
+                    setNodeVisible(node, value[0] >= 0.5);
+                };
+                return DefaultAnimBinder.createAnimTarget(func, 'vector', 1, node, 'visible', 'graph');
             },
             'materialTexture': (node, textureName) => {
                 const meshInstances = findMeshInstances(node);

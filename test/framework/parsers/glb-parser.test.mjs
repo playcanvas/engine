@@ -2,10 +2,13 @@ import { expect } from 'chai';
 import { restore, stub } from 'sinon';
 
 import { Color } from '../../../src/core/math/color.js';
+import { isNodeVisible, isNodeVisibleInHierarchy } from '../../../src/framework/anim/binder/node-visibility.js';
+import { INTERPOLATION_LINEAR, INTERPOLATION_STEP } from '../../../src/framework/anim/constants.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import {
     KHR_materials_diffuse_transmission
 } from '../../../src/framework/parsers/glb/extensions/khr-materials-diffuse-transmission.js';
+import { GlbContainerResource } from '../../../src/framework/parsers/glb-container-resource.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
 import {
     ADDRESS_CLAMP_TO_EDGE, ADDRESS_REPEAT, FILTER_LINEAR_MIPMAP_LINEAR, FILTER_NEAREST, SEMANTIC_COLOR
@@ -488,6 +491,136 @@ describe('GlbParser', function () {
 
             const mesh = result.renders[0].meshes[0];
             expect(result.meshDefaultMaterials[mesh.id]).to.equal(1);
+        });
+    });
+
+    describe('KHR_node_visibility and KHR_animation_pointer', function () {
+
+        // three key times, and the unsigned byte values of two bool channels
+        const times = new Float32Array([0, 0.5, 1]);
+        const values = new Uint8Array([1, 0, 1, 0, 255, 0]);
+        const bytes = new Uint8Array(times.byteLength + values.byteLength);
+        bytes.set(new Uint8Array(times.buffer), 0);
+        bytes.set(values, times.byteLength);
+        const bufferUri = `data:application/octet-stream;base64,${Buffer.from(bytes).toString('base64')}`;
+
+        const visibilityPointer = node => `/nodes/${node}/extensions/KHR_node_visibility/visible`;
+
+        /**
+         * Parses a glTF with a root node and its children 'a', which is visible, and 'b', which is
+         * hidden, and an animation with one channel per pointer. Channel i uses sampler i, whose
+         * output is accessor 1 + i: the values 1, 0, 1 for the first, 0, 255, 0 for the second.
+         *
+         * @param {string[]} pointers - The JSON pointers of the animation channels.
+         * @param {string} [interpolation] - The interpolation of the samplers. Defaults to STEP.
+         * @returns {Promise<object>} The parse result.
+         */
+        const parseAnimation = (pointers, interpolation = 'STEP') => {
+            const gltf = {
+                asset: { version: '2.0' },
+                extensionsUsed: ['KHR_node_visibility', 'KHR_animation_pointer'],
+                scene: 0,
+                scenes: [{ nodes: [0] }],
+                nodes: [
+                    { name: 'root', children: [1, 2] },
+                    { name: 'a', extensions: { KHR_node_visibility: { visible: true } } },
+                    { name: 'b', extensions: { KHR_node_visibility: { visible: false } } }
+                ],
+                animations: [{
+                    samplers: pointers.map((pointer, i) => ({ input: 0, output: 1 + i, interpolation })),
+                    channels: pointers.map((pointer, i) => ({
+                        sampler: i,
+                        target: {
+                            path: 'pointer',
+                            extensions: { KHR_animation_pointer: { pointer } }
+                        }
+                    }))
+                }],
+                accessors: [
+                    { bufferView: 0, componentType: 5126, count: 3, type: 'SCALAR', min: [0], max: [1] },
+                    { bufferView: 1, componentType: 5121, count: 3, type: 'SCALAR' },
+                    { bufferView: 1, byteOffset: 3, componentType: 5121, count: 3, type: 'SCALAR' }
+                ],
+                bufferViews: [
+                    { buffer: 0, byteOffset: 0, byteLength: times.byteLength },
+                    { buffer: 0, byteOffset: times.byteLength, byteLength: values.byteLength }
+                ],
+                buffers: [{ byteLength: bytes.length, uri: bufferUri }]
+            };
+            const data = new TextEncoder().encode(JSON.stringify(gltf));
+
+            return new Promise((resolve, reject) => {
+                GlbParser.parse('visibility.gltf', '', data, app.graphicsDevice, app.assets, {}, [], (err, result) => {
+                    if (err) reject(err);
+                    else resolve(result);
+                });
+            });
+        };
+
+        it('creates a step curve of the node visibility for each visibility pointer', async function () {
+            const result = await parseAnimation([visibilityPointer(1), visibilityPointer(2)]);
+            const track = result.animations[0];
+
+            expect(track.duration).to.equal(1);
+            expect(track.curves).to.have.lengthOf(2);
+            ['a', 'b'].forEach((name, i) => {
+                const curve = track.curves[i];
+                expect(curve.paths).to.deep.equal([{
+                    entityPath: ['root', name],
+                    component: 'graph',
+                    propertyPath: ['visible']
+                }]);
+                expect(curve.interpolation).to.equal(INTERPOLATION_STEP);
+                expect(Array.from(track.inputs[curve.input].data)).to.deep.equal([0, 0.5, 1]);
+            });
+
+            // the bool values are converted to 0 and 1
+            expect(Array.from(track.outputs[track.curves[0].output].data)).to.deep.equal([1, 0, 1]);
+            expect(Array.from(track.outputs[track.curves[1].output].data)).to.deep.equal([0, 1, 0]);
+        });
+
+        it('uses step interpolation for a visibility pointer of a linear sampler', async function () {
+            stub(console, 'warn');
+            const result = await parseAnimation([visibilityPointer(1)], 'LINEAR');
+            const curve = result.animations[0].curves[0];
+
+            expect(curve.interpolation).not.to.equal(INTERPOLATION_LINEAR);
+            expect(curve.interpolation).to.equal(INTERPOLATION_STEP);
+        });
+
+        it('ignores channels with an unsupported pointer, or a pointer to a missing node', async function () {
+            const warn = stub(console, 'warn');
+            const result = await parseAnimation(['/materials/0/pbrMetallicRoughness/metallicFactor', visibilityPointer(7)]);
+
+            expect(result.animations[0].curves).to.be.empty;
+            expect(warn.called).to.equal(true);
+        });
+
+        it('hides the instantiated entities of hidden nodes, and the animation shows them', async function () {
+            const result = await parseAnimation([visibilityPointer(1), visibilityPointer(2)]);
+            const container = new GlbContainerResource(result, { name: 'visibility.gltf' }, app.assets, new StandardMaterial());
+
+            const root = container.instantiateRenderEntity();
+            app.root.addChild(root);
+            const a = root.findByName('a');
+            const b = root.findByName('b');
+
+            expect(isNodeVisible(a)).to.equal(true);
+            expect(isNodeVisible(b)).to.equal(false);
+            expect(b.enabled).to.equal(true);
+
+            root.addComponent('anim', { activate: true });
+            root.anim.assignAnimation('flip', container.animations[0].resource);
+
+            app.systems.anim.onAnimationUpdate(0);
+            expect(isNodeVisibleInHierarchy(a)).to.equal(true);
+            expect(isNodeVisibleInHierarchy(b)).to.equal(false);
+
+            app.systems.anim.onAnimationUpdate(0.6);
+            expect(isNodeVisibleInHierarchy(a)).to.equal(false);
+            expect(isNodeVisibleInHierarchy(b)).to.equal(true);
+
+            container.destroy();
         });
     });
 

@@ -1,6 +1,8 @@
 import { expect } from 'chai';
 
 import { Mat4 } from '../../../src/core/math/mat4.js';
+import { setNodeVisible } from '../../../src/framework/anim/binder/node-visibility.js';
+import { Entity } from '../../../src/framework/entity.js';
 import { GlbContainerResource } from '../../../src/framework/parsers/glb-container-resource.js';
 import { BoxGeometry } from '../../../src/scene/geometry/box-geometry.js';
 import { GraphNode } from '../../../src/scene/graph-node.js';
@@ -292,6 +294,82 @@ describe('GlbContainerResource', function () {
             clone.destroy();
             cloneOfClone.destroy();
             expect(cacheEntries()).to.equal(entriesBefore);
+        });
+    });
+
+    describe('KHR_node_visibility', function () {
+
+        // a glb with a root and its children 'hidden', which is hidden and has a child 'child', and
+        // 'shown' - each of them with a mesh. The hidden node also has a light, which is disabled
+        // as the lights of a glb are.
+        const createContainer = () => {
+            const device = app.graphicsDevice;
+            const root = new GraphNode('root');
+            const hidden = new GraphNode('hidden');
+            const child = new GraphNode('child');
+            const shown = new GraphNode('shown');
+            root.addChild(hidden);
+            hidden.addChild(child);
+            root.addChild(shown);
+
+            const renders = [0, 1, 2].map(() => {
+                const render = new Render();
+                render.meshes = [Mesh.fromGeometry(device, new BoxGeometry())];
+                return render;
+            });
+
+            const gltfNodes = [
+                { children: [1, 3] },
+                { mesh: 0, children: [2], extensions: { KHR_node_visibility: { visible: false } } },
+                { mesh: 1 },
+                { mesh: 2, extensions: { KHR_node_visibility: { visible: true } } }
+            ];
+
+            const light = new Entity('light', app);
+            light.addComponent('light', { enabled: false });
+
+            const data = {
+                scenes: [root],
+                nodes: [root, hidden, child, shown],
+                gltf: { nodes: gltfNodes },
+                renders: renders,
+                materials: [],
+                meshDefaultMaterials: [],
+                animations: [],
+                textures: [],
+                skins: [],
+                lights: new Map([[gltfNodes[1], light]]),
+                nodeInstancingMap: new Map()
+            };
+            return new GlbContainerResource(data, { name: 'visibility.glb' }, app.assets, new StandardMaterial());
+        };
+
+        it('disables the render components of hidden nodes and their descendants, not the entities', function () {
+            const entity = createContainer().instantiateRenderEntity();
+            app.root.addChild(entity);
+
+            const hidden = entity.findByName('hidden');
+            const child = entity.findByName('child');
+            const shown = entity.findByName('shown');
+
+            expect(hidden.render.enabled).to.equal(false);
+            expect(child.render.enabled).to.equal(false);
+            expect(shown.render.enabled).to.equal(true);
+
+            expect(hidden.enabled).to.equal(true);
+            expect(child.enabled).to.equal(true);
+        });
+
+        it('shows the hidden nodes, and keeps their lights disabled', function () {
+            const entity = createContainer().instantiateRenderEntity();
+            app.root.addChild(entity);
+
+            const hidden = entity.findByName('hidden');
+            setNodeVisible(hidden, true);
+
+            expect(hidden.render.enabled).to.equal(true);
+            expect(entity.findByName('child').render.enabled).to.equal(true);
+            expect(hidden.findComponent('light').enabled).to.equal(false);
         });
     });
 });

@@ -45,6 +45,7 @@ import { Asset } from '../asset/asset.js';
 import { ABSOLUTE_URL } from '../asset/constants.js';
 
 import { createInstancing } from './glb/extensions/ext-mesh-gpu-instancing.js';
+import { convertPointerOutput, resolveAnimationPointer } from './glb/extensions/khr-animation-pointer.js';
 import { createDracoMesh } from './glb/extensions/khr-draco-mesh-compression.js';
 import { createLights } from './glb/extensions/khr-lights-punctual.js';
 import { createVariants, registerMeshVariants } from './glb/extensions/khr-materials-variants.js';
@@ -831,13 +832,74 @@ const createAnimation = (gltfAnimation, animationIndex, gltfAccessors, bufferVie
         }
     };
 
+    // KHR_animation_pointer - creates a curve for a channel which animates the property its pointer refers to
+    const createPointerCurve = (curve, target) => {
+        // the sampler curve is not included in the final output, unless other channels use it
+        curve.pointerCurve = true;
+
+        const pointer = resolveAnimationPointer(target);
+        const node = pointer && nodes[pointer.nodeIndex];
+        if (!node) {
+            Debug.call(() => {
+                if (pointer) {
+                    Debug.warn(`glb-parser: Animation pointer refers to the missing node ${pointer.nodeIndex}. Skipping.`);
+                }
+            });
+            return;
+        }
+
+        let output = curve.output;
+        let interpolation = curve.interpolation;
+
+        // the converted output values are stored as new output data, which the curve uses instead
+        // of the sampler output, as the sampler output may also be used by other channels
+        const data = outputMap[curve.output].data;
+        const converted = convertPointerOutput(pointer.type, data);
+        if (converted !== data) {
+            outputMap[-outputCounter] = new AnimData(1, converted);
+            output = -outputCounter;
+            outputCounter++;
+        }
+
+        // bool properties always step
+        if (pointer.type === 'bool') {
+            Debug.call(() => {
+                if (interpolation !== INTERPOLATION_STEP) {
+                    Debug.warn(`glb-parser: Animation pointer '${target.extensions.KHR_animation_pointer.pointer}' of a bool property does not use STEP interpolation, which it must. Using STEP.`);
+                }
+            });
+            interpolation = INTERPOLATION_STEP;
+        }
+
+        curveMap[`pointerCurve-${i}`] = {
+            paths: [{
+                entityPath: constructNodePath(node),
+                component: pointer.component,
+                propertyPath: pointer.propertyPath
+            }],
+            input: curve.input,
+            output: output,
+            interpolation: interpolation
+        };
+    };
+
     // convert anim channels
     for (i = 0; i < gltfAnimation.channels.length; ++i) {
         const channel = gltfAnimation.channels[i];
         const target = channel.target;
         const curve = curveMap[channel.sampler];
 
+        if (target.path === 'pointer') {
+            createPointerCurve(curve, target);
+            continue;
+        }
+
+        // channels without a node are ignored, as the base glTF 2.0 specification requires
         const node = nodes[target.node];
+        if (!node) {
+            continue;
+        }
+
         const gltfNode = gltfNodes[target.node];
         const entityPath = constructNodePath(node);
 
@@ -875,6 +937,10 @@ const createAnimation = (gltfAnimation, animationIndex, gltfAccessors, bufferVie
         const curveData = curveMap[curveKey];
         // if the curveData contains a morph curve then do not add it to the final curve list as the individual morph target curves are included instead
         if (curveData.morphCurve) {
+            continue;
+        }
+        // likewise for a sampler curve of animation pointer channels, unless other channels use it
+        if (curveData.pointerCurve && curveData.paths.length === 0) {
             continue;
         }
         curves.push(new AnimCurve(
