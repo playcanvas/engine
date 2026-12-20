@@ -49,8 +49,11 @@ float getLinearScreenDepth(vec2 uv) {
         #ifdef SCENE_DEPTHMAP_PACKED
 
             // the depth is a float bit-packed into an RGBA8 texel, so it has to be read without
-            // any filtering to keep the individual bytes intact
-            ivec2 texel = ivec2(uv * vec2(textureSize(uSceneDepthMap, 0)));
+            // any filtering to keep the individual bytes intact. The texel is clamped to the edges
+            // of the texture, as the samplers of the other formats are: a fetch outside of it
+            // returns zero, which decodes to a depth of zero
+            ivec2 size = textureSize(uSceneDepthMap, 0);
+            ivec2 texel = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);
             return uint2float(texelFetch(uSceneDepthMap, texel, 0));
         #elif defined(SCENE_DEPTHMAP_RECIPROCAL)
 

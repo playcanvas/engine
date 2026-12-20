@@ -152,6 +152,11 @@ export default /* wgsl */`
         // sin(beta) * |v|. So the test simplifies to vn^2 < vv * sin(epsilon)^2.
         w_val = w_val * step(vv * uniform.uMinHorizonAngleSineSquared, vn * vn);
 
+        // discard samples off the screen, where the depth is unknown. The depth of the edge, placed
+        // at the position off the screen, makes up a surface in front of one receding past the edge
+        let onScreen: vec2f = step(abs(uvSamplePos - 0.5), vec2f(0.5));
+        w_val = w_val * onScreen.x * onScreen.y;
+
         *occlusion_ptr = *occlusion_ptr + w_val * max(0.0, vn + origin.z * uniform.uBias) / (vv + uniform.uPeak2);
     }
 

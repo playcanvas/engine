@@ -154,6 +154,11 @@ export default /* glsl */`
         // sin(beta) * |v|. So the test simplifies to vn^2 < vv * sin(epsilon)^2.
         w *= step(vv * uMinHorizonAngleSineSquared, vn * vn);
 
+        // discard samples off the screen, where the depth is unknown. The depth of the edge, placed
+        // at the position off the screen, makes up a surface in front of one receding past the edge
+        mediump vec2 onScreen = step(abs(uvSamplePos - 0.5), vec2(0.5));
+        w *= onScreen.x * onScreen.y;
+
         occlusion += w * max(0.0, vn + origin.z * uBias) / (vv + uPeak2);
     }
 

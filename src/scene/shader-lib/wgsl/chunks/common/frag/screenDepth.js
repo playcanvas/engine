@@ -47,7 +47,11 @@ fn delinearizeDepth(linearDepth: f32) -> f32 {
 // depth into RGBA8 on this backend. RenderPassPrepass asserts this.
 fn getLinearScreenDepth(uv: vec2f) -> f32 {
     let textureSize = textureDimensions(uSceneDepthMap, 0);
-    let texel: vec2i = vec2i(uv * vec2f(textureSize));
+
+    // the texel is clamped to the edges of the texture, as the sampler of the GLSL chunk is: what a
+    // load outside of it returns is up to the implementation, and some read the opposite edge for
+    // a negative coordinate
+    let texel: vec2i = clamp(vec2i(uv * vec2f(textureSize)), vec2i(0), vec2i(textureSize) - vec2i(1));
 
     #ifdef SCENE_DEPTHMAP_LINEAR
         #ifdef SCENE_DEPTHMAP_RECIPROCAL
