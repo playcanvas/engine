@@ -427,8 +427,8 @@ const updateLighting = (material) => {
 // --------------------------------------------------------------------------------------------
 // the characters
 
-/** @type {VatResource} */
-let resource = assets.lumberjack.resource;
+// a vat asset has no resource type of its own, as the VAT classes live in extras
+let resource = /** @type {VatResource} */ (assets.lumberjack.resource);
 
 /** @type {VatResource|null} the resource baked from a picked glb, owned by the example */
 let bakedResource = null;

@@ -78,6 +78,10 @@ import {
 
 import { data, deviceType } from 'examples/context';
 
+/**
+ * @import { VatResource } from 'playcanvas'
+ */
+
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
@@ -856,7 +860,7 @@ const _tiltQuat = new Quat();
 // the standard material costs more than the example's custom shader material, but it puts the crowd
 // in the scene's lighting - the sunset environment, the sun's shadows and the omni lights inside the
 // burning boulders all reach it
-const lumberjack = assets.lumberjack.resource;
+const lumberjack = /** @type {VatResource} */ (assets.lumberjack.resource);
 const charactersMaterial = new StandardMaterial();
 charactersMaterial.diffuseMap = lumberjack.albedoTexture;
 charactersMaterial.roughness = 0.6;
