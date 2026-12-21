@@ -1996,6 +1996,8 @@ class StandardMaterial extends Material {
      */
     _getEnvironmentSky() {
         if (!this.envAtlas) {
+            // drop the sky, so it keeps no removed texture alive
+            this._environmentSky = null;
             return null;
         }
         const sky = this._environmentSky ??= new ImageSky();

@@ -1140,6 +1140,7 @@ describe('StandardMaterial', function () {
             material.envAtlas = null;
             material.update();
             material.updateUniforms(null, scene);
+            expect(material._environmentSky, 'the sky of the removed atlas is dropped').to.equal(null);
             expect(material.getParameter('material_envAtlas')).to.be.undefined;
             expect(material.getParameter('material_skybox')).to.be.undefined;
             expect(material.getParameter('texture_cubeMap').data).to.equal(cubemap);
