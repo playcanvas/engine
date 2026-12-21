@@ -32,6 +32,7 @@ import {
     VertexBuffer,
     VertexFormat,
     createGraphicsDevice,
+    featureBackground,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -71,7 +72,7 @@ const shaderChunks = device.isWebGPU ? shaderChunksWgsl : shaderChunksGlsl;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

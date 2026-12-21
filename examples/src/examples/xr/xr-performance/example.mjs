@@ -32,6 +32,7 @@ import {
     XRSPACE_LOCALFLOOR,
     XRTYPE_VR,
     createGraphicsDevice,
+    featureBackground,
     featureFontAssets,
     featureGltfAssets,
     featureGpuProfiler,
@@ -122,7 +123,8 @@ createOptions.features = [
     featureSound,
     featureScripts,
     featureRender,
-    featureGpuProfiler
+    featureGpuProfiler,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

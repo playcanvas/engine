@@ -83,6 +83,7 @@ class Scene extends EventHandler {
      * after the texture it displays or the type of the sky changes, or after the sky is enabled.
      * The handler is passed the {@link Texture} the sky displays: the {@link skybox} or, when
      * {@link skyboxMip} is above 0 or there is no skybox, a texture of the environment lighting.
+     * The sky is only drawn, and the event fired, with {@link featureBackground}.
      *
      * @event
      * @example
@@ -370,7 +371,7 @@ class Scene extends EventHandler {
         this._gsplatParams = null;
 
         // skybox
-        this._sky = new Sky(this);
+        this._sky = new Sky();
 
         this._stats = {
             meshInstances: 0,
@@ -489,7 +490,7 @@ class Scene extends EventHandler {
                 value.mipmaps = false;
             }
 
-            this._resetSkyMesh();
+            this.updateShaders = true;
         }
     }
 
@@ -632,7 +633,7 @@ class Scene extends EventHandler {
     set skybox(value) {
         if (value !== this._skyboxCubeMap) {
             this._skyboxCubeMap = value;
-            this._resetSkyMesh();
+            this.updateShaders = true;
         }
     }
 
@@ -696,7 +697,6 @@ class Scene extends EventHandler {
     set skyboxMip(value) {
         if (value !== this._skyboxMip) {
             this._skyboxMip = value;
-            this._sky.updateParameters();
 
             // lets the application load the faces of its skybox asset, needed at mip level 0
             this.fire('set:skyboxMip', value);
@@ -722,10 +722,8 @@ class Scene extends EventHandler {
      * @type {number}
      */
     set skyboxHighlightMultiplier(value) {
-        if (value !== this._skyboxHighlightMultiplier) {
-            this._skyboxHighlightMultiplier = value;
-            this._sky.updateParameters();
-        }
+        // a value of the sky material, set before each frame
+        this._skyboxHighlightMultiplier = value;
     }
 
     /**
@@ -768,7 +766,6 @@ class Scene extends EventHandler {
     }
 
     destroy() {
-        this._sky.destroy();
         this.root = null;
         this.off();
     }
@@ -835,7 +832,7 @@ class Scene extends EventHandler {
             }
         });
 
-        this._resetSkyMesh();
+        this.updateShaders = true;
     }
 
     // get the actual texture to use for skybox rendering
@@ -846,18 +843,6 @@ class Scene extends EventHandler {
         }
 
         return this._skyboxCubeMap || this._envAtlas;
-    }
-
-    _updateSkyMesh() {
-        if (!this.sky.skyMesh) {
-            this.sky.updateSkyMesh();
-        }
-        this.sky.update();
-    }
-
-    _resetSkyMesh() {
-        this.sky.resetSkyMesh();
-        this.updateShaders = true;
     }
 
     /**

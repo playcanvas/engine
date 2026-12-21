@@ -561,7 +561,7 @@ describe('Reverse-z', function () {
             app.root.addChild(entity);
             app.render();
 
-            const { meshInstance } = app.scene.sky.skyMesh;
+            const { meshInstance } = app.renderer.backgroundRenderer.skyMesh;
             const generateSky = reverseZ => generate(meshInstance.material, 0, cameraShaderParams(reverseZ), meshInstance.mesh.vertexBuffer.format);
             const SKY_DEPTH = /[pP]osition\.z = 0\.0;/;
             expect(generateSky(true).vshader).to.match(SKY_DEPTH);

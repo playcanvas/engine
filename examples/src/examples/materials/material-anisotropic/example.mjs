@@ -15,6 +15,7 @@ import {
     TONEMAP_ACES,
     TouchDevice,
     createGraphicsDevice,
+    featureBackground,
     featureFontAssets,
     featureLights,
     featureRender,
@@ -50,7 +51,14 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureLights, featureUi, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureLights,
+    featureUi,
+    featureRender,
+    featureBackground
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

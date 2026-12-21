@@ -126,6 +126,7 @@ import {
     TONEMAP_ACES,
     Vec3,
     createGraphicsDevice,
+    featureBackground,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
@@ -421,7 +422,8 @@ createOptions.features = [
     featureUi,
     featureSound,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

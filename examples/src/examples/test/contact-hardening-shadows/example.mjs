@@ -35,6 +35,7 @@ import {
     createGraphicsDevice,
     featureAnim,
     featureAreaLights,
+    featureBackground,
     featureDirectionalShadows,
     featureGltfAssets,
     featureLightsBasic,
@@ -96,7 +97,8 @@ createOptions.features = [
     featureLocalShadows,
     featureAreaLights,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

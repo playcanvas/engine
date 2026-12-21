@@ -32,6 +32,7 @@ import {
     Vec3,
     Vec4,
     createGraphicsDevice,
+    featureBackground,
     featureGsplat,
     featureLights,
     featureRender,
@@ -76,7 +77,14 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGsplat, featureLights, featureScripts, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGsplat,
+    featureLights,
+    featureScripts,
+    featureRender,
+    featureBackground
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

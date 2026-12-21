@@ -16,6 +16,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureAnim,
+    featureBackground,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -53,7 +54,8 @@ createOptions.features = [
     featureLights,
     featureSound,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

@@ -29,6 +29,7 @@ import {
     XRSPACE_LOCALFLOOR,
     XRTYPE_VR,
     createGraphicsDevice,
+    featureBackground,
     featureGltfAssets,
     featureRender,
     featureScripts,
@@ -80,7 +81,14 @@ createOptions.mouse = new Mouse(canvas);
 createOptions.touch = new TouchDevice(canvas);
 createOptions.keyboard = new Keyboard(window);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureXr, featureScripts, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureXr,
+    featureScripts,
+    featureRender,
+    featureBackground
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

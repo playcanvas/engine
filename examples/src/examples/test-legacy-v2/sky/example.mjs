@@ -26,6 +26,7 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
+    featureBackground,
     featureLegacySky,
     featureRender,
     featureScripts,
@@ -56,7 +57,7 @@ createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
 // featureLegacySky brings the deprecated sky and environment API
-createOptions.features = [featureTextureAssets, featureScripts, featureRender, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureScripts, featureRender, featureLegacySky, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

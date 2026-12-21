@@ -30,6 +30,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureBackground,
     featureLights,
     featureRender,
     featureScripts,
@@ -75,7 +76,7 @@ createOptions.keyboard = new Keyboard(document.body);
 // Render at full native resolution
 device.maxPixelRatio = window.devicePixelRatio;
 
-createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

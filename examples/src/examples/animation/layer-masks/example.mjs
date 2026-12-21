@@ -18,6 +18,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureAnim,
+    featureBackground,
     featureGltfAssets,
     featureLights,
     featureRender,
@@ -60,7 +61,14 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureAnim,
+    featureLights,
+    featureRender,
+    featureBackground
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

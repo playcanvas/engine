@@ -30,8 +30,6 @@ import reversibleTonemapPS from '../chunks/common/frag/reversibleTonemap.js';
 import screenDepthPS from '../chunks/common/frag/screenDepth.js';
 import skinBatchVS from '../chunks/common/vert/skinBatch.js';
 import skinVS from '../chunks/common/vert/skin.js';
-import skyboxPS from '../chunks/skybox/frag/skybox.js';
-import skyboxVS from '../chunks/skybox/vert/skybox.js';
 import sortIndirectArgsCS from '../chunks/common/comp/sort-indirect-args.js';
 import sphericalPS from '../chunks/common/frag/spherical.js';
 import tonemappingPS from '../chunks/common/frag/tonemapping/tonemapping.js';
@@ -90,8 +88,6 @@ const shaderChunksWGSL = {
     screenDepthPS,
     skinBatchVS,
     skinVS,
-    skyboxPS,
-    skyboxVS,
     sortIndirectArgsCS,
     sphericalPS,
     tonemappingPS,

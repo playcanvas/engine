@@ -38,6 +38,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureAnim,
+    featureBackground,
     featureGltfAssets,
     featureGsplat,
     featureLights,
@@ -106,7 +107,8 @@ createOptions.features = [
     featureLights,
     featurePhysicsAmmo,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

@@ -57,6 +57,7 @@ import {
     XRTARGETRAY_SCREEN,
     XRTYPE_AR,
     createGraphicsDevice,
+    featureBackground,
     featureFontAssets,
     featureGltfAssets,
     featureRender,
@@ -127,7 +128,8 @@ createOptions.features = [
     featureUi,
     featureSound,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

@@ -41,6 +41,7 @@ import {
     XRTARGETRAY_POINTER,
     XRTYPE_AR,
     createGraphicsDevice,
+    featureBackground,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
@@ -112,7 +113,8 @@ createOptions.features = [
     featureUi,
     featureXr,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

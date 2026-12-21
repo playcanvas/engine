@@ -48,6 +48,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureAnim,
+    featureBackground,
     featureBatching,
     featureGltfAssets,
     featureLights,
@@ -102,7 +103,8 @@ createOptions.features = [
     featureLights,
     featureBatching,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

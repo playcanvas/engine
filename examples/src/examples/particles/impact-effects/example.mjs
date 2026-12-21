@@ -33,6 +33,7 @@ import {
     Vec3,
     WasmModule,
     createGraphicsDevice,
+    featureBackground,
     featureGltfAssets,
     featureLights,
     featureParticles,
@@ -105,7 +106,8 @@ createOptions.features = [
     featureLights,
     featurePhysicsAmmo,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

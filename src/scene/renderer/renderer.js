@@ -52,6 +52,7 @@ import { MAX_CLIP_PLANES } from '../clip-planes.js';
  * @import { FramePassUpdateClustered } from './frame-pass-update-clustered.js'
  * @import { ShadowRenderer } from './shadow-renderer.js'
  * @import { ShadowRendererDirectional } from './shadow-renderer-directional.js'
+ * @import { BackgroundRenderer } from '../skybox/background-renderer.js'
  * @import { ShadowRendererLocal } from './shadow-renderer-local.js'
  */
 
@@ -403,6 +404,14 @@ class Renderer {
     _shadowRendererDirectional = null;
 
     /**
+     * Draws the sky behind the scene, created when the background feature is installed. Null
+     * without it, and no sky is drawn.
+     *
+     * @type {BackgroundRenderer|null}
+     */
+    backgroundRenderer = null;
+
+    /**
      * Create a new instance.
      *
      * @param {GraphicsDevice} graphicsDevice - The graphics device used by the renderer.
@@ -481,6 +490,9 @@ class Renderer {
     }
 
     destroy() {
+        this.backgroundRenderer?.destroy();
+        this.backgroundRenderer = null;
+
         this.shadowRenderer?.destroy();
         this.shadowRenderer = null;
         this._shadowRendererLocal = null;

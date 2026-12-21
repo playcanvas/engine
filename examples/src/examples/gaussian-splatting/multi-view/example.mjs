@@ -24,6 +24,7 @@ import {
     Vec3,
     Vec4,
     createGraphicsDevice,
+    featureBackground,
     featureGltfAssets,
     featureGsplat,
     featureLights,
@@ -60,7 +61,8 @@ createOptions.features = [
     featureGsplat,
     featureLights,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
