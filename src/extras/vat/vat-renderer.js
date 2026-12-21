@@ -261,7 +261,7 @@ class VatRenderer {
     /**
      * The custom per instance fields.
      *
-     * @type {Map<string, { components: number, bytes: number, offset: number, array: Float32Array|Uint8Array }>}
+     * @type {Map<string, { components: number, bytes: number, offset: number, array: Float32Array|Uint8Array, source: Uint8Array }>}
      * @private
      */
     _fields = new Map();
@@ -409,7 +409,8 @@ class VatRenderer {
                 components: field.components,
                 bytes: element.size,
                 offset: element.offset,
-                array: (field.type ?? TYPE_FLOAT32) === TYPE_UINT8 ? new Uint8Array(0) : new Float32Array(0)
+                array: (field.type ?? TYPE_FLOAT32) === TYPE_UINT8 ? new Uint8Array(0) : new Float32Array(0),
+                source: new Uint8Array(0)
             });
         });
 
@@ -494,6 +495,7 @@ class VatRenderer {
         this._scales = grow(this._scales, capacity);
         this._fields.forEach((field) => {
             field.array = grow(field.array, capacity * field.components);
+            field.source = new Uint8Array(field.array.buffer);
         });
 
         // default any newly added characters to a valid state
@@ -515,7 +517,8 @@ class VatRenderer {
         const storage = /** @type {ArrayBuffer} */ (this._vertexBuffer.lock());
         this._instanceFloats = new Float32Array(storage);
         this._instanceBytes = new Uint8Array(storage);
-        this._meshInstance.setInstancing(this._vertexBuffer);
+        // cull the whole crowd against the bounds _updateTransforms keeps covering it
+        this._meshInstance.setInstancing(this._vertexBuffer, true);
         this._meshInstance.instancingCount = this._count;
 
         this._transformsDirty = true;
@@ -990,7 +993,7 @@ class VatRenderer {
 
             // expand the bounds by a sphere around the character, which avoids having to consider
             // its rotation
-            const extent = radius * scale;
+            const extent = radius * Math.abs(scale);
             _min.x = Math.min(_min.x, _pos.x - extent);
             _min.y = Math.min(_min.y, _pos.y - extent);
             _min.z = Math.min(_min.z, _pos.z - extent);
@@ -1015,9 +1018,15 @@ class VatRenderer {
         const stride = this._strideFloats * 4;
         const bytes = this._instanceBytes;
         this._fields.forEach((field) => {
-            const source = new Uint8Array(field.array.buffer, field.array.byteOffset, count * field.bytes);
+            // copy byte by byte, as a view per character would allocate in this hot path
+            const source = field.source;
+            const size = field.bytes;
             for (let i = 0; i < count; i++) {
-                bytes.set(source.subarray(i * field.bytes, (i + 1) * field.bytes), i * stride + field.offset);
+                const from = i * size;
+                const to = i * stride + field.offset;
+                for (let b = 0; b < size; b++) {
+                    bytes[to + b] = source[from + b];
+                }
             }
         });
     }

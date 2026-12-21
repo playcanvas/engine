@@ -273,6 +273,37 @@ describe('VAT', function () {
                 renderer.destroy();
             });
 
+            it('copies custom instance fields after the capacity grows', function () {
+                const renderer = createRenderer({
+                    instanceFields: [{ name: 'weight', semantic: SEMANTIC_COLOR, components: 1 }]
+                });
+                renderer.count = 300;
+                renderer.getInstanceArray('weight')[299] = 0.5;
+                renderer.markInstanceDataDirty();
+                renderer.update(0);
+
+                const stride = renderer._format.size;
+                const floats = new Float32Array(renderer._instanceBytes.buffer, 299 * stride + 52, 1);
+                expect(floats[0]).to.equal(0.5);
+                renderer.destroy();
+            });
+
+            it('culls the crowd against bounds covering all characters', function () {
+                const renderer = createRenderer();
+                app.root.addChild(renderer.entity);
+                renderer.count = 2;
+                renderer.setTransform(0, new Vec3(-10, 0, 0), new Quat(), 1);
+                renderer.setTransform(1, new Vec3(10, 0, 5), new Quat(), -2);
+                renderer.update(0);
+
+                expect(renderer.meshInstance.cull).to.equal(true);
+                const aabb = renderer.meshInstance.aabb;
+                expect(aabb.getMin().x).to.be.below(-10);
+                expect(aabb.getMax().x).to.be.above(10);
+                expect(aabb.getMax().z).to.be.above(5);
+                renderer.destroy();
+            });
+
             it('exposes the semantics of the per instance data', function () {
                 expect(VatRenderer.instanceAttributes.vatRow0).to.equal(SEMANTIC_ATTR11);
                 expect(Object.isFrozen(VatRenderer.instanceAttributes)).to.equal(true);
