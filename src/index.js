@@ -363,6 +363,7 @@ export { BundleRegistry } from './framework/bundle/bundle-registry.js';
 // FRAMEWORK / FEATURES
 export { featureAll } from './framework/features/feature-all.js';
 export { featureLights } from './framework/features/feature-lights.js';
+export { featureBackground } from './framework/features/feature-background.js';
 export { featureLightmapper } from './framework/features/feature-lightmapper.js';
 export { featureBatching } from './framework/features/feature-batching.js';
 export { featureXr } from './framework/features/feature-xr.js';

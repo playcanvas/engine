@@ -37,6 +37,7 @@ import {
     VertexFormat,
     WireRenderer,
     createGraphicsDevice,
+    featureBackground,
     featureRender,
     featureTextureAssets
 } from 'playcanvas';
@@ -67,7 +68,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureRender];
+createOptions.features = [featureTextureAssets, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

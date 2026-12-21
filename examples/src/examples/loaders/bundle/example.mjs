@@ -28,6 +28,7 @@ import {
     TEXTURETYPE_RGBP,
     TONEMAP_ACES2,
     createGraphicsDevice,
+    featureBackground,
     featureBundles,
     featureGltfAssets,
     featureLights,
@@ -70,7 +71,14 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureBundles, featureLights, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureBundles,
+    featureLights,
+    featureRender,
+    featureBackground
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

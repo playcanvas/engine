@@ -36,6 +36,7 @@ import {
     XRTYPE_AR,
     createGraphicsDevice,
     drawQuadWithShader,
+    featureBackground,
     featureFontAssets,
     featureGltfAssets,
     featureRender,
@@ -96,7 +97,8 @@ createOptions.features = [
     featureXr,
     featureUi,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

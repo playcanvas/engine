@@ -29,6 +29,7 @@ import {
     VertexFormat,
     createGraphicsDevice,
     featureAnim,
+    featureBackground,
     featureGltfAssets,
     featureRender,
     featureTextureAssets
@@ -69,7 +70,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureRender];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

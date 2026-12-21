@@ -65,6 +65,7 @@ import {
     calculateNormals,
     createGraphicsDevice,
     featureAnim,
+    featureBackground,
     featureFontAssets,
     featureGltfAssets,
     featureLights,
@@ -264,7 +265,8 @@ createOptions.features = [
     featureLights,
     featureUi,
     featureScripts,
-    featureRender
+    featureRender,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

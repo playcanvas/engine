@@ -24,7 +24,7 @@ describe('SkyMesh', function () {
     // whether the camera renders the sky in the last frame
     const skyRendered = (cameraComponent) => {
         const layer = app.scene.layers.getLayerById(LAYERID_SKYBOX);
-        const { meshInstance } = app.scene.sky.skyMesh;
+        const { meshInstance } = app.renderer.backgroundRenderer.skyMesh;
         return layer.getCulledInstances(cameraComponent.camera).opaque.includes(meshInstance);
     };
 
@@ -89,12 +89,12 @@ describe('SkyMesh', function () {
         const second = createCamera('Second');
         second.camera.skyVisible = false;
         app.render();
-        const { meshInstance } = app.scene.sky.skyMesh;
+        const { meshInstance } = app.renderer.backgroundRenderer.skyMesh;
 
         // changing the sky type rebuilds the sky mesh
         app.scene.sky.type = SKYTYPE_DOME;
         app.render();
-        expect(app.scene.sky.skyMesh.meshInstance).to.not.equal(meshInstance);
+        expect(app.renderer.backgroundRenderer.skyMesh.meshInstance).to.not.equal(meshInstance);
         expect(skyRendered(first)).to.equal(true);
         expect(skyRendered(second)).to.equal(false);
     });

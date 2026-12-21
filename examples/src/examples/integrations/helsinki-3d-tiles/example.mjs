@@ -35,6 +35,7 @@ import {
     WASMMODULE_DRACO,
     WasmModule,
     createGraphicsDevice,
+    featureBackground,
     featureGltfAssets,
     featureRender,
     featureScripts,
@@ -82,7 +83,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts, featureRender];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

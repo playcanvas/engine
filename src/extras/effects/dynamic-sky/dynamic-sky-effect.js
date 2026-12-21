@@ -13,6 +13,7 @@ import { BlendState } from '../../../platform/graphics/blend-state.js';
 import { RenderTarget } from '../../../platform/graphics/render-target.js';
 import { Texture } from '../../../platform/graphics/texture.js';
 import { LAYERID_SKYBOX, PROJECTION_PERSPECTIVE, SKYTYPE_INFINITE } from '../../../scene/constants.js';
+import { FEATURE_BACKGROUND, hasFeature } from '../../../scene/features/constants.js';
 import { FogParams } from '../../../scene/fog-params.js';
 import { GraphNode } from '../../../scene/graph-node.js';
 import { prefilterEnvLighting } from '../../../scene/graphics/env-lighting.js';
@@ -221,6 +222,9 @@ const UV_MOD = [1, 1, 0, 0];
  * The sky does not work together with the volumetric fog of the camera frame,
  * {@link CameraFrame#volumetricFog}: the clouds cast no shadows into the fog, and the fog is not lit
  * by the light of the sky.
+ *
+ * The sky is drawn with the shaders of {@link featureBackground}, which the application needs in
+ * {@link AppOptions#features}.
  *
  * The effect is not part of a camera frame by default - construct it and add it to the camera
  * frame of a camera:
@@ -1374,6 +1378,7 @@ class DynamicSkyEffect extends CameraFrameEffect {
         const { device } = this;
         const glsl = ShaderChunks.get(device, SHADERLANGUAGE_GLSL);
         const wgsl = ShaderChunks.get(device, SHADERLANGUAGE_WGSL);
+        Debug.assert(hasFeature(device, FEATURE_BACKGROUND), 'DynamicSkyEffect draws the sky with the shaders of featureBackground: add it to AppOptions#features.');
 
         // the vertex shader of the engine's sky places it at the far plane, and supports the
         // depth prepass

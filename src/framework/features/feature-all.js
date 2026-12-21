@@ -1,6 +1,7 @@
 import { Feature } from '../../scene/features/feature.js';
 import { featureAnim } from './feature-anim.js';
 import { featureAreaLights } from './feature-area-lights.js';
+import { featureBackground } from './feature-background.js';
 import { featureBatching } from './feature-batching.js';
 import { featureBundles } from './feature-bundles.js';
 import { featureCubemapAssets } from './feature-cubemap-assets.js';
@@ -34,7 +35,7 @@ import { featureXr } from './feature-xr.js';
  * {@link featureGpuProfiler}, {@link featureUi},
  * {@link featurePhysicsAmmo}, {@link featureSound}, {@link featureScripts}, {@link featureModel},
  * {@link featureTextureAtlasAssets}, {@link featureSprites}, {@link featureRender},
- * {@link featureProjectAssets} and {@link featureCubemapAssets}, with the shader chunks and the
+ * {@link featureProjectAssets}, {@link featureCubemapAssets} and {@link featureBackground}, with the shader chunks and the
  * device code of the platform package condition, or of both WebGL and WebGPU devices without one. Add it to {@link AppOptions#features} to start with
  * everything, and list the individual features instead to bundle only what an application uses.
  * It does not include the deprecated APIs, which {@link featureLegacy} brings.
@@ -75,6 +76,7 @@ export const featureAll = /* #__PURE__ */ new Feature({
         featureAreaLights,
         featureLightmapper,
         featureXr,
-        featureGpuProfiler
+        featureGpuProfiler,
+        featureBackground
     ]
 });

@@ -42,6 +42,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     drawQuadWithShader,
+    featureBackground,
     featureGltfDraco,
     featureRender,
     featureTextureAssets
@@ -104,7 +105,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfDraco, featureRender];
+createOptions.features = [featureTextureAssets, featureGltfDraco, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

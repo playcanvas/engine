@@ -18,6 +18,10 @@ describe('Sky', function () {
 
     const skyLayer = () => app.scene.layers.getLayerById(LAYERID_SKYBOX);
 
+    // the mesh drawing the sky, which the background renderer brings in line with the settings of
+    // the sky when the scene renders
+    const skyMesh = () => app.renderer.backgroundRenderer.skyMesh;
+
     beforeEach(function () {
         jsdomSetup();
         app = createApp();
@@ -41,14 +45,14 @@ describe('Sky', function () {
         it('is enabled by default', function () {
             expect(app.scene.sky.enabled).to.equal(true);
             app.render();
-            expect(app.scene.sky.skyMesh).to.not.equal(null);
+            expect(skyMesh()).to.not.equal(null);
         });
 
         it('creates no sky mesh while disabled, the environment atlas still lighting the scene', function () {
             app.scene.sky.enabled = false;
             app.render();
             app.render();
-            expect(app.scene.sky.skyMesh).to.equal(null);
+            expect(skyMesh()).to.equal(null);
             expect(skyLayer().meshInstances).to.have.lengthOf(0);
             expect(app.scene.envAtlas).to.equal(envAtlas);
         });
@@ -56,16 +60,18 @@ describe('Sky', function () {
         it('destroys the sky mesh when disabled, and creates it again when enabled', function () {
             const { sky } = app.scene;
             app.render();
-            const { meshInstance } = sky.skyMesh;
+            const { meshInstance } = skyMesh();
             expect(skyLayer().meshInstances).to.include(meshInstance);
 
             sky.enabled = false;
-            expect(sky.skyMesh).to.equal(null);
+            app.render();
+            expect(skyMesh()).to.equal(null);
             expect(skyLayer().meshInstances).to.not.include(meshInstance);
 
             sky.enabled = true;
-            expect(sky.skyMesh).to.not.equal(null);
-            expect(skyLayer().meshInstances).to.include(sky.skyMesh.meshInstance);
+            app.render();
+            expect(skyMesh()).to.not.equal(null);
+            expect(skyLayer().meshInstances).to.include(skyMesh().meshInstance);
         });
 
         it('does not update the shaders of the materials when toggled', function () {
@@ -85,10 +91,11 @@ describe('Sky', function () {
             sky.type = SKYTYPE_DOME;
             sky.depthWrite = true;
             app.render();
-            expect(sky.skyMesh).to.equal(null);
+            expect(skyMesh()).to.equal(null);
 
             sky.enabled = true;
-            const { material } = sky.skyMesh.meshInstance;
+            app.render();
+            const { material } = skyMesh().meshInstance;
             expect(material.getDefine('SKYMESH')).to.not.equal(undefined);
             expect(material.depthWrite).to.equal(true);
         });
@@ -99,12 +106,13 @@ describe('Sky', function () {
         it('rebuilds the sky mesh without updating the shaders of the materials', function () {
             const { scene } = app;
             app.render();
-            const { meshInstance } = scene.sky.skyMesh;
+            const { meshInstance } = skyMesh();
 
             scene.sky.type = SKYTYPE_DOME;
             expect(scene.updateShaders).to.equal(false);
-            expect(scene.sky.skyMesh.meshInstance).to.not.equal(meshInstance);
-            expect(scene.sky.skyMesh.meshInstance.material.getDefine('SKYMESH')).to.not.equal(undefined);
+            app.render();
+            expect(skyMesh().meshInstance).to.not.equal(meshInstance);
+            expect(skyMesh().meshInstance.material.getDefine('SKYMESH')).to.not.equal(undefined);
         });
     });
 
@@ -113,11 +121,11 @@ describe('Sky', function () {
         it('keeps the sky mesh and the shaders of the materials when the sky is rotated', function () {
             const { scene } = app;
             app.render();
-            const { meshInstance } = scene.sky.skyMesh;
+            const { meshInstance } = skyMesh();
 
             scene.skyboxRotation = new Quat().setFromEulerAngles(0, 50, 0);
             expect(scene.updateShaders).to.equal(false);
-            expect(scene.sky.skyMesh.meshInstance).to.equal(meshInstance);
+            expect(skyMesh().meshInstance).to.equal(meshInstance);
 
             scene.skyboxRotation = Quat.IDENTITY;
             expect(scene.updateShaders).to.equal(false);
@@ -141,13 +149,13 @@ describe('Sky', function () {
             const { scene } = app;
             const intensityId = app.graphicsDevice.scope.resolve('skyboxIntensity');
             app.render();
-            const { meshInstance } = scene.sky.skyMesh;
+            const { meshInstance } = skyMesh();
 
             scene.skyboxIntensity = 2;
             scene.skyboxLuminance = 5000;
             expect(scene.updateShaders).to.equal(false);
             app.render();
-            expect(scene.sky.skyMesh.meshInstance).to.equal(meshInstance);
+            expect(skyMesh().meshInstance).to.equal(meshInstance);
             expect(intensityId.value).to.equal(2);
 
             scene.physicalUnits = true;
@@ -158,12 +166,13 @@ describe('Sky', function () {
         it('updates the highlight multiplier and mip level of the sky material in place', function () {
             const { scene } = app;
             app.render();
-            const { meshInstance } = scene.sky.skyMesh;
+            const { meshInstance } = skyMesh();
 
             scene.skyboxHighlightMultiplier = 4;
             scene.skyboxMip = 2;
             expect(scene.updateShaders).to.equal(false);
-            expect(scene.sky.skyMesh.meshInstance).to.equal(meshInstance);
+            app.render();
+            expect(skyMesh().meshInstance).to.equal(meshInstance);
             expect(meshInstance.material.getParameter('skyboxHighlightMultiplier').data).to.equal(4);
             expect(meshInstance.material.getParameter('mipLevel').data).to.equal(2);
         });
@@ -172,18 +181,18 @@ describe('Sky', function () {
             const { scene } = app;
             scene.skybox = cubemap;
             app.render();
-            expect(scene.sky.skyMesh.texture).to.equal(cubemap);
+            expect(skyMesh().texture).to.equal(cubemap);
 
             // a level above 0 displays the env atlas
             scene.skyboxMip = 1;
             expect(scene.updateShaders).to.equal(false);
             app.render();
-            expect(scene.sky.skyMesh.texture).to.equal(envAtlas);
-            expect(scene.sky.skyMesh.meshInstance.material.getParameter('mipLevel').data).to.equal(1);
+            expect(skyMesh().texture).to.equal(envAtlas);
+            expect(skyMesh().meshInstance.material.getParameter('mipLevel').data).to.equal(1);
 
             scene.skyboxMip = 0;
             app.render();
-            expect(scene.sky.skyMesh.texture).to.equal(cubemap);
+            expect(skyMesh().texture).to.equal(cubemap);
         });
 
         it('defaults the skybox luminance to 20000 when created', function () {
@@ -207,7 +216,7 @@ describe('Sky', function () {
             scene.skyboxHighlightMultiplier = 3;
             scene.skyboxMip = 4;
             app.render();
-            const { material } = scene.sky.skyMesh.meshInstance;
+            const { material } = skyMesh().meshInstance;
             expect(material.getParameter('skyboxHighlightMultiplier').data).to.equal(3);
             expect(material.getParameter('mipLevel').data).to.equal(4);
         });
@@ -267,7 +276,7 @@ describe('Sky', function () {
             scene.applySettings(settings({ skyType: SKYTYPE_DOME, skyDepthWrite: true }));
             expect(scene.sky.depthWrite).to.equal(true);
             app.render();
-            expect(scene.sky.skyMesh.meshInstance.material.depthWrite).to.equal(true);
+            expect(skyMesh().meshInstance.material.depthWrite).to.equal(true);
 
             scene.applySettings(settings({ skyType: SKYTYPE_DOME }));
             expect(scene.sky.depthWrite).to.equal(false);

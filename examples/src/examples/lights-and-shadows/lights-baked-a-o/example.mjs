@@ -25,6 +25,7 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
+    featureBackground,
     featureCubemapAssets,
     featureGltfAssets,
     featureLightmapper,
@@ -74,7 +75,8 @@ createOptions.features = [
     featureLightmapper,
     featureScripts,
     featureRender,
-    featureCubemapAssets
+    featureCubemapAssets,
+    featureBackground
 ];
 
 const app = new AppBase(canvas);

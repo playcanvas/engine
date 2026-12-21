@@ -91,6 +91,14 @@ export const FEATURE_VSM = 'vsm';
 export const FEATURE_DIRECTIONAL_VSM = 'directionalVsm';
 
 /**
+ * The name of the background feature, which draws the sky behind the scene.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_BACKGROUND = 'background';
+
+/**
  * The name of the core shader chunks feature, the core chunks in the languages of the platform
  * package condition.
  *

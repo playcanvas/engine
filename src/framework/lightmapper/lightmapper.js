@@ -593,8 +593,8 @@ class Lightmapper {
         const device = this.device;
         const startTime = now();
 
-        // update skybox
-        this.scene._updateSkyMesh();
+        // update the sky
+        this.renderer.backgroundRenderer?.update(this.scene);
 
         device.fire('lightmapper:start', {
             timestamp: startTime,

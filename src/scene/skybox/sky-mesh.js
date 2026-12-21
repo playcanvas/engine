@@ -1,5 +1,5 @@
 import { CULLFACE_FRONT, SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
-import { LAYERID_SKYBOX, SKYTYPE_INFINITE } from '../constants.js';
+import { SKYTYPE_INFINITE } from '../constants.js';
 import { ShaderMaterial } from '../materials/shader-material.js';
 import { MeshInstance } from '../mesh-instance.js';
 import { ChunkUtils } from '../shader-lib/chunk-utils.js';
@@ -10,6 +10,7 @@ import { ShaderChunks } from '../shader-lib/shader-chunks.js';
  * @import { Camera } from '../camera.js'
  * @import { GraphNode } from '../graph-node.js'
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
+ * @import { Layer } from '../layer.js'
  * @import { Scene } from '../scene.js'
  * @import { Texture } from '../../platform/graphics/texture.js'
  */
@@ -44,19 +45,44 @@ class SkyMesh {
      */
     texture;
 
+    /**
+     * The type of the sky, one of the SKYTYPE_* constants, which selects the geometry and the
+     * shader of the mesh.
+     *
+     * @type {string}
+     */
+    type;
+
+    /**
+     * The layer the mesh instance is drawn in.
+     *
+     * @type {Layer}
+     */
+    skyLayer;
+
+    /**
+     * Whether the material is set up for a fisheye projection.
+     *
+     * @type {boolean}
+     */
+    fisheye = false;
+
     /** @private */
     _depthWrite = false;
 
     /**
      * @param {GraphicsDevice} device - The graphics device.
      * @param {Scene} scene - The scene owning the sky.
+     * @param {Layer} layer - The layer to draw the mesh instance in.
      * @param {GraphNode} node - The graph node of the sky mesh instance.
      * @param {Texture} texture - The texture of the sky.
      * @param {string} type - The type of the sky. One of the SKYTYPE_* constants.
      */
-    constructor(device, scene, node, texture, type) {
+    constructor(device, scene, layer, node, texture, type) {
 
         this.texture = texture;
+        this.type = type;
+        this.skyLayer = layer;
 
         const material = new ShaderMaterial({
             uniqueName: 'SkyMaterial',
@@ -86,32 +112,24 @@ class SkyMesh {
 
         material.depthWrite = this._depthWrite;
 
-        const skyLayer = scene.layers.getLayerById(LAYERID_SKYBOX);
-        if (skyLayer) {
+        const mesh = SkyGeometry.create(device, type);
+        const meshInstance = new MeshInstance(mesh, material, node);
+        this.meshInstance = meshInstance;
 
-            const mesh = SkyGeometry.create(device, type);
-            const meshInstance = new MeshInstance(mesh, material, node);
-            this.meshInstance = meshInstance;
+        // the sky is not frustum culled, but a camera can opt out of rendering it - the culler
+        // only evaluates the visibility function of mesh instances with culling enabled
+        meshInstance.cull = true;
+        meshInstance.isVisibleFunc = isSkyVisible;
 
-            // the sky is not frustum culled, but a camera can opt out of rendering it - the culler
-            // only evaluates the visibility function of mesh instances with culling enabled
-            meshInstance.cull = true;
-            meshInstance.isVisibleFunc = isSkyVisible;
+        // disable picker, the material has custom update shader and does not handle picker variant
+        meshInstance.pick = false;
 
-            // disable picker, the material has custom update shader and does not handle picker variant
-            meshInstance.pick = false;
-
-            skyLayer.addMeshInstances([meshInstance]);
-
-            this.skyLayer = skyLayer;
-        }
+        layer.addMeshInstances([meshInstance]);
     }
 
     destroy() {
         if (this.meshInstance) {
-            if (this.skyLayer) {
-                this.skyLayer.removeMeshInstances([this.meshInstance]);
-            }
+            this.skyLayer.removeMeshInstances([this.meshInstance]);
             this.meshInstance.destroy();
             this.meshInstance = null;
         }

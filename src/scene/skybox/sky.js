@@ -1,17 +1,11 @@
 import { Vec3 } from '../../core/math/vec3.js';
 import { SKYTYPE_INFINITE } from '../constants.js';
-import { FisheyeProjection } from '../graphics/fisheye-projection.js';
 import { GraphNode } from '../graph-node.js';
-import { SkyMesh } from './sky-mesh.js';
 
 /**
- * @import { Scene } from '../scene.js'
- */
-
-const _worldCenter = new Vec3();
-
-/**
- * Implementation of the sky.
+ * The settings of the sky drawn behind the scene, which displays the skybox of the scene, or its
+ * environment lighting. The sky is drawn when {@link featureBackground} is installed, otherwise
+ * its settings are kept, and nothing is drawn.
  *
  * @category Graphics
  */
@@ -34,27 +28,11 @@ class Sky {
      */
     _center = new Vec3(0, 1, 0);
 
-    /**
-     * The sky mesh of the scene.
-     *
-     * @type {SkyMesh|null}
-     * @ignore
-     */
-    skyMesh = null;
-
     /** @private */
     _depthWrite = false;
 
     /** @private */
     _fisheye = 0;
-
-    /**
-     * Lazily created on first non-zero fisheye set.
-     *
-     * @type {FisheyeProjection|null}
-     * @private
-     */
-    _fisheyeProj = null;
 
     /**
      * A graph node with a transform used to render the sky mesh. Adjust the position, rotation and
@@ -64,27 +42,6 @@ class Sky {
      * @readonly
      */
     node = new GraphNode('SkyMeshNode');
-
-    /**
-     * Constructs a new sky.
-     *
-     * @param {Scene} scene - The scene owning the sky.
-     * @ignore
-     */
-    constructor(scene) {
-        this.device = scene.device;
-        this.scene = scene;
-
-        this.centerArray = new Float32Array(3);
-        this.projectedSkydomeCenterId = this.device.scope.resolve('projectedSkydomeCenter');
-
-        this._preRenderEvt = scene.on('prerender', this._onPreRender, this);
-    }
-
-    destroy() {
-        this._preRenderEvt.off();
-        this.resetSkyMesh();
-    }
 
     applySettings(render) {
         this.type = render.skyType ?? SKYTYPE_INFINITE;
@@ -110,17 +67,8 @@ class Sky {
      * app.scene.sky.enabled = false;
      */
     set enabled(value) {
-        if (this._enabled !== value) {
-            this._enabled = value;
-
-            // the sky mesh is created and destroyed without updating the shaders of the materials,
-            // as the lighting they use does not change
-            if (value) {
-                this.updateSkyMesh();
-            } else {
-                this.resetSkyMesh();
-            }
-        }
+        // the shaders of the materials do not depend on it, as the lighting they use does not change
+        this._enabled = value;
     }
 
     /**
@@ -144,12 +92,7 @@ class Sky {
      * @type {string}
      */
     set type(value) {
-        if (this._type !== value) {
-            this._type = value;
-
-            // only the sky material depends on the type, and it is recreated with the sky mesh
-            this.updateSkyMesh();
-        }
+        this._type = value;
     }
 
     /**
@@ -194,12 +137,7 @@ class Sky {
      * @type {boolean}
      */
     set depthWrite(value) {
-        if (this._depthWrite !== value) {
-            this._depthWrite = value;
-            if (this.skyMesh) {
-                this.skyMesh.depthWrite = value;
-            }
-        }
+        this._depthWrite = value;
     }
 
     /**
@@ -223,18 +161,7 @@ class Sky {
      * @type {number}
      */
     set fisheye(value) {
-        if (this._fisheye !== value) {
-            const wasEnabled = this._fisheye > 0;
-            this._fisheye = value;
-
-            const isEnabled = value > 0;
-            if (wasEnabled !== isEnabled) {
-                this._fisheyeProj ??= new FisheyeProjection();
-                if (this._type === SKYTYPE_INFINITE) {
-                    this._setFisheyeDefine(isEnabled);
-                }
-            }
-        }
+        this._fisheye = value;
     }
 
     /**
@@ -244,93 +171,6 @@ class Sky {
      */
     get fisheye() {
         return this._fisheye;
-    }
-
-    updateSkyMesh() {
-        const texture = this._enabled ? this.scene._getSkyboxTex() : null;
-        if (texture) {
-            this.resetSkyMesh();
-            this.skyMesh = new SkyMesh(this.device, this.scene, this.node, texture, this.type);
-            this.skyMesh.depthWrite = this._depthWrite;
-
-            if (this._fisheye > 0 && this.type === SKYTYPE_INFINITE) {
-                this._setFisheyeDefine(true);
-            }
-
-            this.scene.fire('set:skybox', texture);
-        }
-    }
-
-    resetSkyMesh() {
-        this.skyMesh?.destroy();
-        this.skyMesh = null;
-    }
-
-    /**
-     * Applies a changed {@link Scene#skyboxMip} or {@link Scene#skyboxHighlightMultiplier} to the
-     * sky. The sky mesh is recreated only when the texture it displays changes, and the shaders of
-     * the scene's materials are left alone, as they do not depend on these settings.
-     *
-     * @ignore
-     */
-    updateParameters() {
-        const { skyMesh } = this;
-        if (skyMesh) {
-            if (skyMesh.texture === this.scene._getSkyboxTex()) {
-                skyMesh.updateParameters(this.scene);
-            } else {
-                // recreated with the new texture before the next frame renders
-                this.resetSkyMesh();
-            }
-        }
-    }
-
-    update() {
-
-        // uniforms
-        if (this.type !== SKYTYPE_INFINITE) {
-            const { center, centerArray } = this;
-
-            // tripod position is relative to the node, transform it to the world space
-            this.node.getWorldTransform().transformPoint(center, _worldCenter);
-
-            centerArray[0] = _worldCenter.x;
-            centerArray[1] = _worldCenter.y;
-            centerArray[2] = _worldCenter.z;
-            this.projectedSkydomeCenterId.setValue(centerArray);
-        }
-    }
-
-    /**
-     * @param {boolean} enabled - Whether to enable the SKY_FISHEYE define.
-     * @private
-     */
-    _setFisheyeDefine(enabled) {
-        if (this.skyMesh?.meshInstance) {
-            const material = this.skyMesh.meshInstance.material;
-            material.setDefine('SKY_FISHEYE', enabled);
-            material.update();
-        }
-    }
-
-    /**
-     * Per-camera prerender callback that updates fisheye uniforms for the active camera.
-     *
-     * @param {import('../../framework/components/camera/component.js').CameraComponent} cameraComponent - The camera about to render.
-     * @private
-     */
-    _onPreRender(cameraComponent) {
-        if (this._fisheye > 0 && this._fisheyeProj && this.skyMesh?.meshInstance) {
-            const camera = cameraComponent.camera;
-            const proj = this._fisheyeProj;
-            proj.update(this._fisheye, camera.fov, camera.projectionMatrix);
-
-            const material = this.skyMesh.meshInstance.material;
-            material.setParameter('fisheye_k', proj.k);
-            material.setParameter('fisheye_invK', proj.invK);
-            material.setParameter('fisheye_projMat00', proj.projMat00);
-            material.setParameter('fisheye_projMat11', proj.projMat11);
-        }
     }
 }
 

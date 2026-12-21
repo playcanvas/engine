@@ -31,6 +31,7 @@ import {
     WASMMODULE_BASIS,
     WasmModule,
     createGraphicsDevice,
+    featureBackground,
     featureRender,
     featureScripts,
     featureTextureAssets
@@ -70,7 +71,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureScripts, featureRender];
+createOptions.features = [featureTextureAssets, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
