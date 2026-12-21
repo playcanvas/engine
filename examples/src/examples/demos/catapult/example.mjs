@@ -55,6 +55,8 @@ import {
     TONEMAP_NEUTRAL,
     Texture,
     TouchDevice,
+    VatHandler,
+    VatRenderer,
     Vec2,
     Vec3,
     Vec4,
@@ -73,9 +75,12 @@ import {
     math,
     platform
 } from 'playcanvas';
-import { VatCharacters } from 'playcanvas/scripts/esm/vat/vat-characters.mjs';
 
 import { data, deviceType } from 'examples/context';
+
+/**
+ * @import { VatResource } from 'playcanvas'
+ */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
@@ -233,7 +238,8 @@ const FOG_STEPS_DEFAULT = 12;
 
 const assets = {
     catapult: new Asset('catapult', 'gltf', { url: './assets/models/catapult.glb' }),
-    font: new Asset('font', 'font', { url: './assets/fonts/roboto-regular.json' })
+    font: new Asset('font', 'font', { url: './assets/fonts/roboto-regular.json' }),
+    lumberjack: new Asset('lumberjack', 'vat', { url: './assets/vat/lumberjack.vat' })
 };
 
 const gfxOptions = {
@@ -263,6 +269,9 @@ createOptions.features = [
 
 const app = new AppBase(canvas);
 app.init(createOptions);
+
+// VAT assets are an extra, so the application registers their handler
+app.loader.addHandler('vat', new VatHandler(app));
 
 app.setCanvasFillMode(FILLMODE_FILL_WINDOW);
 app.setCanvasResolution(RESOLUTION_AUTO);
@@ -834,7 +843,7 @@ let flashedScore = 0;
  */
 const pendingShots = [];
 
-/** @type {VatCharacters} */
+/** @type {VatRenderer} */
 let characters = null;
 
 const _position = new Vec3();
@@ -848,42 +857,36 @@ const _tiltQuat = new Quat();
 // --------------------------------------------------------------------------------------------
 // the crowd
 
-const charactersEntity = new Entity('Characters');
-charactersEntity.addComponent('script');
-app.root.addChild(charactersEntity);
-
-characters = /** @type {VatCharacters} */ (
-    charactersEntity.script.create(VatCharacters, {
-        properties: {
-            // the standard material costs more than the example's custom shader material, but it
-            // puts the crowd in the scene's lighting - the sunset environment, the sun's shadows and
-            // the omni lights inside the burning boulders all reach it
-            useStandardMaterial: true,
-            castShadows: true
-        }
-    })
-);
-
-await characters.load('./assets/vat/lumberjack.vat');
-characters.capacity = MAX_CHARACTERS;
-characters.count = 0;
+// the standard material costs more than the example's custom shader material, but it puts the crowd
+// in the scene's lighting - the sunset environment, the sun's shadows and the omni lights inside the
+// burning boulders all reach it
+const lumberjack = /** @type {VatResource} */ (assets.lumberjack.resource);
+const charactersMaterial = new StandardMaterial();
+charactersMaterial.diffuseMap = lumberjack.albedoTexture;
+charactersMaterial.roughness = 0.6;
+charactersMaterial.metalness = 0;
+charactersMaterial.useMetalness = true;
 
 // the valley is backlit by a sun sitting almost on the horizon, which leaves the crowd as dark
 // silhouettes against the ground. Feeding their own albedo back in as a weak emissive lifts them out
 // of the shade without flattening the lighting on them
-const charactersMaterial = /** @type {StandardMaterial} */ (
-    charactersEntity.findComponent('render').meshInstances[0].material
-);
-charactersMaterial.emissiveMap = charactersMaterial.diffuseMap;
+charactersMaterial.emissiveMap = lumberjack.albedoTexture;
 charactersMaterial.emissive = new Color(1, 1, 1);
 charactersMaterial.emissiveIntensity = 0.45;
-charactersMaterial.update();
 
-const WALK_ANIMATION = Math.max(0, characters.getAnimationIndex('Walk'));
+characters = new VatRenderer(app, lumberjack, {
+    material: charactersMaterial,
+    capacity: MAX_CHARACTERS
+});
+characters.entity.render.castShadows = true;
+app.root.addChild(characters.entity);
+characters.count = 0;
+
+const WALK_ANIMATION = Math.max(0, lumberjack.getAnimationIndex('Walk'));
 
 // a single frame held forever - a body flying through the air or lying on the ground is just a
 // character whose animation never advances
-const DEAD_ANIMATION = Math.max(0, characters.getAnimationIndex('A-pose'));
+const DEAD_ANIMATION = Math.max(0, lumberjack.getAnimationIndex('A-pose'));
 
 /**
  * Takes a character slot, reusing the oldest corpse on the battlefield once every slot is in use.
@@ -2482,3 +2485,8 @@ data.on('data.boulderLights:set', (value) => {
 });
 
 restart();
+
+// advance the crowd's animations and upload it, after the update above has moved it
+app.on('update', (dt) => {
+    characters.update(dt);
+});

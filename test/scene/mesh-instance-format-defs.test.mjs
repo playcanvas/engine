@@ -3,8 +3,12 @@ import sinon from 'sinon';
 
 import { Debug } from '../../src/core/debug.js';
 import { Entity } from '../../src/framework/entity.js';
-import { SEMANTIC_TANGENT } from '../../src/platform/graphics/constants.js';
+import {
+    SEMANTIC_ATTR11, SEMANTIC_COLOR, SEMANTIC_TANGENT, TYPE_FLOAT32, TYPE_UINT8
+} from '../../src/platform/graphics/constants.js';
 import { Texture } from '../../src/platform/graphics/texture.js';
+import { VertexBuffer } from '../../src/platform/graphics/vertex-buffer.js';
+import { VertexFormat } from '../../src/platform/graphics/vertex-format.js';
 import {
     SHADERDEF_TANGENTS, SHADERDEF_UV0, SHADERDEF_UV1, SHADERDEF_UV2, SHADERDEF_UV3, SHADERDEF_UV4,
     SHADERDEF_UV5, SHADERDEF_UV6, SHADERDEF_UV7, SHADERDEF_VCOLOR
@@ -106,6 +110,36 @@ describe('MeshInstance vertex format shader defines', function () {
         app.render();
         expect(meshInstance._shaderDefs & formatDefs).to.equal(SHADERDEF_UV0 | SHADERDEF_UV3);
         expect(warnOnce.calledWithMatch('meshInstance.mesh = mesh')).to.equal(false);
+    });
+
+    it('takes the define of vertex colors from an instancing vertex buffer providing them', function () {
+        const meshInstance = new MeshInstance(fillMesh(new Mesh(app.graphicsDevice), { uvSets: [0] }), new StandardMaterial());
+        expect(meshInstance._shaderDefs & SHADERDEF_VCOLOR).to.equal(0);
+
+        const format = new VertexFormat(app.graphicsDevice, [
+            { semantic: SEMANTIC_ATTR11, components: 4, type: TYPE_FLOAT32 },
+            { semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8, normalize: true }
+        ]);
+        const instances = new VertexBuffer(app.graphicsDevice, format, 4);
+        meshInstance.setInstancing(instances);
+        expect(meshInstance._shaderDefs & formatDefs).to.equal(SHADERDEF_UV0 | SHADERDEF_VCOLOR);
+
+        // assigning the mesh again keeps the defines of the instancing vertex buffer
+        const mesh = meshInstance.mesh;
+        meshInstance.mesh = mesh;
+        expect(meshInstance._shaderDefs & formatDefs).to.equal(SHADERDEF_UV0 | SHADERDEF_VCOLOR);
+
+        meshInstance.setInstancing(null);
+        expect(meshInstance._shaderDefs & formatDefs).to.equal(SHADERDEF_UV0);
+        instances.destroy();
+    });
+
+    it('takes no defines from the default instancing format', function () {
+        const meshInstance = new MeshInstance(fillMesh(new Mesh(app.graphicsDevice), { uvSets: [0] }), new StandardMaterial());
+        const instances = new VertexBuffer(app.graphicsDevice, VertexFormat.getDefaultInstancingFormat(app.graphicsDevice), 4);
+        meshInstance.setInstancing(instances);
+        expect(meshInstance._shaderDefs & formatDefs).to.equal(SHADERDEF_UV0);
+        instances.destroy();
     });
 
     it('samples a map on a texture coordinate set only for the mesh that provides the set', function () {

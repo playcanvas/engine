@@ -69,17 +69,15 @@ export function Controls({ observer }) {
                         />
                     </LabelGroup>
                 )}
-                {mode === 'single' && (
-                    <LabelGroup text='Speed'>
-                        <SliderInput
-                            binding={new BindingTwoWay()}
-                            link={{ observer, path: 'data.speed' }}
-                            min={0}
-                            max={3}
-                            step={0.05}
-                        />
-                    </LabelGroup>
-                )}
+                <LabelGroup text='Speed'>
+                    <SliderInput
+                        binding={new BindingTwoWay()}
+                        link={{ observer, path: 'data.speed' }}
+                        min={0}
+                        max={3}
+                        step={0.05}
+                    />
+                </LabelGroup>
                 {mode === 'crowd' && (
                     <LabelGroup text='Count'>
                         <SliderInput
@@ -92,6 +90,20 @@ export function Controls({ observer }) {
                         />
                     </LabelGroup>
                 )}
+                <LabelGroup text='Blending'>
+                    <BooleanInput
+                        type='toggle'
+                        binding={new BindingTwoWay()}
+                        link={{ observer, path: 'data.blending' }}
+                    />
+                </LabelGroup>
+                <LabelGroup text='Tint'>
+                    <BooleanInput
+                        type='toggle'
+                        binding={new BindingTwoWay()}
+                        link={{ observer, path: 'data.tint' }}
+                    />
+                </LabelGroup>
                 <LabelGroup text='Shadows'>
                     <BooleanInput
                         type='toggle'
