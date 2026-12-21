@@ -123,7 +123,6 @@ light.translate(0, 1, 0);
 app.root.addChild(light);
 
 const material = new LitMaterial();
-material.setParameter('texture_envAtlas', assets.helipad.resource);
 material.setParameter('material_reflectivity', 1.0);
 material.setParameter('material_normalMapIntensity', 1.0);
 material.setParameter('texture_diffuseMap', assets.color.resource);

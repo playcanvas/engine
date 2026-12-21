@@ -43,6 +43,13 @@ fn addAmbient(worldNormal: vec3f) {
 
     #endif
 
+    #if LIT_AMBIENT_SOURCE == SKY
+
+        // the ambient light of the sky of the scene environment
+        ambient = processEnvironment(skyAmbient(normalize(cubeMapRotate(worldNormal)), litArgs_worldPosition));
+
+    #endif
+
     #if LIT_AMBIENT_SOURCE == CONSTANT
 
         ambient = uniform.light_globalAmbient;

@@ -23,6 +23,7 @@ import { ShaderPass } from '../../shader-pass.js';
 import { validateUserChunks } from '../chunk-validation.js';
 import { Debug } from '../../../core/debug.js';
 import { ShaderChunks } from '../shader-chunks.js';
+import { ENVIRONMENT_SKY_PREFIX } from '../../sky/sky.js';
 import { FEATURE_AREA_LIGHTS, FEATURE_LIGHTS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../features/constants.js';
 
 /**
@@ -598,6 +599,17 @@ class LitShader {
         // environment textures are owned by the scene or by the material, under different uniform names
         this.fDefineSet(true, '{LIT_ENV_ATLAS}', options.useSceneEnv ? 'scene_envAtlas' : 'texture_envAtlas');
         this.fDefineSet(true, '{LIT_ENV_CUBEMAP}', options.useSceneEnv ? 'scene_skybox' : 'texture_cubeMap');
+
+        // the sky of the scene environment, whose chunk provides the ambient light and reflections
+        // lit by it, with its textures under the names the renderer sets for the scene environment
+        const environmentSky = options.environmentSky;
+        if (environmentSky) {
+            this.chunks.set('environmentSkyPS', environmentSky.getChunk(this.device, this.shaderLanguage) ?? '');
+            environmentSky.defines.forEach((value, name) => this.fDefineSet(true, name, value));
+            this.fDefineSet(true, 'LIT_ENVIRONMENT_SKY');
+            this.fDefineSet(true, 'SKY_LIGHTING');
+            this.fDefineSet(true, '{SKY}', ENVIRONMENT_SKY_PREFIX);
+        }
 
         // lighting defines
         this._setupLightingDefines(hasAreaLights, options.clusteredLightingEnabled);

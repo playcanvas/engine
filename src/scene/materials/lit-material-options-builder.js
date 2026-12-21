@@ -5,8 +5,8 @@ import {
     SHADERDEF_NOSHADOW, SHADERDEF_TANGENTS, SPRITE_RENDERMODE_SIMPLE,
     SHADERDEF_MORPH_TEXTURE_BASED_INT, SHADERDEF_CLIP,
     FOG_NONE,
-    REFLECTIONSRC_NONE, REFLECTIONSRC_ENVATLAS, REFLECTIONSRC_ENVATLASHQ, REFLECTIONSRC_CUBEMAP,
-    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_ENVALATLAS, AMBIENTSRC_CONSTANT,
+    REFLECTIONSRC_NONE, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_SKY,
+    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
     SHADER_PREPASS, SCENETEXTURE_DEPTH
 } from '../constants.js';
 import { shaderDefsToLightMask } from '../light-mask.js';
@@ -125,14 +125,11 @@ class LitMaterialOptionsBuilder {
         litOptions.gamma = renderParams.shaderOutputGamma;
         litOptions.toneMap = material.useTonemap ? renderParams.toneMapping : TONEMAP_NONE;
 
-        // source of reflections
-        if (material.useSkybox && scene.envAtlas && scene.skybox) {
-            litOptions.reflectionSource = REFLECTIONSRC_ENVATLASHQ;
-            litOptions.reflectionEncoding = scene.envAtlas.encoding;
-            litOptions.reflectionCubemapEncoding = scene.skybox.encoding;
-        } else if (material.useSkybox && scene.envAtlas) {
-            litOptions.reflectionSource = REFLECTIONSRC_ENVATLAS;
-            litOptions.reflectionEncoding = scene.envAtlas.encoding;
+        // source of reflections, the sky of the scene environment when it provides them
+        const environmentSky = scene._environmentSky;
+        if (material.useSkybox && environmentSky.providesReflections) {
+            litOptions.reflectionSource = REFLECTIONSRC_SKY;
+            litOptions.reflectionEncoding = null;
         } else if (material.useSkybox && scene.skybox) {
             litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
             litOptions.reflectionEncoding = scene.skybox.encoding;
@@ -145,13 +142,16 @@ class LitMaterialOptionsBuilder {
         if (material.ambientSH) {
             litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
             litOptions.ambientEncoding = null;
-        } else if (litOptions.reflectionSource !== REFLECTIONSRC_NONE && scene.envAtlas) {
-            litOptions.ambientSource = AMBIENTSRC_ENVALATLAS;
-            litOptions.ambientEncoding = scene.envAtlas.encoding;
+        } else if (litOptions.reflectionSource !== REFLECTIONSRC_NONE && environmentSky.providesAmbient) {
+            litOptions.ambientSource = AMBIENTSRC_SKY;
+            litOptions.ambientEncoding = null;
         } else {
             litOptions.ambientSource = AMBIENTSRC_CONSTANT;
             litOptions.ambientEncoding = null;
         }
+
+        const litBySky = litOptions.reflectionSource === REFLECTIONSRC_SKY || litOptions.ambientSource === AMBIENTSRC_SKY;
+        litOptions.environmentSky = litBySky ? environmentSky : null;
 
         const hasSkybox = litOptions.reflectionSource !== REFLECTIONSRC_NONE;
         litOptions.skyboxIntensity = hasSkybox;

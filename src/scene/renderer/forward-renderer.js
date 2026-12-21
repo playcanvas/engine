@@ -168,7 +168,9 @@ class ForwardRenderer extends Renderer {
         this.skyboxIntensityId.setValue(scene.physicalUnits ? scene.skyboxLuminance : scene.skyboxIntensity);
         this.cubeMapRotationMatrixId.setValue(scene._skyboxRotationMat3.data);
 
-        // the scene environment textures, sampled by materials without an environment of their own
+        // the scene environment textures, sampled by materials without an environment of their own:
+        // the textures of the image sky of the scene environment, its scene_envAtlas and
+        // scene_skybox, set here for every view, and the skybox reflected alone without an atlas
         this.sceneEnvAtlasId.setValue(scene.envAtlas);
         this.sceneSkyboxId.setValue(scene.skybox);
     }

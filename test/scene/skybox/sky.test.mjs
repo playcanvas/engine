@@ -205,14 +205,14 @@ describe('Sky', function () {
             app.render();
             const { meshInstance } = skyMesh();
             expect(meshInstance.material.getDefine('IMAGESKY_CUBEMAP')).to.equal(false);
-            expect(meshInstance.material.getParameter('sky_envLighting').data).to.equal(envAtlas);
+            expect(meshInstance.material.getParameter('sky_envAtlas').data).to.equal(envAtlas);
 
             scene.skybox = cubemap;
             app.render();
             const { material } = skyMesh().meshInstance;
             expect(skyMesh().meshInstance).to.not.equal(meshInstance);
             expect(material.getDefine('IMAGESKY_CUBEMAP')).to.equal(true);
-            expect(material.getParameter('sky_cubemap').data).to.equal(cubemap);
+            expect(material.getParameter('sky_skybox').data).to.equal(cubemap);
         });
 
         it('keeps the sky mesh when a texture is replaced by one of the same encoding', function () {
@@ -224,7 +224,7 @@ describe('Sky', function () {
             scene.envAtlas = other;
             app.render();
             expect(skyMesh().meshInstance).to.equal(meshInstance);
-            expect(meshInstance.material.getParameter('sky_envLighting').data).to.equal(other);
+            expect(meshInstance.material.getParameter('sky_envAtlas').data).to.equal(other);
             scene.envAtlas = envAtlas;
             other.destroy();
         });

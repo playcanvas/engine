@@ -5,6 +5,7 @@ import {
 
 /**
  * @import { ShaderChunks } from '../shader-chunks.js';
+ * @import { Sky } from '../../sky/sky.js';
  */
 
 /**
@@ -260,6 +261,15 @@ class LitShaderOptions {
      * (`texture_envAtlas`, `texture_cubeMap`).
      */
     useSceneEnv = false;
+
+    /**
+     * The sky of the scene environment lighting the material, when its reflections or its ambient
+     * light come from the sky, see REFLECTIONSRC_SKY and AMBIENTSRC_SKY. Its shader key is part
+     * of the key of the options.
+     *
+     * @type {Sky|null}
+     */
+    environmentSky = null;
 
     lightMapWithoutAmbient = false;
 

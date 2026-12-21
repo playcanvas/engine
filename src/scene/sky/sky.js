@@ -1,6 +1,5 @@
 /**
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
- * @import { Material } from '../materials/material.js'
  */
 
 /**
@@ -12,14 +11,36 @@
 const ENVATLAS_LEVELS = 5;
 
 /**
+ * The prefix the sky of the scene environment is included in the shaders of the materials with,
+ * so the textures of an image sky are the scene_skybox and scene_envAtlas the renderer sets.
+ *
+ * @ignore
+ */
+const ENVIRONMENT_SKY_PREFIX = 'scene';
+
+/** @type {Map<string, string|boolean>} */
+const _noDefines = new Map();
+
+/**
  * The base class of every sky: the content of the environment around the scene, which can be drawn
  * behind it and can light it. A sky holds content only, with no brightness and no rotation, which
  * belong to where it is used.
  *
- * A sky supplies the `skyPS` shader chunk in GLSL and WGSL, which defines
- * `vec3 skyRadiance(vec3 dir, float blur)`: the radiance arriving from the world direction `dir`,
- * blurred by `blur`, from 0 sharp to 1, before any processing such as the intensity. It declares
- * the uniforms its functions read, whose values the sky sets just before they are read.
+ * A sky supplies a shader chunk in GLSL and WGSL, which defines:
+ *
+ * - `vec3 skyRadiance(vec3 dir, float blur)`: the radiance arriving from the world direction
+ * `dir`, blurred by `blur`, from 0 sharp to 1, used to draw the sky.
+ * - with `SKY_LIGHTING` defined, when {@link providesAmbient}, `vec3 skyAmbient(vec3 normal,
+ * vec3 worldPos)`: the ambient light arriving around the world normal `normal` at `worldPos`.
+ * - with `SKY_LIGHTING` defined, when {@link providesReflections}, `vec3 skyReflection(vec3 dir,
+ * float roughness, vec3 worldPos)`: the reflection in the world direction `dir` at the given
+ * roughness, from 0 to 1, at `worldPos`.
+ *
+ * The values are returned before any processing such as the intensity, and the directions are
+ * already rotated by the user of the sky. The chunk declares the uniforms and textures its
+ * functions read, each named with the `{SKY}` prefix, which the user of the sky defines, so a
+ * sky can be included in several shaders under different names. The sky sets their values just
+ * before they are read, through {@link setParameters} with the same prefix.
  *
  * @ignore
  */
@@ -72,21 +93,33 @@ class Sky {
     }
 
     /**
-     * Sets up a material to include the sky: its `skyPS` chunk in both languages, and any defines
-     * of it. Called when the material is created and when {@link shaderKey} changes.
+     * Returns the shader chunk of the sky.
      *
      * @param {GraphicsDevice} device - The graphics device.
-     * @param {Material} material - The material including the sky.
+     * @param {string} shaderLanguage - The language of the chunk, GLSL or WGSL.
+     * @returns {string|undefined} The chunk, or undefined if the device has none in the language.
      */
-    setupMaterial(device, material) {
+    getChunk(device, shaderLanguage) {
+        return undefined;
     }
 
     /**
-     * Sets the values of the uniforms of the sky on a material, just before it is drawn.
+     * The defines the chunk of the sky is compiled with, which change only with {@link shaderKey}.
      *
-     * @param {Material} material - The material including the sky.
+     * @type {Map<string, string|boolean>}
      */
-    setParameters(material) {
+    get defines() {
+        return _noDefines;
+    }
+
+    /**
+     * Sets the values of the uniforms and textures of the sky, just before they are read.
+     *
+     * @param {{ setParameter: (name: string, value: any) => void }} target - Receives the values,
+     * such as the material including the sky.
+     * @param {string} prefix - The prefix the chunk of the sky is included with, see {@link Sky}.
+     */
+    setParameters(target, prefix) {
     }
 
     /**
@@ -96,4 +129,4 @@ class Sky {
     }
 }
 
-export { Sky, ENVATLAS_LEVELS };
+export { Sky, ENVATLAS_LEVELS, ENVIRONMENT_SKY_PREFIX };
