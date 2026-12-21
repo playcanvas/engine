@@ -2,7 +2,8 @@ import { expect } from 'chai';
 
 import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT1_SRGB,
-    PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ, isMultisampleCapablePixelFormat
+    PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ, isMultisampleCapablePixelFormat,
+    PIXELFORMAT_DEPTH, PIXELFORMAT_R32U
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { createGraphicsDevice } from '../../device.mjs';
@@ -484,6 +485,159 @@ describe('Texture', function () {
             expect(calls[0].slice(0, 4)).to.deep.equal([4, 2, 8, 4]);
             expect(calls[0][4].immediate).to.be.true;
             expect(warnings.some(m => m.includes('Texture#read(x, y, width, height, options) is deprecated'))).to.be.true;
+            texture.destroy();
+        });
+    });
+
+    describe('#write', function () {
+
+        let calls;
+        let errors;
+        let originalError;
+
+        beforeEach(function () {
+            calls = [];
+            errors = [];
+            originalError = console.error;
+            console.error = (...args) => {
+                errors.push(args.join(' '));
+            };
+
+            // the canvases created by the tests are browser sources
+            global.HTMLCanvasElement = window.HTMLCanvasElement;
+        });
+
+        afterEach(function () {
+            console.error = originalError;
+            delete global.HTMLCanvasElement;
+        });
+
+        // a texture whose backend records the writes and mipmap generations
+        const createTexture = (options = {}) => {
+            const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 16, height: 8, ...options });
+            texture.impl.writeData = (d, data, region) => calls.push({ type: 'data', data, region });
+            texture.impl.writeImage = (d, source, region, sourceX, sourceY, flipY, premultiplyAlpha) => {
+                calls.push({ type: 'image', source, region, sourceX, sourceY, flipY, premultiplyAlpha });
+            };
+            texture.impl.generateMipmaps = (d, layer) => calls.push({ type: 'mipmaps', layer });
+            return texture;
+        };
+
+        const pixels = (width, height, depth = 1) => new Uint8Array(width * height * depth * 4);
+
+        it('writes the whole of mip level 0, and generates the mipmaps', function () {
+            const texture = createTexture();
+            texture.write(pixels(16, 8));
+            expect(calls.map(c => c.type)).to.deep.equal(['data', 'mipmaps']);
+            expect(calls[0].region).to.deep.equal({ mipLevel: 0, layer: 0, x: 0, y: 0, z: 0, width: 16, height: 8, depth: 1 });
+            expect(errors).to.have.lengthOf(0);
+            texture.destroy();
+        });
+
+        it('does not generate the mipmaps when the mip level is specified, even as 0', function () {
+            const texture = createTexture();
+            texture.write(pixels(16, 8), { mipLevel: 0 });
+            texture.write(pixels(8, 4), { mipLevel: 1 });
+            expect(calls.map(c => c.type)).to.deep.equal(['data', 'data']);
+            expect(calls[1].region.width).to.equal(8);
+            texture.destroy();
+        });
+
+        it('does not generate the mipmaps of a texture without them', function () {
+            const texture = createTexture({ mipmaps: false });
+            texture.write(pixels(16, 8));
+            expect(calls.map(c => c.type)).to.deep.equal(['data']);
+            texture.destroy();
+        });
+
+        it('writes a region, which defaults to the rest of the mip level', function () {
+            const texture = createTexture();
+            texture.write(pixels(12, 6), { mipLevel: 0, x: 4, y: 2 });
+            expect(calls[0].region).to.include({ x: 4, y: 2, width: 12, height: 6 });
+            texture.destroy();
+        });
+
+        it('writes a face of a cubemap, and generates the mipmaps of that face', function () {
+            const texture = createTexture({ width: 8, height: 8, cubemap: true });
+            texture.write(pixels(8, 8), { face: 3 });
+            expect(calls[0].region.layer).to.equal(3);
+            expect(calls[1]).to.deep.equal({ type: 'mipmaps', layer: 3 });
+            texture.destroy();
+        });
+
+        it('writes a layer of a 2D array texture', function () {
+            const texture = createTexture({ arrayLength: 4, mipmaps: false });
+            texture.write(pixels(16, 8), { layer: 2 });
+            expect(calls[0].region.layer).to.equal(2);
+            texture.destroy();
+        });
+
+        it('writes all depth slices of a volume texture, or one of them', function () {
+            const texture = createTexture({ width: 4, height: 4, depth: 4, volume: true, mipmaps: false });
+            texture.write(pixels(4, 4, 4));
+            texture.write(pixels(4, 4), { slice: 2 });
+            expect(calls[0].region).to.include({ z: 0, depth: 4 });
+            expect(calls[1].region).to.include({ z: 2, depth: 1 });
+            expect(errors).to.have.lengthOf(0);
+            texture.destroy();
+        });
+
+        it('passes the crop, flipY and premultiplyAlpha of a browser source', function () {
+            const texture = createTexture({ mipmaps: false });
+            const canvas = document.createElement('canvas');
+            canvas.width = 18;
+            canvas.height = 9;
+            texture.write(canvas, { sourceX: 2, sourceY: 1, flipY: true, premultiplyAlpha: true });
+            expect(calls[0]).to.include({ type: 'image', sourceX: 2, sourceY: 1, flipY: true, premultiplyAlpha: true });
+            expect(errors).to.have.lengthOf(0);
+            texture.destroy();
+        });
+
+        const rejects = (description, options, write, message) => {
+            it(`rejects ${description}`, function () {
+                const texture = createTexture(options);
+                write(texture);
+                expect(calls).to.have.lengthOf(0);
+                expect(errors.some(m => m.includes(message)), errors.join('\n')).to.be.true;
+                texture.destroy();
+            });
+        };
+
+        rejects('data of the wrong size', {}, t => t.write(pixels(8, 8)), 'the region needs');
+        rejects('a region out of bounds', {}, t => t.write(pixels(8, 8), { x: 12, width: 8, height: 8 }), 'out of bounds');
+        rejects('a mip level out of range', {}, t => t.write(pixels(1, 1), { mipLevel: 10 }), 'mip level 10 is out of range');
+        rejects('the face option on a 2D texture', {}, t => t.write(pixels(16, 8), { face: 1 }), 'only applies to cubemaps');
+        rejects('a depth format', { format: PIXELFORMAT_DEPTH }, t => t.write(pixels(16, 8)), 'depth and stencil formats');
+        rejects('flipY with a typed array', {}, t => t.write(pixels(16, 8), { flipY: true }), 'only apply to browser sources');
+        rejects('a browser source of the wrong size', {}, (t) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 4;
+            canvas.height = 4;
+            t.write(canvas);
+        }, 'must be the size of the region');
+        rejects('a browser source into an integer format', { format: PIXELFORMAT_R32U }, (t) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 16;
+            canvas.height = 8;
+            t.write(canvas);
+        }, 'browser sources cannot be written');
+        rejects('a browser source into a volume texture', { width: 4, height: 4, depth: 4, volume: true }, (t) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 4;
+            canvas.height = 4;
+            t.write(canvas, { slice: 1 });
+        }, 'volume textures');
+    });
+
+    describe('#resize', function () {
+
+        it('changes the size, and the number of mip levels', function () {
+            const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 16, height: 16 });
+            expect(texture.numLevels).to.equal(5);
+            texture.resize(64, 32);
+            expect(texture.width).to.equal(64);
+            expect(texture.height).to.equal(32);
+            expect(texture.numLevels).to.equal(7);
             texture.destroy();
         });
     });

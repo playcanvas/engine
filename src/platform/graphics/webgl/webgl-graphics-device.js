@@ -3046,27 +3046,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
         });
     }
 
-    async writeTextureAsync(texture, x, y, width, height, data) {
-        const gl = this.gl;
-        const impl = texture.impl;
-        const format = impl?._glFormat ?? gl.RGBA;
-        const pixelType = impl?._glPixelType ?? gl.UNSIGNED_BYTE;
-
-        // create temporary (gpu-side) buffer and copy data into it
-        const buf = gl.createBuffer();
-        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, buf);
-        gl.bufferData(gl.PIXEL_UNPACK_BUFFER, data, gl.STREAM_DRAW);
-        gl.bindTexture(gl.TEXTURE_2D, impl._glTexture);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, format, pixelType, 0);
-        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-
-        texture._needsUpload = false;
-        texture._mipmapsUploaded = false;
-
-        // async wait for previous read to finish
-        await this.clientWaitAsync(0, 16);
-    }
-
     /**
      * Enables or disables alpha to coverage.
      *
