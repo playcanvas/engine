@@ -89,6 +89,38 @@ describe('SpriteComponent', function () {
         expect(e.sprite).to.exist;
     });
 
+    it('keeps an asset-backed clone synchronized with its sprite asset', function () {
+        const e = new Entity();
+        app.root.addChild(e);
+        e.addComponent('sprite', { spriteAsset });
+        const clone = e.clone();
+        app.root.addChild(clone);
+
+        expect(clone.sprite.sprite).to.equal(spriteAsset.resource);
+
+        app.assets.remove(spriteAsset);
+
+        expect(e.sprite.sprite).to.equal(null);
+        expect(clone.sprite.sprite).to.equal(null);
+    });
+
+    [false, true].forEach((clear) => {
+        it(`preserves an explicit ${clear ? 'null sprite' : 'sprite override'} when cloned`, function () {
+            const e = new Entity();
+            app.root.addChild(e);
+            e.addComponent('sprite', { spriteAsset });
+            const expected = clear ? null : spriteAsset2.resource;
+            e.sprite.sprite = expected;
+            const clone = e.clone();
+            app.root.addChild(clone);
+
+            expect(clone.sprite.sprite).to.equal(expected);
+
+            app.assets.remove(spriteAsset);
+            expect(clone.sprite.sprite).to.equal(expected);
+        });
+    });
+
     it('Defaults type to SPRITETYPE_SIMPLE', function () {
         expect(new Entity().addComponent('sprite').type).to.equal(SPRITETYPE_SIMPLE);
         expect(new Entity().addComponent('sprite', { type: undefined }).type).to.equal(SPRITETYPE_SIMPLE);
