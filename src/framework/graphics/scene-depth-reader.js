@@ -343,7 +343,9 @@ class SceneDepthReader {
         const buffer = this._borrowBuffer(count * 4);
         const { target, resolve } = request;
 
-        const read = this.renderTarget.colorBuffer.read(0, 0, width, height, {
+        const read = this.renderTarget.colorBuffer.read({
+            width,
+            height,
             renderTarget: this.renderTarget,
             data: buffer.bytes,
 

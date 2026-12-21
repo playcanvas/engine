@@ -23,7 +23,7 @@ describe('Picker readback coordinates', function () {
     const readRect = (picker, x, y, width, height) => {
         let rect;
         const texture = {
-            read: (rx, ry, rwidth, rheight) => {
+            read: ({ x: rx, y: ry, width: rwidth, height: rheight }) => {
                 rect = { x: rx, y: ry, width: rwidth, height: rheight };
                 return Promise.resolve(new Uint8Array(4 * rwidth * rheight));
             }

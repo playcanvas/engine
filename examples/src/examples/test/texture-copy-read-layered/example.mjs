@@ -192,7 +192,7 @@ const checkClose = (label, actual, expected) => {
     console.log(`${passed ? 'PASS' : 'FAIL'}: ${label}`);
 };
 
-const read = (texture, w, h, options) => texture.read(0, 0, w, h, { immediate: true, ...options });
+const read = (texture, w, h, options) => texture.read({ width: w, height: h, immediate: true, ...options });
 
 // a shader rendering a flat color, to render into the depth slices of volume textures
 const colorShader = ShaderUtils.createShader(device, {

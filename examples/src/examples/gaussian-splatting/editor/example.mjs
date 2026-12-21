@@ -462,8 +462,8 @@ const collectSelectedData = async () => {
             const visibleTexture = editable.component.getInstanceTexture('splatVisible');
             const selectionTexture = editable.component.getInstanceTexture('splatSelection');
             const [visibleData, selectionData] = await Promise.all([
-                visibleTexture.read(0, 0, visibleTexture.width, visibleTexture.height, { immediate: true }),
-                selectionTexture.read(0, 0, selectionTexture.width, selectionTexture.height, { immediate: true })
+                visibleTexture.read({ immediate: true }),
+                selectionTexture.read({ immediate: true })
             ]);
             return { visibleData, selectionData };
         })

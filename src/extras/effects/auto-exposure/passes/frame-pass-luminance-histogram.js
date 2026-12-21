@@ -222,7 +222,9 @@ class FramePassLuminanceHistogram extends FramePass {
         // the range the histogram was measured over, and its tag, for when it arrives
         const { rangeMin, rangeMax, tag } = this;
         const target = this.histogramTarget;
-        const promise = target.colorBuffer.read(0, 0, AUTO_EXPOSURE_BINS / 4, 1, {
+        const promise = target.colorBuffer.read({
+            width: AUTO_EXPOSURE_BINS / 4,
+            height: 1,
             renderTarget: target,
             data: this._readData,
             frequent: true

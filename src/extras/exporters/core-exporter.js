@@ -187,7 +187,7 @@ class CoreExporter {
         // async read back the pixels of the texture
         // released as soon as the read settles, before the pixels are copied out and turned into a
         // canvas - holding them for that would raise the peak cost of a large export for nothing
-        return dstTexture.read(0, 0, width, height, {
+        return dstTexture.read({
             renderTarget: renderTarget,
             immediate: true
         }).finally(release).then((pixels) => {

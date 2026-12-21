@@ -191,7 +191,7 @@ const read = async (updateGallery = true) => {
     });
     if (destroyed) throw new Error('Example stopped');
     app.render();
-    const pixels = await output.read(0, 0, 64, 64, { renderTarget: target, immediate: true });
+    const pixels = await output.read({ width: 64, height: 64, renderTarget: target, immediate: true });
     if (destroyed) throw new Error('Example stopped');
     showPixels(pixels, updateGallery);
     return pixels;

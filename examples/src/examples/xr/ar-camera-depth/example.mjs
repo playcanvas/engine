@@ -537,7 +537,7 @@ app.on('postrender', () => {
     copyPass.render();
 
     gridTexture
-        .read(0, 0, GRID, GRID, { renderTarget: gridTarget, data: next.depth, frequent: true })
+        .read({ width: GRID, height: GRID, renderTarget: gridTarget, data: next.depth, frequent: true })
         .then(onRead, onReadFailed);
 });
 
