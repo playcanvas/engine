@@ -5,7 +5,7 @@
         "declaration": true,
         "emitDeclarationOnly": true,
         "incremental": true,
-        "outDir": "build/playcanvas/src",
+        "outDir": "build/.cache/types",
         "rootDir": "src",
         "skipLibCheck": true,
         "strict": false,
