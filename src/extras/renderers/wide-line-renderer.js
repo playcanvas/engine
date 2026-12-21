@@ -34,8 +34,10 @@ const vertexGLSL = /* glsl */ `
     attribute vec4 instance_dashFlags;
 
     uniform mat4 matrix_viewProjection;
-    uniform mat4 matrix_projection;
-    uniform vec4 screen_size;
+    uniform vec4 viewport_size;
+    #ifdef WIDE_LINE_WORLD_SPACE_WIDTH
+        uniform mat4 matrix_projection;
+    #endif
 
     varying vec3 vColor;
     varying vec4 vDash;
@@ -51,25 +53,19 @@ const vertexGLSL = /* glsl */ `
         return vec2(-value.y, value.x);
     }
 
-    // The size of the viewport in pixels. A camera can draw into part of the screen, as each eye
-    // does in XR, so the width comes from the aspect ratio of the camera's projection
-    vec2 viewportSize() {
-        return vec2(screen_size.y * abs(matrix_projection[1][1] / matrix_projection[0][0]), screen_size.y);
-    }
-
     vec2 toScreen(vec4 clipPosition) {
         float w = abs(clipPosition.w) > 0.00001 ? clipPosition.w : 0.00001;
-        return clipPosition.xy / w * viewportSize() * 0.5;
+        return clipPosition.xy / w * viewport_size.xy * 0.5;
     }
 
     vec4 offsetClip(vec4 clipPosition, vec2 pixelOffset) {
-        clipPosition.xy += pixelOffset * (2.0 / viewportSize()) * clipPosition.w;
+        clipPosition.xy += pixelOffset * (2.0 * viewport_size.zw) * clipPosition.w;
         return clipPosition;
     }
 
     float resolveHalfWidth(float width, vec4 clipPosition) {
         #ifdef WIDE_LINE_WORLD_SPACE_WIDTH
-            float pixelsPerWorldUnit = abs(matrix_projection[1][1]) * screen_size.y * 0.5 /
+            float pixelsPerWorldUnit = abs(matrix_projection[1][1]) * viewport_size.y * 0.5 /
                 max(abs(clipPosition.w), 0.00001);
             return width * 0.5 * pixelsPerWorldUnit;
         #else
@@ -228,8 +224,10 @@ const vertexWGSL = /* wgsl */ `
     attribute instance_dashFlags: vec4f;
 
     uniform matrix_viewProjection: mat4x4f;
-    uniform matrix_projection: mat4x4f;
-    uniform screen_size: vec4f;
+    uniform viewport_size: vec4f;
+    #ifdef WIDE_LINE_WORLD_SPACE_WIDTH
+        uniform matrix_projection: mat4x4f;
+    #endif
 
     varying vColor: vec3f;
     varying vDash: vec4f;
@@ -245,29 +243,22 @@ const vertexWGSL = /* wgsl */ `
         return vec2f(-value.y, value.x);
     }
 
-    // The size of the viewport in pixels. A camera can draw into part of the screen, as each eye
-    // does in XR, so the width comes from the aspect ratio of the camera's projection
-    fn viewportSize() -> vec2f {
-        let projection = uniform.matrix_projection;
-        return vec2f(uniform.screen_size.y * abs(projection[1][1] / projection[0][0]), uniform.screen_size.y);
-    }
-
     fn toScreen(clipPosition: vec4f) -> vec2f {
         let w = select(0.00001, clipPosition.w, abs(clipPosition.w) > 0.00001);
-        return clipPosition.xy / w * viewportSize() * 0.5;
+        return clipPosition.xy / w * uniform.viewport_size.xy * 0.5;
     }
 
     fn offsetClip(position: vec4f, pixelOffset: vec2f) -> vec4f {
         var clipPosition = position;
-        let viewport = viewportSize();
-        clipPosition.x += pixelOffset.x * (2.0 / viewport.x) * clipPosition.w;
-        clipPosition.y += pixelOffset.y * (2.0 / viewport.y) * clipPosition.w;
+        let offset = pixelOffset * (2.0 * uniform.viewport_size.zw) * clipPosition.w;
+        clipPosition.x += offset.x;
+        clipPosition.y += offset.y;
         return clipPosition;
     }
 
     fn resolveHalfWidth(width: f32, clipPosition: vec4f) -> f32 {
         #ifdef WIDE_LINE_WORLD_SPACE_WIDTH
-            let pixelsPerWorldUnit = abs(uniform.matrix_projection[1][1]) * uniform.screen_size.y * 0.5 /
+            let pixelsPerWorldUnit = abs(uniform.matrix_projection[1][1]) * uniform.viewport_size.y * 0.5 /
                 max(abs(clipPosition.w), 0.00001);
             return width * 0.5 * pixelsPerWorldUnit;
         #else
