@@ -1225,6 +1225,9 @@ class GraphicsDevice extends EventHandler {
         for (const texture of Array.from(this.textures)) {
             texture.regenerate?.();
         }
+
+        // regenerating renders into the textures' own render targets, which it destroys after
+        this.renderTarget = null;
     }
 
     /**

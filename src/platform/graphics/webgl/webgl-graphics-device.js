@@ -1452,11 +1452,16 @@ class WebglGraphicsDevice extends GraphicsDevice {
             shader.restoreContext();
         }
 
+        // Render textures generated on the GPU again. This renders into their own render targets,
+        // so reset the render state and caches after it, leaving no render target, viewport or
+        // framebuffer of theirs behind for the callbacks below.
+        this.regenerateTextures();
+        this.initializeRenderState();
+        this.initializeContextCaches();
+
         // Restore the supplied framebuffer before callbacks or update-time rendering (such as
         // transform feedback) can use the backbuffer, without waiting for frameStart.
         this.updateBackbuffer();
-
-        this.regenerateTextures();
 
         this.fire('devicerestored');
     }
