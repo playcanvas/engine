@@ -211,32 +211,91 @@ describe('Texture', function () {
         });
     });
 
-    describe('#releaseSources', function () {
+    describe('#keepCpuCopy', function () {
 
-        it('releases the typed arrays of the levels', function () {
-            const texture = new Texture(device, { width: 2, height: 2, format: PIXELFORMAT_RGBA8, mipmaps: false, levels: [new Uint8Array(16)] });
-            texture.releaseSourceAfterUpload = true;
-            texture.releaseSources();
-            expect(texture.getSource()).to.equal(null);
-            expect(texture.releaseSourceAfterUpload).to.be.false;
+        // a texture whose backend records the regions it writes
+        const createTexture = (options = {}) => {
+            const texture = new Texture(device, { width: 4, height: 4, format: PIXELFORMAT_RGBA8, mipmaps: false, ...options });
+            texture.writes = [];
+            texture.impl.writeData = (d, data, region) => texture.writes.push(region);
+            return texture;
+        };
+
+        it('keeps the levels the texture is created with by reference', function () {
+            const level = new Uint8Array(4 * 4 * 4);
+            const texture = createTexture({ levels: [level] });
+            expect(texture.keepCpuCopy).to.be.true;
+            expect(texture.getCpuLevel(0)).to.equal(level);
             texture.destroy();
         });
 
-        it('releases the typed arrays of the cubemap faces', function () {
-            const faces = [0, 1, 2, 3, 4, 5].map(() => new Uint8Array(16));
-            const texture = new Texture(device, { width: 2, height: 2, format: PIXELFORMAT_RGBA8, cubemap: true, mipmaps: false, levels: [faces] });
-            texture.releaseSources();
-            expect(texture.getSource()).to.deep.equal([null, null, null, null, null, null]);
+        it('keeps a whole level written by reference, and copies a region into it', function () {
+            const texture = createTexture();
+            const level = new Uint8Array(4 * 4 * 4);
+            texture.write(level);
+            expect(texture.getCpuLevel(0)).to.equal(level);
+
+            texture.write(new Uint8Array(2 * 2 * 4).fill(7), { x: 1, y: 1, width: 2, height: 2 });
+            expect(Array.from(level.subarray((1 * 4 + 1) * 4, (1 * 4 + 3) * 4))).to.deep.equal(new Array(8).fill(7));
+            expect(level[0]).to.equal(0);
             texture.destroy();
         });
 
-        it('keeps the sources it does not own', function () {
-            const canvas = document.createElement('canvas');
-            const texture = new Texture(device, { width: 2, height: 2, format: PIXELFORMAT_RGBA8, mipmaps: false });
-            texture._levels[0] = canvas;
-            texture.releaseSources();
-            expect(texture.getSource()).to.equal(canvas);
-            texture._levels[0] = null;
+        it('keeps nothing when created without a copy, or when the copy is dropped', function () {
+            const texture = createTexture({ keepCpuCopy: false, levels: [new Uint8Array(4 * 4 * 4)] });
+            expect(texture.getCpuLevel(0)).to.equal(null);
+
+            const kept = createTexture({ levels: [new Uint8Array(4 * 4 * 4)] });
+            kept.keepCpuCopy = false;
+            expect(kept.getCpuLevel(0)).to.equal(null);
+            kept.write(new Uint8Array(4 * 4 * 4));
+            expect(kept.getCpuLevel(0)).to.equal(null);
+
+            texture.destroy();
+            kept.destroy();
+        });
+
+        it('keeps a write while the context is lost, and writes it once the content is restored', function () {
+            const texture = createTexture();
+            const isContextLost = device.isContextLost;
+            device.isContextLost = () => true;
+            const level = new Uint8Array(4 * 4 * 4);
+            texture.write(level);
+            device.isContextLost = isContextLost;
+
+            expect(texture.writes).to.have.lengthOf(0);
+            expect(texture.getCpuLevel(0)).to.equal(level);
+
+            texture.restoreContent();
+            expect(texture.writes).to.have.lengthOf(1);
+            texture.destroy();
+        });
+
+        it('drops the copy when resized', function () {
+            const texture = createTexture({ levels: [new Uint8Array(4 * 4 * 4)] });
+            texture.resize(8, 8);
+            expect(texture.cpuLevelCount).to.equal(0);
+            texture.destroy();
+        });
+
+        it('closes the image bitmaps it holds when the copy is released', function () {
+            const bitmap = { close: () => {
+                bitmap.closed = true;
+            } };
+            const hadImageBitmap = typeof globalThis.ImageBitmap !== 'undefined';
+            const ImageBitmapClass = hadImageBitmap ? globalThis.ImageBitmap : class {};
+            globalThis.ImageBitmap = ImageBitmapClass;
+            Object.setPrototypeOf(bitmap, ImageBitmapClass.prototype);
+
+            const texture = createTexture();
+            texture._cpuData[0] = bitmap;
+            texture.releaseCpuCopy();
+            expect(bitmap.closed).to.be.true;
+            expect(texture.keepCpuCopy).to.be.false;
+
+            if (!hadImageBitmap) {
+                delete globalThis.ImageBitmap;
+            }
             texture.destroy();
         });
     });
@@ -313,7 +372,7 @@ describe('Texture', function () {
                     const data = texture.lock({ level, face });
                     expect(data.length).to.equal((8 >> level) * (8 >> level) * 4);
                     texture.unlock();
-                    expect(texture._levels[level][face]).to.equal(data);
+                    expect(texture.getCpuLevel(level)[face]).to.equal(data);
                 }
             }
 
@@ -332,18 +391,17 @@ describe('Texture', function () {
             texture.destroy();
         });
 
-        it('flags the face locked for writing as updated', function () {
+        it('writes only the face locked for writing', function () {
             const texture = createCubemap();
-
-            // the state after an upload, which clears the flags
-            texture._levelsUpdated[0].fill(false);
+            const faces = [];
+            texture.impl.writeData = (d, data, region) => faces.push(region.layer);
 
             texture.lock({ face: 2, mode: TEXTURELOCK_READ });
             texture.unlock();
             texture.lock({ face: 4 });
             texture.unlock();
 
-            expect(texture._levelsUpdated[0]).to.deep.equal([false, false, false, false, true, false]);
+            expect(faces).to.deep.equal([4]);
 
             texture.destroy();
         });

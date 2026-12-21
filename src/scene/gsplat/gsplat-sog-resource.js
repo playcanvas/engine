@@ -133,14 +133,14 @@ class GSplatSogResource extends GSplatResourceBase {
             return;
         }
 
-        d.means_l?.setReleaseSourceAfterUpload();
-        d.means_u?.setReleaseSourceAfterUpload();
-        d.quats?.setReleaseSourceAfterUpload();
-        d.scales?.setReleaseSourceAfterUpload();
-        d.sh0?.setReleaseSourceAfterUpload();
-        d.sh_centroids?.setReleaseSourceAfterUpload();
-        d.sh_labels?.setReleaseSourceAfterUpload();
-        d.blind.forEach(t => t.setReleaseSourceAfterUpload());
+        d.means_l?.releaseCpuCopy();
+        d.means_u?.releaseCpuCopy();
+        d.quats?.releaseCpuCopy();
+        d.scales?.releaseCpuCopy();
+        d.sh0?.releaseCpuCopy();
+        d.sh_centroids?.releaseCpuCopy();
+        d.sh_labels?.releaseCpuCopy();
+        d.blind.forEach(t => t.releaseCpuCopy());
     }
 
     /** @protected */

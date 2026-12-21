@@ -271,10 +271,10 @@ describe('SogTextureCache', function () {
 
             // a holder that joined later does not decide
             b.handle.releaseSource();
-            expect(texture.releaseSourceAfterUpload).to.not.equal(true);
+            expect(texture.keepCpuCopy).to.be.true;
 
             a.handle.releaseSource();
-            expect(texture.releaseSourceAfterUpload).to.equal(true);
+            expect(texture.keepCpuCopy).to.be.false;
         });
 
         it('keeps it when the holder that loaded it never asks', async function () {
@@ -284,7 +284,7 @@ describe('SogTextureCache', function () {
 
             a.handle.release();
             b.handle.releaseSource();
-            expect(texture.releaseSourceAfterUpload).to.not.equal(true);
+            expect(texture.keepCpuCopy).to.be.true;
         });
 
         it('lets the holder that revives a released texture decide', async function () {
@@ -296,7 +296,7 @@ describe('SogTextureCache', function () {
             completeLoad(PALETTE_URL);
             const texture = await b.entry.promise;
             b.handle.releaseSource();
-            expect(texture.releaseSourceAfterUpload).to.equal(true);
+            expect(texture.keepCpuCopy).to.be.false;
         });
     });
 

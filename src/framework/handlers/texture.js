@@ -4,11 +4,10 @@ import {
     TEXHINT_ASSET,
     ADDRESS_CLAMP_TO_EDGE, ADDRESS_MIRRORED_REPEAT, ADDRESS_REPEAT,
     FILTER_LINEAR, FILTER_NEAREST, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR, FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR,
-    PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8, PIXELFORMAT_RGBA32F,
+    PIXELFORMAT_RGB8,
     TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBE, TEXTURETYPE_RGBM, TEXTURETYPE_SWIZZLEGGGR, TEXTURETYPE_RGBP
 } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
-import { TextureUtils } from '../../platform/graphics/texture-utils.js';
 import { ResourceHandler } from './handler.js';
 
 /**
@@ -89,76 +88,6 @@ const getTextureAssetEncoding = (asset) => {
         srgb: !!(options?.srgb ?? asset.data.srgb),
         type: options?.type ?? type
     };
-};
-
-// In the case where a texture has more than 1 level of mip data specified, but not the full
-// mip chain, we generate the missing levels here.
-// This is to overcome an issue where iphone xr and xs ignores further updates to the mip data
-// after invoking gl.generateMipmap on the texture (which was the previous method of ensuring
-// the texture's full mip chain was complete).
-// NOTE: this function only resamples RGBA8 and RGBAFloat32 data.
-const _completePartialMipmapChain = function (texture) {
-
-    const requiredMipLevels = TextureUtils.calcMipLevelsCount(texture._width, texture._height);
-
-    const isHtmlElement = function (object) {
-        return (typeof HTMLCanvasElement !== 'undefined' && object instanceof HTMLCanvasElement) ||
-               (typeof HTMLImageElement !== 'undefined' && object instanceof HTMLImageElement) ||
-               (typeof HTMLVideoElement !== 'undefined' && object instanceof HTMLVideoElement);
-    };
-
-    if (!(texture._format === PIXELFORMAT_RGBA8 ||
-          texture._format === PIXELFORMAT_RGBA32F) ||
-          texture._volume ||
-          texture._compressed ||
-          texture._levels.length === 1 ||
-          texture._levels.length === requiredMipLevels ||
-          isHtmlElement(texture._cubemap ? texture._levels[0][0] : texture._levels[0])) {
-        return;
-    }
-
-    const downsample = function (width, height, data) {
-        const sampledWidth = Math.max(1, width >> 1);
-        const sampledHeight = Math.max(1, height >> 1);
-        const sampledData = new data.constructor(sampledWidth * sampledHeight * 4);
-
-        const xs = Math.floor(width / sampledWidth);
-        const ys = Math.floor(height / sampledHeight);
-        const xsys = xs * ys;
-
-        for (let y = 0; y < sampledHeight; ++y) {
-            for (let x = 0; x < sampledWidth; ++x) {
-                for (let e = 0; e < 4; ++e) {
-                    let sum = 0;
-                    for (let sy = 0; sy < ys; ++sy) {
-                        for (let sx = 0; sx < xs; ++sx) {
-                            sum += data[(x * xs + sx + (y * ys + sy) * width) * 4 + e];
-                        }
-                    }
-                    sampledData[(x + y * sampledWidth) * 4 + e] = sum / xsys;
-                }
-            }
-        }
-
-        return sampledData;
-    };
-
-    // step through levels
-    for (let level = texture._levels.length; level < requiredMipLevels; ++level) {
-        const width = Math.max(1, texture._width >> (level - 1));
-        const height = Math.max(1, texture._height >> (level - 1));
-        if (texture._cubemap) {
-            const mips = [];
-            for (let face = 0; face < 6; ++face) {
-                mips.push(downsample(width, height, texture._levels[level - 1][face]));
-            }
-            texture._levels.push(mips);
-        } else {
-            texture._levels.push(downsample(width, height, texture._levels[level - 1]));
-        }
-    }
-
-    texture._levelsUpdated = texture._cubemap ? [[true, true, true, true, true, true]] : [true];
 };
 
 /**
@@ -343,10 +272,6 @@ class TextureHandler extends ResourceHandler {
                 format: PIXELFORMAT_RGB8
             });
         } else {
-            // check if the texture has only a partial mipmap chain specified and generate the
-            // missing levels if possible.
-            _completePartialMipmapChain(texture);
-
             // if the basis transcoder unswizzled a GGGR texture, remove the flag from the asset
             if (data.unswizzledGGGR) {
                 asset.file.variants.basis.opt &= ~8;

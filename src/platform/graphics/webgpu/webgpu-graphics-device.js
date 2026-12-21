@@ -1425,8 +1425,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             this.initRenderTarget(rt);
         }
 
-        this._uploadDirtyTextures();
-
         // the render target is used for the formats of the render pipelines, while the commands go
         // to a pass encoder which records nothing
         this.renderTarget = rt;
@@ -1722,15 +1720,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         this._boundIndexFormat = null;
     }
 
-    _uploadDirtyTextures() {
-        this.texturesToUpload.forEach((texture) => {
-            if (texture._needsUpload || texture._needsMipmapsUpload) {
-                texture.upload();
-            }
-        });
-        this.texturesToUpload.clear();
-    }
-
     setupTimeStampWrites(passDesc, name) {
         // Cached descriptors can retain queries from an earlier frame or device.
         if (passDesc) {
@@ -1762,10 +1751,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
      * @ignore
      */
     startRenderPass(renderPass) {
-
-        // upload textures that need it, to avoid them being uploaded / their mips generated during the pass
-        // TODO: this needs a better solution
-        this._uploadDirtyTextures();
 
         WebgpuDebug.internal(this);
         WebgpuDebug.validate(this);
@@ -1887,9 +1872,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     }
 
     startComputePass(name) {
-
-        // upload textures that need it, to avoid them being uploaded during the pass
-        this._uploadDirtyTextures();
 
         WebgpuDebug.internal(this);
         WebgpuDebug.validate(this);

@@ -80,28 +80,18 @@ describe('WebgpuTexture', function () {
         expect(impl.view).not.to.equal(oldView);
     });
 
-    it('defers allocation and uploads during loss until the replacement device is ready', function () {
+    it('defers allocation during loss until the replacement device is ready', function () {
         const created = [];
         const device = createMockDevice(created);
         device.contextLost = true;
-        const texture = createMockTexture(device, { _needsUpload: true, _needsMipmapsUpload: true });
-        const impl = new WebgpuTexture(texture);
-        let uploads = 0;
-        impl.uploadData = () => uploads++;
-
-        impl.uploadImmediate(device, texture);
+        const impl = new WebgpuTexture(createMockTexture(device));
         expect(created).to.have.lengthOf(0);
-        expect(uploads).to.equal(0);
-        expect(texture._needsUpload).to.be.true;
-        expect(texture._needsMipmapsUpload).to.be.true;
+        expect(impl.gpuTexture).to.not.be.ok;
 
-        impl.create(device);
         device.contextLost = false;
-        impl.uploadImmediate(device, texture);
+        impl.create(device);
         expect(created).to.have.lengthOf(1);
-        expect(uploads).to.equal(1);
-        expect(texture._needsUpload).to.be.false;
-        expect(texture._needsMipmapsUpload).to.be.false;
+        expect(impl.gpuTexture).to.not.equal(null);
     });
 
     it('creates a single-sampled texture by default', function () {

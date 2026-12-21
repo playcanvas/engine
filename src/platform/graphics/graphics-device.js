@@ -608,14 +608,6 @@ class GraphicsDevice extends EventHandler {
     textures = new Set();
 
     /**
-     * A set of textures that need to be uploaded to the GPU.
-     *
-     * @type {Set<Texture>}
-     * @ignore
-     */
-    texturesToUpload = new Set();
-
-    /**
      * A set of currently created render targets.
      *
      * @type {Set<RenderTarget>}
@@ -1147,7 +1139,6 @@ class GraphicsDevice extends EventHandler {
      */
     onTextureDestroyed(texture) {
         this.textures.delete(texture);
-        this.texturesToUpload.delete(texture);
         this.scope.removeValue(texture);
     }
 
@@ -1208,6 +1199,11 @@ class GraphicsDevice extends EventHandler {
         // Recreate buffer GPU objects; vertex/index reupload from CPU storage, storage buffers empty
         for (const buffer of this.buffers) {
             buffer.restoreContext();
+        }
+
+        // write the CPU copies of textures to their recreated GPU textures
+        for (const texture of this.textures) {
+            texture.restoreContent();
         }
 
         this.gpuProfiler?.restoreContext?.();

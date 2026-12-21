@@ -527,7 +527,10 @@ class VoxelOccupancy {
                 magFilter: FILTER_NEAREST,
                 addressU: ADDRESS_CLAMP_TO_EDGE,
                 addressV: ADDRESS_CLAMP_TO_EDGE,
-                addressW: ADDRESS_CLAMP_TO_EDGE
+                addressW: ADDRESS_CLAMP_TO_EDGE,
+
+                // the blocks are written again from the octree when the device is restored
+                keepCpuCopy: false
             });
             this._uploadTexture();
 
@@ -540,18 +543,16 @@ class VoxelOccupancy {
     }
 
     /**
-     * Writes the voxels to the texture. The full grid of blocks is only needed for the upload, so
-     * the texture releases it once uploaded.
+     * Writes the voxels to the texture. The full grid of blocks is only needed for the write, and
+     * the texture keeps no copy of it.
      *
      * @private
      */
     _uploadTexture() {
         const texture = /** @type {Texture} */ (this._texture);
-        const blocks = /** @type {Uint32Array} */ (texture.lock());
-        blocks.fill(0);
+        const blocks = new Uint32Array(this._nbx * this._nby * this._nbz * 2);
         this._decodeBlocks(blocks);
-        texture.setReleaseSourceAfterUpload();
-        texture.unlock();
+        texture.write(blocks);
     }
 
     /**

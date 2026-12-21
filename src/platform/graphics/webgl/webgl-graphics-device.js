@@ -2119,8 +2119,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
             this.gl.generateMipmap(texture.impl._glTarget);
         }
 
-        // the storage of all mip levels exists now, so a write can update a part of one
-        texture.impl._mipsAllocated = true;
     }
 
     /**
@@ -2235,7 +2233,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
         if (flags & TEXPROPERTY_MIN_FILTER) {
             let filter = texture._minFilter;
-            if (!texture._mipmaps || (texture._compressed && texture.cpuLevelCount === 1)) {
+            if (!texture._mipmaps || (texture._compressed && texture._maxWrittenMipLevel <= 0)) {
                 if (filter === FILTER_NEAREST_MIPMAP_NEAREST || filter === FILTER_NEAREST_MIPMAP_LINEAR) {
                     filter = FILTER_NEAREST;
                 } else if (filter === FILTER_LINEAR_MIPMAP_NEAREST || filter === FILTER_LINEAR_MIPMAP_LINEAR) {
@@ -2280,11 +2278,13 @@ class WebglGraphicsDevice extends GraphicsDevice {
     setTexture(texture, textureUnit) {
 
         const impl = texture.impl;
+        let created = false;
         if (!impl._glTexture) {
             impl.initialize(this, texture);
+            created = true;
         }
 
-        if (impl.dirtyParameterFlags > 0 || texture._needsUpload || texture._needsMipmapsUpload) {
+        if (created || impl.dirtyParameterFlags > 0) {
 
             // Ensure the specified texture unit is active
             this.activeTexture(textureUnit);
@@ -2292,15 +2292,14 @@ class WebglGraphicsDevice extends GraphicsDevice {
             // Ensure the texture is bound on correct target of the specified texture unit
             this.bindTexture(texture);
 
+            // a new texture allocates the storage of all its mip levels
+            if (created) {
+                impl.allocate(this);
+            }
+
             if (impl.dirtyParameterFlags) {
                 this.setTextureParameters(texture);
                 impl.dirtyParameterFlags = 0;
-            }
-
-            if (texture._needsUpload || texture._needsMipmapsUpload) {
-                impl.upload(this, texture);
-                texture._needsUpload = false;
-                texture._needsMipmapsUpload = false;
             }
         } else {
             // Ensure the texture is currently bound to the correct target on the specified texture unit.

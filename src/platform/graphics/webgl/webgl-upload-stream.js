@@ -148,9 +148,6 @@ class WebglUploadStream {
             target.width, target.height, 0,
             impl._glFormat, impl._glPixelType, src
         );
-
-        // Keep engine texture state consistent: storage exists now.
-        impl._glCreated = true;
     }
 
     /**
