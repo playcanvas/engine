@@ -1,7 +1,8 @@
 import { RenderView } from '../../scene/render-view.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { Mat4 } from '../../core/math/mat4.js';
-import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RGB8, PIXELFORMAT_R32F } from '../../platform/graphics/constants.js';
+import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RGB8, PIXELFORMAT_R32F, getPixelFormatArrayType } from '../../platform/graphics/constants.js';
+import { TextureUtils } from '../../platform/graphics/texture-utils.js';
 
 /**
  * @import { EventHandle } from '../../core/event-handle.js'
@@ -70,12 +71,6 @@ class XrView extends RenderView {
      * @private
      */
     _evtDeviceLost = null;
-
-    /**
-     * @type {Uint8Array}
-     * @private
-     */
-    _emptyDepthBuffer = new Uint8Array(32);
 
     /** @private */
     _depthMatrix = new Mat4();
@@ -185,12 +180,6 @@ class XrView extends RenderView {
                 height: 4,
                 name: `XrView-${this._xrView.eye}-Depth`
             });
-
-            for (let i = 0; i < this._textureDepth._levels.length; i++) {
-                this._textureDepth._levels[i] = this._emptyDepthBuffer;
-            }
-
-            this._textureDepth.upload();
         }
 
         if (this._textureColor || this._textureDepth) {
@@ -489,16 +478,29 @@ class XrView extends RenderView {
                 );
             } else {
                 // cpu
-                this._textureDepth._levels[0] = new Uint8Array(this._depthInfo.data);
-                this._textureDepth.upload();
+                this._writeDepth(this._depthInfo.data);
             }
         } else {
             // clear
-            this._textureDepth._levels[0] = this._emptyDepthBuffer;
-            this._textureDepth.upload();
+            this._writeDepth(new ArrayBuffer(TextureUtils.calcLevelGpuSize(width, height, 1, this._textureDepth.format)));
         }
 
         if (resized) this.fire('depth:resize', width, height);
+    }
+
+    /**
+     * Writes depth sensed on the CPU to the depth texture. Depth on the CPU supports a single view,
+     * so a texture array, used for several views, is not written.
+     *
+     * @param {ArrayBuffer} data - The depth data, the size of the depth texture.
+     * @private
+     */
+    _writeDepth(data) {
+        const texture = this._textureDepth;
+        if (!texture.array) {
+            const ArrayType = getPixelFormatArrayType(texture.format);
+            texture.write(new ArrayType(data));
+        }
     }
 
     _onDeviceLost() {

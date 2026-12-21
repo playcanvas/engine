@@ -179,25 +179,17 @@ const generateNormals = (sourceDesc, indices) => {
 // given a texture, clone it
 // NOTE: CPU-side texture data will be shared but GPU memory will be duplicated
 const cloneTexture = (texture) => {
-    const shallowCopyLevels = (texture) => {
-        const result = [];
-        for (let mip = 0; mip < texture._levels.length; ++mip) {
-            let level = [];
-            if (texture.cubemap) {
-                for (let face = 0; face < 6; ++face) {
-                    level.push(texture._levels[mip][face]);
-                }
-            } else {
-                level = texture._levels[mip];
-            }
-            result.push(level);
-        }
-        return result;
-    };
+    // shallow copy the levels structure, sharing the data of each level
+    const levels = [];
+    for (let mip = 0; mip < texture.cpuLevelCount; ++mip) {
+        const level = texture.getCpuLevel(mip);
+        levels.push(texture.cubemap ? level.slice() : level);
+    }
 
-    const result = new Texture(texture.device, texture);   // duplicate texture
-    result._levels = shallowCopyLevels(texture);            // shallow copy the levels structure
-    return result;
+    // duplicate the texture: its properties are the options of the copy, the levels its data
+    const options = Object.create(texture);
+    options.levels = levels;
+    return new Texture(texture.device, options);
 };
 
 // given a texture asset, clone it

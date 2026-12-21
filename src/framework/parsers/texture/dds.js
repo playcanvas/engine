@@ -114,19 +114,8 @@ class DdsParser extends TextureParser {
             return texture;
         }
 
-        texture = new Texture(device, {
-            name: url,
-            profilerHint: TEXHINT_ASSET,
-            addressU: isCubemap ? ADDRESS_CLAMP_TO_EDGE : ADDRESS_REPEAT,
-            addressV: isCubemap ? ADDRESS_CLAMP_TO_EDGE : ADDRESS_REPEAT,
-            width: width,
-            height: height,
-            format: format,
-            cubemap: isCubemap,
-            mipmaps: mips > 1,
-
-            ...textureOptions
-        });
+        // the data of each mip level, an array of the faces of a cubemap
+        const levels = [];
 
         let offset = 128;
         const faces = isCubemap ? 6 : 1;
@@ -161,10 +150,10 @@ class DdsParser extends TextureParser {
                         new Uint8Array(data, offset, mipSize));
 
                 if (!isCubemap) {
-                    texture._levels[i] = mipBuff;
+                    levels[i] = mipBuff;
                 } else {
-                    if (!texture._levels[i]) texture._levels[i] = [];
-                    texture._levels[i][face] = mipBuff;
+                    levels[i] ??= [];
+                    levels[i][face] = mipBuff;
                 }
                 offset += mipSize * componentSize;
                 mipWidth = Math.max(mipWidth * 0.5, 1);
@@ -172,7 +161,20 @@ class DdsParser extends TextureParser {
             }
         }
 
-        texture.upload();
+        texture = new Texture(device, {
+            name: url,
+            profilerHint: TEXHINT_ASSET,
+            addressU: isCubemap ? ADDRESS_CLAMP_TO_EDGE : ADDRESS_REPEAT,
+            addressV: isCubemap ? ADDRESS_CLAMP_TO_EDGE : ADDRESS_REPEAT,
+            width: width,
+            height: height,
+            format: format,
+            cubemap: isCubemap,
+            mipmaps: mips > 1,
+            levels: levels,
+
+            ...textureOptions
+        });
 
         return texture;
     }
