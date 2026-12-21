@@ -1,4 +1,4 @@
-import { CULLFACE_FRONT, SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
+import { CULLFACE_FRONT, CULLFACE_NONE, SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
 import { SKYTYPE_INFINITE } from '../constants.js';
 import { ShaderMaterial } from '../materials/shader-material.js';
 import { MeshInstance } from '../mesh-instance.js';
@@ -107,8 +107,9 @@ class SkyMesh {
         }
         this._setParameters(material, scene);
 
-        // render inside of the geometry
-        material.cull = CULLFACE_FRONT;
+        // render the inside of a dome or box. The triangle of the infinite sky is in clip space, and
+        // covers the screen whatever the orientation of the target
+        material.cull = type === SKYTYPE_INFINITE ? CULLFACE_NONE : CULLFACE_FRONT;
 
         material.depthWrite = this._depthWrite;
 

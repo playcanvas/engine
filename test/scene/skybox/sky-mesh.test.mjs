@@ -1,8 +1,10 @@
 import { expect } from 'chai';
 
 import { Entity } from '../../../src/framework/entity.js';
+import { CULLFACE_FRONT, CULLFACE_NONE } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
-import { LAYERID_SKYBOX, SKYTYPE_DOME } from '../../../src/scene/constants.js';
+import { LAYERID_SKYBOX, SKYTYPE_BOX, SKYTYPE_DOME, SKYTYPE_INFINITE } from '../../../src/scene/constants.js';
+import { SkyGeometry } from '../../../src/scene/skybox/sky-geometry.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -108,5 +110,37 @@ describe('SkyMesh', function () {
         app.render();
         expect(skyRendered(first)).to.equal(true);
         expect(skyRendered(second)).to.equal(false);
+    });
+
+    describe('geometry', function () {
+
+        it('draws the infinite sky as one triangle covering the screen in clip space, without culling', function () {
+            createCamera('Camera');
+            app.render();
+            const { meshInstance } = app.renderer.backgroundRenderer.skyMesh;
+            expect(meshInstance.mesh.vertexBuffer.numVertices).to.equal(3);
+            expect(meshInstance.material.cull).to.equal(CULLFACE_NONE);
+
+            const positions = [];
+            meshInstance.mesh.getPositions(positions);
+            expect(positions).to.deep.equal([-1, -1, 0, 3, -1, 0, -1, 3, 0]);
+        });
+
+        it('draws a dome or a box as a mesh seen from the inside', function () {
+            createCamera('Camera');
+            for (const type of [SKYTYPE_DOME, SKYTYPE_BOX]) {
+                app.scene.sky.type = type;
+                app.render();
+                const { meshInstance } = app.renderer.backgroundRenderer.skyMesh;
+                expect(meshInstance.mesh.vertexBuffer.numVertices, type).to.be.greaterThan(3);
+                expect(meshInstance.material.cull, type).to.equal(CULLFACE_FRONT);
+            }
+        });
+
+        it('creates the triangle for the infinite type', function () {
+            const mesh = SkyGeometry.create(app.graphicsDevice, SKYTYPE_INFINITE);
+            expect(mesh.vertexBuffer.numVertices).to.equal(3);
+            mesh.destroy();
+        });
     });
 });

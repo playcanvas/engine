@@ -5,7 +5,7 @@ import { math } from '../../../core/math/math.js';
 import { Quat } from '../../../core/math/quat.js';
 import { Vec3 } from '../../../core/math/vec3.js';
 import {
-    ADDRESS_CLAMP_TO_EDGE, CULLFACE_FRONT, FILTER_LINEAR, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8,
+    ADDRESS_CLAMP_TO_EDGE, CULLFACE_NONE, FILTER_LINEAR, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8,
     RENDERTARGET_ORIGIN_BOTTOM, SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL, TEXTUREPROJECTION_EQUIRECT,
     TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBP
 } from '../../../platform/graphics/constants.js';
@@ -1392,7 +1392,8 @@ class DynamicSkyEffect extends CameraFrameEffect {
                 aPosition: SEMANTIC_POSITION
             }
         });
-        material.cull = CULLFACE_FRONT;
+        // the infinite sky is a triangle in clip space, covering the screen
+        material.cull = CULLFACE_NONE;
         material.depthWrite = false;
         this._material = material;
 

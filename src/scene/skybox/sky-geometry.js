@@ -4,6 +4,10 @@ import { Mesh } from '../mesh.js';
 import { BoxGeometry } from '../geometry/box-geometry.js';
 import { DomeGeometry } from '../geometry/dome-geometry.js';
 
+/**
+ * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
+ */
+
 class SkyGeometry {
     static create(device, type) {
         switch (type) {
@@ -14,8 +18,19 @@ class SkyGeometry {
         return SkyGeometry.infinite(device);
     }
 
+    /**
+     * A single triangle covering the screen, its positions given in clip space. The vertex shader
+     * rebuilds the view direction of each corner from the projection, so the sky does not depend
+     * on the clip planes of the camera.
+     *
+     * @param {GraphicsDevice} device - The graphics device.
+     * @returns {Mesh} The mesh.
+     */
     static infinite(device) {
-        return Mesh.fromGeometry(device, new BoxGeometry());
+        const mesh = new Mesh(device);
+        mesh.setPositions([-1, -1, 0, 3, -1, 0, -1, 3, 0]);
+        mesh.update();
+        return mesh;
     }
 
     static box(device) {
