@@ -94,7 +94,14 @@ createOptions.touch = new TouchDevice(document.body);
 createOptions.keyboard = new Keyboard(document.body);
 
 // featureAnim loads the animations of a glb, which the baker needs
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureLights, featureScripts, featureRender];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureAnim,
+    featureLights,
+    featureScripts,
+    featureRender
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -455,7 +462,7 @@ const _position = new Vec3();
  * @param {string} name - The name of the animation.
  * @returns {number} The index of the animation.
  */
-const animationIndex = name => Math.max(0, resource.getAnimationIndex(name));
+const animationIndex = (name) => Math.max(0, resource.getAnimationIndex(name));
 
 /**
  * Switches the animation of a character, with a cross fade when the renderer blends.
@@ -594,9 +601,7 @@ const createRenderer = (keepCharacters = false) => {
         blending: data.get('data.blending'),
 
         // a color per character, which both materials multiply their albedo by
-        instanceFields: [
-            { name: 'tint', semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8, normalize: true }
-        ]
+        instanceFields: [{ name: 'tint', semantic: SEMANTIC_COLOR, components: 4, type: TYPE_UINT8, normalize: true }]
     });
     renderer.entity.render.castShadows = data.get('data.shadows');
     app.root.addChild(renderer.entity);
@@ -608,7 +613,10 @@ const createRenderer = (keepCharacters = false) => {
     oldMaterial?.destroy();
 
     // let the animation drop down know what is available
-    data.set('data.animationNames', resource.animations.map(animation => animation.name));
+    data.set(
+        'data.animationNames',
+        resource.animations.map((animation) => animation.name)
+    );
     if (data.get('data.animation') >= resource.animations.length) {
         data.set('data.animation', 0);
     }
@@ -630,7 +638,6 @@ app.on('update', (dt) => {
     }
 
     if (data.get('data.mode') === 'crowd') {
-
         // the speed slider scales the time of the whole crowd - its walking, posing and animations
         dt *= data.get('data.speed');
 
@@ -642,10 +649,9 @@ app.on('update', (dt) => {
         const pose = animationIndex('Poses');
 
         for (let i = 0; i < count; i++) {
-
             // slow down while fading to the pose, and speed up while fading back to walking
             const weight = renderer.getFadeWeight(i);
-            const moving = posing[i] ? (weight > 0 ? 1 - weight : 0) : (weight > 0 ? weight : 1);
+            const moving = posing[i] ? (weight > 0 ? 1 - weight : 0) : weight > 0 ? weight : 1;
 
             headings[i] += turnRates[i] * dt * moving;
             const distance = walkSpeeds[i] * dt * moving;
