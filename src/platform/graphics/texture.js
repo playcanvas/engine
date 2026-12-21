@@ -559,7 +559,7 @@ class Texture {
      * or when its format changes. It holds the written typed arrays and browser sources by
      * reference, and doubles the memory a texture with typed array data uses. Without it, the
      * owner of the texture writes its content again after a lost context, see
-     * {@link GraphicsDevice#event:devicerestored}. Setting it to false drops the copy. Defaults to
+     * {@link GraphicsDevice.EVENT_DEVICERESTORED}. Setting it to false drops the copy. Defaults to
      * true.
      *
      * @type {boolean}
