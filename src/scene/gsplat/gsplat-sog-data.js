@@ -38,11 +38,7 @@ const readImageDataAsync = (texture) => {
         });
     }
 
-    return texture.read(0, 0, texture.width, texture.height, {
-        mipLevel: 0,
-        face: 0,
-        immediate: true
-    });
+    return texture.read({ immediate: true });
 };
 
 // SH coefficients per color channel for a band count (4 bands: SOG v3)

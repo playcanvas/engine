@@ -352,7 +352,7 @@ let reading = false;
  */
 const readAverageColor = () => {
     reading = true;
-    videoTexture.read(0, 0, 1, 1, { mipLevel: videoTexture.numLevels - 1, frequent: true }).then(
+    videoTexture.read({ width: 1, height: 1, mipLevel: videoTexture.numLevels - 1, frequent: true }).then(
         (pixels) => {
             averageColor.set(pixels[0] / 255, pixels[1] / 255, pixels[2] / 255);
             reading = false;

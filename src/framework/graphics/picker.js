@@ -276,7 +276,11 @@ class Picker {
             this.sanitizeRect(x, y, width, height);
 
         // @ts-ignore
-        return texture.read(rect.x, rect.y, rect.z, rect.w, {
+        return texture.read({
+            x: rect.x,
+            y: rect.y,
+            width: rect.z,
+            height: rect.w,
             immediate: true,
             renderTarget: renderTarget
         });

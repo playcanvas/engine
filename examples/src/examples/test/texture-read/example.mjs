@@ -181,7 +181,7 @@ async function testFormat(formatInfo) {
         texture.unlock();
 
         // Read back from GPU
-        const readData = await texture.read(0, 0, TEX_WIDTH, TEX_HEIGHT, { immediate: true });
+        const readData = await texture.read({ immediate: true });
 
         // Verify returned buffer length matches expected
         if (readData.length !== dataLength) {

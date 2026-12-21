@@ -264,7 +264,7 @@ describe('SmaaEffect', function () {
             if (executesGpuWork) {
                 // the pixels the edge partially covers keep the white of the box, neither tinted by
                 // the transparent background nor darkened by the coverage
-                const pixels = await output.read(0, 0, width, height, { renderTarget, immediate: true });
+                const pixels = await output.read({ width, height, renderTarget, immediate: true });
                 let covered = 0;
                 let darkest = 255;
                 for (let i = 0; i < pixels.length; i += 4) {

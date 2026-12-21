@@ -568,7 +568,14 @@ readbackTopMaterial.update();
 const readbackPixel = async (texture, renderTarget, material) => {
     try {
         // texel (32, 32) is where the yellow marker lands when the stored image has top-left origin
-        const data = await texture.read(32, 32, 1, 1, { renderTarget: renderTarget, immediate: true });
+        const data = await texture.read({
+            x: 32,
+            y: 32,
+            width: 1,
+            height: 1,
+            renderTarget: renderTarget,
+            immediate: true
+        });
         material.emissive.set(data[0] / 255, data[1] / 255, data[2] / 255);
         material.update();
     } catch (err) {

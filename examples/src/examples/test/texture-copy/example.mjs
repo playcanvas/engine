@@ -234,7 +234,7 @@ const runRow = async (label, source, dest, options, expected, readW, readH) => {
     let passed = ok;
     let detail = '';
     if (ok) {
-        const actual = await dest.read(0, 0, readW, readH, { immediate: true });
+        const actual = await dest.read({ width: readW, height: readH, immediate: true });
         passed = equalPixels(expected, actual);
         if (!passed) detail = ' (pixel mismatch)';
     } else {
@@ -265,7 +265,7 @@ const YELLOW = [230, 220, 40, 255];
         addressU: ADDRESS_CLAMP_TO_EDGE,
         addressV: ADDRESS_CLAMP_TO_EDGE
     });
-    const expected = await src.read(0, 0, w, h, { immediate: true });
+    const expected = await src.read({ width: w, height: h, immediate: true });
     await runRow('loaded texture, full copy', src, dst, {}, expected, w, h);
 }
 
@@ -276,7 +276,7 @@ const YELLOW = [230, 220, 40, 255];
     fillQuadrants(src, size, [RED, GREEN, BLUE, YELLOW]);
     src.upload();
     const dst = createTexture('quads-dst', size, false);
-    const expected = await src.read(0, 0, size, size, { immediate: true });
+    const expected = await src.read({ width: size, height: size, immediate: true });
     await runRow('procedural, full copy', src, dst, {}, expected, size, size);
 }
 
@@ -290,7 +290,7 @@ const YELLOW = [230, 220, 40, 255];
     src.upload();
     const mip1Size = size >> 1;
     const dst = createTexture('mips-dst', mip1Size, false);
-    const expected = await src.read(0, 0, mip1Size, mip1Size, { mipLevel: 1, immediate: true });
+    const expected = await src.read({ width: mip1Size, height: mip1Size, mipLevel: 1, immediate: true });
     await runRow('source mip 1 -> dest mip 0', src, dst, { sourceMipLevel: 1 }, expected, mip1Size, mip1Size);
 }
 

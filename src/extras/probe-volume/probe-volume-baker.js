@@ -1030,7 +1030,7 @@ class ProbeVolumeBaker {
         }
 
         const texture = target.colorBuffer;
-        const pixels = await texture.read(0, 0, texture.width, texture.height, { renderTarget: target, immediate: true });
+        const pixels = await texture.read({ renderTarget: target, immediate: true });
         this._destroyTarget(target);
         return pixels instanceof Uint16Array ? Float32Array.from(pixels, halfToFloat) : /** @type {Float32Array} */ (pixels);
     }

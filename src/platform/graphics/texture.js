@@ -1455,13 +1455,17 @@ class Texture {
     }
 
     /**
-     * Download the textures data from the graphics memory to the local memory.
+     * Download the textures data from the graphics memory to the local memory. By default, the
+     * whole of mip level 0 is downloaded; the options select another mip level, face, layer or
+     * slice, and a region of it.
      *
-     * @param {number} x - The left edge of the rectangle.
-     * @param {number} y - The top edge of the rectangle.
-     * @param {number} width - The width of the rectangle.
-     * @param {number} height - The height of the rectangle.
      * @param {object} [options] - Object for passing optional arguments.
+     * @param {number} [options.x] - The left edge of the region to download. Defaults to 0.
+     * @param {number} [options.y] - The top edge of the region to download. Defaults to 0.
+     * @param {number} [options.width] - The width of the region to download. Defaults to the width
+     * of the mip level, minus `x`.
+     * @param {number} [options.height] - The height of the region to download. Defaults to the
+     * height of the mip level, minus `y`.
      * @param {RenderTarget} [options.renderTarget] - The render target using the texture as a color
      * buffer. Provide as an optimization to avoid creating a new render target. Important especially
      * when this function is called with high frequency (per frame). Note that this is only utilized
@@ -1487,12 +1491,36 @@ class Texture {
      * step; ignored on WebGPU, whose readback does not block. Defaults to false.
      * @returns {Promise<Uint8Array|Uint16Array|Uint32Array|Float32Array>} A promise that resolves
      * with the pixel data of the texture.
+     * @example
+     * // download the whole of mip level 0
+     * const pixels = await texture.read({ immediate: true });
+     * @example
+     * // download a 16x16 region of mip level 1
+     * const pixels = await texture.read({ x: 8, y: 8, width: 16, height: 16, mipLevel: 1 });
      */
-    read(x, y, width, height, options = {}) {
+    read(options = {}) {
+
+        // the deprecated form read(x, y, width, height, options)
+        if (typeof options === 'number') {
+            Debug.deprecated('Texture#read(x, y, width, height, options) is deprecated. Use Texture#read(options), passing the region as the x, y, width and height options.');
+            const [x, y, width, height, rest] = arguments;
+            options = { ...rest, x, y, width, height };
+        }
+
+        const mipLevel = options.mipLevel ?? 0;
+        const x = options.x ?? 0;
+        const y = options.y ?? 0;
+        const width = options.width ?? (TextureUtils.calcLevelDimension(this._width, mipLevel) - x);
+        const height = options.height ?? (TextureUtils.calcLevelDimension(this._height, mipLevel) - y);
+
         Debug.assert(this._samples === 1, 'Cannot read back a multisampled texture.', this);
         Debug.call(() => {
+            const levelWidth = TextureUtils.calcLevelDimension(this._width, mipLevel);
+            const levelHeight = TextureUtils.calcLevelDimension(this._height, mipLevel);
+            Debug.assert(x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= levelWidth && y + height <= levelHeight,
+                `Texture#read: the region (x ${x}, y ${y}, width ${width}, height ${height}) is out of bounds of mip level ${mipLevel} of '${this.name}', which is ${levelWidth}x${levelHeight}.`, this);
             if (options.slice !== undefined) {
-                const depth = TextureUtils.calcLevelDimension(this._depth, options.mipLevel ?? 0);
+                const depth = TextureUtils.calcLevelDimension(this._depth, mipLevel);
                 Debug.assert(this._volume, `Texture#read: the slice option only applies to volume textures, '${this.name}' is not one.`, this);
                 Debug.assert(options.slice >= 0 && options.slice < depth, `Texture#read: slice ${options.slice} is out of range of the ${depth} depth slices of '${this.name}'.`, this);
             }

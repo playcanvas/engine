@@ -427,4 +427,64 @@ describe('Texture', function () {
             dst.destroy();
         });
     });
+
+    describe('#read', function () {
+
+        let calls;
+        let warnings;
+        let originalWarn;
+
+        beforeEach(function () {
+            calls = [];
+            warnings = [];
+            originalWarn = console.warn;
+            console.warn = (...args) => {
+                warnings.push(args.join(' '));
+            };
+        });
+
+        afterEach(function () {
+            console.warn = originalWarn;
+        });
+
+        const createTexture = () => {
+            const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 32, height: 16 });
+            texture.impl.read = (...args) => {
+                calls.push(args);
+                return Promise.resolve(null);
+            };
+            return texture;
+        };
+
+        it('reads the whole of mip level 0 by default', function () {
+            const texture = createTexture();
+            texture.read();
+            expect(calls[0].slice(0, 4)).to.deep.equal([0, 0, 32, 16]);
+            texture.destroy();
+        });
+
+        it('defaults the region to the rest of the chosen mip level', function () {
+            const texture = createTexture();
+            texture.read({ x: 2, y: 1, mipLevel: 1 });
+            expect(calls[0].slice(0, 4)).to.deep.equal([2, 1, 14, 7]);
+            texture.destroy();
+        });
+
+        it('passes the region and the other options to the backend', function () {
+            const texture = createTexture();
+            texture.read({ x: 4, y: 2, width: 8, height: 4, immediate: true });
+            expect(calls[0].slice(0, 4)).to.deep.equal([4, 2, 8, 4]);
+            expect(calls[0][4].immediate).to.be.true;
+            texture.destroy();
+        });
+
+        it('accepts the deprecated positional form, and reports it', function () {
+            const texture = createTexture();
+            texture.read(4, 2, 8, 4, { immediate: true });
+            expect(calls[0].slice(0, 4)).to.deep.equal([4, 2, 8, 4]);
+            expect(calls[0][4].immediate).to.be.true;
+            expect(warnings.some(m => m.includes('Texture#read(x, y, width, height, options) is deprecated'))).to.be.true;
+            texture.destroy();
+        });
+    });
 });
