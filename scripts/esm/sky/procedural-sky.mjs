@@ -891,8 +891,8 @@ class ProceduralSky extends Script {
         // prefilter into the env-atlas, reusing it and the generator's lighting source
         const firstBake = !this._envAtlas;
         this._lightingGenerator ??= new EnvLightingGenerator(device);
-        this._envAtlas ??= EnvLightingGenerator.createTarget(device, this.atlasSize);
-        this._lightingGenerator.fromTexture(this._equirectRT.colorBuffer, this._envAtlas, {
+        this._envAtlas ??= EnvLightingGenerator.createLighting(device, { size: this.atlasSize });
+        this._lightingGenerator.lightingFromTexture(this._equirectRT.colorBuffer, this._envAtlas, {
             sourceSize: 64,
             numReflectionSamples: 256,
             numAmbientSamples: 512

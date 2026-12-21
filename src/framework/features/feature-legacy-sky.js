@@ -4,8 +4,8 @@ import { FEATURE_LEGACY_SKY } from './constants.js';
 
 /**
  * The deprecated sky and environment API of engine V2, for applications not moved to the current
- * API yet: the `EnvLighting.generateLightingSource` and `EnvLighting.generateAtlas` calls, which
- * {@link EnvLightingGenerator} replaces. Add it to {@link AppOptions#features} while an
+ * API yet: the `EnvLighting.generateSkyboxCubemap`, `EnvLighting.generateLightingSource` and
+ * `EnvLighting.generateAtlas` calls, which {@link EnvLightingGenerator} replaces. Add it to {@link AppOptions#features} while an
  * application moves to the current API. {@link featureLegacy} brings it, with the other deprecated
  * APIs. {@link featureAll} does not. Debug builds report each use of a deprecated call.
  *

@@ -71,7 +71,7 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false })
+    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' })
 };
 
 await new Promise((resolve) => {
@@ -91,10 +91,7 @@ const generateLighting = (/** @type {Texture} */ source) => {
         return envAtlas;
     }
 
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(source, envAtlas);
-    generator.destroy();
+    const envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source });
     return envAtlas;
 };
 

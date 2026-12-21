@@ -1456,6 +1456,8 @@ class WebglGraphicsDevice extends GraphicsDevice {
         // transform feedback) can use the backbuffer, without waiting for frameStart.
         this.updateBackbuffer();
 
+        this.regenerateTextures();
+
         this.fire('devicerestored');
     }
 

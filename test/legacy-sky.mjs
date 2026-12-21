@@ -6,16 +6,19 @@ import { EnvLighting } from '../src/scene/graphics/env-lighting.js';
  * of EnvLighting after them, as the feature installs globally.
  */
 export const useLegacySky = () => {
+    let generateSkyboxCubemap;
     let generateLightingSource;
     let generateAtlas;
 
     before(function () {
+        generateSkyboxCubemap = EnvLighting.generateSkyboxCubemap;
         generateLightingSource = EnvLighting.generateLightingSource;
         generateAtlas = EnvLighting.generateAtlas;
         featureLegacySky.install();
     });
 
     after(function () {
+        EnvLighting.generateSkyboxCubemap = generateSkyboxCubemap;
         EnvLighting.generateLightingSource = generateLightingSource;
         EnvLighting.generateAtlas = generateAtlas;
     });

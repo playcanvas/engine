@@ -6,7 +6,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     NullGraphicsDevice,
@@ -75,7 +74,7 @@ const assets = {
     model: new Asset('model', 'gltf', { url: './assets/models/bitmoji.glb' }),
     runAnim: new Asset('runAnim', 'gltf', { url: './assets/animations/bitmoji/run.glb' }),
     gravel: new Asset('gravel', 'audio', { url: './assets/sounds/footsteps.mp3' }),
-    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false })
+    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' })
 };
 
 await new Promise((resolve) => {
@@ -94,20 +93,8 @@ app.root.addChild(camera);
 
 // Use the HDRI for the skybox, and for the ambient lighting, so the side of the character facing
 // away from the sun is not black
-const applyHdri = (/** @type {Texture} */ source) => {
-    app.scene.skybox = EnvLighting.generateSkyboxCubemap(source);
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(source, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-};
-applyHdri(assets.hdri.resource);
-
-// When the device is lost, the skybox textures need to be regenerated from the HDRI
-device.on('devicerestored', () => {
-    applyHdri(assets.hdri.resource);
-});
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
+app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
 
 // Project the skybox onto a dome, so the character runs on the street
 app.scene.exposure = 0.7;

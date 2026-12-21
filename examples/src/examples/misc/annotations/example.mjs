@@ -14,7 +14,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     Mouse,
@@ -60,7 +59,7 @@ WasmModule.setConfig(WASMMODULE_BASIS, {
 
 const assets = {
     jetFighter: new Asset('jet-fighter', 'gltf', { url: './assets/models/jet-fighter.glb' }),
-    shanghai: new Asset('shanghai', 'texture', { url: './assets/hdri/shanghai-riverside-4k.hdr' }, { mipmaps: false })
+    shanghai: new Asset('shanghai', 'texture', { url: './assets/hdri/shanghai-riverside-4k.hdr' })
 };
 
 const gfxOptions = {
@@ -99,22 +98,8 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup HDR environment
-const applyHdri = (source) => {
-    const skybox = EnvLighting.generateSkyboxCubemap(source);
-    app.scene.skybox = skybox;
-
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(source, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-};
-
-device.on('devicerestored', () => {
-    applyHdri(assets.shanghai.resource);
-});
-
-applyHdri(assets.shanghai.resource);
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.shanghai.resource);
+app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.shanghai.resource });
 
 // Setup sky dome
 app.scene.sky.type = SKYTYPE_DOME;

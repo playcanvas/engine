@@ -129,7 +129,7 @@ const LIGHT_LAYERS = [worldLayer.id, excludedLayer.id];
 
 // The environment atlas the cubemap rendered by the probe is prefiltered into, holding the
 // reflection for each level of roughness, and the generator that prefilters it
-const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice, 512);
+const envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { size: 512 });
 const envLightingGenerator = new EnvLightingGenerator(app.graphicsDevice);
 
 // The box projection uses the inside of the room. The probe renders from the center of the box,
@@ -389,7 +389,7 @@ app.root.addChild(probe);
 // the reflections for the rest of the frame
 probe.on('onCubemapPostRender', () => {
     // @ts-ignore
-    envLightingGenerator.fromTexture(probe.script.cubemapRenderer.cubeMap, envAtlas);
+    envLightingGenerator.lightingFromTexture(probe.script.cubemapRenderer.cubeMap, envAtlas);
 });
 
 const applySettings = () => {

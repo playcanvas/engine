@@ -125,6 +125,17 @@ class Texture {
     /** @ignore */
     releaseSourceAfterUpload = false;
 
+    /**
+     * Called by the graphics device after it restores a lost context, to render the content of the
+     * texture again. Set on textures generated on the GPU from a source, which keep no copy of
+     * their content on the CPU, so a lost context leaves them empty. Null for a texture which
+     * cannot regenerate its content.
+     *
+     * @type {(() => void) | null}
+     * @ignore
+     */
+    regenerate = null;
+
     /** @protected */
     id = id++;
 
@@ -451,6 +462,9 @@ class Texture {
             this._levels = null;
             this.device = null;
         }
+
+        // drop the way to regenerate, and what it holds
+        this.regenerate = null;
     }
 
     /**

@@ -6,7 +6,7 @@ import { FEATURE_LEGACY_SKY } from '../../../src/framework/features/constants.js
 import { featureAll } from '../../../src/framework/features/feature-all.js';
 import { featureLegacySky } from '../../../src/framework/features/feature-legacy-sky.js';
 import { featureLegacy } from '../../../src/framework/features/feature-legacy.js';
-import { TEXTUREPROJECTION_EQUIRECT } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_RGBA8, TEXTUREPROJECTION_EQUIRECT, TEXTURETYPE_RGBP } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
 import { EnvLightingGenerator } from '../../../src/scene/graphics/env-lighting-generator.js';
@@ -44,11 +44,13 @@ describe('Legacy sky feature', function () {
             const errorOnce = sinon.stub(Debug, 'errorOnce');
             const source = equirect();
 
+            expect(EnvLighting.generateSkyboxCubemap(source)).to.equal(null);
             expect(EnvLighting.generateLightingSource(source)).to.equal(null);
             expect(EnvLighting.generateAtlas(source)).to.equal(null);
-            expect(errorOnce.callCount).to.equal(2);
-            expect(errorOnce.firstCall.args[0]).to.match(/featureLegacySky/);
-            expect(errorOnce.secondCall.args[0]).to.match(/featureLegacySky/);
+            expect(errorOnce.callCount).to.equal(3);
+            for (const call of errorOnce.getCalls()) {
+                expect(call.args[0]).to.match(/featureLegacySky/);
+            }
 
             source.destroy();
         });
@@ -79,9 +81,30 @@ describe('Legacy sky feature', function () {
             source.destroy();
         });
 
+        it('creates an RGBP skybox cubemap without mipmaps, and reports the deprecation', function () {
+            const deprecated = sinon.spy(Debug, 'deprecated');
+            const source = equirect();
+
+            const skybox = EnvLighting.generateSkyboxCubemap(source);
+            expect(skybox.cubemap).to.equal(true);
+            expect(skybox.width).to.equal(16);
+            expect(skybox.format).to.equal(PIXELFORMAT_RGBA8);
+            expect(skybox.type).to.equal(TEXTURETYPE_RGBP);
+            expect(skybox.mipmaps).to.equal(false);
+
+            const sized = EnvLighting.generateSkyboxCubemap(source, 8);
+            expect(sized.width).to.equal(8);
+
+            expect(deprecated.calledWithMatch(/EnvLighting\.generateSkyboxCubemap/)).to.equal(true);
+
+            skybox.destroy();
+            sized.destroy();
+            source.destroy();
+        });
+
         it('writes into a given target', function () {
             const source = equirect();
-            const target = EnvLightingGenerator.createTarget(app.graphicsDevice, 128);
+            const target = EnvLightingGenerator.createLighting(app.graphicsDevice, { size: 128 });
             const lightingSource = EnvLighting.generateLightingSource(source);
 
             expect(EnvLighting.generateAtlas(lightingSource, { target })).to.equal(target);

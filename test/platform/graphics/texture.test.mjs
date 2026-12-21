@@ -199,6 +199,17 @@ describe('Texture', function () {
         });
     });
 
+    describe('#regenerate', function () {
+
+        it('is null by default, and dropped when the texture is destroyed', function () {
+            const texture = new Texture(device, { width: 2, height: 2, format: PIXELFORMAT_RGBA8, mipmaps: false });
+            expect(texture.regenerate).to.equal(null);
+            texture.regenerate = () => {};
+            texture.destroy();
+            expect(texture.regenerate).to.equal(null);
+        });
+    });
+
     describe('#releaseSources', function () {
 
         it('releases the typed arrays of the levels', function () {
