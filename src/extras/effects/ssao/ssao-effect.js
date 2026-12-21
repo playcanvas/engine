@@ -74,7 +74,8 @@ class SsaoEffect extends CameraFrameEffect {
     radius = 30;
 
     /**
-     * The number of samples of the SSAO effect, 1-64 range. Defaults to 12.
+     * The number of samples of the SSAO effect, 1-64 range. Other values are rounded and clamped
+     * to it. Defaults to 12.
      *
      * @type {number}
      */

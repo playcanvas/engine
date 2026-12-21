@@ -36,9 +36,10 @@ export default /* wgsl */`
         return fract(m.z * fract(dot(w, m.xy)));
     }
 
-    // returns the frag coord in the GL convention with (0, 0) at the bottom-left
+    // returns the frag coord in the GL convention with (0, 0) at the bottom-left, for each pixel to
+    // take the same noise as in the GLSL shader
     fn getFragCoord() -> vec2f {
-        return pcPosition.xy;
+        return vec2f(pcPosition.x, round(1.0 / uniform.uInvResolution.y) - pcPosition.y);
     }
 
     // the view-space position at the uv, given its (negative) view-space depth. The screen's extent
@@ -68,17 +69,25 @@ export default /* wgsl */`
         return faceNormal(dpdx(position), dpdy(position));
     }
 
+    // the tangent of the surface at the position, along the offset, from its neighbours on either
+    // side. It takes the neighbour whose depth is nearer the position's: a neighbour across a
+    // silhouette would give a surface spanning the gap, tilted so that the samples around all
+    // occlude it. A neighbour off the screen has no depth, so the other one is taken
+    fn computeViewSpaceTangent(position: vec3f, uv: vec2f, offset: vec2f) -> vec3f {
+        let uvNext: vec2f = snapToDepthTexelCenter(uv + offset);
+        let uvPrev: vec2f = snapToDepthTexelCenter(uv - offset);
+        let pNext: vec3f = computeViewSpacePositionFromDepth(uvNext, -getLinearScreenDepth(uvNext));
+        let pPrev: vec3f = computeViewSpacePositionFromDepth(uvPrev, -getLinearScreenDepth(uvPrev));
+        let nextOnScreen: bool = all(abs(uvNext - 0.5) <= vec2f(0.5));
+        let prevOnScreen: bool = all(abs(uvPrev - 0.5) <= vec2f(0.5));
+        let useNext: bool = nextOnScreen && (!prevOnScreen || abs(pNext.z - position.z) <= abs(pPrev.z - position.z));
+        return select(position - pPrev, pNext - position, useNext);
+    }
+
     // Compute normals directly from the depth texture, resulting in full resolution normals
-    // Note: This is actually as cheap as using derivatives because the texture fetches
-    //       are essentially equivalent to textureGather (which we don't have on ES3.0),
-    //       and this is executed just once.
     fn computeViewSpaceNormalDepth(position: vec3f, uv: vec2f) -> vec3f {
-        let uvdx: vec2f = snapToDepthTexelCenter(uv + vec2f(uniform.uInvResolution.x, 0.0));
-        let uvdy: vec2f = snapToDepthTexelCenter(uv + vec2f(0.0, uniform.uInvResolution.y));
-        let px: vec3f = computeViewSpacePositionFromDepth(uvdx, -getLinearScreenDepth(uvdx));
-        let py: vec3f = computeViewSpacePositionFromDepth(uvdy, -getLinearScreenDepth(uvdy));
-        let dpdx: vec3f = px - position;
-        let dpdy: vec3f = py - position;
+        let dpdx: vec3f = computeViewSpaceTangent(position, uv, vec2f(uniform.uInvResolution.x, 0.0));
+        let dpdy: vec3f = computeViewSpaceTangent(position, uv, vec2f(0.0, uniform.uInvResolution.y));
         return faceNormal(dpdx, dpdy);
     }
 
@@ -87,16 +96,8 @@ export default /* wgsl */`
     // 'Scalable Ambient Obscurance' by Morgan McGuire, Michael Mara and David Luebke
 
     uniform uSampleCount: vec2f;
-    uniform uSpiralTurns: f32;
 
     const PI: f32 = 3.14159;
-
-    fn tapLocation(i: f32, noise: f32) -> vec3f {
-        let offset: f32 = ((2.0 * PI) * 2.4) * noise;
-        let angle: f32 = ((i * uniform.uSampleCount.y) * uniform.uSpiralTurns) * (2.0 * PI) + offset;
-        let radius: f32 = (i + noise + 0.5) * uniform.uSampleCount.y;
-        return vec3f(cos(angle), sin(angle), radius * radius);
-    }
 
     fn startPosition(noise: f32) -> vec2f {
         let angle: f32 = ((2.0 * PI) * 2.4) * noise;
@@ -129,7 +130,9 @@ export default /* wgsl */`
 
         let ssRadius: f32 = max(1.0, tap.z * ssDiskRadius); // at least 1 pixel screen-space radius
 
-        let uvSamplePos: vec2f = snapToDepthTexelCenter(uv + (ssRadius * tap.xy) * uniform.uInvResolution);
+        // the uv's y runs down the screen, so the tap is mirrored to place it on the screen where the
+        // GLSL shader does
+        let uvSamplePos: vec2f = snapToDepthTexelCenter(uv + (ssRadius * vec2f(tap.x, -tap.y)) * uniform.uInvResolution);
 
         // TODO: level is not used, but could be used with mip-mapped depth texture
         let level: f32 = clamp(floor(log2(ssRadius)) - kLog2LodRate, 0.0, uniform.uMaxLevel);
@@ -190,6 +193,13 @@ export default /* wgsl */`
         let uv: vec2f = snapToDepthTexelCenter(input.uv0);
 
         let depth: f32 = -getLinearScreenDepth(uv);
+
+        // the sky, and anything else at the far clip, is unoccluded: skip its normal and samples
+        if (-depth >= 0.999 * uniform.camera_params.y) {
+            output.color = vec4f(1.0);
+            return output;
+        }
+
         let origin: vec3f = computeViewSpacePositionFromDepth(uv, depth);
         let normal: vec3f = computeViewSpaceNormalDepth(origin, uv);
 
