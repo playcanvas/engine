@@ -16,6 +16,7 @@ import {
     PIXELFORMAT_DEPTH16, PIXELFORMAT_RG32F,
     PIXELFORMAT_RGB9E5, PIXELFORMAT_RG8S, PIXELFORMAT_RGBA8S, PIXELFORMAT_RGB10A2, PIXELFORMAT_RGB10A2U
 } from '../constants.js';
+import { TextureUtils } from '../texture-utils.js';
 
 /**
  * @import { Texture } from '../texture.js'
@@ -77,6 +78,12 @@ class WebglTexture {
 
     _elementHeight = 0;
 
+    // the mip levels of faces, or of 2D and volume textures, whose storage a write allocated, as
+    // `${mipLevel}:${face}`, and whether mipmap generation allocated the storage of all mip levels
+    _writtenLevels = new Set();
+
+    _mipsAllocated = false;
+
     dirtyParameterFlags = 0;
 
     constructor(texture) {
@@ -105,6 +112,9 @@ class WebglTexture {
 
     loseContext() {
         this._glTexture = null;
+        this._glCreated = false;
+        this._writtenLevels.clear();
+        this._mipsAllocated = false;
     }
 
     propertyChanged(flag) {
@@ -522,6 +532,7 @@ class WebglTexture {
                 // the texture complete. Therefore first generate all mip chain from 0, then assign custom mips.
                 // (this implies the call to _completePartialMipLevels above was unsuccessful)
                 gl.generateMipmap(this._glTarget);
+                this._mipsAllocated = true;
                 texture._mipmapsUploaded = true;
             }
 
@@ -886,6 +897,7 @@ class WebglTexture {
 
         if (!texture._compressed && !texture._integerFormat && texture._mipmaps && texture._needsMipmapsUpload && texture._levels.length === 1) {
             gl.generateMipmap(this._glTarget);
+            this._mipsAllocated = true;
             texture._mipmapsUploaded = true;
         }
 
@@ -935,12 +947,278 @@ class WebglTexture {
         return device.readTextureAsync(texture, x, y, width, height, options);
     }
 
-    write(x, y, width, height, data) {
-        const { texture } = this;
-        const { device } = texture;
-        // ensure texture is created and bound
-        device.setTexture(texture, 0);
-        return device.writeTextureAsync(texture, x, y, width, height, data);
+    /**
+     * Binds the texture for a write, creating it and uploading its pending data first.
+     *
+     * @param {WebglGraphicsDevice} device - The graphics device.
+     * @private
+     */
+    _bindForWrite(device) {
+        const texture = this.texture;
+        const gl = device.gl;
+
+        // a texture without CPU data has nothing for the upload path to upload, which cannot specify
+        // compressed storage without data either, so the write allocates the storage itself
+        const empty = !this._glCreated && !texture._levels.some(level => (Array.isArray(level) ? level.some(Boolean) : !!level));
+        if (empty) {
+            texture._needsUpload = false;
+            texture._needsMipmapsUpload = false;
+        }
+
+        const unit = device.maxCombinedTextures - 1;
+        device.setTexture(texture, unit);
+        device.activeTexture(unit);
+        device.bindTexture(texture);
+
+        // allocate the storage of all mip levels, and of all faces of a cubemap, keeping the texture
+        // complete, as the upload path would
+        if (empty) {
+            if (texture.array) {
+                gl.texStorage3D(gl.TEXTURE_2D_ARRAY, texture.numLevels, this._glInternalFormat, texture.width, texture.height, texture.arrayLength);
+            } else {
+                const faces = texture._cubemap ? 6 : 1;
+                for (let mipLevel = 0; mipLevel < texture.numLevels; mipLevel++) {
+                    for (let face = 0; face < faces; face++) {
+                        this._allocate(device, mipLevel, face);
+                    }
+                }
+            }
+            this._glCreated = true;
+            this._mipsAllocated = true;
+
+            // update the vram stats, as the upload path would
+            if (texture._gpuSize) {
+                texture.adjustVramSizeTracking(device._vram, -texture._gpuSize);
+            }
+            texture._gpuSize = texture.gpuSize;
+            texture.adjustVramSizeTracking(device._vram, texture._gpuSize);
+        }
+    }
+
+    /**
+     * Reports whether the storage of a mip level of a face, or of a 2D or volume texture, is
+     * allocated, so that a part of it can be written. A full write specifies the storage of the
+     * mip level itself.
+     *
+     * TODO: remove once the storage of all textures is allocated when they are created.
+     *
+     * @param {number} mipLevel - The mip level.
+     * @param {number} layer - The cubemap face, 0 for other textures.
+     * @returns {boolean} True if the storage is allocated.
+     * @private
+     */
+    _isAllocated(mipLevel, layer) {
+        const texture = this.texture;
+        if (texture.array || this._mipsAllocated || this._writtenLevels.has(`${mipLevel}:${layer}`)) {
+            return true;
+        }
+
+        // levels the texture has data for are uploaded, and mip level 0 of 2D textures and cubemaps
+        // is allocated by the upload path
+        const level = texture._levels[mipLevel];
+        return !!(texture._cubemap ? level?.[layer] : level) || (mipLevel === 0 && !texture._volume && this._glCreated);
+    }
+
+    /**
+     * Allocates the storage of a mip level of a face, or of a 2D or volume texture, unless it is
+     * allocated already.
+     *
+     * @param {WebglGraphicsDevice} device - The graphics device.
+     * @param {number} mipLevel - The mip level.
+     * @param {number} layer - The cubemap face, 0 for other textures.
+     * @private
+     */
+    _allocate(device, mipLevel, layer) {
+        if (this._isAllocated(mipLevel, layer)) {
+            return;
+        }
+
+        const gl = device.gl;
+        const texture = this.texture;
+        const width = TextureUtils.calcLevelDimension(texture.width, mipLevel);
+        const height = TextureUtils.calcLevelDimension(texture.height, mipLevel);
+
+        // compressed formats cannot be specified without data
+        const data = texture._compressed ? new Uint8Array(TextureUtils.calcLevelGpuSize(width, height,
+            texture.volume ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) : 1, texture.format)) : null;
+
+        if (texture.volume) {
+            const depth = TextureUtils.calcLevelDimension(texture.depth, mipLevel);
+            if (texture._compressed) {
+                gl.compressedTexImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
+            } else {
+                gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, null);
+            }
+        } else {
+            const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer : gl.TEXTURE_2D;
+            if (texture._compressed) {
+                gl.compressedTexImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, data);
+            } else {
+                gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, null);
+            }
+        }
+        this._writtenLevels.add(`${mipLevel}:${layer}`);
+    }
+
+    /**
+     * Writes a typed array to a region of the texture, see {@link Texture#write}.
+     *
+     * @param {WebglGraphicsDevice} device - The graphics device.
+     * @param {ArrayBufferView} data - The pixel data of the region.
+     * @param {{ mipLevel: number, layer: number, x: number, y: number, z: number, width: number, height: number, depth: number }} region - The
+     * region to write. The layer is the cubemap face or the array layer, and z the first depth
+     * slice of a volume texture.
+     */
+    writeData(device, data, region) {
+        const gl = device.gl;
+        const texture = this.texture;
+        const { mipLevel, layer, x, y, z, width, height, depth } = region;
+        const compressed = texture._compressed;
+
+        this._bindForWrite(device);
+        device.setUnpackFlipY(false);
+        device.setUnpackPremultiplyAlpha(false);
+        device.setUnpackAlignment(1);
+
+        const full = x === 0 && y === 0 &&
+            width === TextureUtils.calcLevelDimension(texture.width, mipLevel) &&
+            height === TextureUtils.calcLevelDimension(texture.height, mipLevel) &&
+            (!texture.volume || depth === TextureUtils.calcLevelDimension(texture.depth, mipLevel));
+
+        if (texture.array) {
+            if (compressed) {
+                gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, mipLevel, x, y, layer, width, height, 1, this._glInternalFormat, data);
+            } else {
+                gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, mipLevel, x, y, layer, width, height, 1, this._glFormat, this._glPixelType, data);
+            }
+        } else if (texture.volume) {
+            if (full) {
+                if (compressed) {
+                    gl.compressedTexImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
+                } else {
+                    gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, data);
+                }
+                this._writtenLevels.add(`${mipLevel}:0`);
+            } else {
+                this._allocate(device, mipLevel, 0);
+                if (compressed) {
+                    gl.compressedTexSubImage3D(gl.TEXTURE_3D, mipLevel, x, y, z, width, height, depth, this._glInternalFormat, data);
+                } else {
+                    gl.texSubImage3D(gl.TEXTURE_3D, mipLevel, x, y, z, width, height, depth, this._glFormat, this._glPixelType, data);
+                }
+            }
+        } else {
+            const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer : gl.TEXTURE_2D;
+            if (full) {
+                if (compressed) {
+                    gl.compressedTexImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, data);
+                } else {
+                    gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, data);
+                }
+                this._writtenLevels.add(`${mipLevel}:${layer}`);
+            } else {
+                this._allocate(device, mipLevel, layer);
+                if (compressed) {
+                    gl.compressedTexSubImage2D(target, mipLevel, x, y, width, height, this._glInternalFormat, data);
+                } else {
+                    gl.texSubImage2D(target, mipLevel, x, y, width, height, this._glFormat, this._glPixelType, data);
+                }
+            }
+        }
+    }
+
+    /**
+     * Writes a browser source to a region of the texture, see {@link Texture#write}.
+     *
+     * @param {WebglGraphicsDevice} device - The graphics device.
+     * @param {*} source - The image, image bitmap, canvas, video, video frame or image data.
+     * @param {{ mipLevel: number, layer: number, x: number, y: number, width: number, height: number }} region - The
+     * region to write.
+     * @param {number} sourceX - The left edge of the part of the source to write.
+     * @param {number} sourceY - The top edge of the part of the source to write.
+     * @param {boolean} flipY - True to flip the source vertically.
+     * @param {boolean} premultiplyAlpha - True to premultiply the color of the source by its alpha.
+     */
+    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha) {
+        const gl = device.gl;
+        const texture = this.texture;
+        const { mipLevel, layer, x, y, width, height } = region;
+
+        this._bindForWrite(device);
+        device.setUnpackFlipY(flipY);
+        device.setUnpackPremultiplyAlpha(premultiplyAlpha);
+
+        // the part of the source to write. WebGL flips the whole source before it skips rows, while
+        // WebGPU flips the part it copies, so with flipY the rows are skipped from the bottom
+        let skipRows = sourceY;
+        if (flipY) {
+            const sourceHeight = source.videoHeight ?? source.naturalHeight ?? source.displayHeight ?? source.height;
+            skipRows = sourceHeight - sourceY - height;
+        }
+        const crop = sourceX !== 0 || skipRows !== 0;
+        if (crop) {
+            gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, sourceX);
+            gl.pixelStorei(gl.UNPACK_SKIP_ROWS, skipRows);
+        }
+
+        if (texture.array) {
+            gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, mipLevel, x, y, layer, width, height, 1, this._glFormat, this._glPixelType, source);
+        } else {
+            const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer : gl.TEXTURE_2D;
+            const full = x === 0 && y === 0 &&
+                width === TextureUtils.calcLevelDimension(texture.width, mipLevel) &&
+                height === TextureUtils.calcLevelDimension(texture.height, mipLevel);
+            if (full) {
+                gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, source);
+                this._writtenLevels.add(`${mipLevel}:${layer}`);
+            } else {
+                this._allocate(device, mipLevel, layer);
+                gl.texSubImage2D(target, mipLevel, x, y, width, height, this._glFormat, this._glPixelType, source);
+            }
+        }
+
+        if (crop) {
+            gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+            gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        }
+    }
+
+    /**
+     * Draws an HTML element into a region of the texture, scaled to it, using the HTML-in-Canvas
+     * API, see {@link Texture#write}.
+     *
+     * @param {WebglGraphicsDevice} device - The graphics device.
+     * @param {HTMLElement} element - The element.
+     * @param {{ mipLevel: number, x: number, y: number, width: number, height: number }} region - The
+     * region to write.
+     * @param {boolean} premultiplyAlpha - True to premultiply the color of the element by its alpha.
+     */
+    writeElement(device, element, region, premultiplyAlpha) {
+        const gl = device.gl;
+        const { mipLevel, x, y, width, height } = region;
+
+        if (!gl.texElementSubImage2D) {
+            Debug.errorOnce('Texture#write: writing an HTML element on WebGL requires texElementSubImage2D, which this browser does not provide.');
+            return;
+        }
+
+        this._bindForWrite(device);
+        this._allocate(device, mipLevel, 0);
+        device.setUnpackFlipY(false);
+        device.setUnpackPremultiplyAlpha(premultiplyAlpha);
+        gl.texElementSubImage2D(gl.TEXTURE_2D, mipLevel, x, y, element, { width, height });
+    }
+
+    /**
+     * Generates the mipmaps of the texture from its mip level 0, with the filter the texture
+     * specifies by {@link Texture#mipmapFilter}. This regenerates the mipmaps of all faces / array
+     * layers, as WebGL cannot generate them for one only (#9688).
+     *
+     * @param {WebglGraphicsDevice} device - The graphics device.
+     * @param {number} [layer] - The cubemap face or array layer whose mipmaps are needed.
+     */
+    generateMipmaps(device, layer) {
+        device.generateMipmaps(this.texture);
     }
 
     copy(source, options) {

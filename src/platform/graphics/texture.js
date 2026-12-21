@@ -17,7 +17,7 @@ import {
     TEXPROPERTY_ADDRESS_W, TEXPROPERTY_COMPARE_ON_READ, TEXPROPERTY_COMPARE_FUNC, TEXPROPERTY_ANISOTROPY,
     TEXPROPERTY_ALL,
     requiresManualGamma, pixelFormatInfo, isSrgbPixelFormat, pixelFormatLinearToGamma, pixelFormatGammaToLinear,
-    isMultisampleCapablePixelFormat
+    isMultisampleCapablePixelFormat, PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL
 } from './constants.js';
 import { TextureUtils } from './texture-utils.js';
 import { TextureView } from './texture-view.js';
@@ -28,6 +28,28 @@ import { TextureView } from './texture-view.js';
  */
 
 let id = 0;
+
+// depth and stencil formats, which Texture#write does not support
+const depthFormats = new Set([PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL]);
+
+const isInstance = (source, name) => typeof globalThis[name] !== 'undefined' && source instanceof globalThis[name];
+
+// browser sources both platforms apply the flipY and premultiplyAlpha options of a write to
+const domSourceTypes = ['HTMLImageElement', 'HTMLCanvasElement', 'OffscreenCanvas', 'HTMLVideoElement', 'ImageData'];
+
+// the width and height of a browser source
+const browserSourceSize = (source) => {
+    if (isInstance(source, 'HTMLVideoElement')) {
+        return [source.videoWidth, source.videoHeight];
+    }
+    if (isInstance(source, 'VideoFrame')) {
+        return [source.displayWidth, source.displayHeight];
+    }
+    if (isInstance(source, 'HTMLImageElement')) {
+        return [source.naturalWidth, source.naturalHeight];
+    }
+    return [source.width, source.height];
+};
 
 /**
  * Releases a source of a texture level which the texture owns: closes an ImageBitmap, and drops a
@@ -536,16 +558,19 @@ class Texture {
     }
 
     /**
-     * Resizes the texture. This operation is supported for render target textures, and it resizes
-     * the allocated buffer used for rendering, not the existing content of the texture.
-     *
-     * It is also supported for textures with data provided via the {@link lock} method. After
-     * resizing, the appropriately sized data must be assigned by calling {@link lock} again.
+     * Resizes the texture. The content of the texture is discarded: the GPU texture is created
+     * again at the new size, with the mip levels the new size has, and the content needs to be
+     * written again, for example using {@link Texture#write}, or rendered again. The texture
+     * object stays the same, so materials and other objects referencing it keep using it. Does
+     * nothing when the size does not change.
      *
      * @param {number} width - The new width of the texture.
      * @param {number} height - The new height of the texture.
-     * @param {number} [depth] - The new depth of the texture. Defaults to 1.
-     * @ignore
+     * @param {number} [depth] - The new depth of a volume texture. Defaults to 1.
+     * @example
+     * // match the size of a video, then write its current frame
+     * texture.resize(video.videoWidth, video.videoHeight);
+     * texture.write(video);
      */
     resize(width, height, depth = 1) {
 
@@ -1529,19 +1554,232 @@ class Texture {
     }
 
     /**
-     * Upload texture data asynchronously to the GPU.
+     * Writes pixel data to the texture, and uploads it to the GPU straight away. The data can be a
+     * typed array, or a browser source: an image, image bitmap, canvas, offscreen canvas, video,
+     * video frame, image data, or an HTML element. A write targets one mip level of one cubemap
+     * face, array layer, or volume texture, by default the whole of it, or a region of it. The
+     * texture is never resized: a typed array must hold exactly the pixels of the region, and a
+     * browser source, after the optional crop by `sourceX` and `sourceY`, must be the size of the
+     * region. An HTML element is the exception, drawn scaled to the region, which requires
+     * {@link GraphicsDevice#supportsHtmlTextures}.
      *
-     * @param {number} x - The left edge of the rectangle.
-     * @param {number} y - The top edge of the rectangle.
-     * @param {number} width - The width of the rectangle.
-     * @param {number} height - The height of the rectangle.
-     * @param {Uint8Array|Uint16Array|Uint32Array|Float32Array} data - The pixel data to upload. This should be a typed array.
+     * When `mipLevel` is not specified, the write targets mip level 0, and the mipmaps of the
+     * written face or layer are generated from it, if the texture has mipmaps and its format allows
+     * generating them. When `mipLevel` is specified, even as 0, the application owns the mipmaps:
+     * it writes the other levels itself, and none are generated.
      *
-     * @returns {Promise<void>} A promise that resolves when the upload is complete.
-     * @ignore
+     * A write cannot be issued inside a render pass. Compressed formats can only be written from
+     * typed arrays, in regions aligned to their blocks. Depth and stencil formats, and
+     * multisampled textures, cannot be written.
+     *
+     * @param {Uint8Array|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement} source - The
+     * pixel data, or the browser source, to write.
+     * @param {object} [options] - Object for passing optional arguments.
+     * @param {number} [options.mipLevel] - The mip level to write. When not specified, mip level 0
+     * is written and the mipmaps are generated from it, see above.
+     * @param {number} [options.face] - If the texture is a cubemap, the face to write. Defaults to 0.
+     * @param {number} [options.layer] - If the texture is a 2D array texture, the array layer to
+     * write. Defaults to 0.
+     * @param {number} [options.slice] - If the texture is a volume texture, the depth slice to
+     * write. When not specified, all depth slices of the mip level are written, from a typed array
+     * holding `width * height * depth` pixels. Browser sources cannot be written to volume
+     * textures.
+     * @param {number} [options.x] - The left edge of the region to write. Defaults to 0.
+     * @param {number} [options.y] - The top edge of the region to write. Defaults to 0.
+     * @param {number} [options.width] - The width of the region to write. Defaults to the width of
+     * the mip level, minus `x`.
+     * @param {number} [options.height] - The height of the region to write. Defaults to the height
+     * of the mip level, minus `y`.
+     * @param {number} [options.sourceX] - The left edge of the part of a browser source to write.
+     * Defaults to 0.
+     * @param {number} [options.sourceY] - The top edge of the part of a browser source to write.
+     * Defaults to 0.
+     * @param {boolean} [options.flipY] - True to flip a browser source vertically as it is written.
+     * Only valid for images, canvases, offscreen canvases, videos and image data. An image bitmap
+     * sets its orientation when it is created, see `createImageBitmap`. Defaults to false.
+     * @param {boolean} [options.premultiplyAlpha] - True to premultiply the color of a browser
+     * source by its alpha as it is written. Valid for images, canvases, offscreen canvases, videos,
+     * image data, HTML elements and image bitmaps. An image bitmap holds its colors premultiplied or
+     * not, as chosen by the `premultiplyAlpha` option of `createImageBitmap`, and is not converted:
+     * set this option to true for a bitmap created with `premultiplyAlpha: 'premultiply'`, and leave
+     * it false for one created with `premultiplyAlpha: 'none'`, so that the texture holds the same
+     * colors on all platforms. Defaults to false.
+     * @example
+     * // write the whole of mip level 0 from a typed array, generating the mipmaps
+     * texture.write(pixels);
+     * @example
+     * // write a 16x16 region of face 2 of a cubemap, without generating the mipmaps
+     * texture.write(pixels, { face: 2, mipLevel: 0, x: 32, y: 32, width: 16, height: 16 });
+     * @example
+     * // write a canvas into layer 3 of a 2D array texture, flipped vertically
+     * textureArray.write(canvas, { layer: 3, flipY: true });
      */
-    write(x, y, width, height, data) {
-        return this.impl.write?.(x, y, width, height, data);
+    write(source, options = {}) {
+        const device = this.device;
+
+        const mipLevel = options.mipLevel ?? 0;
+        const x = options.x ?? 0;
+        const y = options.y ?? 0;
+        const width = options.width ?? (TextureUtils.calcLevelDimension(this._width, mipLevel) - x);
+        const height = options.height ?? (TextureUtils.calcLevelDimension(this._height, mipLevel) - y);
+
+        // the cubemap face or array layer, and for volume textures the depth slices
+        const layer = this._cubemap ? (options.face ?? 0) : (this.array ? (options.layer ?? 0) : 0);
+        const levelDepth = this._volume ? TextureUtils.calcLevelDimension(this._depth, mipLevel) : 1;
+        const z = options.slice ?? 0;
+        const depth = options.slice === undefined ? levelDepth : 1;
+
+        const region = { mipLevel, layer, x, y, z, width, height, depth };
+        if (!this._validateWrite(source, options, region)) {
+            return;
+        }
+
+        if (device.isContextLost()) {
+            return;
+        }
+
+        Debug.assert(!device.insideRenderPass, `Texture#write on '${this.name}' cannot be called inside a render pass. Write the texture before or after the render pass.`, this);
+
+        if (ArrayBuffer.isView(source)) {
+            this.impl.writeData(device, source, region);
+        } else if (device._isHTMLElementInterface(source)) {
+            this.impl.writeElement(device, source, region, !!options.premultiplyAlpha);
+        } else {
+            this.impl.writeImage(device, source, region, options.sourceX ?? 0, options.sourceY ?? 0,
+                !!options.flipY, !!options.premultiplyAlpha);
+        }
+
+        // stamp the content version, allowing consumers to detect that the content has changed
+        this.uploadVersion = device.renderVersion;
+
+        // without an explicit mip level, the mipmaps of the written face or layer follow mip level 0
+        if (options.mipLevel === undefined && this._mipmaps && !this._compressed && !this._integerFormat) {
+            this.impl.generateMipmaps(device, this._cubemap || this.array ? layer : undefined);
+        }
+    }
+
+    /**
+     * Validates the parameters of a {@link Texture#write} operation.
+     *
+     * @param {*} source - The data or browser source to write.
+     * @param {object} options - The write options (see {@link Texture#write}).
+     * @param {object} region - The resolved region of the write.
+     * @returns {boolean} True if the write parameters are valid.
+     * @private
+     */
+    _validateWrite(source, options, region) {
+        // #if _DEBUG
+        const name = `Texture#write on '${this.name}'`;
+        const fail = (message) => {
+            Debug.error(`${name}: ${message}`, this);
+            return false;
+        };
+
+        if (this._samples > 1) {
+            return fail('a multisampled texture cannot be written.');
+        }
+        if (depthFormats.has(this._format)) {
+            return fail('depth and stencil formats cannot be written.');
+        }
+        if (!source) {
+            return fail('no source was provided.');
+        }
+
+        const { mipLevel, layer, x, y, z, width, height, depth } = region;
+        if (!Number.isInteger(mipLevel) || mipLevel < 0 || mipLevel >= this.numLevels) {
+            return fail(`mip level ${mipLevel} is out of range, the texture has ${this.numLevels} mip levels.`);
+        }
+        if (options.face !== undefined && !this._cubemap) {
+            return fail('the face option only applies to cubemaps.');
+        }
+        if (options.layer !== undefined && !this.array) {
+            return fail('the layer option only applies to 2D array textures.');
+        }
+        if (options.slice !== undefined && !this._volume) {
+            return fail('the slice option only applies to volume textures.');
+        }
+        const layers = this._cubemap ? 6 : Math.max(1, this._arrayLength);
+        if (layer < 0 || layer >= layers) {
+            return fail(`face / layer ${layer} is out of range, the texture has ${layers}.`);
+        }
+        const levelWidth = TextureUtils.calcLevelDimension(this._width, mipLevel);
+        const levelHeight = TextureUtils.calcLevelDimension(this._height, mipLevel);
+        const levelDepth = this._volume ? TextureUtils.calcLevelDimension(this._depth, mipLevel) : 1;
+        if (z < 0 || z + depth > levelDepth) {
+            return fail(`slice ${z} is out of range, mip level ${mipLevel} has ${levelDepth} depth slices.`);
+        }
+        if (width <= 0 || height <= 0 || x < 0 || y < 0 || x + width > levelWidth || y + height > levelHeight) {
+            return fail(`the region (x ${x}, y ${y}, width ${width}, height ${height}) is out of bounds of mip level ${mipLevel}, which is ${levelWidth}x${levelHeight}.`);
+        }
+
+        const typed = ArrayBuffer.isView(source);
+        if (typed) {
+            if (options.flipY || options.premultiplyAlpha) {
+                return fail('the flipY and premultiplyAlpha options only apply to browser sources, the data of a typed array is written as it is.');
+            }
+            if (options.sourceX !== undefined || options.sourceY !== undefined) {
+                return fail('the sourceX and sourceY options only apply to browser sources.');
+            }
+            if (this._compressed) {
+                const aligned = (offset, size, levelSize) => offset % 4 === 0 && (size % 4 === 0 || offset + size === levelSize);
+                if (!aligned(x, width, levelWidth) || !aligned(y, height, levelHeight)) {
+                    return fail('the region of a compressed format must be aligned to its 4x4 blocks, or reach the edge of the mip level.');
+                }
+            }
+            const byteSize = TextureUtils.calcLevelGpuSize(width, height, depth, this._format);
+            if (source.byteLength !== byteSize) {
+                return fail(`the data holds ${source.byteLength} bytes, the region needs ${byteSize}.`);
+            }
+            return true;
+        }
+
+        // browser sources
+        if (this._compressed || this._integerFormat) {
+            return fail(`browser sources cannot be written to the format ${pixelFormatInfo.get(this._format)?.name}, use a typed array.`);
+        }
+        if (this._volume) {
+            return fail('browser sources cannot be written to volume textures, use a typed array.');
+        }
+
+        const device = this.device;
+        if (device._isHTMLElementInterface(source)) {
+            if (!device.supportsHtmlTextures) {
+                return fail('HTML elements require GraphicsDevice#supportsHtmlTextures.');
+            }
+            if (this._cubemap || this.array) {
+                return fail('HTML elements can only be written to 2D textures.');
+            }
+            if (options.flipY) {
+                return fail('the flipY option does not apply to HTML elements.');
+            }
+            if (options.sourceX !== undefined || options.sourceY !== undefined) {
+                return fail('the sourceX and sourceY options do not apply to HTML elements, which are drawn scaled to the region.');
+            }
+            return true;
+        }
+
+        const isBitmap = isInstance(source, 'ImageBitmap');
+        const isDomSource = domSourceTypes.some(type => isInstance(source, type));
+        if (!isBitmap && !isDomSource && !isInstance(source, 'VideoFrame')) {
+            return fail('the source is not a typed array or a supported browser source.');
+        }
+        if (options.flipY && !isDomSource) {
+            return fail(isBitmap ?
+                'the flipY option does not apply to an image bitmap, which sets its orientation when it is created, using the imageOrientation option of createImageBitmap.' :
+                'the flipY option does not apply to a video frame.');
+        }
+        if (options.premultiplyAlpha && !isDomSource && !isBitmap) {
+            return fail('the premultiplyAlpha option does not apply to a video frame.');
+        }
+
+        const [sourceWidth, sourceHeight] = browserSourceSize(source);
+        const sourceX = options.sourceX ?? 0;
+        const sourceY = options.sourceY ?? 0;
+        if (sourceX < 0 || sourceY < 0 || sourceWidth - sourceX !== width || sourceHeight - sourceY !== height) {
+            return fail(`the source is ${sourceWidth}x${sourceHeight}, cropped by (sourceX ${sourceX}, sourceY ${sourceY}) it must be the size of the region, ${width}x${height}. The texture is not resized, use Texture#resize first.`);
+        }
+        // #endif
+        return true;
     }
 
     /**

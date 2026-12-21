@@ -16,6 +16,18 @@ class NullTexture {
     copy(source, options) {
         return true;
     }
+
+    writeData(device, data, region) {
+    }
+
+    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha) {
+    }
+
+    writeElement(device, element, region, premultiplyAlpha) {
+    }
+
+    generateMipmaps(device, layer) {
+    }
 }
 
 export { NullTexture };

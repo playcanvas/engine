@@ -675,6 +675,140 @@ class WebgpuTexture {
         wgpu.queue.writeTexture(dest, data, dataLayout, size);
     }
 
+    /**
+     * Writes a typed array to a region of the texture, see {@link Texture#write}.
+     *
+     * @param {WebgpuGraphicsDevice} device - The graphics device.
+     * @param {ArrayBufferView} data - The pixel data of the region.
+     * @param {{ mipLevel: number, layer: number, x: number, y: number, z: number, width: number, height: number, depth: number }} region - The
+     * region to write. The layer is the cubemap face or the array layer, and z the first depth
+     * slice of a volume texture.
+     */
+    writeData(device, data, region) {
+        const texture = this.texture;
+        const { mipLevel, layer, x, y, z, width, height, depth } = region;
+        const formatInfo = pixelFormatInfo.get(texture.format);
+
+        /** @type {GPUTexelCopyBufferLayout} */
+        let dataLayout;
+        let copyWidth = width;
+        let copyHeight = height;
+
+        if (formatInfo.blockSize) {
+            // compressed format: rows of 4x4 blocks. The copy size must be a multiple of the block
+            // size, so a region reaching the edge of a mip level which is not a multiple of it is
+            // rounded up to cover its partial blocks
+            const blocksX = Math.floor((width + 3) / 4);
+            const blocksY = Math.floor((height + 3) / 4);
+            dataLayout = { offset: 0, bytesPerRow: formatInfo.blockSize * blocksX, rowsPerImage: blocksY };
+            copyWidth = blocksX * 4;
+            copyHeight = blocksY * 4;
+        } else {
+            dataLayout = { offset: 0, bytesPerRow: formatInfo.size * width, rowsPerImage: height };
+        }
+
+        /** @type {GPUTexelCopyTextureInfo} */
+        const dest = {
+            texture: this.gpuTexture,
+            mipLevel: mipLevel,
+            origin: [x, y, texture.volume ? z : layer]
+        };
+
+        // submit existing scheduled commands to the queue before writing to preserve the order
+        device.submit();
+
+        Debug.trace(TRACEID_RENDER_QUEUE, `WRITE-TEX: mip:${mipLevel} layer:${layer} ${texture.name}`);
+        device.wgpu.queue.writeTexture(dest, data, dataLayout, {
+            width: copyWidth,
+            height: copyHeight,
+            depthOrArrayLayers: depth
+        });
+    }
+
+    /**
+     * Writes a browser source to a region of the texture, see {@link Texture#write}.
+     *
+     * @param {WebgpuGraphicsDevice} device - The graphics device.
+     * @param {*} source - The image, image bitmap, canvas, video, video frame or image data.
+     * @param {{ mipLevel: number, layer: number, x: number, y: number, width: number, height: number }} region - The
+     * region to write.
+     * @param {number} sourceX - The left edge of the part of the source to write.
+     * @param {number} sourceY - The top edge of the part of the source to write.
+     * @param {boolean} flipY - True to flip the source vertically.
+     * @param {boolean} premultiplyAlpha - True to premultiply the color of the source by its alpha.
+     */
+    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha) {
+        const { mipLevel, layer, x, y, width, height } = region;
+
+        // submit existing scheduled commands to the queue before copying to preserve the order
+        device.submit();
+
+        // create 2d context so webgpu can upload the texture
+        dummyUse(typeof HTMLCanvasElement !== 'undefined' && source instanceof HTMLCanvasElement && source.getContext('2d'));
+
+        Debug.trace(TRACEID_RENDER_QUEUE, `IMAGE-TO-TEX: mip:${mipLevel} layer:${layer} ${this.texture.name}`);
+        device.wgpu.queue.copyExternalImageToTexture({
+            source: source,
+            origin: [sourceX, sourceY],
+            flipY: flipY
+        }, {
+            texture: this.gpuTexture,
+            mipLevel: mipLevel,
+            origin: [x, y, layer],
+            aspect: 'all',
+            premultipliedAlpha: premultiplyAlpha
+        }, {
+            width: width,
+            height: height,
+            depthOrArrayLayers: 1
+        });
+    }
+
+    /**
+     * Draws an HTML element into a region of the texture, scaled to it, using the HTML-in-Canvas
+     * API, see {@link Texture#write}.
+     *
+     * @param {WebgpuGraphicsDevice} device - The graphics device.
+     * @param {HTMLElement} element - The element.
+     * @param {{ mipLevel: number, layer: number, x: number, y: number, width: number, height: number }} region - The
+     * region to write.
+     * @param {boolean} premultiplyAlpha - True to premultiply the color of the element by its alpha.
+     */
+    writeElement(device, element, region, premultiplyAlpha) {
+        const { mipLevel, layer, x, y, width, height } = region;
+        const dst = {
+            texture: this.gpuTexture,
+            mipLevel: mipLevel,
+            origin: [x, y, layer],
+            aspect: 'all',
+            premultipliedAlpha: premultiplyAlpha
+        };
+
+        // submit existing scheduled commands to the queue before copying to preserve the order
+        device.submit();
+
+        Debug.trace(TRACEID_RENDER_QUEUE, `ELEMENT-TO-TEX: mip:${mipLevel} ${this.texture.name}`);
+        const queue = device.wgpu.queue;
+        if (queue.drawElementImageToTexture) {
+            queue.drawElementImageToTexture({ source: element }, { ...dst, size: { width, height } });
+        } else {
+            // Chrome 154 and earlier
+            queue.copyElementImageToTexture({ source: element }, { destination: dst, width, height });
+        }
+    }
+
+    /**
+     * Generates the mipmaps of the texture from its mip level 0, with the filter the texture
+     * specifies by {@link Texture#mipmapFilter}.
+     *
+     * @param {WebgpuGraphicsDevice} device - The graphics device.
+     * @param {number} [layer] - The cubemap face or array layer to generate the mipmaps of. When
+     * not specified, they are generated for all of them.
+     */
+    generateMipmaps(device, layer) {
+        device.mipmapRenderer.generate(this, layer, this.texture.mipmapFilter);
+    }
+
     read(x, y, width, height, options) {
 
         const mipLevel = options.mipLevel ?? 0;
