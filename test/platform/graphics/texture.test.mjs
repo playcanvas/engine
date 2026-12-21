@@ -271,6 +271,53 @@ describe('Texture', function () {
             texture.destroy();
         });
 
+        it('keeps a first region write, in a zeroed copy of the level', function () {
+            const texture = createTexture();
+            texture.write(new Uint8Array(2 * 2 * 4).fill(9), { mipLevel: 0, x: 2, y: 2, width: 2, height: 2 });
+            const kept = texture.getCpuLevel(0);
+            expect(kept).to.have.lengthOf(4 * 4 * 4);
+            expect(kept[(2 * 4 + 2) * 4]).to.equal(9);
+            expect(kept[0]).to.equal(0);
+            texture.destroy();
+        });
+
+        it('copies a region of 4x4 blocks into the kept level of a compressed format', function () {
+            const texture = createTexture({ width: 8, height: 8, format: PIXELFORMAT_DXT1 });
+            texture.write(new Uint8Array(32));
+            texture.write(new Uint8Array(8).fill(5), { mipLevel: 0, x: 4, y: 4, width: 4, height: 4 });
+            const kept = texture.getCpuLevel(0);
+            expect(Array.from(kept.subarray(24, 32))).to.deep.equal(new Array(8).fill(5));
+            expect(kept[0]).to.equal(0);
+            texture.destroy();
+        });
+
+        it('writes a browser source again with the options it was written with', function () {
+            global.HTMLCanvasElement = window.HTMLCanvasElement;
+            const texture = createTexture();
+            const images = [];
+            texture.impl.writeImage = (d, source, region, sourceX, sourceY, flipY) => images.push({ sourceX, flipY });
+            const canvas = document.createElement('canvas');
+            canvas.width = 5;
+            canvas.height = 4;
+            texture.write(canvas, { sourceX: 1, flipY: true });
+            texture.restoreContent();
+            expect(images).to.deep.equal([{ sourceX: 1, flipY: true }, { sourceX: 1, flipY: true }]);
+            delete global.HTMLCanvasElement;
+            texture.destroy();
+        });
+
+        it('writes back only the mip levels the texture has', function () {
+            const levels = [new Uint8Array(4 * 4 * 4), new Uint8Array(2 * 2 * 4), new Uint8Array(4)];
+            const texture = createTexture({ mipmaps: true, levels });
+            texture.mipmaps = false;
+            const written = [];
+            texture.impl.writeData = (d, data, region) => written.push(region.mipLevel);
+            texture.restoreContent();
+            expect(written).to.deep.equal([0]);
+            expect(texture.cpuLevelCount).to.equal(3);
+            texture.destroy();
+        });
+
         it('drops the copy when resized', function () {
             const texture = createTexture({ levels: [new Uint8Array(4 * 4 * 4)] });
             texture.resize(8, 8);
@@ -288,7 +335,7 @@ describe('Texture', function () {
             Object.setPrototypeOf(bitmap, ImageBitmapClass.prototype);
 
             const texture = createTexture();
-            texture._cpuData[0] = bitmap;
+            texture._cpuData.set(0, { data: bitmap });
             texture.releaseCpuCopy();
             expect(bitmap.closed).to.be.true;
             expect(texture.keepCpuCopy).to.be.false;

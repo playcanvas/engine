@@ -50,6 +50,25 @@ import { TextureView } from './texture-view.js';
  * @ignore
  */
 
+/**
+ * The data of a mip level of a face, layer or texture kept in the CPU copy, with the options a
+ * browser source is written again with, as it was written. The data is null when it could not be
+ * kept.
+ *
+ * @typedef {object} CpuEntry
+ * @property {TextureData|TextureSource|null} data - The kept data or browser source.
+ * @property {number} [sourceX] - The left edge of the part of a browser source written.
+ * @property {number} [sourceY] - The top edge of the part of a browser source written.
+ * @property {boolean} [flipY] - Whether a browser source is flipped vertically.
+ * @property {boolean} [premultiplyAlpha] - Whether the color of a browser source is premultiplied
+ * by its alpha.
+ * @ignore
+ */
+
+// the key of the CPU copy entry of a mip level of a cubemap face or array layer (0 for other
+// textures), as textures have fewer than 32 mip levels
+const cpuKey = (mipLevel, layer) => layer * 32 + mipLevel;
+
 let id = 0;
 
 // depth and stencil formats, which Texture#write does not support
@@ -186,18 +205,19 @@ class Texture {
 
     /**
      * The data written to the texture, kept in CPU memory to write it again when the texture is
-     * created again, for example after a lost context. In the form of the `levels` option of the
-     * constructor: per mip level, the data of a 2D or volume texture, or an array of the data of
-     * each face of a cubemap or each layer of an array texture. Null when no copy is kept.
+     * created again, for example after a lost context: an entry for each written mip level of
+     * each cubemap face, array layer or other texture, by `cpuKey`. A mip level not written
+     * has no entry. Null when no copy is kept.
      *
-     * @type {TextureLevel[]|null}
+     * @type {Map<number, CpuEntry>|null}
      * @private
      */
     _cpuData = null;
 
     /**
-     * The browser sources set by {@link Texture#setSource}, in the form of {@link _cpuData}, which
-     * {@link Texture#upload} writes again, such as the current frame of a video.
+     * The browser sources set by {@link Texture#setSource}, in the form of the `levels` option of
+     * the constructor, which {@link Texture#upload} writes again, such as the current frame of a
+     * video.
      *
      * @type {TextureLevel[]|null}
      * @private
@@ -510,7 +530,7 @@ class Texture {
 
         // the CPU copy holds the levels by reference, as written
         this._keepCpuCopy = options.keepCpuCopy ?? true;
-        this._cpuData = this._keepCpuCopy ? [] : null;
+        this._cpuData = this._keepCpuCopy ? new Map() : null;
 
         this._createImpl();
 
@@ -567,7 +587,7 @@ class Texture {
     set keepCpuCopy(value) {
         if (this._keepCpuCopy !== value) {
             this._keepCpuCopy = value;
-            this._cpuData = value ? [] : null;
+            this._cpuData = value ? new Map() : null;
         }
     }
 
@@ -588,17 +608,14 @@ class Texture {
      * @ignore
      */
     releaseCpuCopy() {
-        const release = (levels) => {
-            levels?.forEach((level) => {
-                if (Array.isArray(level)) {
-                    level.forEach(releaseSource);
-                } else {
-                    releaseSource(level);
-                }
-            });
-        };
-        release(this._cpuData);
-        release(this._sources);
+        this._cpuData?.forEach(entry => releaseSource(entry.data));
+        this._sources?.forEach((level) => {
+            if (Array.isArray(level)) {
+                level.forEach(releaseSource);
+            } else {
+                releaseSource(level);
+            }
+        });
         this._sources = null;
         this.keepCpuCopy = false;
     }
@@ -650,9 +667,10 @@ class Texture {
      * @ignore
      */
     restoreContent() {
-        const levels = this._cpuData ?? this._sources;
-        if (levels) {
-            this._writeLevels(levels);
+        if (this._cpuData) {
+            this._writeCpuData();
+        } else if (this._sources) {
+            this._writeLevels(this._sources);
         }
     }
 
@@ -678,7 +696,7 @@ class Texture {
             this._destroyImpl();
 
             // the content does not fit the new size
-            this._cpuData = this._keepCpuCopy ? [] : null;
+            this._cpuData = this._keepCpuCopy ? new Map() : null;
             this._sources = null;
 
             this._width = Math.floor(width);
@@ -1309,36 +1327,86 @@ class Texture {
      * level, the data of a 2D or volume texture, or an array of the data of each face of a
      * cubemap or each layer of an array texture. A full mip chain is written as it is. Otherwise
      * the mipmaps are generated from mip level 0 when the texture has them, and the supplied
-     * levels are written over them.
+     * levels are written over them. Levels beyond the mip levels of the texture are not written.
      *
      * @param {TextureLevel[]} levels - The levels.
      * @private
      */
     _writeLevels(levels) {
         const layered = this._cubemap || this.array;
-        const layers = this._cubemap ? 6 : Math.max(1, this._arrayLength);
-        const generate = levels.length < this._numLevels;
-
-        for (let mipLevel = 0; mipLevel < levels.length; mipLevel++) {
+        const layers = this._layerCount;
+        const count = Math.min(levels.length, this._numLevels);
+        for (let mipLevel = 0; mipLevel < count; mipLevel++) {
             const level = levels[mipLevel];
-            if (!level) {
-                continue;
-            }
-            for (let layer = 0; layer < layers; layer++) {
-                const data = layered ? level[layer] : level;
-                if (data && isSourceReady(data)) {
-                    const options = this._sourceOptions(data);
-                    if (!(mipLevel === 0 && generate)) {
-                        options.mipLevel = mipLevel;
-                    }
-                    if (this._cubemap) {
-                        options.face = layer;
-                    } else if (this.array) {
-                        options.layer = layer;
-                    }
-                    this.write(data, options);
+            if (level) {
+                for (let layer = 0; layer < layers; layer++) {
+                    this._writeLevel(layered ? level[layer] : level, null, mipLevel, layer, count);
                 }
             }
+        }
+    }
+
+    /**
+     * Writes the CPU copy to the texture, each browser source with the options it was written
+     * with, as `_writeLevels` writes levels.
+     *
+     * @private
+     */
+    _writeCpuData() {
+        const cpuData = /** @type {Map<number, CpuEntry>} */ (this._cpuData);
+        const layers = this._layerCount;
+        const count = Math.min(this.cpuLevelCount, this._numLevels);
+        for (let mipLevel = 0; mipLevel < count; mipLevel++) {
+            for (let layer = 0; layer < layers; layer++) {
+                const entry = cpuData.get(cpuKey(mipLevel, layer));
+                if (entry) {
+                    this._writeLevel(entry.data, ArrayBuffer.isView(entry.data) ? null : entry, mipLevel, layer, count);
+                }
+            }
+        }
+    }
+
+    /**
+     * The number of layers of the texture: the faces of a cubemap, the layers of an array texture,
+     * 1 for other textures.
+     *
+     * @type {number}
+     * @private
+     */
+    get _layerCount() {
+        return this._cubemap ? 6 : Math.max(1, this._arrayLength);
+    }
+
+    /**
+     * Writes the data of a mip level of a face, layer or texture, of a set of written mip levels:
+     * mip level 0 generates the mipmaps when the set is not a full mip chain.
+     *
+     * @param {TextureData|TextureSource|null} data - The data or browser source, nothing written
+     * when null or a video which is not ready.
+     * @param {CpuEntry|null} entry - The CPU copy entry with the options to write a browser source
+     * with, or null for the premultiplied alpha the texture specifies.
+     * @param {number} mipLevel - The mip level.
+     * @param {number} layer - The cubemap face or array layer, 0 for other textures.
+     * @param {number} count - The number of mip levels written.
+     * @private
+     */
+    _writeLevel(data, entry, mipLevel, layer, count) {
+        if (data && isSourceReady(data)) {
+            const options = entry ? {
+                sourceX: entry.sourceX,
+                sourceY: entry.sourceY,
+                flipY: entry.flipY,
+                premultiplyAlpha: entry.premultiplyAlpha
+            } : this._sourceOptions(data);
+            if (mipLevel > 0 || count >= this._numLevels) {
+                options.mipLevel = mipLevel;
+            }
+            if (this._cubemap) {
+                options.face = layer;
+            } else if (this.array) {
+                options.layer = layer;
+            }
+            this.write(data, options);
         }
     }
 
@@ -1356,10 +1424,12 @@ class Texture {
     }
 
     /**
-     * Keeps written data in the CPU copy: a write of a whole mip level of a face, layer or texture
-     * by reference, and a region of typed array data copied into the typed array the copy holds
-     * for it. A region of a browser source, or one written with options the texture would not
-     * write it with again, cannot be kept, so the copy drops that mip level.
+     * Keeps written data in the CPU copy. A write of a whole mip level of a face, layer or texture
+     * is kept by reference, a browser source with the options to write it again. A region of
+     * typed array data is copied into the typed array the copy holds for the mip level, created
+     * zeroed, as the storage of a texture is, when the mip level was not written before. A region
+     * of a browser source, or of typed array data over a kept browser source, cannot be kept, so
+     * the copy drops that mip level.
      *
      * @param {TextureData|TextureSource} source - The written data or browser source.
      * @param {object} options - The write options.
@@ -1369,47 +1439,56 @@ class Texture {
      */
     _keepWritten(source, options, region) {
         const { mipLevel, layer, x, y, z, width, height, depth } = region;
-        const levels = /** @type {TextureLevel[]} */ (this._cpuData);
-        const layered = this._cubemap || this.array;
+        const cpuData = /** @type {Map<number, CpuEntry>} */ (this._cpuData);
+        const key = cpuKey(mipLevel, layer);
         const levelWidth = TextureUtils.calcLevelDimension(this._width, mipLevel);
         const levelHeight = TextureUtils.calcLevelDimension(this._height, mipLevel);
         const levelDepth = this._volume ? TextureUtils.calcLevelDimension(this._depth, mipLevel) : 1;
 
-        const set = (value) => {
-            if (layered) {
-                levels[mipLevel] ??= new Array(this._cubemap ? 6 : this._arrayLength).fill(null);
-                levels[mipLevel][layer] = value;
-            } else {
-                levels[mipLevel] = value;
-            }
-        };
-
+        const typed = ArrayBuffer.isView(source);
         if (x === 0 && y === 0 && width === levelWidth && height === levelHeight && depth === levelDepth) {
 
-            // a browser source is written again as it is, so one written with a crop, flipped, or
-            // with alpha other than the texture specifies cannot be kept
-            const asIs = ArrayBuffer.isView(source) || (!options.sourceX && !options.sourceY && !options.flipY &&
-                !!options.premultiplyAlpha === !!this._sourceOptions(source).premultiplyAlpha);
-            set(asIs ? source : null);
+            // a browser source is written again with its crop, orientation and alpha
+            if (typed) {
+                cpuData.set(key, { data: source });
+            } else {
+                const { sourceX, sourceY, flipY, premultiplyAlpha } = options;
+                cpuData.set(key, { data: source, sourceX, sourceY, flipY, premultiplyAlpha: !!premultiplyAlpha });
+            }
             return;
         }
 
-        // copy a region of typed array data into the kept typed array of the mip level
-        const kept = layered ? levels[mipLevel]?.[layer] : levels[mipLevel];
-        const pixelSize = pixelFormatInfo.get(this._format)?.size;
-        if (ArrayBuffer.isView(source) && ArrayBuffer.isView(kept) && pixelSize && !this._compressed) {
-            const src = new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
-            const dst = new Uint8Array(kept.buffer, kept.byteOffset, kept.byteLength);
-            const rowSize = width * pixelSize;
-            for (let slice = 0; slice < depth; slice++) {
-                for (let row = 0; row < height; row++) {
-                    const srcOffset = (slice * height + row) * rowSize;
-                    const dstOffset = (((z + slice) * levelHeight + y + row) * levelWidth + x) * pixelSize;
-                    dst.set(src.subarray(srcOffset, srcOffset + rowSize), dstOffset);
-                }
+        // a region of typed array data, copied into the kept typed array of the mip level, created
+        // zeroed when the mip level was not written before
+        const formatInfo = pixelFormatInfo.get(this._format);
+        if (typed && !cpuData.has(key) && formatInfo) {
+            const byteSize = TextureUtils.calcLevelGpuSize(levelWidth, levelHeight, levelDepth, this._format);
+            cpuData.set(key, { data: new (getPixelFormatArrayType(this._format))(new ArrayBuffer(byteSize)) });
+        }
+
+        const kept = cpuData.get(key)?.data;
+        if (!typed || !ArrayBuffer.isView(kept) || !formatInfo) {
+            cpuData.set(key, { data: null });
+            return;
+        }
+
+        // copy the rows of pixels, or of 4x4 blocks of a compressed format
+        const blockSize = formatInfo.blockSize;
+        const unit = blockSize ? 4 : 1;
+        const unitSize = blockSize ?? formatInfo.size;
+        const columns = Math.ceil(width / unit);
+        const rows = Math.ceil(height / unit);
+        const levelColumns = Math.ceil(levelWidth / unit);
+        const levelRows = Math.ceil(levelHeight / unit);
+        const rowSize = columns * unitSize;
+        const src = new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+        const dst = new Uint8Array(kept.buffer, kept.byteOffset, kept.byteLength);
+        for (let slice = 0; slice < depth; slice++) {
+            for (let row = 0; row < rows; row++) {
+                const srcOffset = (slice * rows + row) * rowSize;
+                const dstOffset = (((z + slice) * levelRows + y / unit + row) * levelColumns + x / unit) * unitSize;
+                dst.set(src.subarray(srcOffset, srcOffset + rowSize), dstOffset);
             }
-        } else {
-            set(null);
         }
     }
 
@@ -1458,7 +1537,7 @@ class Texture {
         const height = TextureUtils.calcLevelDimension(this._height, level);
         const depth = this._volume ? TextureUtils.calcLevelDimension(this._depth, level) : 1;
         const byteSize = TextureUtils.calcLevelGpuSize(width, height, depth, this._format);
-        const kept = this._cubemap ? this._cpuData?.[level]?.[face] : this._cpuData?.[level];
+        const kept = this._cpuData?.get(cpuKey(level, this._cubemap ? face : 0))?.data;
         const data = (ArrayBuffer.isView(kept) && kept.byteLength === byteSize) ? kept :
             new (getPixelFormatArrayType(this._format))(new ArrayBuffer(byteSize));
 
@@ -1481,7 +1560,7 @@ class Texture {
             const options = this._cubemap ? { face: lock.face } : {};
 
             // mip level 0 generates the mipmaps, unless more mip levels are supplied
-            if (lock.level > 0 || (this._cpuData?.length ?? 0) > 1) {
+            if (lock.level > 0 || this.cpuLevelCount > 1) {
                 options.mipLevel = lock.level;
             }
             this.write(lock.data, options);
@@ -1588,7 +1667,11 @@ class Texture {
      * @ignore
      */
     get cpuLevelCount() {
-        return this._cpuData?.length ?? 0;
+        let count = 0;
+        this._cpuData?.forEach((entry, key) => {
+            count = Math.max(count, key % 32 + 1);
+        });
+        return count;
     }
 
     /**
@@ -1601,7 +1684,19 @@ class Texture {
      * @ignore
      */
     getCpuLevel(mipLevel) {
-        return this._cpuData?.[mipLevel] ?? null;
+        const cpuData = this._cpuData;
+        if (!cpuData) {
+            return null;
+        }
+        if (this._cubemap || this.array) {
+            const layers = this._cubemap ? 6 : this._arrayLength;
+            const level = [];
+            for (let layer = 0; layer < layers; layer++) {
+                level.push(cpuData.get(cpuKey(mipLevel, layer))?.data ?? null);
+            }
+            return level.some(Boolean) ? level : null;
+        }
+        return cpuData.get(cpuKey(mipLevel, 0))?.data ?? null;
     }
 
     /**
@@ -1643,7 +1738,7 @@ class Texture {
                 }
             }
         } else if (this._cpuData) {
-            this._writeLevels(this._cpuData);
+            this._writeCpuData();
         }
     }
 
