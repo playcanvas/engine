@@ -191,34 +191,64 @@ class VatRenderer {
      */
     static instanceAttributes = vatInstanceAttributes;
 
-    /** @type {AppBase} */
+    /**
+     * @type {AppBase}
+     * @private
+     */
     _app;
 
-    /** @type {VatResource} */
+    /**
+     * @type {VatResource}
+     * @private
+     */
     _resource;
 
-    /** @type {Material} */
+    /**
+     * @type {Material}
+     * @private
+     */
     _material;
 
-    /** @type {Entity} */
+    /**
+     * @type {Entity}
+     * @private
+     */
     _entity;
 
-    /** @type {MeshInstance} */
+    /**
+     * @type {MeshInstance}
+     * @private
+     */
     _meshInstance;
 
-    /** @type {VertexBuffer|null} */
+    /**
+     * @type {VertexBuffer|null}
+     * @private
+     */
     _vertexBuffer = null;
 
-    /** @type {VertexFormat} */
+    /**
+     * @type {VertexFormat}
+     * @private
+     */
     _format;
 
-    /** @type {Float32Array} */
+    /**
+     * @type {Float32Array}
+     * @private
+     */
     _instanceFloats = new Float32Array(0);
 
-    /** @type {Uint8Array} */
+    /**
+     * @type {Uint8Array}
+     * @private
+     */
     _instanceBytes = new Uint8Array(0);
 
-    /** @type {boolean} */
+    /**
+     * @type {boolean}
+     * @private
+     */
     _blending;
 
     // offsets in floats into the per instance data, and its stride in floats
@@ -232,6 +262,7 @@ class VatRenderer {
      * The custom per instance fields.
      *
      * @type {Map<string, { components: number, bytes: number, offset: number, array: Float32Array|Uint8Array }>}
+     * @private
      */
     _fields = new Map();
 
@@ -332,6 +363,7 @@ class VatRenderer {
      * @param {AppBase} app - The application.
      * @param {VatInstanceField[]} instanceFields - The custom fields.
      * @returns {VertexFormat} The format.
+     * @private
      */
     _createFormat(app, instanceFields) {
 
@@ -606,6 +638,7 @@ class VatRenderer {
      *
      * @param {number|string} animation - The index or the name of the animation.
      * @returns {number} The index, clamped to the valid range.
+     * @private
      */
     _animationIndex(animation) {
         const index = typeof animation === 'string' ? this._resource.getAnimationIndex(animation) : animation;
@@ -618,6 +651,7 @@ class VatRenderer {
      *
      * @param {number} index - The index of the character.
      * @returns {boolean} True when fading.
+     * @private
      */
     _fading(index) {
         return this._blending && this._fadeDuration[index] > 0;
@@ -907,6 +941,7 @@ class VatRenderer {
      * @param {number} animationIndex - The index of the animation.
      * @param {number} time - The playback time in seconds.
      * @returns {number} The frame.
+     * @private
      */
     _frame(animationIndex, time) {
         const animation = this._resource.animations[animationIndex];
@@ -921,6 +956,8 @@ class VatRenderer {
     /**
      * Writes the world matrix of all rendered characters into the per instance data, and updates
      * the bounds covering the crowd.
+     *
+     * @private
      */
     _updateTransforms() {
 
@@ -970,6 +1007,8 @@ class VatRenderer {
 
     /**
      * Copies the custom per instance fields of all rendered characters into the per instance data.
+     *
+     * @private
      */
     _updateFields() {
         const count = this._count;

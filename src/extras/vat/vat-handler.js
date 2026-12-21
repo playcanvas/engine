@@ -41,6 +41,7 @@ class VatHandler extends ResourceHandler {
      * @param {ResourceHandlerCallback} callback - The callback used when the resource is loaded or
      * an error occurs.
      * @param {Asset} [asset] - Optional asset that is passed by ResourceLoader.
+     * @ignore
      */
     load(url, callback, asset) {
         const original = typeof url === 'string' ? url : url.original;
@@ -78,6 +79,7 @@ class VatHandler extends ResourceHandler {
      * @param {string} url - The URL of the resource.
      * @param {{ data: VatData, albedoImage: ImageBitmap|null }} data - The data from {@link load}.
      * @returns {VatResource} The created resource.
+     * @ignore
      */
     open(url, data) {
         return new VatResource(this.app.graphicsDevice, data.data, data.albedoImage);

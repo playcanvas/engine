@@ -376,7 +376,10 @@ const assemble = (data, albedo) => {
  * const resource = await VatResource.fromArrayBuffer(app.graphicsDevice, buffer);
  */
 class VatBaker {
-    /** @type {AppBase} */
+    /**
+     * @type {AppBase}
+     * @private
+     */
     _app;
 
     /**
