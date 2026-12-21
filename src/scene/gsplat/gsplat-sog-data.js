@@ -75,13 +75,15 @@ class GSplatSogIterator {
         const v3 = meta.version === 3;
         // v2 and v3 dequantize through codebooks, v1 through min/max ranges
         const codebooks = meta.version >= 2;
-        const means_l_data = p && data.means_l._levels[0];
-        const means_u_data = p && data.means_u._levels[0];
-        const quats_data = r && data.quats._levels[0];
-        const scales_data = s && data.scales._levels[0];
-        const sh0_data = c && data.sh0._levels[0];
-        const sh_labels_data = sh && data.sh_labels._levels[0];
-        const sh_centroids_data = sh && data.sh_centroids._levels[0];
+        // the pixels of the textures, read back from the GPU by decompress
+        const pixels = data._pixels;
+        const means_l_data = p && pixels.means_l;
+        const means_u_data = p && pixels.means_u;
+        const quats_data = r && pixels.quats;
+        const scales_data = s && pixels.scales;
+        const sh0_data = c && pixels.sh0;
+        const sh_labels_data = sh && pixels.sh_labels;
+        const sh_centroids_data = sh && pixels.sh_centroids;
 
         const norm = Math.SQRT2;
 
@@ -261,6 +263,15 @@ class GSplatSogData {
     _centers = null;
 
     /**
+     * The pixels of the textures, read back from the GPU while {@link decompress} runs, as
+     * typed arrays by texture name.
+     *
+     * @type {Object<string, Uint8Array|Uint32Array>|null}
+     * @private
+     */
+    _pixels = null;
+
+    /**
      * Recovery waits that must also finish if this data is destroyed before the device recovers.
      *
      * @type {Set<() => void> | null}
@@ -379,16 +390,18 @@ class GSplatSogData {
         // copy back gpu texture data so cpu iterator has access to it (v3 blind data is only read
         // on the GPU, through the generated getBlind_<name>() accessors)
         const { means_l, means_u, quats, scales, sh0, sh_labels, sh_centroids } = this;
-        means_l._levels[0] = await readImageDataAsync(means_l);
-        means_u._levels[0] = await readImageDataAsync(means_u);
-        quats._levels[0] = await readImageDataAsync(quats);
-        scales._levels[0] = await readImageDataAsync(scales);
-        sh0._levels[0] = await readImageDataAsync(sh0);
+        const pixels = this._pixels = {
+            means_l: await readImageDataAsync(means_l),
+            means_u: await readImageDataAsync(means_u),
+            quats: await readImageDataAsync(quats),
+            scales: await readImageDataAsync(scales),
+            sh0: await readImageDataAsync(sh0)
+        };
 
         // allocate spherical harmonics data
         if (shBands > 0) {
-            sh_labels._levels[0] = await readImageDataAsync(sh_labels);
-            sh_centroids._levels[0] = await readImageDataAsync(sh_centroids);
+            pixels.sh_labels = await readImageDataAsync(sh_labels);
+            pixels.sh_centroids = await readImageDataAsync(sh_centroids);
 
             const shMembers = [];
             for (let i = 0; i < restCount; ++i) {
@@ -457,6 +470,9 @@ class GSplatSogData {
                 storage: data[name]
             };
         });
+
+        // the pixels are only needed to decompress
+        this._pixels = null;
 
         const result = new GSplatData([{
             name: 'vertex',

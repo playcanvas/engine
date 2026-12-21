@@ -2235,7 +2235,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
         if (flags & TEXPROPERTY_MIN_FILTER) {
             let filter = texture._minFilter;
-            if (!texture._mipmaps || (texture._compressed && texture._levels.length === 1)) {
+            if (!texture._mipmaps || (texture._compressed && texture.cpuLevelCount === 1)) {
                 if (filter === FILTER_NEAREST_MIPMAP_NEAREST || filter === FILTER_NEAREST_MIPMAP_LINEAR) {
                     filter = FILTER_NEAREST;
                 } else if (filter === FILTER_LINEAR_MIPMAP_NEAREST || filter === FILTER_LINEAR_MIPMAP_LINEAR) {

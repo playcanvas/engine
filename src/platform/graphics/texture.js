@@ -1420,6 +1420,30 @@ class Texture {
     }
 
     /**
+     * The number of mip levels the CPU data of the texture has entries for. Engine code reads the
+     * CPU data through this and {@link Texture#getCpuLevel}, not the storage behind them.
+     *
+     * @type {number}
+     * @ignore
+     */
+    get cpuLevelCount() {
+        return this._levels.length;
+    }
+
+    /**
+     * Returns the CPU data of a mip level, in the form of the `levels` option of the constructor:
+     * the data of a 2D or volume texture, or an array of the data of each face of a cubemap or each
+     * layer of an array texture. Entries without data are null.
+     *
+     * @param {number} mipLevel - The mip level.
+     * @returns {*} The CPU data of the mip level.
+     * @ignore
+     */
+    getCpuLevel(mipLevel) {
+        return this._levels[mipLevel];
+    }
+
+    /**
      * Get the pixel data of the texture. If this is a cubemap then an array of 6 images will be
      * returned otherwise a single image.
      *

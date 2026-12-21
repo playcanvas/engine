@@ -12,8 +12,8 @@ import { GSplatSogResource } from '../../src/scene/gsplat/gsplat-sog-resource.js
 import { GSplatOctreeResource } from '../../src/scene/gsplat-unified/gsplat-octree.resource.js';
 import { installGsplatChunks } from '../gsplat-chunks.mjs';
 
-// A fake RGBA8 texture whose CPU-side level the iterator reads.
-const tex = (rgba, width = rgba.length / 4) => ({ _levels: [Uint8Array.from(rgba)], width, height: 1 });
+// A fake RGBA8 texture, with the pixels the iterator reads.
+const tex = (rgba, width = rgba.length / 4) => ({ pixels: Uint8Array.from(rgba), width, height: 1 });
 
 // The writer's mid-tread exp-map encode (splat-transform src/lib/utils/quat-expmap.ts).
 const encodeExpMap = (w, x, y, z) => {
@@ -57,6 +57,15 @@ const makeData = (rot, alphaIndex = 0, extraMeta = {}) => {
     return data;
 };
 
+// An iterator of the data, reading the pixels of its fake textures, as decompress provides them.
+const createIter = (data, ...args) => {
+    data._pixels = {};
+    for (const name of ['means_l', 'means_u', 'quats', 'scales', 'sh0', 'sh_labels', 'sh_centroids']) {
+        data._pixels[name] = data[name]?.pixels;
+    }
+    return data.createIter(...args);
+};
+
 describe('GSplatSogData v3', function () {
     it('recognizes the 4-band palette width', function () {
         expect(GSplatSogData.calcBands(1536)).to.equal(4);
@@ -65,7 +74,7 @@ describe('GSplatSogData v3', function () {
 
     it('decodes the identity rotation exactly', function () {
         const r = new Quat();
-        makeData([128, 128, 128]).createIter(null, r).read(0);
+        createIter(makeData([128, 128, 128]), null, r).read(0);
         expect([r.x, r.y, r.z, r.w]).to.deep.equal([0, 0, 0, 1]);
     });
 
@@ -78,7 +87,7 @@ describe('GSplatSogData v3', function () {
         ];
         for (const q of cases) {
             const r = new Quat();
-            makeData(encodeExpMap(q.w, q.x, q.y, q.z)).createIter(null, r).read(0);
+            createIter(makeData(encodeExpMap(q.w, q.x, q.y, q.z)), null, r).read(0);
             const dot = Math.abs(q.x * r.x + q.y * r.y + q.z * r.z + q.w * r.w);
             const degrees = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI;
             expect(degrees).to.be.below(1.25);
@@ -89,7 +98,7 @@ describe('GSplatSogData v3', function () {
     it('decodes the opacity byte as (b / 204)^2, exact at 0 and 1, up to 1.5625', function () {
         const c = new Vec4();
         const read = (b) => {
-            makeData([128, 128, 128], b).createIter(null, null, null, c).read(0);
+            createIter(makeData([128, 128, 128], b), null, null, null, c).read(0);
             return c.w;
         };
         expect(read(0)).to.equal(0);
@@ -144,7 +153,7 @@ describe('GSplatSogData v3', function () {
         for (let k = 0; k < 24; k++) centroids.push(k, 24 + k, 48 + k, 255);
         data.sh_centroids = tex(centroids, 64 * 24);
         const sh = new Float32Array(72);
-        data.createIter(null, null, null, null, sh).read(0);
+        createIter(data, null, null, null, null, sh).read(0);
         expect(Array.from(sh)).to.deep.equal(Array.from({ length: 72 }, (_, i) => i));
     });
 
@@ -154,7 +163,7 @@ describe('GSplatSogData v3', function () {
         // mode 0 (w omitted), components 0 -> identity
         data.quats = tex([128, 128, 128, 252]);
         const r = new Quat();
-        data.createIter(new Vec3(), r).read(0);
+        createIter(data, new Vec3(), r).read(0);
         expect(r.w).to.be.closeTo(1, 1e-3);
     });
 

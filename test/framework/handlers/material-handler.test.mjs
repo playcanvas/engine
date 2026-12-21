@@ -248,7 +248,7 @@ describe('MaterialHandler', function () {
         // the value the placeholder of a map shows in the channel the map samples, in the range 0..1
         const sampledValue = (material, name) => {
             const index = 'rgba'.indexOf(material[`${name}Channel`]);
-            return material[name]._levels[0][index] / 255;
+            return material[name].getCpuLevel(0)[index] / 255;
         };
 
         it('shows the neutral value of each map packed into the channels of one texture asset', async function () {

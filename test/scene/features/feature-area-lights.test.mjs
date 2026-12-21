@@ -66,13 +66,13 @@ describe('Area lights feature', function () {
                 expect(texture.width).to.equal(64);
                 expect(texture.height).to.equal(64);
                 expect(texture.format).to.equal(PIXELFORMAT_RGBA16F);
-                expect(texture._levels[0]).to.have.lengthOf(64 * 64 * 4);
+                expect(texture.getCpuLevel(0)).to.have.lengthOf(64 * 64 * 4);
             }
 
             // the half float bits of the texel at (32, 32) in each table
             const offset = (64 * 32 + 32) * 4;
-            expect(Array.from(texture1._levels[0].subarray(offset, offset + 4))).to.deep.equal([0x3902, 0xb307, 0x3841, 0x34ff]);
-            expect(Array.from(texture2._levels[0].subarray(offset, offset + 4))).to.deep.equal([0x3b0f, 0x1a13, 0x0000, 0x3224]);
+            expect(Array.from(texture1.getCpuLevel(0).subarray(offset, offset + 4))).to.deep.equal([0x3902, 0xb307, 0x3841, 0x34ff]);
+            expect(Array.from(texture2.getCpuLevel(0).subarray(offset, offset + 4))).to.deep.equal([0x3b0f, 0x1a13, 0x0000, 0x3224]);
             sinon.restore();
         });
 
