@@ -35,6 +35,13 @@ export { PROBESOURCE_GBUFFER, PROBESOURCE_SCENE } from './probe-volume/constants
 export { ProbeVolume } from './probe-volume/probe-volume.js';
 export { ProbeVolumeBaker } from './probe-volume/probe-volume-baker.js';
 
+// VERTEX ANIMATION TEXTURES
+export { VatBaker } from './vat/vat-baker.js';
+export { VatHandler } from './vat/vat-handler.js';
+export { setupVatMaterial } from './vat/vat-material.js';
+export { VatRenderer } from './vat/vat-renderer.js';
+export { VatResource } from './vat/vat-resource.js';
+
 // EXPORTERS
 export { UsdzExporter } from './exporters/usdz-exporter.js';
 export { GltfExporter } from './exporters/gltf-exporter.js';

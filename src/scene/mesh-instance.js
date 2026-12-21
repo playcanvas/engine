@@ -84,10 +84,11 @@ const FORMAT_SHADERDEFS = SHADERDEF_UV0 | SHADERDEF_UV1 | SHADERDEF_UV2 | SHADER
     SHADERDEF_UV5 | SHADERDEF_UV6 | SHADERDEF_UV7 | SHADERDEF_VCOLOR | SHADERDEF_TANGENTS;
 
 /**
- * Returns the shader defines that follow the vertex format of a mesh: the texture coordinate sets,
- * vertex colors and tangents it provides.
+ * Returns the shader defines that follow a vertex format: the texture coordinate sets, vertex colors
+ * and tangents it provides. Both the vertex buffer of a mesh and the instancing vertex buffer of a
+ * mesh instance supply them, so for example per instance colors enable vertex colors.
  *
- * @param {VertexBuffer|null} vertexBuffer - The vertex buffer of the mesh.
+ * @param {VertexBuffer|null} vertexBuffer - The vertex buffer.
  * @returns {number} The shader defines.
  */
 const getFormatShaderDefs = (vertexBuffer) => {
@@ -1011,7 +1012,8 @@ class MeshInstance {
             const vertexBuffer = this._mesh.vertexBuffer;
             if (vertexBuffer !== this._debugFormatVertexBuffer) {
                 this._debugFormatVertexBuffer = vertexBuffer;
-                if (getFormatShaderDefs(vertexBuffer) !== (this._shaderDefs & FORMAT_SHADERDEFS)) {
+                const formatShaderDefs = getFormatShaderDefs(vertexBuffer) | getFormatShaderDefs(this.instancingData?.vertexBuffer ?? null);
+                if (formatShaderDefs !== (this._shaderDefs & FORMAT_SHADERDEFS)) {
                     Debug.warnOnce(`The mesh of mesh instance ${this.node?.name ?? ''} has vertex streams its shaders are not set up for: an update added or removed one. Assign the mesh to the mesh instance again: meshInstance.mesh = mesh. See Mesh#update.`);
                 }
             }
@@ -1134,7 +1136,8 @@ class MeshInstance {
     }
 
     /**
-     * Takes the shader defines that follow the vertex format of the mesh from its vertex buffer.
+     * Takes the shader defines that follow the vertex format from the vertex buffer of the mesh and
+     * the instancing vertex buffer.
      *
      * @param {VertexBuffer|null} vertexBuffer - The vertex buffer of the mesh.
      * @private
@@ -1143,7 +1146,8 @@ class MeshInstance {
         Debug.call(() => {
             this._debugFormatVertexBuffer = vertexBuffer;
         });
-        this._updateShaderDefs((this._shaderDefs & ~FORMAT_SHADERDEFS) | getFormatShaderDefs(vertexBuffer));
+        const formatShaderDefs = getFormatShaderDefs(vertexBuffer) | getFormatShaderDefs(this.instancingData?.vertexBuffer ?? null);
+        this._updateShaderDefs((this._shaderDefs & ~FORMAT_SHADERDEFS) | formatShaderDefs);
     }
 
     /**
@@ -1609,6 +1613,9 @@ class MeshInstance {
             this.instancingData = null;
             this.cull = true;
         }
+
+        // the instancing vertex buffer can provide vertex colors or texture coordinates per instance
+        this._updateFormatShaderDefs(this._mesh?.vertexBuffer ?? null);
 
         this._updateShaderDefs(this._applyInstanceIndexDef(vertexBuffer instanceof VertexBuffer ?
             (this._shaderDefs | SHADERDEF_INSTANCING) :

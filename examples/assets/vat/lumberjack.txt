@@ -7,5 +7,5 @@ Author: Daz (https://sketchfab.com/Darren.Hogan)
 It's distributed under CC license:
 https://creativecommons.org/licenses/by/4.0/
 
-lumberjack.vat was generated from this file by the converter in scripts/esm/vat/vat-converter.mjs,
+lumberjack.vat was generated from this file by VatBaker (src/extras/vat/vat-baker.js),
 sampled at 10 frames per second.
