@@ -312,7 +312,7 @@ These apply to hot paths (see section 6), where per-frame garbage causes collect
   - `npm run lint`
   - `npm run check:thumbnails`
   - `npm run check:images -- --base <base-branch>`
-  - `npm run typecheck`, after `npm run build:types` in the root, when the change affects the API the examples use
+  - `npm run typecheck`, after `npm run build:types` in the root, which type checks the JSDoc types of the example code against the engine types
 
 ### 21. When Authoring Scripts
 
