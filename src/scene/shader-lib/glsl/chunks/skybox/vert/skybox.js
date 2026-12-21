@@ -39,22 +39,23 @@ void main(void) {
 
     #else
 
-        view[3][0] = view[3][1] = view[3][2] = 0.0;
-        vViewDir = aPosition.xyz * cubeMapRotationMatrix;
+        // a triangle covering the screen, its positions in clip space. The direction of each corner
+        // is rebuilt from the sky projection, which includes its off-center terms, the jitter and
+        // the flip of the target, on the plane z = -1 of the view: x = (ndc.x + P[2][0]) / P[0][0]
+        gl_Position = vec4(aPosition.xy, 0.0, 1.0);
+        vec3 viewDir = vec3(
+            (aPosition.x + matrix_projectionSkybox[2][0]) / matrix_projectionSkybox[0][0],
+            (aPosition.y + matrix_projectionSkybox[2][1]) / matrix_projectionSkybox[1][1],
+            -1.0
+        );
+
+        // into the world with the transpose of the rotation of the view, then into the sky
+        vViewDir = (viewDir * mat3(view)) * cubeMapRotationMatrix;
 
         #ifdef SKY_FISHEYE
-            // Bypass matrix_projectionSkybox which degenerates at extreme FOVs.
-            // Use a fixed ~90° perspective (p00=p11=1) so the box always covers the
-            // screen. The fragment shader recomputes view direction from screen
-            // coordinates, so only rasterization coverage matters here.
-            vec4 viewPos = view * aPosition;
-            vClipXYW = vec3(viewPos.xy, -viewPos.z);
-
-            // apply the per-pass target flip, so the rasterized position (and winding, which the
-            // renderer compensates for) matches the target orientation
-            gl_Position = vec4(viewPos.x, viewPos.y * projectionFlipY, 0.0, -viewPos.z);
-        #else
-            gl_Position = matrix_projectionSkybox * (view * aPosition);
+            // the fragment shader rebuilds the direction from the clip position before the flip of
+            // the target, as the fisheye projection of the camera has none
+            vClipXYW = vec3(aPosition.x, aPosition.y * projectionFlipY, 1.0);
         #endif
 
         #ifdef PREPASS_PASS

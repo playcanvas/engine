@@ -42,29 +42,31 @@ export default /* wgsl */`
 
         #else
 
-            view[3][0] = 0.0;
-            view[3][1] = 0.0;
-            view[3][2] = 0.0;
-            output.vViewDir = input.aPosition.xyz * uniform.cubeMapRotationMatrix;
+            // a triangle covering the screen, its positions in clip space. The direction of each
+            // corner is rebuilt from the sky projection, which includes its off-center terms, the
+            // jitter and the flip of the target, on the plane z = -1 of the view:
+            // x = (ndc.x + P[2][0]) / P[0][0]
+            output.position = vec4f(input.aPosition.xy, 0.0, 1.0);
+            let proj : mat4x4f = uniform.matrix_projectionSkybox;
+            let viewDir : vec3f = vec3f(
+                (input.aPosition.x + proj[2][0]) / proj[0][0],
+                (input.aPosition.y + proj[2][1]) / proj[1][1],
+                -1.0
+            );
+
+            // into the world with the transpose of the rotation of the view, then into the sky
+            let viewRotation : mat3x3f = mat3x3f(view[0].xyz, view[1].xyz, view[2].xyz);
+            output.vViewDir = (viewDir * viewRotation) * uniform.cubeMapRotationMatrix;
 
             #ifdef SKY_FISHEYE
-                // Bypass matrix_projectionSkybox which degenerates at extreme FOVs.
-                // Use a fixed ~90° perspective (p00=p11=1) so the box always covers the
-                // screen. The fragment shader recomputes view direction from screen
-                // coordinates, so only rasterization coverage matters here.
-                var viewPos : vec4f = view * input.aPosition;
-                output.vClipXYW = vec3f(viewPos.xy, -viewPos.z);
-
-                // apply the per-pass target flip, so the rasterized position (and winding, which the
-                // renderer compensates for) matches the target orientation
-                output.position = vec4f(viewPos.x, viewPos.y * uniform.projectionFlipY, 0.0, -viewPos.z);
-            #else
-                output.position = uniform.matrix_projectionSkybox * (view * input.aPosition);
+                // the fragment shader rebuilds the direction from the clip position before the flip
+                // of the target, as the fisheye projection of the camera has none
+                output.vClipXYW = vec3f(input.aPosition.x, input.aPosition.y * uniform.projectionFlipY, 1.0);
             #endif
 
             #ifdef PREPASS_PASS
-                // for infinite skybox, use negative gl_Position.w to get positive linear depth
-                output.vLinearDepth = -pcPosition.w;
+                // for infinite skybox, use negative position.w to get positive linear depth
+                output.vLinearDepth = -output.position.w;
             #endif
         #endif
 
