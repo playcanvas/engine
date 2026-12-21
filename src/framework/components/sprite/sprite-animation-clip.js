@@ -218,6 +218,21 @@ class SpriteAnimationClip extends EventHandler {
      * @type {Sprite}
      */
     set sprite(value) {
+        this._spriteOverridden = true;
+        this._unbindTextureAtlas();
+        this._setSprite(value);
+    }
+
+    /**
+     * Gets the current sprite used to play the animation.
+     *
+     * @type {Sprite}
+     */
+    get sprite() {
+        return this._sprite;
+    }
+
+    _setSprite(value) {
         if (this._sprite) {
             this._evtSetMeshes?.off();
             this._evtSetMeshes = null;
@@ -285,15 +300,6 @@ class SpriteAnimationClip extends EventHandler {
     }
 
     /**
-     * Gets the current sprite used to play the animation.
-     *
-     * @type {Sprite}
-     */
-    get sprite() {
-        return this._sprite;
-    }
-
-    /**
      * Sets the id of the sprite asset used to play the animation.
      *
      * @type {number}
@@ -306,8 +312,11 @@ class SpriteAnimationClip extends EventHandler {
             id = value.id;
         }
 
-        if (this._spriteAsset !== id) {
+        if (this._spriteAsset !== id || this._spriteOverridden) {
+            this._spriteOverridden = false;
+            this._unbindTextureAtlas();
             if (this._spriteAsset) {
+                assets.off(`add:${this._spriteAsset}`, this._onSpriteAssetAdded, this);
                 // clean old event listeners
                 const prev = assets.get(this._spriteAsset);
                 if (prev) {
@@ -321,13 +330,13 @@ class SpriteAnimationClip extends EventHandler {
             if (this._spriteAsset) {
                 const asset = assets.get(this._spriteAsset);
                 if (!asset) {
-                    this.sprite = null;
+                    this._setSprite(null);
                     assets.on(`add:${this._spriteAsset}`, this._onSpriteAssetAdded, this);
                 } else {
                     this._bindSpriteAsset(asset);
                 }
             } else {
-                this.sprite = null;
+                this._setSprite(null);
             }
         }
     }
@@ -393,31 +402,35 @@ class SpriteAnimationClip extends EventHandler {
         asset.off('load', this._onSpriteAssetLoad, this);
         asset.off('remove', this._onSpriteAssetRemove, this);
 
-        // unbind atlas
-        if (asset.resource && !asset.resource.atlas) {
-            this._component.system.app.assets.off(`load:${asset.data.textureAtlasAsset}`, this._onTextureAtlasLoad, this);
-        }
+        this._unbindTextureAtlas();
+    }
+
+    _unbindTextureAtlas() {
+        this._evtLoadTextureAtlas?.off();
+        this._evtLoadTextureAtlas = null;
     }
 
     // When sprite asset is loaded make sure the texture atlas asset is loaded too
     // If so then set the sprite, otherwise wait for the atlas to be loaded first
     _onSpriteAssetLoad(asset) {
-        if (!asset.resource) {
-            this.sprite = null;
+        if (this._spriteOverridden) return;
+        this._unbindTextureAtlas();
+        if (!asset?.resource) {
+            this._setSprite(null);
         } else {
             if (!asset.resource.atlas) {
                 const atlasAssetId = asset.data.textureAtlasAsset;
                 const assets = this._component.system.app.assets;
-                assets.off(`load:${atlasAssetId}`, this._onTextureAtlasLoad, this);
-                assets.once(`load:${atlasAssetId}`, this._onTextureAtlasLoad, this);
+                this._evtLoadTextureAtlas = assets.once(`load:${atlasAssetId}`, this._onTextureAtlasLoad, this);
             } else {
-                this.sprite = asset.resource;
+                this._setSprite(asset.resource);
             }
         }
     }
 
     // When atlas is loaded try to reset the sprite asset
     _onTextureAtlasLoad(atlasAsset) {
+        if (this._spriteOverridden) return;
         const spriteAsset = this._spriteAsset;
         if (spriteAsset instanceof Asset) {
             this._onSpriteAssetLoad(spriteAsset);
@@ -427,7 +440,8 @@ class SpriteAnimationClip extends EventHandler {
     }
 
     _onSpriteAssetRemove(asset) {
-        this.sprite = null;
+        this._unbindTextureAtlas();
+        if (!this._spriteOverridden) this._setSprite(null);
     }
 
     // If the meshes are re-created make sure
@@ -530,7 +544,7 @@ class SpriteAnimationClip extends EventHandler {
 
         // remove sprite
         if (this._sprite) {
-            this.sprite = null;
+            this._setSprite(null);
         }
 
         // remove sprite asset

@@ -263,11 +263,14 @@ class SpriteComponentSystem extends ComponentSystem {
     cloneComponent(entity, clone) {
         const source = entity.sprite;
 
-        return this.addComponent(clone, {
+        const useDefaultAsset = source.currentClip === source._defaultClip &&
+            source.spriteAsset && !source._defaultClip._spriteOverridden;
+
+        const component = this.addComponent(clone, {
             enabled: source.enabled,
             type: source.type,
             spriteAsset: source.spriteAsset,
-            sprite: source.sprite,
+            sprite: useDefaultAsset ? undefined : source.sprite,
             width: source.width,
             height: source.height,
             frame: source.frame,
@@ -282,6 +285,12 @@ class SpriteComponentSystem extends ComponentSystem {
             drawOrder: source.drawOrder,
             layers: source.layers.slice(0)
         });
+
+        if (source.currentClip === source._defaultClip && source._defaultClip._spriteOverridden && !source.sprite) {
+            component._defaultClip.sprite = null;
+        }
+
+        return component;
     }
 
     /**
