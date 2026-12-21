@@ -465,8 +465,8 @@ const fragmentGLSL = /* glsl */`
     #endif
     #ifdef WATER_REFLECTION_SKY
         #include "decodePS"
-        #include "envAtlasPS"
         #include "sphericalPS"
+        #include "envAtlasSamplePS"
     #endif
 
     #ifndef SCREENSIZE
@@ -579,12 +579,7 @@ const fragmentGLSL = /* glsl */`
         #ifdef WATER_REFLECTION_SKY
             vec3 R = reflect(-V, N);
             R.y = abs(R.y); // no scene below the horizon, mirror the sky instead
-            vec2 skyUv = toSphericalUv(R * vec3(-1.0, 1.0, 1.0));
-            float level = clamp(uSkyBlur, 0.0, 4.0);
-            float ilevel = floor(level);
-            vec3 skyA = decodeRGBP(texture2D(texture_envAtlas, mapRoughnessUv(skyUv, ilevel)));
-            vec3 skyB = decodeRGBP(texture2D(texture_envAtlas, mapRoughnessUv(skyUv, ilevel + 1.0)));
-            reflSample = mix(skyA, skyB, level - ilevel);
+            reflSample = envAtlasBlur(texture_envAtlas, R, clamp(uSkyBlur, 0.0, 4.0));
         #endif
 
         // surface seen from below: blend the above-water world (refraction texture, visible in
@@ -742,8 +737,8 @@ const fragmentWGSL = /* wgsl */`
     #endif
     #ifdef WATER_REFLECTION_SKY
         #include "decodePS"
-        #include "envAtlasPS"
         #include "sphericalPS"
+        #include "envAtlasSamplePS"
     #endif
 
     #ifndef SCREENSIZE
@@ -859,12 +854,7 @@ const fragmentWGSL = /* wgsl */`
         #ifdef WATER_REFLECTION_SKY
             var R: vec3f = reflect(-V, N);
             R.y = abs(R.y); // no scene below the horizon, mirror the sky instead
-            let skyUv: vec2f = toSphericalUv(R * vec3f(-1.0, 1.0, 1.0));
-            let level: f32 = clamp(uniform.uSkyBlur, 0.0, 4.0);
-            let ilevel: f32 = floor(level);
-            let skyA: vec3f = decodeRGBP(textureSample(texture_envAtlas, texture_envAtlasSampler, mapRoughnessUv(skyUv, ilevel)));
-            let skyB: vec3f = decodeRGBP(textureSample(texture_envAtlas, texture_envAtlasSampler, mapRoughnessUv(skyUv, ilevel + 1.0)));
-            reflSample = mix(skyA, skyB, level - ilevel);
+            reflSample = envAtlasBlur(texture_envAtlas, texture_envAtlasSampler, R, clamp(uniform.uSkyBlur, 0.0, 4.0));
         #endif
 
         // surface seen from below: blend the above-water world (refraction texture, visible in
@@ -1523,6 +1513,9 @@ class Water extends Script {
         });
         this._material.blendType = BLEND_NORMAL;
         this._material.depthWrite = false;
+
+        // the sky reflection reads the RGBP environment atlas of the scene
+        this._material.setDefine('{envAtlasDecode}', 'decodeRGBP');
         // visible from below the surface as well
         this._material.cull = CULLFACE_NONE;
 

@@ -42,7 +42,7 @@ export default /* wgsl */`
     #else // env-atlas
 
         #include "sphericalPS"
-        #include "envAtlasPS"
+        #include "envAtlasSamplePS"
 
         var texture_envAtlas : texture_2d<f32>;
         var texture_envAtlas_sampler : sampler;
@@ -112,9 +112,7 @@ export default /* wgsl */`
 
             #else // env-atlas
 
-                dir *= vec3f(-1.0, 1.0, 1.0);
-                let uv : vec2f = toSphericalUv(normalize(dir));
-                linear = {SKYBOX_DECODE_FNC}(textureSample(texture_envAtlas, texture_envAtlas_sampler, mapRoughnessUv(uv, uniform.mipLevel)));
+                linear = envAtlasLevel(texture_envAtlas, texture_envAtlas_sampler, normalize(dir), uniform.mipLevel);
 
             #endif
 

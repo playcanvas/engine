@@ -30,10 +30,10 @@ export default /* wgsl */`
 #endif
 
 #if LIT_REFLECTION_SOURCE == ENVATLASHQ
-    #include "envAtlasPS"
+    #include "envAtlasSamplePS"
     #include "reflectionEnvHQPS"
 #elif LIT_REFLECTION_SOURCE == ENVATLAS
-    #include "envAtlasPS"
+    #include "envAtlasSamplePS"
     #include "reflectionEnvPS"
 #elif LIT_REFLECTION_SOURCE == CUBEMAP
     #include "reflectionCubePS"
