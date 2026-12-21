@@ -16,7 +16,7 @@ import {
     lightTypeNames, lightShapeNames, spriteRenderModeNames, blendNames, lightFalloffNames,
     cubemaProjectionNames, specularOcclusionNames, reflectionSrcNames, ambientSrcNames,
     ditherNames, DITHER_NONE,
-    REFLECTIONSRC_NONE
+    REFLECTIONSRC_NONE, REFLECTIONSRC_ENVATLAS, REFLECTIONSRC_ENVATLASHQ
 } from '../../constants.js';
 import { ChunkUtils } from '../chunk-utils.js';
 import { ShaderPass } from '../../shader-pass.js';
@@ -589,6 +589,11 @@ class LitShader {
         this.fDefineSet(true, '{reflectionDecode}', ChunkUtils.decodeFunc(options.reflectionEncoding));
         this.fDefineSet(true, '{reflectionCubemapDecode}', ChunkUtils.decodeFunc(options.reflectionCubemapEncoding));
         this.fDefineSet(true, '{ambientDecode}', ChunkUtils.decodeFunc(options.ambientEncoding));
+
+        // the environment atlas, sampled by envAtlasSamplePS: the reflections and the ambient light
+        // read the same atlas when both read one
+        const atlasReflections = options.reflectionSource === REFLECTIONSRC_ENVATLAS || options.reflectionSource === REFLECTIONSRC_ENVATLASHQ;
+        this.fDefineSet(true, '{envAtlasDecode}', ChunkUtils.decodeFunc(atlasReflections ? options.reflectionEncoding : options.ambientEncoding));
 
         // environment textures are owned by the scene or by the material, under different uniform names
         this.fDefineSet(true, '{LIT_ENV_ATLAS}', options.useSceneEnv ? 'scene_envAtlas' : 'texture_envAtlas');

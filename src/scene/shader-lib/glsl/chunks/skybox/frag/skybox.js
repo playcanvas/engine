@@ -40,7 +40,7 @@ export default /* glsl */`
     #else // env-atlas
 
         #include "sphericalPS"
-        #include "envAtlasPS"
+        #include "envAtlasSamplePS"
 
         uniform sampler2D texture_envAtlas;
         uniform float mipLevel;
@@ -94,9 +94,7 @@ export default /* glsl */`
 
             #else // env-atlas
 
-                dir *= vec3(-1.0, 1.0, 1.0);
-                vec2 uv = toSphericalUv(normalize(dir));
-                vec3 linear = {SKYBOX_DECODE_FNC}(texture2D(texture_envAtlas, mapRoughnessUv(uv, mipLevel)));
+                vec3 linear = envAtlasLevel(texture_envAtlas, normalize(dir), mipLevel);
 
             #endif
 

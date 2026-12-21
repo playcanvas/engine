@@ -5,7 +5,7 @@ export default /* wgsl */`
 #endif
 
 #if LIT_AMBIENT_SOURCE == ENVALATLAS
-    #include "envAtlasPS"
+    #include "envAtlasSamplePS"
 
     #ifndef ENV_ATLAS
         #define ENV_ATLAS
@@ -38,11 +38,7 @@ fn addAmbient(worldNormal: vec3f) {
 
     #if LIT_AMBIENT_SOURCE == ENVALATLAS
 
-        let dir: vec3f = normalize(cubeMapRotate(worldNormal) * vec3f(-1.0, 1.0, 1.0));
-        let uv: vec2f = mapUv(toSphericalUv(dir), vec4f(128.0, 256.0 + 128.0, 64.0, 32.0) / atlasLayoutSize);
-
-        let raw: vec4f = textureSample({LIT_ENV_ATLAS}, {LIT_ENV_ATLAS}Sampler, uv);
-        let linear: vec3f = {ambientDecode}(raw);
+        let linear: vec3f = envAtlasAmbient({LIT_ENV_ATLAS}, {LIT_ENV_ATLAS}Sampler, normalize(cubeMapRotate(worldNormal)));
         ambient = processEnvironment(linear);
 
     #endif

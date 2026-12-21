@@ -4,6 +4,7 @@ import clipPlanesPS from '../chunks/common/frag/clipPlanes.js';
 import decodePS from '../chunks/common/frag/decode.js';
 import encodePS from '../chunks/common/frag/encode.js';
 import envAtlasPS from '../chunks/common/frag/envAtlas.js';
+import envAtlasSamplePS from '../chunks/common/frag/envAtlasSample.js';
 import envProcPS from '../chunks/common/frag/envProc.js';
 import flatNormalPS from '../chunks/common/frag/flat-normal.js';
 import floatAsUintPS from '../chunks/common/frag/float-as-uint.js';
@@ -58,6 +59,7 @@ const shaderChunksGLSL = {
     decodePS,
     encodePS,
     envAtlasPS,
+    envAtlasSamplePS,
     envProcPS,
     flatNormalPS,
     floatAsUintPS,
