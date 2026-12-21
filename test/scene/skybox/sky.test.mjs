@@ -163,7 +163,7 @@ describe('Sky', function () {
             expect(intensityId.value).to.equal(5000);
         });
 
-        it('updates the highlight multiplier and mip level of the sky material in place', function () {
+        it('updates the highlight multiplier and the blur of the sky material in place', function () {
             const { scene } = app;
             app.render();
             const { meshInstance } = skyMesh();
@@ -174,25 +174,59 @@ describe('Sky', function () {
             app.render();
             expect(skyMesh().meshInstance).to.equal(meshInstance);
             expect(meshInstance.material.getParameter('skyboxHighlightMultiplier').data).to.equal(4);
-            expect(meshInstance.material.getParameter('mipLevel').data).to.equal(2);
+            expect(meshInstance.material.getParameter('skyBlur').data).to.equal(2 / 5);
         });
 
-        it('rebuilds the sky mesh, but not the shaders, when the mip level changes the displayed texture', function () {
+        it('keeps the sky mesh when the mip level changes the displayed texture, firing set:skybox', function () {
             const { scene } = app;
+            const textures = [];
+            scene.on('set:skybox', texture => textures.push(texture));
             scene.skybox = cubemap;
             app.render();
-            expect(skyMesh().texture).to.equal(cubemap);
+            const { meshInstance } = skyMesh();
+            expect(textures).to.deep.equal([cubemap]);
 
-            // a level above 0 displays the env atlas
+            // a level above 0 displays the env atlas, through the same shader
             scene.skyboxMip = 1;
             expect(scene.updateShaders).to.equal(false);
             app.render();
-            expect(skyMesh().texture).to.equal(envAtlas);
-            expect(skyMesh().meshInstance.material.getParameter('mipLevel').data).to.equal(1);
+            expect(skyMesh().meshInstance).to.equal(meshInstance);
+            expect(meshInstance.material.getParameter('skyBlur').data).to.equal(1 / 5);
+            expect(textures).to.deep.equal([cubemap, envAtlas]);
 
             scene.skyboxMip = 0;
             app.render();
-            expect(skyMesh().texture).to.equal(cubemap);
+            expect(skyMesh().meshInstance).to.equal(meshInstance);
+            expect(textures).to.deep.equal([cubemap, envAtlas, cubemap]);
+        });
+
+        it('rebuilds the sky mesh when the skybox is added or removed, changing the shader of the sky', function () {
+            const { scene } = app;
+            app.render();
+            const { meshInstance } = skyMesh();
+            expect(meshInstance.material.getDefine('IMAGESKY_CUBEMAP')).to.equal(false);
+            expect(meshInstance.material.getParameter('sky_envLighting').data).to.equal(envAtlas);
+
+            scene.skybox = cubemap;
+            app.render();
+            const { material } = skyMesh().meshInstance;
+            expect(skyMesh().meshInstance).to.not.equal(meshInstance);
+            expect(material.getDefine('IMAGESKY_CUBEMAP')).to.equal(true);
+            expect(material.getParameter('sky_cubemap').data).to.equal(cubemap);
+        });
+
+        it('keeps the sky mesh when a texture is replaced by one of the same encoding', function () {
+            const { scene } = app;
+            app.render();
+            const { meshInstance } = skyMesh();
+
+            const other = new Texture(app.graphicsDevice, { name: 'EnvAtlas2', width: 4, height: 4 });
+            scene.envAtlas = other;
+            app.render();
+            expect(skyMesh().meshInstance).to.equal(meshInstance);
+            expect(meshInstance.material.getParameter('sky_envLighting').data).to.equal(other);
+            scene.envAtlas = envAtlas;
+            other.destroy();
         });
 
         it('defaults the skybox luminance to 20000 when created', function () {
@@ -218,7 +252,7 @@ describe('Sky', function () {
             app.render();
             const { material } = skyMesh().meshInstance;
             expect(material.getParameter('skyboxHighlightMultiplier').data).to.equal(3);
-            expect(material.getParameter('mipLevel').data).to.equal(4);
+            expect(material.getParameter('skyBlur').data).to.equal(4 / 5);
         });
     });
 

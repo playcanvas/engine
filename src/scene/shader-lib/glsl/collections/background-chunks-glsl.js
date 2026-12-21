@@ -1,4 +1,5 @@
 import { SHADERLANGUAGE_GLSL } from '../../../../platform/graphics/constants.js';
+import imageSkyPS from '../chunks/skybox/frag/imageSky.js';
 import skyboxPS from '../chunks/skybox/frag/skybox.js';
 import skyboxVS from '../chunks/skybox/vert/skybox.js';
 
@@ -15,6 +16,7 @@ import skyboxVS from '../chunks/skybox/vert/skybox.js';
 export const backgroundChunksGLSL = {
     language: SHADERLANGUAGE_GLSL,
     chunks: {
+        imageSkyPS,
         skyboxPS,
         skyboxVS
     }
