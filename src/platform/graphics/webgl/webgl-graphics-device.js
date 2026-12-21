@@ -2118,6 +2118,9 @@ class WebglGraphicsDevice extends GraphicsDevice {
             this.bindTexture(texture);
             this.gl.generateMipmap(texture.impl._glTarget);
         }
+
+        // the storage of all mip levels exists now, so a write can update a part of one
+        texture.impl._mipsAllocated = true;
     }
 
     /**

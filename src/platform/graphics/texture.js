@@ -1598,9 +1598,12 @@ class Texture {
      * Only valid for images, canvases, offscreen canvases, videos and image data. An image bitmap
      * sets its orientation when it is created, see `createImageBitmap`. Defaults to false.
      * @param {boolean} [options.premultiplyAlpha] - True to premultiply the color of a browser
-     * source by its alpha as it is written. Only valid for images, canvases, offscreen canvases,
-     * videos, image data and HTML elements. An image bitmap sets its alpha when it is created, see
-     * `createImageBitmap`. Defaults to false.
+     * source by its alpha as it is written. Valid for images, canvases, offscreen canvases, videos,
+     * image data, HTML elements and image bitmaps. An image bitmap holds its colors premultiplied or
+     * not, as chosen by the `premultiplyAlpha` option of `createImageBitmap`, and is not converted:
+     * set this option to true for a bitmap created with `premultiplyAlpha: 'premultiply'`, and leave
+     * it false for one created with `premultiplyAlpha: 'none'`, so that the texture holds the same
+     * colors on all platforms. Defaults to false.
      * @example
      * // write the whole of mip level 0 from a typed array, generating the mipmaps
      * texture.write(pixels);
@@ -1760,10 +1763,13 @@ class Texture {
         if (!isBitmap && !isDomSource && !isInstance(source, 'VideoFrame')) {
             return fail('the source is not a typed array or a supported browser source.');
         }
-        if ((options.flipY || options.premultiplyAlpha) && !isDomSource) {
+        if (options.flipY && !isDomSource) {
             return fail(isBitmap ?
-                'the flipY and premultiplyAlpha options do not apply to an image bitmap, which sets them when it is created, using the imageOrientation and premultiplyAlpha options of createImageBitmap.' :
-                'the flipY and premultiplyAlpha options do not apply to a video frame.');
+                'the flipY option does not apply to an image bitmap, which sets its orientation when it is created, using the imageOrientation option of createImageBitmap.' :
+                'the flipY option does not apply to a video frame.');
+        }
+        if (options.premultiplyAlpha && !isDomSource && !isBitmap) {
+            return fail('the premultiplyAlpha option does not apply to a video frame.');
         }
 
         const [sourceWidth, sourceHeight] = browserSourceSize(source);
