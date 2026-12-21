@@ -2,7 +2,6 @@ import { CULLFACE_FRONT, CULLFACE_NONE, SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, 
 import { SKYTYPE_INFINITE } from '../constants.js';
 import { ShaderMaterial } from '../materials/shader-material.js';
 import { MeshInstance } from '../mesh-instance.js';
-import { ChunkUtils } from '../shader-lib/chunk-utils.js';
 import { SkyGeometry } from './sky-geometry.js';
 import { ShaderChunks } from '../shader-lib/shader-chunks.js';
 
@@ -12,7 +11,7 @@ import { ShaderChunks } from '../shader-lib/shader-chunks.js';
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  * @import { Layer } from '../layer.js'
  * @import { Scene } from '../scene.js'
- * @import { Texture } from '../../platform/graphics/texture.js'
+ * @import { Sky } from '../sky/sky.js'
  */
 
 /**
@@ -39,11 +38,18 @@ class SkyMesh {
     meshInstance = null;
 
     /**
-     * The texture the sky displays.
+     * The sky displayed.
      *
-     * @type {Texture}
+     * @type {Sky}
      */
-    texture;
+    sky;
+
+    /**
+     * The shader key of the sky when the material was set up for it.
+     *
+     * @type {string}
+     */
+    shaderKey;
 
     /**
      * The type of the sky, one of the SKYTYPE_* constants, which selects the geometry and the
@@ -75,12 +81,13 @@ class SkyMesh {
      * @param {Scene} scene - The scene owning the sky.
      * @param {Layer} layer - The layer to draw the mesh instance in.
      * @param {GraphNode} node - The graph node of the sky mesh instance.
-     * @param {Texture} texture - The texture of the sky.
+     * @param {Sky} sky - The sky to display.
      * @param {string} type - The type of the sky. One of the SKYTYPE_* constants.
      */
-    constructor(device, scene, layer, node, texture, type) {
+    constructor(device, scene, layer, node, sky, type) {
 
-        this.texture = texture;
+        this.sky = sky;
+        this.shaderKey = sky.shaderKey;
         this.type = type;
         this.skyLayer = layer;
 
@@ -95,17 +102,10 @@ class SkyMesh {
             }
         });
 
-        // defines
-        material.setDefine('{SKYBOX_DECODE_FNC}', ChunkUtils.decodeFunc(texture.encoding));
-        material.setDefine('{envAtlasDecode}', ChunkUtils.decodeFunc(texture.encoding));
+        // the chunk and the defines of the sky
+        sky.setupMaterial(device, material);
         if (type !== SKYTYPE_INFINITE) material.setDefine('SKYMESH', '');
-        if (texture.cubemap) material.setDefine('SKY_CUBEMAP', '');
 
-        if (texture.cubemap) {
-            material.setParameter('texture_cubeMap', texture);
-        } else {
-            material.setParameter('texture_envAtlas', texture);
-        }
         this._setParameters(material, scene);
 
         // render the inside of a dome or box. The triangle of the infinite sky is in clip space, and
@@ -156,10 +156,10 @@ class SkyMesh {
      * @private
      */
     _setParameters(material, scene) {
+        const sky = this.sky;
         material.setParameter('skyboxHighlightMultiplier', scene.skyboxHighlightMultiplier);
-        if (!this.texture.cubemap) {
-            material.setParameter('mipLevel', scene.skyboxMip);
-        }
+        material.setParameter('skyBlur', scene.skyboxMip / sky.blurLevels);
+        sky.setParameters(material);
     }
 
     set depthWrite(value) {

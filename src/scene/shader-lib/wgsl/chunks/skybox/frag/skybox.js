@@ -6,6 +6,9 @@ export default /* wgsl */`
     #include "tonemappingPS"
     #include "sceneTexturesPS"
 
+    // the sky drawn, which defines skyRadiance
+    #include "skyPS"
+
     #if defined(PREPASS_PASS) || (defined(SCENE_TEXTURE_DEPTH) && defined(SKYMESH))
         varying vLinearDepth: f32;
     #endif
@@ -17,6 +20,7 @@ export default /* wgsl */`
     // Varying and uniform declarations
     varying vViewDir : vec3f;
     uniform skyboxHighlightMultiplier : f32;
+    uniform skyBlur : f32;
 
     #if defined(SKY_FISHEYE) && !defined(SKYMESH)
         uniform fisheye_k : f32;
@@ -28,27 +32,10 @@ export default /* wgsl */`
         varying vClipXYW : vec3f;
     #endif
 
-    #ifdef SKY_CUBEMAP
-
-        var texture_cubeMap : texture_cube<f32>;
-        var texture_cubeMap_sampler : sampler;
-
-        #ifdef SKYMESH
-            varying vWorldPos : vec3f;
-            uniform cubeMapRotationMatrix : mat3x3f;
-            uniform projectedSkydomeCenter : vec3f;
-        #endif
-
-    #else // env-atlas
-
-        #include "sphericalPS"
-        #include "envAtlasSamplePS"
-
-        var texture_envAtlas : texture_2d<f32>;
-        var texture_envAtlas_sampler : sampler;
-
-        uniform mipLevel : f32;
-
+    #ifdef SKYMESH
+        varying vWorldPos : vec3f;
+        uniform cubeMapRotationMatrix : mat3x3f;
+        uniform projectedSkydomeCenter : vec3f;
     #endif
 
     @fragment
@@ -91,7 +78,7 @@ export default /* wgsl */`
                 dir = transpose(viewMat3) * camDir;
                 dir = dir * uniform.cubeMapRotationMatrix;
 
-            #elif defined(SKY_CUBEMAP) && defined(SKYMESH)
+            #elif defined(SKYMESH)
 
                 // get vector from world space pos to tripod origin
                 var envDir : vec3f = normalize(input.vWorldPos - uniform.projectedSkydomeCenter);
@@ -103,18 +90,9 @@ export default /* wgsl */`
 
             #endif
 
-            // --- sample environment ---
+            // --- sample the sky ---
 
-            #ifdef SKY_CUBEMAP
-
-                dir.x *= -1.0;
-                linear = {SKYBOX_DECODE_FNC}(textureSample(texture_cubeMap, texture_cubeMap_sampler, dir));
-
-            #else // env-atlas
-
-                linear = envAtlasLevel(texture_envAtlas, texture_envAtlas_sampler, normalize(dir), uniform.mipLevel);
-
-            #endif
+            linear = skyRadiance(dir, uniform.skyBlur);
 
             // our HDR encodes values up to 64, so allow extra brightness for the clipped values
             if (any(linear >= vec3f(64.0))) {

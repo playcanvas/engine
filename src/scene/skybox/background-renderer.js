@@ -1,6 +1,7 @@
 import { Vec3 } from '../../core/math/vec3.js';
 import { LAYERID_SKYBOX, SKYTYPE_INFINITE } from '../constants.js';
 import { FisheyeProjection } from '../graphics/fisheye-projection.js';
+import { ImageSky } from '../sky/image-sky.js';
 import { SkyMesh } from './sky-mesh.js';
 
 /**
@@ -8,17 +9,18 @@ import { SkyMesh } from './sky-mesh.js';
  * @import { EventHandle } from '../../core/event-handle.js'
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  * @import { Scene } from '../scene.js'
+ * @import { Texture } from '../../platform/graphics/texture.js'
  */
 
 const _worldCenter = new Vec3();
 
 /**
- * Draws the sky behind the scene, as set up by the {@link Sky} of the scene and its skybox
- * textures. The sky only holds settings; once a frame the renderer calls {@link update}, which
- * brings a hidden mesh instance on the skybox layer in line with them: it creates or removes the
- * mesh, recreates it when the texture it displays or the type of the sky changes, and otherwise
- * only sets the values of its material. Installed by the background feature, without which
- * nothing is drawn.
+ * Draws the sky behind the scene, as set up by the sky settings of the scene and its skybox
+ * textures, which it displays through an image sky. The settings only hold values; once a frame
+ * the renderer calls {@link update}, which brings a hidden mesh instance on the skybox layer in line
+ * with them: it creates or removes the mesh, recreates it when the shader of the sky or its type
+ * changes, and otherwise only sets the values of its material. Installed by the background
+ * feature, without which nothing is drawn.
  *
  * @ignore
  */
@@ -58,6 +60,22 @@ class BackgroundRenderer {
     _centerArray = new Float32Array(3);
 
     /**
+     * The sky displaying the skybox and the environment lighting of the scene.
+     *
+     * @type {ImageSky}
+     * @private
+     */
+    _imageSky = new ImageSky();
+
+    /**
+     * The texture the sky displays, given to the set:skybox event of the scene when it changes.
+     *
+     * @type {Texture|null}
+     * @private
+     */
+    _displayedTexture = null;
+
+    /**
      * @param {GraphicsDevice} device - The graphics device.
      */
     constructor(device) {
@@ -78,21 +96,38 @@ class BackgroundRenderer {
     update(scene) {
         const sky = scene.sky;
         const layer = scene.layers.getLayerById(LAYERID_SKYBOX);
-        const texture = sky.enabled && layer ? scene._getSkyboxTex() : null;
+        const shown = sky.enabled && !!layer;
 
-        // a mesh no longer matching the settings is recreated
+        // the textures of the scene, displayed through the image sky
+        const imageSky = this._imageSky;
+        imageSky.skyCubemap = shown ? scene.skybox : null;
+        imageSky.envLighting = shown ? scene.envAtlas : null;
+        const hasSky = !!(imageSky.skyCubemap || imageSky.envLighting);
+
+        // a mesh no longer matching the sky or the settings is recreated
         let skyMesh = this.skyMesh;
-        if (skyMesh && (skyMesh.texture !== texture || skyMesh.type !== sky.type || skyMesh.skyLayer !== layer || this._scene !== scene)) {
+        if (skyMesh && (!hasSky || skyMesh.shaderKey !== imageSky.shaderKey || skyMesh.type !== sky.type || skyMesh.skyLayer !== layer || this._scene !== scene)) {
             this._destroyMesh();
             skyMesh = null;
         }
 
-        if (!skyMesh && texture) {
-            skyMesh = new SkyMesh(this.device, scene, layer, sky.node, texture, sky.type);
+        let created = false;
+        if (!skyMesh && hasSky) {
+            created = true;
+            skyMesh = new SkyMesh(this.device, scene, layer, sky.node, imageSky, sky.type);
             this.skyMesh = skyMesh;
             this._scene = scene;
             this._preRenderEvt = scene.on('prerender', this._onPreRender, this);
-            scene.fire('set:skybox', texture);
+        }
+
+        // the texture displayed, the skybox or, when blurred or without one, the env atlas, given to
+        // the event when the sky is created or starts displaying another texture
+        const texture = skyMesh ? scene._getSkyboxTex() : null;
+        if (created || texture !== this._displayedTexture) {
+            this._displayedTexture = texture;
+            if (texture) {
+                scene.fire('set:skybox', texture);
+            }
         }
 
         if (skyMesh) {
