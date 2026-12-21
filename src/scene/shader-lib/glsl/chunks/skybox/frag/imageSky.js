@@ -22,7 +22,8 @@ vec3 skyRadiance(vec3 dir, float blur) {
         float level = clamp(blur, 0.0, 1.0) * 5.0;
 
         #ifdef IMAGESKY_CUBEMAP
-            if (level < 0.001) {
+            // the sharp cubemap only without blur, as any blur displays the env atlas
+            if (blur == 0.0) {
                 return {skyCubemapDecode}(textureCube(sky_cubemap, dir * vec3(-1.0, 1.0, 1.0)));
             }
         #endif

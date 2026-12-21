@@ -24,7 +24,8 @@ fn skyRadiance(dir: vec3f, blur: f32) -> vec3f {
         let level: f32 = clamp(blur, 0.0, 1.0) * 5.0;
 
         #ifdef IMAGESKY_CUBEMAP
-            if (level < 0.001) {
+            // the sharp cubemap only without blur, as any blur displays the env atlas
+            if (blur == 0.0) {
                 return {skyCubemapDecode}(textureSample(sky_cubemap, sky_cubemap_sampler, dir * vec3f(-1.0, 1.0, 1.0)));
             }
         #endif
