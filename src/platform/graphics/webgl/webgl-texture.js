@@ -112,6 +112,7 @@ class WebglTexture {
 
     loseContext() {
         this._glTexture = null;
+        this._glCreated = false;
         this._writtenLevels.clear();
         this._mipsAllocated = false;
     }
@@ -984,6 +985,13 @@ class WebglTexture {
             }
             this._glCreated = true;
             this._mipsAllocated = true;
+
+            // update the vram stats, as the upload path would
+            if (texture._gpuSize) {
+                texture.adjustVramSizeTracking(device._vram, -texture._gpuSize);
+            }
+            texture._gpuSize = texture.gpuSize;
+            texture.adjustVramSizeTracking(device._vram, texture._gpuSize);
         }
     }
 
