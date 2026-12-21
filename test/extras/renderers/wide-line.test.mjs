@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 
 import { Color } from '../../../src/core/math/color.js';
+import { Preprocessor } from '../../../src/core/preprocessor.js';
 import {
     LINEWIDTH_SCREEN,
     LINEWIDTH_WORLD,
@@ -13,6 +14,8 @@ import {
     LINEJOIN_ROUND,
     WideLine
 } from '../../../src/extras/renderers/wide-line.js';
+import { createApp } from '../../app.mjs';
+import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
 describe('WideLine', function () {
     it('has default state', function () {
@@ -113,6 +116,32 @@ describe('WideLine', function () {
 });
 
 describe('WideLineRenderer', function () {
+    it('uses viewport dimensions in both width modes and shader languages', function () {
+        jsdomSetup();
+        let app;
+        let renderer;
+        try {
+            app = createApp();
+            renderer = new WideLineRenderer(app);
+            const { vertexGLSL, vertexWGSL } = renderer.material.shaderDesc;
+            for (const source of [vertexGLSL, vertexWGSL]) {
+                const pixels = Preprocessor.run(source, new Map(), { stripDefines: true });
+                const world = Preprocessor.run(`#define WIDE_LINE_WORLD_SPACE_WIDTH\n${source}`, new Map(), { stripDefines: true });
+                for (const code of [pixels, world]) {
+                    expect(code).to.include('viewport_size.xy');
+                    expect(code).to.include('viewport_size.zw');
+                    expect(code).not.to.include('screen_size');
+                }
+                expect(pixels).not.to.include('matrix_projection');
+                expect(world).to.match(/matrix_projection\[1\]\[1\]\)\s*\*\s*(?:uniform\.)?viewport_size\.y/);
+            }
+        } finally {
+            renderer?.destroy();
+            app?.destroy();
+            jsdomTeardown();
+        }
+    });
+
     it('switches width shader variants', function () {
         const defines = [];
         let updates = 0;
