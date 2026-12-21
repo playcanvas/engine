@@ -10,6 +10,7 @@ import { PIXELFORMAT_RGBA8, ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR } from '../plat
 import { BAKE_COLORDIR, LAYERID_IMMEDIATE } from './constants.js';
 import { LightingParams } from './lighting/lighting-params.js';
 import { Sky } from './skybox/sky.js';
+import { ImageSky } from './sky/image-sky.js';
 import { Immediate } from './immediate/immediate.js';
 import { FogParams } from './fog-params.js';
 
@@ -281,6 +282,15 @@ class Scene extends EventHandler {
     _skyboxCubeMap = null;
 
     /**
+     * The sky of the scene environment, made of the skybox and the environment lighting atlas, which
+     * lights the materials using the scene environment.
+     *
+     * @type {ImageSky}
+     * @ignore
+     */
+    _environmentSky = new ImageSky();
+
+    /**
      * The fog parameters.
      *
      * @private
@@ -480,6 +490,7 @@ class Scene extends EventHandler {
     set envAtlas(value) {
         if (value !== this._envAtlas) {
             this._envAtlas = value;
+            this._environmentSky.envLighting = value;
 
             // make sure required options are set up on the texture
             if (value) {
@@ -633,6 +644,7 @@ class Scene extends EventHandler {
     set skybox(value) {
         if (value !== this._skyboxCubeMap) {
             this._skyboxCubeMap = value;
+            this._environmentSky.skyCubemap = value;
             this.updateShaders = true;
         }
     }

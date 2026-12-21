@@ -765,6 +765,8 @@ export const REFLECTIONSRC_ENVATLASHQ = 'envAtlasHQ';
 export const REFLECTIONSRC_CUBEMAP = 'cubeMap';
 export const REFLECTIONSRC_SPHEREMAP = 'sphereMap';
 export const REFLECTIONSRC_PLANAR = 'planar';
+// the reflections of the sky of the scene environment, through its skyReflection
+export const REFLECTIONSRC_SKY = 'sky';
 
 export const reflectionSrcNames = {
     [REFLECTIONSRC_NONE]: 'NONE',
@@ -772,18 +774,22 @@ export const reflectionSrcNames = {
     [REFLECTIONSRC_ENVATLASHQ]: 'ENVATLASHQ',
     [REFLECTIONSRC_CUBEMAP]: 'CUBEMAP',
     [REFLECTIONSRC_SPHEREMAP]: 'SPHEREMAP',
-    [REFLECTIONSRC_PLANAR]: 'PLANAR'
+    [REFLECTIONSRC_PLANAR]: 'PLANAR',
+    [REFLECTIONSRC_SKY]: 'SKY'
 };
 
 // ambient source used by the shader generation
 export const AMBIENTSRC_AMBIENTSH = 'ambientSH';
 export const AMBIENTSRC_ENVALATLAS = 'envAtlas';
 export const AMBIENTSRC_CONSTANT = 'constant';
+// the ambient light of the sky of the scene environment, through its skyAmbient
+export const AMBIENTSRC_SKY = 'sky';
 
 export const ambientSrcNames = {
     [AMBIENTSRC_AMBIENTSH]: 'AMBIENTSH',
     [AMBIENTSRC_ENVALATLAS]: 'ENVALATLAS',
-    [AMBIENTSRC_CONSTANT]: 'CONSTANT'
+    [AMBIENTSRC_CONSTANT]: 'CONSTANT',
+    [AMBIENTSRC_SKY]: 'SKY'
 };
 
 // the shader defines of a mesh instance

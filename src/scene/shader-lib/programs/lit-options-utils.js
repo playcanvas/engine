@@ -11,6 +11,9 @@ const LitOptionsUtils = {
                 return options.shaderChunks?.key ?? '';
             } else if (key === 'lights') {
                 return LitOptionsUtils.generateLightsKey(options);
+            } else if (key === 'environmentSky') {
+                // the sky is identified by the shader it compiles to
+                return key + (options.environmentSky?.shaderKey ?? '');
             }
             return key + options[key];
         })

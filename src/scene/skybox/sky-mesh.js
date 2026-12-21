@@ -14,6 +14,9 @@ import { ShaderChunks } from '../shader-lib/shader-chunks.js';
  * @import { Sky } from '../sky/sky.js'
  */
 
+// the prefix of the uniforms and textures of the sky drawn in the background
+const SKY_PREFIX = 'sky';
+
 /**
  * The visibility function of the sky mesh instance: each camera decides whether it renders the sky.
  * The application turns the background off for a camera, and the camera frame while one of its
@@ -103,7 +106,14 @@ class SkyMesh {
         });
 
         // the chunk and the defines of the sky
-        sky.setupMaterial(device, material);
+        for (const language of [SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL]) {
+            const chunk = sky.getChunk(device, language);
+            if (chunk) {
+                material.getShaderChunks(language).set('skyPS', chunk);
+            }
+        }
+        sky.defines.forEach((value, name) => material.setDefine(name, value));
+        material.setDefine('{SKY}', SKY_PREFIX);
         if (type !== SKYTYPE_INFINITE) material.setDefine('SKYMESH', '');
 
         this._setParameters(material, scene);
@@ -159,7 +169,7 @@ class SkyMesh {
         const sky = this.sky;
         material.setParameter('skyboxHighlightMultiplier', scene.skyboxHighlightMultiplier);
         material.setParameter('skyBlur', scene.skyboxMip / sky.blurLevels);
-        sky.setParameters(material);
+        sky.setParameters(material, SKY_PREFIX);
     }
 
     set depthWrite(value) {

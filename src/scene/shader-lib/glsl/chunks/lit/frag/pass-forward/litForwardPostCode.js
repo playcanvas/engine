@@ -7,6 +7,11 @@ export default /* glsl */`
     #include "envProcPS"
 #endif
 
+// the sky of the scene environment, providing the ambient light and reflections lit by it
+#ifdef LIT_ENVIRONMENT_SKY
+    #include "environmentSkyPS"
+#endif
+
 // ----- specular or reflections (also needed by refraction, which uses specularity) -----
 #if defined(LIT_SPECULAR_OR_REFLECTION) || defined(LIT_REFRACTION)
     #ifdef LIT_METALNESS
@@ -41,6 +46,8 @@ export default /* glsl */`
     #include "reflectionSpherePS"
 #elif LIT_REFLECTION_SOURCE == PLANAR
     #include "reflectionPlanarPS"
+#elif LIT_REFLECTION_SOURCE == SKY
+    #include "reflectionSkyPS"
 #endif
 
 #ifdef LIT_REFLECTIONS

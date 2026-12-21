@@ -63,23 +63,34 @@ describe('ImageSky', function () {
         other.destroy();
     });
 
-    it('sets up a material with its chunk and the defines of its textures', function () {
-        const sky = new ImageSky({ envLighting: envAtlas, skyCubemap: cubemap });
-        const material = new ShaderMaterial();
-        sky.setupMaterial(app.graphicsDevice, material);
-
-        expect(material.getShaderChunks(SHADERLANGUAGE_GLSL).get('skyPS')).to.contain('skyRadiance');
-        expect(material.getDefine('IMAGESKY_CUBEMAP')).to.equal(true);
-        expect(material.getDefine('IMAGESKY_ENVLIGHTING')).to.equal(true);
-        expect(material.defines.get('{skyCubemapDecode}')).to.be.a('string');
-        expect(material.defines.get('{envAtlasDecode}')).to.be.a('string');
+    it('supplies its chunk, with the radiance and the lighting of the sky', function () {
+        const chunk = new ImageSky().getChunk(app.graphicsDevice, SHADERLANGUAGE_GLSL);
+        expect(chunk).to.contain('skyRadiance');
+        expect(chunk).to.contain('skyAmbient');
+        expect(chunk).to.contain('skyReflection');
     });
 
-    it('sets the textures it has as material parameters', function () {
+    it('defines the textures it has and their decoding, updated with its shader key', function () {
+        const sky = new ImageSky({ envLighting: envAtlas });
+        expect(sky.defines.get('IMAGESKY_ENVATLAS')).to.equal(true);
+        expect(sky.defines.get('{envAtlasDecode}')).to.be.a('string');
+        expect(sky.defines.has('IMAGESKY_CUBEMAP')).to.equal(false);
+
+        sky.skyCubemap = cubemap;
+        expect(sky.defines.get('IMAGESKY_CUBEMAP')).to.equal(true);
+        expect(sky.defines.get('{skyCubemapDecode}')).to.be.a('string');
+    });
+
+    it('sets the textures it has, named with the given prefix', function () {
         const sky = new ImageSky({ envLighting: envAtlas });
         const material = new ShaderMaterial();
-        sky.setParameters(material);
-        expect(material.getParameter('sky_envLighting').data).to.equal(envAtlas);
-        expect(material.getParameter('sky_cubemap')).to.equal(undefined);
+        sky.setParameters(material, 'sky');
+        expect(material.getParameter('sky_envAtlas').data).to.equal(envAtlas);
+        expect(material.getParameter('sky_skybox')).to.equal(undefined);
+
+        sky.skyCubemap = cubemap;
+        sky.setParameters(material, 'other');
+        expect(material.getParameter('other_skybox').data).to.equal(cubemap);
+        expect(material.getParameter('other_envAtlas').data).to.equal(envAtlas);
     });
 });

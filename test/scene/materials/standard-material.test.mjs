@@ -10,8 +10,8 @@ import { BoundingBox } from '../../../src/core/shape/bounding-box.js';
 import { JsonStandardMaterialParser } from '../../../src/framework/parsers/material/json-standard-material.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
 import {
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_ENVALATLAS, CUBEPROJ_NONE, DETAILMODE_MUL, DITHER_NONE,
-    REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_ENVATLASHQ, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, SHADER_FORWARD,
+    AMBIENTSRC_CONSTANT, AMBIENTSRC_ENVALATLAS, AMBIENTSRC_SKY, CUBEPROJ_NONE, DETAILMODE_MUL, DITHER_NONE,
+    REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_ENVATLASHQ, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY, SHADER_FORWARD,
     SPECOCC_AO
 } from '../../../src/scene/constants.js';
 import { LightList } from '../../../src/scene/lighting/light-list.js';
@@ -22,6 +22,7 @@ import { StandardMaterialValidator } from '../../../src/scene/materials/standard
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { standard } from '../../../src/scene/shader-lib/programs/standard.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { useLegacyMaterials } from '../../legacy-materials.mjs';
 
 describe('StandardMaterial', function () {
@@ -975,7 +976,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('metalness constant', function () {
-        const scene = { envAtlas: null, skybox: null };
+        const scene = { envAtlas: null, skybox: null, _environmentSky: new ImageSky() };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1004,7 +1005,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('constants applied as uniforms', function () {
-        const scene = { envAtlas: null, skybox: null };
+        const scene = { envAtlas: null, skybox: null, _environmentSky: new ImageSky() };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1077,18 +1078,34 @@ describe('StandardMaterial', function () {
 
     describe('environment textures', function () {
         const envTexture = name => ({ name, encoding: 'rgbm' });
+
+        // the environment textures of the scene are those of its environment sky
+        const environmentSky = new ImageSky({ envLighting: envTexture('sceneAtlas'), skyCubemap: envTexture('sceneSkybox') });
         const scene = {
-            envAtlas: envTexture('sceneAtlas'),
-            skybox: envTexture('sceneSkybox')
+            _environmentSky: environmentSky,
+            set envAtlas(value) {
+                environmentSky.envLighting = value;
+            },
+            get envAtlas() {
+                return environmentSky.envLighting;
+            },
+            set skybox(value) {
+                environmentSky.skyCubemap = value;
+            },
+            get skybox() {
+                return environmentSky.skyCubemap;
+            }
         };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
-        const resolve = (material) => {
+        const resolveOptions = (material) => {
             const options = new StandardMaterialOptions();
             material.shaderOptBuilder.updateRef(options, scene, cameraShaderParams, material, 0, SHADER_FORWARD, noLights);
-            return options.litOptions;
+            return options;
         };
+
+        const resolve = material => resolveOptions(material).litOptions;
 
         it('keeps aoMapUv as the uv set of the ambient occlusion map', function () {
             const material = new StandardMaterial();
@@ -1125,18 +1142,43 @@ describe('StandardMaterial', function () {
             expect(material.getParameter('texture_cubeMap')).to.be.undefined;
         });
 
-        it('uses the scene environment only when the material has none', function () {
+        it('uses the scene environment only when the material has none, lit by its sky', function () {
             const material = new StandardMaterial();
             let lit = resolve(material);
             expect(lit.useSceneEnv).to.equal(true);
-            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_ENVATLASHQ);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_ENVALATLAS);
+            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
+            expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
+            expect(lit.environmentSky).to.equal(scene._environmentSky);
 
             material.useSkybox = false;
             lit = resolve(material);
             expect(lit.useSceneEnv).to.equal(false);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+            expect(lit.environmentSky).to.equal(null);
+        });
+
+        it('reflects the scene skybox alone without an environment atlas, not through the sky', function () {
+            const atlas = scene.envAtlas;
+            scene.envAtlas = null;
+            const lit = resolve(new StandardMaterial());
+            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_CUBEMAP);
+            expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+            expect(lit.environmentSky).to.equal(null);
+            expect(lit.useSceneEnv).to.equal(true);
+            scene.envAtlas = atlas;
+        });
+
+        it('includes the shader of the scene environment sky in the shader key', function () {
+            const material = new StandardMaterial();
+            const key = standard.generateKey(resolveOptions(material));
+
+            // without the skybox, the sky reflects the atlas alone
+            const skybox = scene.skybox;
+            scene.skybox = null;
+            expect(standard.generateKey(resolveOptions(material))).to.not.equal(key);
+            scene.skybox = skybox;
+            expect(standard.generateKey(resolveOptions(material))).to.equal(key);
         });
 
         it('rotates the scene environment only, without depending on the rotation', function () {
@@ -1188,7 +1230,8 @@ describe('StandardMaterial', function () {
             let lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.reflectionEncoding).to.equal('linear');
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_ENVALATLAS);
+            expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
+            expect(lit.environmentSky).to.equal(scene._environmentSky);
             expect(lit.useSceneEnv).to.equal(true);
             expect(lit.skyboxIntensity).to.equal(true);
 
