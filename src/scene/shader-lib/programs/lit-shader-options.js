@@ -232,14 +232,10 @@ class LitShaderOptions {
 
     reflectionEncoding = null;
 
-    reflectionCubemapEncoding = null;
-
     /**
-     * One of "ambientSH", "envAtlas", "constant".
+     * One of AMBIENTSRC_*** constants.
      */
     ambientSource = 'constant';
-
-    ambientEncoding = null;
 
     // TODO: add a test for if non skybox cubemaps have rotation (when this is supported) - for now
     // assume no non-skybox cubemap rotation
@@ -263,9 +259,10 @@ class LitShaderOptions {
     useSceneEnv = false;
 
     /**
-     * The sky of the scene environment lighting the material, when its reflections or its ambient
-     * light come from the sky, see REFLECTIONSRC_SKY and AMBIENTSRC_SKY. Its shader key is part
-     * of the key of the options.
+     * The sky lighting the material, when its reflections or its ambient light come from a sky,
+     * see REFLECTIONSRC_SKY and AMBIENTSRC_SKY: the sky of the scene environment with
+     * {@link useSceneEnv}, otherwise the own sky of the material. Its shader key is part of the key
+     * of the options.
      *
      * @type {Sky|null}
      */

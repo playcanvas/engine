@@ -1,7 +1,7 @@
 export default /* glsl */`
 uniform float material_reflectivity;
 
-// the reflections of the sky of the scene environment
+// the reflections of the sky lighting the material
 vec3 calcReflection(vec3 reflDir, float roughness) {
     return processEnvironment(skyReflection(cubeMapProject(reflDir), roughness, litArgs_worldPosition));
 }

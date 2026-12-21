@@ -18,6 +18,14 @@ const ENVATLAS_LEVELS = 5;
  */
 const ENVIRONMENT_SKY_PREFIX = 'scene';
 
+/**
+ * The prefix the sky of the own environment of a material is included in its shaders with, whose
+ * values the material sets as its parameters.
+ *
+ * @ignore
+ */
+const MATERIAL_SKY_PREFIX = 'material';
+
 /** @type {Map<string, string|boolean>} */
 const _noDefines = new Map();
 
@@ -129,4 +137,4 @@ class Sky {
     }
 }
 
-export { Sky, ENVATLAS_LEVELS, ENVIRONMENT_SKY_PREFIX };
+export { Sky, ENVATLAS_LEVELS, ENVIRONMENT_SKY_PREFIX, MATERIAL_SKY_PREFIX };

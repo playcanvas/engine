@@ -14,9 +14,9 @@ import {
     PARALLAX_OFFSET,
     SHADERDEF_MORPH_TEXTURE_BASED_INT, SHADERDEF_BATCH, SHADERDEF_CLIP,
     FOG_NONE,
-    REFLECTIONSRC_NONE, REFLECTIONSRC_ENVATLAS, REFLECTIONSRC_ENVATLASHQ, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_SPHEREMAP,
+    REFLECTIONSRC_NONE, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_SPHEREMAP,
     REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY,
-    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_ENVALATLAS, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
+    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
     SCENETEXTURE_DEPTH
 } from '../constants.js';
 import { _matTex2D } from '../shader-lib/programs/standard.js';
@@ -279,7 +279,11 @@ class StandardMaterialOptionsBuilder {
         // A material environment texture replaces the scene environment for every role (reflections,
         // ambient, refraction); the scene environment is used only when the material has none.
         const useSceneEnv = stdMat.useSkybox && !stdMat.envAtlas && !stdMat.cubeMap && !stdMat.sphereMap;
-        const environmentSky = scene._environmentSky;
+
+        // the sky lighting the material: its own, made of its environment atlas, or the sky of the
+        // scene environment, one sky lighting a material
+        const materialSky = stdMat._getEnvironmentSky();
+        const sceneSky = scene._environmentSky;
         let usingSceneEnv = false;
 
         // source of environment reflections is as follows, a planar reflection replacing only the
@@ -287,20 +291,17 @@ class StandardMaterialOptionsBuilder {
         if (stdMat.planarReflectionMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_PLANAR;
             options.litOptions.reflectionEncoding = stdMat.planarReflectionMap.encoding;
-        } else if (stdMat.envAtlas && stdMat.cubeMap) {
-            options.litOptions.reflectionSource = REFLECTIONSRC_ENVATLASHQ;
-            options.litOptions.reflectionEncoding = stdMat.envAtlas.encoding;
-            options.litOptions.reflectionCubemapEncoding = stdMat.cubeMap.encoding;
-        } else if (stdMat.envAtlas) {
-            options.litOptions.reflectionSource = REFLECTIONSRC_ENVATLAS;
-            options.litOptions.reflectionEncoding = stdMat.envAtlas.encoding;
+        } else if (materialSky) {
+            // the reflections of the sky of the material
+            options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
+            options.litOptions.reflectionEncoding = null;
         } else if (stdMat.cubeMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
             options.litOptions.reflectionEncoding = stdMat.cubeMap.encoding;
         } else if (stdMat.sphereMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_SPHEREMAP;
             options.litOptions.reflectionEncoding = stdMat.sphereMap.encoding;
-        } else if (useSceneEnv && environmentSky.providesReflections) {
+        } else if (useSceneEnv && sceneSky.providesReflections) {
             // the reflections of the sky of the scene environment
             options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
             options.litOptions.reflectionEncoding = null;
@@ -317,19 +318,16 @@ class StandardMaterialOptionsBuilder {
         // source of environment ambient is as follows:
         if (stdMat.ambientSH) {
             options.litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
-            options.litOptions.ambientEncoding = null;
-        } else if (stdMat.envAtlas) {
-            options.litOptions.ambientSource = AMBIENTSRC_ENVALATLAS;
-            options.litOptions.ambientEncoding = stdMat.envAtlas.encoding;
-        } else if (useSceneEnv && environmentSky.providesAmbient) {
+        } else if (materialSky) {
+            // the ambient light of the sky of the material
+            options.litOptions.ambientSource = AMBIENTSRC_SKY;
+        } else if (useSceneEnv && sceneSky.providesAmbient) {
             // the ambient light of the sky of the scene environment, also when a planar reflection
             // replaces the reflections
             options.litOptions.ambientSource = AMBIENTSRC_SKY;
-            options.litOptions.ambientEncoding = null;
             usingSceneEnv = true;
         } else {
             options.litOptions.ambientSource = AMBIENTSRC_CONSTANT;
-            options.litOptions.ambientEncoding = null;
         }
 
         // the rotation of the scene environment applies to it alone, not to the environment textures
@@ -340,9 +338,9 @@ class StandardMaterialOptionsBuilder {
         // the environment chunks sample either the scene or the material textures, which use different uniforms
         options.litOptions.useSceneEnv = usingSceneEnv;
 
-        // the sky of the scene environment, when it provides the reflections or the ambient light
+        // the sky providing the reflections or the ambient light, which useSceneEnv tells apart
         const litBySky = options.litOptions.reflectionSource === REFLECTIONSRC_SKY || options.litOptions.ambientSource === AMBIENTSRC_SKY;
-        options.litOptions.environmentSky = litBySky ? environmentSky : null;
+        options.litOptions.environmentSky = litBySky ? (materialSky ?? sceneSky) : null;
     }
 
     _updateLightOptions(options, scene, stdMat, objDefs, lightList) {

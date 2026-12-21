@@ -37,8 +37,6 @@ import reflDirPS from '../chunks/lit/frag/reflDir.js';
 import reflDirAnisoPS from '../chunks/lit/frag/reflDirAniso.js';
 import reflectionCCPS from '../chunks/lit/frag/reflectionCC.js';
 import reflectionCubePS from '../chunks/lit/frag/reflectionCube.js';
-import reflectionEnvHQPS from '../chunks/lit/frag/reflectionEnvHQ.js';
-import reflectionEnvPS from '../chunks/lit/frag/reflectionEnv.js';
 import reflectionSkyPS from '../chunks/lit/frag/reflectionSky.js';
 import imageSkyPS from '../chunks/skybox/frag/imageSky.js';
 import reflectionPlanarPS from '../chunks/lit/frag/reflectionPlanar.js';
@@ -110,8 +108,6 @@ export const litChunksWGSL = {
         reflDirAnisoPS,
         reflectionCCPS,
         reflectionCubePS,
-        reflectionEnvHQPS,
-        reflectionEnvPS,
         reflectionSkyPS,
         imageSkyPS,
         reflectionPlanarPS,

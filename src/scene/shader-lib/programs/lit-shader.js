@@ -16,14 +16,14 @@ import {
     lightTypeNames, lightShapeNames, spriteRenderModeNames, blendNames, lightFalloffNames,
     cubemaProjectionNames, specularOcclusionNames, reflectionSrcNames, ambientSrcNames,
     ditherNames, DITHER_NONE,
-    REFLECTIONSRC_NONE, REFLECTIONSRC_ENVATLAS, REFLECTIONSRC_ENVATLASHQ
+    REFLECTIONSRC_NONE
 } from '../../constants.js';
 import { ChunkUtils } from '../chunk-utils.js';
 import { ShaderPass } from '../../shader-pass.js';
 import { validateUserChunks } from '../chunk-validation.js';
 import { Debug } from '../../../core/debug.js';
 import { ShaderChunks } from '../shader-chunks.js';
-import { ENVIRONMENT_SKY_PREFIX } from '../../sky/sky.js';
+import { ENVIRONMENT_SKY_PREFIX, MATERIAL_SKY_PREFIX } from '../../sky/sky.js';
 import { FEATURE_AREA_LIGHTS, FEATURE_LIGHTS, FEATURE_LOCAL_SHADOWS, hasFeature } from '../../features/constants.js';
 
 /**
@@ -588,27 +588,20 @@ class LitShader {
         // injection defines
         this.fDefineSet(true, '{lightingUv}', lightingUv ?? ''); // example: vUV0_1
         this.fDefineSet(true, '{reflectionDecode}', ChunkUtils.decodeFunc(options.reflectionEncoding));
-        this.fDefineSet(true, '{reflectionCubemapDecode}', ChunkUtils.decodeFunc(options.reflectionCubemapEncoding));
-        this.fDefineSet(true, '{ambientDecode}', ChunkUtils.decodeFunc(options.ambientEncoding));
 
-        // the environment atlas, sampled by envAtlasSamplePS: the reflections and the ambient light
-        // read the same atlas when both read one
-        const atlasReflections = options.reflectionSource === REFLECTIONSRC_ENVATLAS || options.reflectionSource === REFLECTIONSRC_ENVATLASHQ;
-        this.fDefineSet(true, '{envAtlasDecode}', ChunkUtils.decodeFunc(atlasReflections ? options.reflectionEncoding : options.ambientEncoding));
-
-        // environment textures are owned by the scene or by the material, under different uniform names
-        this.fDefineSet(true, '{LIT_ENV_ATLAS}', options.useSceneEnv ? 'scene_envAtlas' : 'texture_envAtlas');
+        // a cubemap reflected alone is owned by the scene or by the material, under different uniform names
         this.fDefineSet(true, '{LIT_ENV_CUBEMAP}', options.useSceneEnv ? 'scene_skybox' : 'texture_cubeMap');
 
-        // the sky of the scene environment, whose chunk provides the ambient light and reflections
-        // lit by it, with its textures under the names the renderer sets for the scene environment
+        // the sky lighting the material, whose chunk provides the ambient light and reflections lit
+        // by it: the sky of the scene environment, with its textures under the names the renderer
+        // sets, or the own sky of the material, with its textures set by the material
         const environmentSky = options.environmentSky;
         if (environmentSky) {
             this.chunks.set('environmentSkyPS', environmentSky.getChunk(this.device, this.shaderLanguage) ?? '');
             environmentSky.defines.forEach((value, name) => this.fDefineSet(true, name, value));
             this.fDefineSet(true, 'LIT_ENVIRONMENT_SKY');
             this.fDefineSet(true, 'SKY_LIGHTING');
-            this.fDefineSet(true, '{SKY}', ENVIRONMENT_SKY_PREFIX);
+            this.fDefineSet(true, '{SKY}', options.useSceneEnv ? ENVIRONMENT_SKY_PREFIX : MATERIAL_SKY_PREFIX);
         }
 
         // lighting defines

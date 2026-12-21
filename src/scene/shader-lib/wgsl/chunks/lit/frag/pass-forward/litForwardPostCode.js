@@ -7,7 +7,7 @@ export default /* wgsl */`
     #include "envProcPS"
 #endif
 
-// the sky of the scene environment, providing the ambient light and reflections lit by it
+// the sky lighting the material, providing the ambient light and reflections lit by it
 #ifdef LIT_ENVIRONMENT_SKY
     #include "environmentSkyPS"
 #endif
@@ -34,13 +34,7 @@ export default /* wgsl */`
     #include "aoSpecOccPS"
 #endif
 
-#if LIT_REFLECTION_SOURCE == ENVATLASHQ
-    #include "envAtlasSamplePS"
-    #include "reflectionEnvHQPS"
-#elif LIT_REFLECTION_SOURCE == ENVATLAS
-    #include "envAtlasSamplePS"
-    #include "reflectionEnvPS"
-#elif LIT_REFLECTION_SOURCE == CUBEMAP
+#if LIT_REFLECTION_SOURCE == CUBEMAP
     #include "reflectionCubePS"
 #elif LIT_REFLECTION_SOURCE == SPHEREMAP
     #include "reflectionSpherePS"

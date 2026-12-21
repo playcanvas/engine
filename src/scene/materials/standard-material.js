@@ -36,6 +36,8 @@ import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
 import { addMaterialChunks } from '../shader-lib/add-material-chunks.js';
 import { getViewTextures } from '../renderer/view-textures.js';
+import { ImageSky } from '../sky/image-sky.js';
+import { MATERIAL_SKY_PREFIX } from '../sky/sky.js';
 
 /**
  * @import { BoundingBox } from '../../core/shape/bounding-box.js'
@@ -777,6 +779,23 @@ class StandardMaterial extends Material {
         this._assetReferences = {};
 
         this._activeParams = new Set();
+
+        /**
+         * The sky of the own environment of the material, created when first needed.
+         *
+         * @type {ImageSky|null}
+         * @private
+         */
+        this._environmentSky = null;
+
+        /**
+         * Receives the values of the sky of the material as its parameters.
+         *
+         * @private
+         */
+        this._skyParameters = {
+            setParameter: (name, value) => this._setParameter(name, value)
+        };
 
         this.shaderOptBuilder = new StandardMaterialOptionsBuilder();
 
@@ -1968,6 +1987,24 @@ class StandardMaterial extends Material {
     }
 
     /**
+     * Returns the sky of the own environment of the material, made of its environment atlas and
+     * its cubemap, which lights the material in place of the scene environment, or null without
+     * an atlas.
+     *
+     * @returns {ImageSky|null} The sky.
+     * @ignore
+     */
+    _getEnvironmentSky() {
+        if (!this.envAtlas) {
+            return null;
+        }
+        const sky = this._environmentSky ??= new ImageSky();
+        sky.envLighting = this.envAtlas;
+        sky.skyCubemap = this.cubeMap;
+        return sky;
+    }
+
+    /**
      * Replaces the set of parameters published by the previous update with the parameters published
      * since, deleting the ones that were dropped.
      *
@@ -2014,12 +2051,11 @@ class StandardMaterial extends Material {
             this._setParameter('ambientSH[0]', this.ambientSH);
         }
 
-        // set overridden environment textures
-        if (this.envAtlas && this.cubeMap) {
-            this._setParameter('texture_envAtlas', this.envAtlas);
-            this._setParameter('texture_cubeMap', this.cubeMap);
-        } else if (this.envAtlas) {
-            this._setParameter('texture_envAtlas', this.envAtlas);
+        // set overridden environment textures: an atlas, with the cubemap reflected sharp, through
+        // the sky of the material
+        const environmentSky = this._getEnvironmentSky();
+        if (environmentSky) {
+            environmentSky.setParameters(this._skyParameters, MATERIAL_SKY_PREFIX);
         } else if (this.cubeMap) {
             this._setParameter('texture_cubeMap', this.cubeMap);
         } else if (this.sphereMap) {
