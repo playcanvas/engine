@@ -760,18 +760,14 @@ export const specularOcclusionNames = {
 
 // reflection source used by the shader generation
 export const REFLECTIONSRC_NONE = 'none';
-export const REFLECTIONSRC_ENVATLAS = 'envAtlas';
-export const REFLECTIONSRC_ENVATLASHQ = 'envAtlasHQ';
 export const REFLECTIONSRC_CUBEMAP = 'cubeMap';
 export const REFLECTIONSRC_SPHEREMAP = 'sphereMap';
 export const REFLECTIONSRC_PLANAR = 'planar';
-// the reflections of the sky of the scene environment, through its skyReflection
+// the reflections of the sky lighting the material, through its skyReflection
 export const REFLECTIONSRC_SKY = 'sky';
 
 export const reflectionSrcNames = {
     [REFLECTIONSRC_NONE]: 'NONE',
-    [REFLECTIONSRC_ENVATLAS]: 'ENVATLAS',
-    [REFLECTIONSRC_ENVATLASHQ]: 'ENVATLASHQ',
     [REFLECTIONSRC_CUBEMAP]: 'CUBEMAP',
     [REFLECTIONSRC_SPHEREMAP]: 'SPHEREMAP',
     [REFLECTIONSRC_PLANAR]: 'PLANAR',
@@ -780,14 +776,12 @@ export const reflectionSrcNames = {
 
 // ambient source used by the shader generation
 export const AMBIENTSRC_AMBIENTSH = 'ambientSH';
-export const AMBIENTSRC_ENVALATLAS = 'envAtlas';
 export const AMBIENTSRC_CONSTANT = 'constant';
-// the ambient light of the sky of the scene environment, through its skyAmbient
+// the ambient light of the sky lighting the material, through its skyAmbient
 export const AMBIENTSRC_SKY = 'sky';
 
 export const ambientSrcNames = {
     [AMBIENTSRC_AMBIENTSH]: 'AMBIENTSH',
-    [AMBIENTSRC_ENVALATLAS]: 'ENVALATLAS',
     [AMBIENTSRC_CONSTANT]: 'CONSTANT',
     [AMBIENTSRC_SKY]: 'SKY'
 };

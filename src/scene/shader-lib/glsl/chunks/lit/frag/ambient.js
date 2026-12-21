@@ -4,14 +4,6 @@ export default /* glsl */`
     uniform vec3 ambientSH[9];
 #endif
 
-#if LIT_AMBIENT_SOURCE == ENVALATLAS
-    #include "envAtlasSamplePS"
-
-    #ifndef ENV_ATLAS
-    #define ENV_ATLAS
-        uniform sampler2D {LIT_ENV_ATLAS};
-    #endif
-#endif
 
 void addAmbient(vec3 worldNormal) {
 
@@ -35,16 +27,9 @@ void addAmbient(vec3 worldNormal) {
 
     #endif
 
-    #if LIT_AMBIENT_SOURCE == ENVALATLAS
-
-        vec3 linear = envAtlasAmbient({LIT_ENV_ATLAS}, normalize(cubeMapRotate(worldNormal)));
-        ambient = processEnvironment(linear);
-
-    #endif
-
     #if LIT_AMBIENT_SOURCE == SKY
 
-        // the ambient light of the sky of the scene environment
+        // the ambient light of the sky lighting the material
         ambient = processEnvironment(skyAmbient(normalize(cubeMapRotate(worldNormal)), litArgs_worldPosition));
 
     #endif

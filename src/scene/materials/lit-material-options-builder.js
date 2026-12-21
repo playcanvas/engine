@@ -141,13 +141,10 @@ class LitMaterialOptionsBuilder {
         // source of environment ambient is as follows:
         if (material.ambientSH) {
             litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
-            litOptions.ambientEncoding = null;
         } else if (litOptions.reflectionSource !== REFLECTIONSRC_NONE && environmentSky.providesAmbient) {
             litOptions.ambientSource = AMBIENTSRC_SKY;
-            litOptions.ambientEncoding = null;
         } else {
             litOptions.ambientSource = AMBIENTSRC_CONSTANT;
-            litOptions.ambientEncoding = null;
         }
 
         const litBySky = litOptions.reflectionSource === REFLECTIONSRC_SKY || litOptions.ambientSource === AMBIENTSRC_SKY;
@@ -156,6 +153,10 @@ class LitMaterialOptionsBuilder {
         const hasSkybox = litOptions.reflectionSource !== REFLECTIONSRC_NONE;
         litOptions.skyboxIntensity = hasSkybox;
         litOptions.useCubeMapRotation = hasSkybox;
+
+        // the environment of a lit material is always the one of the scene, whose textures the
+        // renderer sets
+        litOptions.useSceneEnv = hasSkybox || litBySky;
     }
 
     static updateLightingOptions(litOptions, material, scene, objDefs, lightList) {

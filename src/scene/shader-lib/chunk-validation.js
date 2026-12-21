@@ -38,8 +38,6 @@ const chunkVersions = {
     reflDirAnisoPS: '3.0',
     reflectionCCPS: '3.0',
     reflectionCubePS: '3.0',
-    reflectionEnvPS: '3.0',
-    reflectionEnvHQPS: '3.0',
     reflectionSpherePS: '3.0',
     reflectionSheenPS: '3.0',
     shadowCommonPS: '1.62',
@@ -134,7 +132,9 @@ const removedChunks = {
     fresnelSchlickPS: '3.0',
     glossPS: '3.0',
     clearCoatGlossPS: '3.0',
-    sheenGlossPS: '3.0'
+    sheenGlossPS: '3.0',
+    reflectionEnvPS: '3.0',
+    reflectionEnvHQPS: '3.0'
 };
 
 // compare two "major.minor" semantic version strings and return true if a is a smaller version than b.

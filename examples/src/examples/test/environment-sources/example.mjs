@@ -15,7 +15,7 @@
 import {
     AMBIENTSRC_AMBIENTSH,
     AMBIENTSRC_CONSTANT,
-    AMBIENTSRC_ENVALATLAS,
+    AMBIENTSRC_SKY,
     AppBase,
     AppOptions,
     Asset,
@@ -38,9 +38,8 @@ import {
     PIXELFORMAT_RGBA8,
     Quat,
     REFLECTIONSRC_CUBEMAP,
-    REFLECTIONSRC_ENVATLAS,
-    REFLECTIONSRC_ENVATLASHQ,
     REFLECTIONSRC_NONE,
+    REFLECTIONSRC_SKY,
     REFLECTIONSRC_SPHEREMAP,
     RESOLUTION_AUTO,
     SHADER_FORWARD,
@@ -292,14 +291,13 @@ const probe = createSphere('neighbor probe (green atlas)', probeMaterial, 2.95, 
 // capture the options selected for the test material's forward shader
 const reflectionNames = {
     [REFLECTIONSRC_NONE]: 'none',
-    [REFLECTIONSRC_ENVATLAS]: 'atlas',
-    [REFLECTIONSRC_ENVATLASHQ]: 'atlas + cubemap',
+    [REFLECTIONSRC_SKY]: 'sky',
     [REFLECTIONSRC_CUBEMAP]: 'cubemap',
     [REFLECTIONSRC_SPHEREMAP]: 'sphere map'
 };
 const ambientNames = {
     [AMBIENTSRC_CONSTANT]: 'constant',
-    [AMBIENTSRC_ENVALATLAS]: 'atlas',
+    [AMBIENTSRC_SKY]: 'sky',
     [AMBIENTSRC_AMBIENTSH]: 'SH'
 };
 let shaderInfo = 'not compiled yet';
@@ -316,7 +314,7 @@ testMaterial.onUpdateShader = (options) => {
         compiledRefraction = !!lit.useRefraction;
         shaderInfo =
             `reflection=${reflectionNames[lit.reflectionSource]} [${lit.reflectionEncoding ?? '-'}], ` +
-            `ambient=${ambientNames[lit.ambientSource]} [${lit.ambientEncoding ?? '-'}], ` +
+            `ambient=${ambientNames[lit.ambientSource]} , ` +
             `intensity ${lit.skyboxIntensity ? 'yes' : 'no'}, rotation ${lit.useCubeMapRotation ? 'yes' : 'no'}`;
     }
     return options;
@@ -469,8 +467,8 @@ const describeSources = () => {
     };
 
     const reflectionMaterial = [
-        { text: 'atlas+cubemap', available: matAtlas && matCubemap, source: REFLECTIONSRC_ENVATLASHQ, blurred: true },
-        { text: 'atlas', available: matAtlas, source: REFLECTIONSRC_ENVATLAS, blurred: true },
+        { text: 'atlas+cubemap', available: matAtlas && matCubemap, source: REFLECTIONSRC_SKY, blurred: true },
+        { text: 'atlas', available: matAtlas, source: REFLECTIONSRC_SKY, blurred: true },
         { text: 'cubemap', available: matCubemap, source: REFLECTIONSRC_CUBEMAP, blurred: false },
         { text: 'sphere map', available: matSphere, source: REFLECTIONSRC_SPHEREMAP, blurred: false }
     ];
@@ -478,10 +476,10 @@ const describeSources = () => {
         {
             text: 'atlas+skybox',
             available: sceneUsable && sceneAtlasOn && sceneCubemapOn,
-            source: REFLECTIONSRC_ENVATLASHQ,
+            source: REFLECTIONSRC_SKY,
             blurred: true
         },
-        { text: 'atlas', available: sceneUsable && sceneAtlasOn, source: REFLECTIONSRC_ENVATLAS, blurred: true },
+        { text: 'atlas', available: sceneUsable && sceneAtlasOn, source: REFLECTIONSRC_SKY, blurred: true },
         { text: 'skybox', available: sceneUsable && sceneCubemapOn, source: REFLECTIONSRC_CUBEMAP, blurred: false },
         { text: 'none', available: true, source: REFLECTIONSRC_NONE, blurred: false }
     ];
@@ -490,8 +488,8 @@ const describeSources = () => {
 
     const ambientItems = [
         { text: 'material SH', available: mat.ambientSH, source: AMBIENTSRC_AMBIENTSH },
-        { text: 'material atlas', available: matAtlas, source: AMBIENTSRC_ENVALATLAS },
-        { text: 'scene atlas', available: sceneUsable && sceneAtlasOn, source: AMBIENTSRC_ENVALATLAS },
+        { text: 'material atlas', available: matAtlas, source: AMBIENTSRC_SKY },
+        { text: 'scene atlas', available: sceneUsable && sceneAtlasOn, source: AMBIENTSRC_SKY },
         { text: 'constant ambientLight', available: true, source: AMBIENTSRC_CONSTANT }
     ];
     const ambient = pick(ambientItems);
@@ -567,8 +565,9 @@ const chain = (items) =>
 
 app.on('update', () => {
     const published = Object.keys(testMaterial.parameters)
-        .filter((name) => name.startsWith('texture_'))
-        .map((name) => `${name.replace('texture_', '')}=${testMaterial.parameters[name].data?.name ?? '?'}`)
+        // the textures of the material, and those of its sky, named with the material prefix
+        .filter((name) => name.startsWith('texture_') || name === 'material_envAtlas' || name === 'material_skybox')
+        .map((name) => `${name.replace(/^(texture|material)_/, '')}=${testMaterial.parameters[name].data?.name ?? '?'}`)
         .join(', ');
 
     const sources = describeSources();

@@ -4,15 +4,6 @@ export default /* wgsl */`
     uniform ambientSH: array<vec3f, 9>;
 #endif
 
-#if LIT_AMBIENT_SOURCE == ENVALATLAS
-    #include "envAtlasSamplePS"
-
-    #ifndef ENV_ATLAS
-        #define ENV_ATLAS
-        var {LIT_ENV_ATLAS}: texture_2d<f32>;
-        var {LIT_ENV_ATLAS}Sampler: sampler;
-    #endif
-#endif
 
 fn addAmbient(worldNormal: vec3f) {
 
@@ -36,16 +27,9 @@ fn addAmbient(worldNormal: vec3f) {
 
     #endif
 
-    #if LIT_AMBIENT_SOURCE == ENVALATLAS
-
-        let linear: vec3f = envAtlasAmbient({LIT_ENV_ATLAS}, {LIT_ENV_ATLAS}Sampler, normalize(cubeMapRotate(worldNormal)));
-        ambient = processEnvironment(linear);
-
-    #endif
-
     #if LIT_AMBIENT_SOURCE == SKY
 
-        // the ambient light of the sky of the scene environment
+        // the ambient light of the sky lighting the material
         ambient = processEnvironment(skyAmbient(normalize(cubeMapRotate(worldNormal)), litArgs_worldPosition));
 
     #endif
