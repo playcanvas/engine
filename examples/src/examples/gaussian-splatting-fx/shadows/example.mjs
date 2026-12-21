@@ -18,7 +18,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
@@ -91,7 +90,7 @@ app.on('destroy', () => {
 
 const assets = {
     biker: new Asset('gsplat', 'gsplat', { url: './assets/splats/biker.compressed.ply' }),
-    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/st-peters-square.hdr' }, { mipmaps: false })
+    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/st-peters-square.hdr' })
 };
 
 await new Promise((resolve) => {
@@ -100,29 +99,9 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Setup projected skydome from HDR
-const applyHdri = () => {
-    const hdriTexture = assets.hdri.resource;
-    const oldSkybox = app.scene.skybox;
-    const oldEnvAtlas = app.scene.envAtlas;
-
-    // Generate high resolution cubemap for skybox
-    app.scene.skybox = EnvLighting.generateSkyboxCubemap(hdriTexture);
-
-    // Generate env-atlas for lighting
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(hdriTexture, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-
-    oldSkybox?.destroy();
-    oldEnvAtlas?.destroy();
-};
-
-// These textures are generated on the GPU, so their contents must be rebuilt after device loss.
-device.on('devicerestored', applyHdri);
-applyHdri();
+// Setup projected skydome from HDR: a cubemap for the skybox, and the lighting
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
+app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
 
 // Set exposure and projected dome
 app.scene.exposure = 0.4;

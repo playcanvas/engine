@@ -6,7 +6,7 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     KEY_ESCAPE,
     Keyboard,
@@ -182,7 +182,7 @@ for (const node of terrace.find((node) => node.name.startsWith('collider-'))) {
 
 // The sky, the sea and the hills around the Terrace are a panorama, shown as the skybox. What you
 // hold in VR, your controllers or hands, is lit by an environment captured on the Terrace.
-app.scene.skybox = EnvLighting.generateSkyboxCubemap(assets.sky.resource);
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.sky.resource);
 app.scene.envAtlas = assets.envAtlas.resource;
 
 // the panorama is only needed to make the skybox, so its memory is freed

@@ -977,6 +977,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             }
 
             this.restoreContext();
+            this.regenerateTextures();
             this.fire('devicerestored');
         }
     }

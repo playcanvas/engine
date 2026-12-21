@@ -471,7 +471,7 @@ class Scene extends EventHandler {
     /**
      * Sets the environment lighting atlas: prefiltered mip levels of the environment packed into a
      * single equirectangular texture. To build one from an equirectangular or cubemap source, use
-     * {@link EnvLightingGenerator#fromTexture}; a raw HDR texture assigned here will not light the
+     * {@link EnvLightingGenerator.createLighting}; a raw HDR texture assigned here will not light the
      * scene correctly.
      *
      * @type {Texture|null}

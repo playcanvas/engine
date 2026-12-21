@@ -27,7 +27,6 @@ import {
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     LAYERID_SKYBOX,
@@ -103,7 +102,7 @@ const faceNames = ['posx', 'negx', 'posy', 'negy', 'posz', 'negz'];
 
 /** @type {Record<string, Asset>} */
 const assets = {
-    sceneHdr: new Asset('wide-street', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false }),
+    sceneHdr: new Asset('wide-street', 'texture', { url: './assets/hdri/wide-street.hdr' }),
     roomSphereMap: new Asset(
         'empty-room-spheremap',
         'texture',
@@ -146,10 +145,7 @@ app.start();
  * @returns {Texture} The atlas.
  */
 const createAtlas = (source, name) => {
-    const atlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(source, atlas);
-    generator.destroy();
+    const atlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source });
     atlas.name = name;
     return atlas;
 };
@@ -157,7 +153,7 @@ const createAtlas = (source, name) => {
 // scene environment (wide street): a full resolution skybox cubemap for the background and the sharp
 // reflection term, and a lighting atlas, both generated from the same HDR
 const sceneHdr = /** @type {Texture} */ (assets.sceneHdr.resource);
-const sceneCubemap = EnvLighting.generateSkyboxCubemap(sceneHdr);
+const sceneCubemap = EnvLightingGenerator.createSkyCubemap(sceneHdr);
 sceneCubemap.name = 'wide-street-skybox';
 const sceneAtlas = createAtlas(sceneHdr, 'wide-street-atlas');
 

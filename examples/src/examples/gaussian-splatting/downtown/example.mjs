@@ -26,7 +26,7 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GSPLATDATA_COMPACT,
     GSPLAT_DEBUG_LOD,
@@ -137,7 +137,7 @@ const config = {
 
 const assets = {
     scene: new Asset('scene', 'gsplat', { url: config.url }),
-    sky: new Asset('hdri', 'texture', { url: config.skyUrl }, { mipmaps: false })
+    sky: new Asset('hdri', 'texture', { url: config.skyUrl })
 };
 
 await new Promise((resolve) => {
@@ -212,21 +212,7 @@ let revealStarted = false;
 // scene.envAtlas — the splats are pre-lit, so the sky contributes no lighting, just a backdrop.
 // Generated up front but revealed together with the scene (on frame:ready), so it doesn't pop
 // in before the splats.
-let skyboxCubemap;
-const applyHdri = () => {
-    const oldSkybox = skyboxCubemap;
-    skyboxCubemap = EnvLighting.generateSkyboxCubemap(assets.sky.resource, 1024);
-    // Keep the backdrop hidden until the first splat frame is ready.
-    if (oldSkybox && app.scene.skybox === oldSkybox) {
-        app.scene.skybox = skyboxCubemap;
-    }
-    oldSkybox?.destroy();
-    app.renderNextFrame = true;
-};
-
-// The skybox is generated on the GPU and needs rebuilding after device loss.
-device.on('devicerestored', applyHdri);
-applyHdri();
+const skyboxCubemap = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
 app.scene.sky.type = SKYTYPE_INFINITE;
 
 // Start with the 4 lowest (coarsest) LODs for a fast initial display that still gets some

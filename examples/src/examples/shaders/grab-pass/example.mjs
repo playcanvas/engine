@@ -18,7 +18,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     LAYERID_DEPTH,
@@ -66,7 +65,7 @@ window.focus();
 const assets = {
     normal: new Asset('normal', 'texture', { url: './assets/textures/normal-map.png' }),
     roughness: new Asset('roughness', 'texture', { url: './assets/textures/pc-gray.png' }),
-    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false })
+    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' })
 };
 
 const gfxOptions = {
@@ -106,19 +105,8 @@ app.start();
 
 // The street the scene stands in, a full resolution skybox projected onto a dome with a flat
 // ground, and the environment lighting generated from the same HDRI
-const applyHdri = () => {
-    const source = assets.hdri.resource;
-    app.scene.skybox?.destroy();
-    app.scene.skybox = EnvLighting.generateSkyboxCubemap(source);
-    app.scene.envAtlas?.destroy();
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(source, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-};
-applyHdri();
-device.on('devicerestored', applyHdri);
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
+app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
 
 app.scene.sky.type = SKYTYPE_DOME;
 app.scene.sky.node.setLocalScale(new Vec3(200, 200, 200));

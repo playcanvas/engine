@@ -28,7 +28,6 @@ import {
     Compute,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
@@ -81,7 +80,7 @@ window.focus();
 
 const assets = {
     statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
-    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false })
+    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' })
 };
 
 const gfxOptions = {
@@ -243,31 +242,9 @@ await new Promise((resolve) => {
     new AssetListLoader(Object.values(assets), app.assets).load(resolve);
 });
 
-// Setup skydome from HDR texture
-const applyHdri = () => {
-    const oldSkybox = app.scene.skybox;
-    const oldEnvAtlas = app.scene.envAtlas;
-
-    const hdriSource = assets.hdri.resource;
-
-    // Convert to high resolution cubemap for the skybox
-    const skybox = EnvLighting.generateSkyboxCubemap(hdriSource);
-    app.scene.skybox = skybox;
-
-    // Generate env-atlas texture for the lighting
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(hdriSource, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-
-    oldSkybox?.destroy();
-    oldEnvAtlas?.destroy();
-};
-
-// Generated environment textures need to be rebuilt after device loss.
-device.on('devicerestored', applyHdri);
-applyHdri();
+// Setup skydome from HDR texture: a cubemap for the skybox, and the lighting
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
+app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
 
 // Configure projected skydome
 app.scene.sky.type = SKYTYPE_DOME;

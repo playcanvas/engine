@@ -21,7 +21,6 @@ import {
     DEVICETYPE_NULL,
     DISPLAYFORMAT_HDR,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GAMMA_SRGB,
@@ -47,13 +46,17 @@ import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
 import { data, deviceType } from 'examples/context';
 
+/**
+ * @import { Texture } from 'playcanvas'
+ */
+
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
 window.focus();
 
 const assets = {
     statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
-    hdri_street: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false }),
-    hdri_room: new Asset('hdri', 'texture', { url: './assets/hdri/empty-room.hdr' }, { mipmaps: false })
+    hdri_street: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }),
+    hdri_room: new Asset('hdri', 'texture', { url: './assets/hdri/empty-room.hdr' })
 };
 
 const gfxOptions = {
@@ -165,31 +168,19 @@ const presetRoom = {
     }
 };
 
-// Apply hdri texture
-const applyHdri = (source) => {
-    const oldSkybox = app.scene.skybox;
-    const oldEnvAtlas = app.scene.envAtlas;
-    // Convert it to high resolution cubemap for the skybox
-    // This is optional in case you want a really high resolution skybox
-    const skybox = EnvLighting.generateSkyboxCubemap(source);
-    app.scene.skybox = skybox;
-
-    // Generate env-atlas texture for the lighting
-    // This would also be used as low resolution skybox if high resolution is not available
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(source, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-
-    oldSkybox?.destroy();
-    oldEnvAtlas?.destroy();
-};
-
-// Restore the selected HDRI without resetting the other sky settings.
-device.on('devicerestored', () => {
-    applyHdri(data.get('data.skybox.preset') === 'Room' ? assets.hdri_room.resource : assets.hdri_street.resource);
+// Each hdri, created once: a high resolution cubemap for the skybox, and the lighting, which would
+// also be used as a low resolution skybox without the cubemap
+const createSky = (/** @type {Texture} */ source) => ({
+    skybox: EnvLightingGenerator.createSkyCubemap(source),
+    envAtlas: EnvLightingGenerator.createLighting(app.graphicsDevice, { source })
 });
+const streetSky = createSky(assets.hdri_street.resource);
+const roomSky = createSky(assets.hdri_room.resource);
+
+const applyHdri = (/** @type {{ skybox: Texture, envAtlas: Texture }} */ sky) => {
+    app.scene.skybox = sky.skybox;
+    app.scene.envAtlas = sky.envAtlas;
+};
 
 // When UI value changes, update skybox data
 data.on('*:set', (/** @type {string} */ path, value) => {
@@ -198,14 +189,13 @@ data.on('*:set', (/** @type {string} */ path, value) => {
     if (pathArray[2] === 'preset' && pathArray.length === 3) {
         // Apply preset
         if (data.get('data.skybox.preset') === value) {
-            // Apply preset data
-            data.set(
-                'data',
-                value === 'Room' ? presetRoom : value === 'Street Dome' ? presetStreetDome : presetStreetInfinite
-            );
+            // Apply the preset to the skybox settings only, keeping the other settings
+            const preset =
+                value === 'Room' ? presetRoom : value === 'Street Dome' ? presetStreetDome : presetStreetInfinite;
+            data.set('data.skybox', preset.skybox);
 
             // Update hdri texture
-            applyHdri(value === 'Room' ? assets.hdri_room.resource : assets.hdri_street.resource);
+            applyHdri(value === 'Room' ? roomSky : streetSky);
         }
     } else {
         // Apply individual settings
@@ -230,7 +220,7 @@ data.on('*:set', (/** @type {string} */ path, value) => {
 // Apply initial preset
 data.set('data.skybox.preset', 'Street Dome');
 
-// Set initial colorEnhance values (AFTER preset so it doesn't get overwritten)
+// Set initial colorEnhance values
 data.set('data.colorEnhance', {
     enabled: false,
     shadows: 0,

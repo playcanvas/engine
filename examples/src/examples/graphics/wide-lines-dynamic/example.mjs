@@ -13,7 +13,7 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     LINECAP_ROUND,
     LINEJOIN_ROUND,
@@ -76,15 +76,7 @@ await new Promise((resolve) => {
 
 app.start();
 
-const applyHdri = () => {
-    const oldSkybox = app.scene.skybox;
-    app.scene.skybox = EnvLighting.generateSkyboxCubemap(assets.sky.resource, 1024);
-    oldSkybox?.destroy();
-};
-
-// The skybox is generated on the GPU and needs rebuilding after device loss.
-device.on('devicerestored', applyHdri);
-applyHdri();
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
 app.scene.sky.type = SKYTYPE_INFINITE;
 app.scene.ambientLight = new Color(0.16, 0.2, 0.3);
 app.scene.exposure = 1.05;

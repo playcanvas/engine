@@ -19,7 +19,7 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GSPLATDATA_COMPACT,
     GSPLAT_DEBUG_LOD,
@@ -172,26 +172,11 @@ const miniStats = new MiniStats(app, MiniStats.getDefaultOptions(['gsplats', 'gs
 // skybox cubemap (the visible backdrop only). We deliberately do NOT build an env-atlas /
 // prefiltered probes and never set scene.envAtlas, so this contributes zero lighting — it is
 // purely a background.
-// Explicit power-of-two face size: the default derives size from source.width / 4, which
-// asserts for image widths not divisible by 4 (this image is 1774 wide).
+// An explicit power-of-two face size, as this image is 1774 wide.
 // Generated up front (one-off GPU work) but NOT assigned to scene.skybox yet — the backdrop is
 // revealed together with the splats once their first (worst-LOD) frame is ready (see below),
 // so the sky doesn't pop in before the scene.
-let skyboxCubemap;
-const applyHdri = () => {
-    const oldSkybox = skyboxCubemap;
-    skyboxCubemap = EnvLighting.generateSkyboxCubemap(assets.sky.resource, 1024);
-    // Keep the backdrop hidden until the first splat frame is ready.
-    if (oldSkybox && app.scene.skybox === oldSkybox) {
-        app.scene.skybox = skyboxCubemap;
-    }
-    oldSkybox?.destroy();
-    app.renderNextFrame = true;
-};
-
-// The skybox is generated on the GPU and needs rebuilding after device loss.
-device.on('devicerestored', applyHdri);
-applyHdri();
+const skyboxCubemap = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
 app.scene.sky.type = SKYTYPE_INFINITE;
 
 // Sky rotation (degrees about the vertical axis), exposed in the UI to aim a feature of the

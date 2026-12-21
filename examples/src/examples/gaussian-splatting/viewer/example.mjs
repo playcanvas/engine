@@ -16,7 +16,6 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GSPLATDATA_COMPACT,
@@ -183,7 +182,7 @@ app.on('destroy', () => {
 
 // Load HDRI
 const assets = {
-    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' }, { mipmaps: false })
+    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/wide-street.hdr' })
 };
 
 await new Promise((resolve) => {
@@ -272,35 +271,19 @@ cameraFrame.rendering.renderFormats = [PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F,
 cameraFrame.rendering.samples = 1;
 cameraFrame.grading.enabled = true;
 
-// Setup skydome toggle function
+// Setup skydome toggle function. The skybox and its lighting are created the first time it is on
+let skydome = null;
 const applySkydome = () => {
-    const oldSkybox = app.scene.skybox;
-    const oldEnvAtlas = app.scene.envAtlas;
     const enabled = data.get('data.skydome');
     if (enabled) {
-        const hdriTexture = assets.hdri.resource;
-
-        // Generate high resolution cubemap for skybox
-        const skybox = EnvLighting.generateSkyboxCubemap(hdriTexture);
-        app.scene.skybox = skybox;
-
-        // Generate env-atlas for lighting
-        const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-        const generator = new EnvLightingGenerator(app.graphicsDevice);
-        generator.fromTexture(hdriTexture, envAtlas);
-        generator.destroy();
-        app.scene.envAtlas = envAtlas;
-    } else {
-        app.scene.skybox = null;
-        app.scene.envAtlas = null;
+        skydome ??= {
+            skybox: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource),
+            envAtlas: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource })
+        };
     }
-
-    oldSkybox?.destroy();
-    oldEnvAtlas?.destroy();
+    app.scene.skybox = enabled ? skydome.skybox : null;
+    app.scene.envAtlas = enabled ? skydome.envAtlas : null;
 };
-
-// Rebuild generated textures while preserving the skydome toggle.
-device.on('devicerestored', applySkydome);
 
 // Initialize data values
 data.set('data', {

@@ -16,7 +16,6 @@ import {
     DEVICETYPE_NULL,
     DISPLAYFORMAT_HDR,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GAMMA_SRGB,
@@ -48,7 +47,7 @@ window.focus();
 
 const assets = {
     statue: new Asset('statue', 'gltf', { url: './assets/models/statue.glb' }),
-    hdri_street: new Asset('hdri', 'texture', { url: './assets/hdri/st-peters-square.hdr' }, { mipmaps: false })
+    hdri_street: new Asset('hdri', 'texture', { url: './assets/hdri/st-peters-square.hdr' })
 };
 
 const gfxOptions = {
@@ -128,28 +127,10 @@ cameraEntity.script.create(CameraControls, {
 });
 app.root.addChild(cameraEntity);
 
-// Apply hdri texture
-const applyHdri = (source) => {
-    // Convert it to high resolution cubemap for the skybox
-    // This is optional in case you want a really high resolution skybox
-    const skybox = EnvLighting.generateSkyboxCubemap(source);
-    app.scene.skybox = skybox;
-
-    // Generate env-atlas texture for the lighting
-    // This would also be used as low resolution skybox if high resolution is not available
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(source, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-};
-
-// When device is lost, we need to regenerate the skybox textures from HDRI
-device.on('devicerestored', () => {
-    applyHdri(assets.hdri_street.resource);
-});
-
-applyHdri(assets.hdri_street.resource);
+// Apply the hdri texture: a high resolution cubemap for the skybox, and the lighting, which would
+// also be used as a low resolution skybox without the cubemap
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri_street.resource);
+app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri_street.resource });
 app.scene.exposure = 0.4;
 app.scene.sky.type = SKYTYPE_DOME;
 app.scene.sky.node.setLocalScale(new Vec3(200, 200, 200));

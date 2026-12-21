@@ -56,10 +56,7 @@ window.generate = async (url, size) => {
         app.assets.load(asset);
     });
 
-    const atlas = pc.EnvLightingGenerator.createTarget(device, size);
-    const generator = new pc.EnvLightingGenerator(device);
-    generator.fromTexture(asset.resource, atlas);
-    generator.destroy();
+    const atlas = pc.EnvLightingGenerator.createLighting(device, { size, source: asset.resource });
     const data = await atlas.read(0, 0, size, size, { immediate: true });
 
     let binary = '';

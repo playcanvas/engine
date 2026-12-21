@@ -39,18 +39,61 @@ const lightingPixelFormat = (device) => {
     return PIXELFORMAT_RGBA8;
 };
 
-const createCubemap = (device, size, format, mipmaps) => {
+/**
+ * The default width and height of each face of a sky cubemap made from a source: the size of a
+ * cubemap source, and a quarter of the width of an equirect, about as sharp at the horizon.
+ *
+ * @param {Texture} source - The cubemap, or the 2D texture in equirect format.
+ * @returns {number} The size.
+ * @ignore
+ */
+const skyCubemapSize = (source) => {
+    return source.cubemap ? source.width : Math.max(1, Math.floor(source.width / 4));
+};
+
+/**
+ * Creates the cubemap a sky is drawn from. It is RGBP, or half float with mipmaps when asked for
+ * and the device can render it. RGBP values cannot be averaged, so an RGBP cubemap has no
+ * mipmaps; those of a half float cubemap are generated as it is rendered.
+ *
+ * @param {GraphicsDevice} device - The graphics device.
+ * @param {number} size - The width and height of each face.
+ * @param {boolean} halfFloat - Whether to use half float where the device can render it.
+ * @returns {Texture} The cubemap.
+ * @ignore
+ */
+const createSkyCubemapTexture = (device, size, halfFloat) => {
+    const hdr = halfFloat && supportsFloat16(device);
     return new Texture(device, {
-        name: `lighting-${size}`,
+        name: 'skyCubemap',
         cubemap: true,
         width: size,
         height: size,
-        format: format,
-        type: format === PIXELFORMAT_RGBA8 ? RGBA8_TYPE : TEXTURETYPE_DEFAULT,
+        format: hdr ? PIXELFORMAT_RGBA16F : PIXELFORMAT_RGBA8,
+        type: hdr ? TEXTURETYPE_DEFAULT : RGBA8_TYPE,
         addressU: ADDRESS_CLAMP_TO_EDGE,
         addressV: ADDRESS_CLAMP_TO_EDGE,
-        mipmaps: !!mipmaps
+        mipmaps: hdr
     });
+};
+
+/**
+ * Reprojects a cubemap or an equirect texture into a sky cubemap. Each texel averages samples
+ * over its footprint, so a source without mipmaps, such as a loaded .hdr, is filtered.
+ *
+ * @param {Texture} source - The cubemap, or the 2D texture in equirect format.
+ * @param {Texture} target - The sky cubemap, see {@link createSkyCubemapTexture}.
+ * @ignore
+ */
+const reprojectSkyCubemap = (source, target) => {
+    const device = source.device;
+    DebugGraphics.pushGpuMarker(device, 'genSkyCubemap');
+
+    reprojectTexture(source, target, {
+        numSamples: 1024
+    });
+
+    DebugGraphics.popGpuMarker(device);
 };
 
 /**
@@ -200,35 +243,21 @@ const prefilterEnvLighting = (source, target, options) => {
  */
 class EnvLighting {
     /**
-     * Generate a skybox cubemap in the correct pixel format from the source texture.
+     * Generate a skybox cubemap in the correct pixel format from the source texture. Only defined
+     * with featureLegacySky.
      *
-     * @param {Texture} source - The source texture. This is either a 2d texture in equirect format
-     * or a cubemap.
-     * @param {number} [size] - Size of the resulting texture. Otherwise use automatic sizing.
-     * @returns {Texture} The resulting cubemap.
+     * @type {(source: Texture, size?: number) => Texture}
+     * @deprecated Use {@link EnvLightingGenerator.createSkyCubemap}.
      */
-    static generateSkyboxCubemap(source, size) {
-        const device = source.device;
-
-        DebugGraphics.pushGpuMarker(device, 'genSkyboxCubemap');
-
-        const result = createCubemap(device, size || (source.cubemap ? source.width : source.width / 4), PIXELFORMAT_RGBA8, false);
-
-        reprojectTexture(source, result, {
-            numSamples: 1024
-        });
-
-        DebugGraphics.popGpuMarker(device);
-
-        return result;
-    }
+    static generateSkyboxCubemap;
 
     /**
      * Create a texture in the format needed to precalculate lighting data. Only defined with
      * featureLegacySky.
      *
      * @type {(source: Texture, options?: { target?: Texture, size?: number }) => Texture}
-     * @deprecated Use {@link EnvLightingGenerator#fromTexture}, which keeps its own lighting source.
+     * @deprecated Use {@link EnvLightingGenerator#lightingFromTexture}, which keeps its own lighting
+     * source.
      */
     static generateLightingSource;
 
@@ -237,8 +266,8 @@ class EnvLighting {
      * defined with featureLegacySky.
      *
      * @type {(source: Texture, options?: { target?: Texture, size?: number, numReflectionSamples?: number, numAmbientSamples?: number }) => Texture}
-     * @deprecated Use {@link EnvLightingGenerator#fromTexture} with a target from
-     * {@link EnvLightingGenerator.createTarget}.
+     * @deprecated Use {@link EnvLightingGenerator.createLighting}, given a source, or
+     * {@link EnvLightingGenerator#lightingFromTexture} with a target it creates.
      */
     static generateAtlas;
 }
@@ -246,12 +275,16 @@ class EnvLighting {
 // #if _DEBUG
 // The deprecated calls are only defined by featureLegacySky. Without it, debug builds define these
 // stubs, which point at EnvLightingGenerator and at the feature. The feature replaces them.
+EnvLighting.generateSkyboxCubemap = () => {
+    Debug.errorOnce('EnvLighting.generateSkyboxCubemap is deprecated and removed. Use EnvLightingGenerator.createSkyCubemap instead. Or add featureLegacySky to AppOptions#features to keep using it.');
+    return null;
+};
 EnvLighting.generateLightingSource = () => {
-    Debug.errorOnce('EnvLighting.generateLightingSource is deprecated and removed. Use EnvLightingGenerator#fromTexture instead, which keeps its own lighting source. Or add featureLegacySky to AppOptions#features to keep using it.');
+    Debug.errorOnce('EnvLighting.generateLightingSource is deprecated and removed. Use EnvLightingGenerator#lightingFromTexture instead, which keeps its own lighting source. Or add featureLegacySky to AppOptions#features to keep using it.');
     return null;
 };
 EnvLighting.generateAtlas = () => {
-    Debug.errorOnce('EnvLighting.generateAtlas is deprecated and removed. Use EnvLightingGenerator#fromTexture instead, with a target from EnvLightingGenerator.createTarget. Or add featureLegacySky to AppOptions#features to keep using it.');
+    Debug.errorOnce('EnvLighting.generateAtlas is deprecated and removed. Use EnvLightingGenerator.createLighting instead, given the source. Or add featureLegacySky to AppOptions#features to keep using it.');
     return null;
 };
 // #endif
@@ -260,6 +293,9 @@ export {
     EnvLighting,
     createEnvLightingAtlas,
     createLightingSource,
+    createSkyCubemapTexture,
     prefilterEnvLighting,
-    reprojectLightingSource
+    reprojectLightingSource,
+    reprojectSkyCubemap,
+    skyCubemapSize
 };

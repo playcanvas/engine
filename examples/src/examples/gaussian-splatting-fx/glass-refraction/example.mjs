@@ -27,7 +27,6 @@ import {
     CylinderGeometry,
     DEVICETYPE_NULL,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     Geometry,
@@ -107,12 +106,9 @@ app.on('destroy', () => {
 const assets = {
     hall: new Asset('gsplat', 'gsplat', { url: './assets/splats/knock-community-hall.sog' }),
     // HDRI environment referenced directly from Poly Haven (no local copy needed)
-    hdri: new Asset(
-        'hdri',
-        'texture',
-        { url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/brown_photostudio_01_2k.hdr' },
-        { mipmaps: false }
-    )
+    hdri: new Asset('hdri', 'texture', {
+        url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/brown_photostudio_01_2k.hdr'
+    })
 };
 
 // maximum number of crop planes supported by the shader
@@ -282,27 +278,10 @@ await new Promise((resolve) => {
 app.start();
 
 // Use the HDRI as both the visible background and the lighting/reflection environment.
-// generateSkyboxCubemap gives a high-resolution skybox for the background, while the
-// prefiltered env-atlas drives the glass reflections and scene lighting.
-const applyHdri = () => {
-    const oldSkybox = app.scene.skybox;
-    const oldEnvAtlas = app.scene.envAtlas;
-
-    const hdri = assets.hdri.resource;
-    app.scene.skybox = EnvLighting.generateSkyboxCubemap(hdri);
-    const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-    const generator = new EnvLightingGenerator(app.graphicsDevice);
-    generator.fromTexture(hdri, envAtlas);
-    generator.destroy();
-    app.scene.envAtlas = envAtlas;
-
-    oldSkybox?.destroy();
-    oldEnvAtlas?.destroy();
-};
-
-// Generated environment textures need to be rebuilt after device loss.
-device.on('devicerestored', applyHdri);
-applyHdri();
+// createSkyCubemap gives a high-resolution skybox for the background, while the prefiltered
+// environment lighting drives the glass reflections and scene lighting.
+app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
+app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
 app.scene.skyboxMip = 1;
 app.scene.exposure = 1.5;
 

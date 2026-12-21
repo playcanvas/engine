@@ -1214,6 +1214,20 @@ class GraphicsDevice extends EventHandler {
     }
 
     /**
+     * Calls {@link Texture#regenerate} of each texture which has it, once the context is restored,
+     * so textures generated on the GPU render their content again before the application is told
+     * the device is restored.
+     *
+     * @ignore
+     */
+    regenerateTextures() {
+        // a copy, as regenerating can create and destroy textures, such as temporary ones
+        for (const texture of Array.from(this.textures)) {
+            texture.regenerate?.();
+        }
+    }
+
+    /**
      * Reports whether the device is lost or destroyed, including a native loss whose event has not
      * arrived yet.
      *

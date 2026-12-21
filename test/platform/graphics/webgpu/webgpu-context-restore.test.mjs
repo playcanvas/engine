@@ -102,6 +102,7 @@ describe('WebGPU context restoration', function () {
                     return Promise.resolve();
                 },
                 restoreContext() {},
+                regenerateTextures() {},
                 fire(event) {
                     if (event === 'devicerestored') {
                         expect(this.gpuProfiler.enabled).to.equal(enabled);
@@ -125,10 +126,15 @@ describe('WebGPU context restoration', function () {
                 return Promise.resolve();
             },
             restoreContext() {},
+            regenerateTextures: sinon.spy(),
             fire: sinon.spy()
         };
         await WebgpuGraphicsDevice.prototype.handleDeviceLost.call(device, { reason: 'unknown', message: 'test loss' });
         expect(device.fire.calledWith('devicerestored')).to.be.true;
+
+        // generated textures render again before the application is told the device is restored
+        expect(device.regenerateTextures.calledOnce).to.be.true;
+        expect(device.regenerateTextures.calledBefore(device.fire.withArgs('devicerestored'))).to.be.true;
         expect(device.gpuProfiler).to.equal(null);
     });
 

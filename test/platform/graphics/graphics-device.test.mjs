@@ -5,10 +5,42 @@ import {
     PIXELFORMAT_RGB16F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F
 } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
+import { Texture } from '../../../src/platform/graphics/texture.js';
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
 describe('GraphicsDevice', function () {
+
+    describe('#regenerateTextures', function () {
+
+        it('calls the regenerate callback of each live texture, including one it creates', function () {
+            const device = createGraphicsDevice({ width: 4, height: 4 });
+            const calls = [];
+            const plain = new Texture(device, { width: 2, height: 2, mipmaps: false });
+            const generated = new Texture(device, { width: 2, height: 2, mipmaps: false });
+            const destroyed = new Texture(device, { width: 2, height: 2, mipmaps: false });
+
+            // the WebGL and WebGPU devices track the textures they create, the null device does not
+            for (const texture of [plain, generated, destroyed]) {
+                device.textures.add(texture);
+            }
+
+            // regenerating may create and destroy textures, such as a temporary one
+            generated.regenerate = () => {
+                calls.push('generated');
+                new Texture(device, { width: 2, height: 2, mipmaps: false }).destroy();
+            };
+            destroyed.regenerate = () => calls.push('destroyed');
+            destroyed.destroy();
+
+            device.regenerateTextures();
+            expect(calls).to.deep.equal(['generated']);
+
+            plain.destroy();
+            generated.destroy();
+            device.destroy();
+        });
+    });
 
     describe('#constructor', function () {
 

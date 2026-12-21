@@ -17,7 +17,6 @@ import {
     DEVICETYPE_NULL,
     DITHER_BLUENOISE,
     Entity,
-    EnvLighting,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     FOG_EXP,
@@ -410,7 +409,7 @@ document.body.appendChild(phCredit);
 app.on('destroy', () => phCredit.remove());
 
 // HDRI environment loading
-/** @type {Map<string, { source: Texture, skybox: Texture, envAtlas: Texture }>} */
+/** @type {Map<string, { skybox: Texture, envAtlas: Texture }>} */
 const hdriCache = new Map();
 
 const applyEnvironment = async (/** @type {string} */ name) => {
@@ -424,7 +423,7 @@ const applyEnvironment = async (/** @type {string} */ name) => {
     }
 
     if (!hdriCache.has(preset.url)) {
-        const asset = new Asset('hdri', 'texture', { url: preset.url }, { mipmaps: false });
+        const asset = new Asset('hdri', 'texture', { url: preset.url });
         await new Promise((resolve, reject) => {
             asset.on('load', resolve);
             asset.on('error', (/** @type {string} */ err) => {
@@ -436,12 +435,9 @@ const applyEnvironment = async (/** @type {string} */ name) => {
         });
 
         const source = asset.resource;
-        const skybox = EnvLighting.generateSkyboxCubemap(source);
-        const envAtlas = EnvLightingGenerator.createTarget(app.graphicsDevice);
-        const generator = new EnvLightingGenerator(app.graphicsDevice);
-        generator.fromTexture(source, envAtlas);
-        generator.destroy();
-        hdriCache.set(preset.url, { source, skybox, envAtlas });
+        const skybox = EnvLightingGenerator.createSkyCubemap(source);
+        const envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source });
+        hdriCache.set(preset.url, { skybox, envAtlas });
     }
 
     const cached = /** @type {{ skybox: Texture, envAtlas: Texture }} */ (hdriCache.get(preset.url));
@@ -451,22 +447,6 @@ const applyEnvironment = async (/** @type {string} */ name) => {
     data.set('exposure', preset.exposure ?? 1);
     phCredit.style.display = 'block';
 };
-
-// Rebuild every cached preset so switching environments after recovery remains valid.
-device.on('devicerestored', () => {
-    hdriCache.forEach((cached) => {
-        const oldSkybox = cached.skybox;
-        cached.skybox = EnvLighting.generateSkyboxCubemap(cached.source);
-        const generator = new EnvLightingGenerator(app.graphicsDevice);
-        generator.fromTexture(cached.source, cached.envAtlas);
-        generator.destroy();
-
-        if (app.scene.skybox === oldSkybox) {
-            app.scene.skybox = cached.skybox;
-        }
-        oldSkybox.destroy();
-    });
-});
 
 data.on('environment:set', () => {
     applyEnvironment(data.get('environment')).catch((err) => {
