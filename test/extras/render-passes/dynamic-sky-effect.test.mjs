@@ -147,6 +147,20 @@ describe('DynamicSkyEffect', function () {
             expect(scope.resolve('dynSkyNightBlend').value).to.equal(1);
         });
 
+        it('draws its sky with the rotation of the background, which the vertex shader of the engine applies', function () {
+            const { background } = app.scene;
+            cameraFrame.addEffect(sky);
+            cameraFrame.update();
+            background.rotation.setFromEulerAngles(0, 70, 0);
+            frameUpdate();
+
+            const rotation = sky._material.getParameter('skyRotation').data;
+            rotation.forEach((value, i) => {
+                expect(value, `value ${i}`).to.be.closeTo(background.rotationMatrix.data[i], 1e-6);
+            });
+            expect(rotation[0]).to.be.closeTo(Math.cos(70 * Math.PI / 180), 1e-6);
+        });
+
         it('gets the color of the day sky in a direction - blue above, and brightest towards a low sun', function () {
             sky.elevation = 60;
             cameraFrame.addEffect(sky);

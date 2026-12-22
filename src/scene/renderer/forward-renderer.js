@@ -837,8 +837,8 @@ class ForwardRenderer extends Renderer {
             this.backgroundRenderer.update(scene);
         } else {
             Debug.call(() => {
-                if (scene.sky.enabled && scene._getSkyboxTex()) {
-                    Debug.warnOnce('The scene has a sky to draw, which is drawn by featureBackground: add it to AppOptions#features, or set scene.sky.enabled to false to only light the scene with its environment.');
+                if (scene._drawnSky) {
+                    Debug.warnOnce('The scene has a sky to draw, which is drawn by featureBackground: add it to AppOptions#features, or set scene.background.sky to null to only light the scene with its environment.');
                 }
             });
         }

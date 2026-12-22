@@ -1,0 +1,221 @@
+import { OrientedBox } from '../../core/shape/oriented-box.js';
+import { Vec3 } from '../../core/math/vec3.js';
+import { SKYTYPE_INFINITE } from '../constants.js';
+import { SkyRotation } from './sky-rotation.js';
+import { ENVATLAS_LEVELS } from './sky.js';
+
+/**
+ * @import { Mat3 } from '../../core/math/mat3.js'
+ * @import { Quat } from '../../core/math/quat.js'
+ * @import { Sky } from './sky.js'
+ * @import { SkySettings } from '../skybox/sky-settings.js'
+ */
+
+/**
+ * The background: the sky drawn behind the scene, with its brightness, rotation, blur and
+ * projection. The scene has one at {@link Scene#background}.
+ *
+ * It only draws, and lights nothing. The sky lighting the scene is {@link Scene#environment},
+ * which can be given the same sky. The background is drawn when {@link featureBackground} is
+ * installed, otherwise its settings are kept, and nothing is drawn. A camera can opt out of
+ * drawing it, see {@link CameraComponent#renderBackground}.
+ *
+ * @category Graphics
+ * @example
+ * // light the scene by a sky, and draw it blurred
+ * const sky = new ImageSky({ envLighting: envLightingAsset.resource });
+ * app.scene.environment.sky = sky;
+ * app.scene.background.sky = sky;
+ * app.scene.background.blur = 0.4;
+ * @example
+ * // project the sky onto a dome 100 units wide and 27.5 high, standing on the ground, as it was
+ * // captured from 2 units above the ground
+ * const { background } = app.scene;
+ * const halfExtents = new Vec3(50, 13.75, 50);
+ * background.projection = SKYTYPE_DOME;
+ * background.projectionBox = new OrientedBox(new Mat4().setTranslate(0, halfExtents.y, 0), halfExtents);
+ * background.center = new Vec3(0, 2 / halfExtents.y - 1, 0);
+ */
+class Background {
+    /**
+     * The sky drawn. With null, the default, no background is drawn.
+     *
+     * @type {Sky|null}
+     */
+    sky = null;
+
+    /**
+     * The brightness of the drawn sky. Defaults to 1. Unused if {@link Scene#physicalUnits} is
+     * true.
+     */
+    intensity = 1;
+
+    /**
+     * The brightness of the drawn sky in lux (lm/m^2), used instead of {@link intensity} when
+     * {@link Scene#physicalUnits} is true. Defaults to 20000, a sunny day.
+     */
+    luminance = 20000;
+
+    /**
+     * How blurred the sky is drawn, from 0, sharp, to 1, as blurred as the reflection of a material
+     * with a roughness of 1. Defaults to 0. See also {@link setBlurLevel}.
+     */
+    blur = 0;
+
+    /**
+     * Brightens the parts of the sky clipped by its texture format, such as the sun, for them to
+     * bloom. An 8-bit HDR texture holds brightness up to 64, and the values at that limit are
+     * multiplied. Defaults to 1.
+     */
+    highlightMultiplier = 1;
+
+    /**
+     * Whether a sky projected onto a dome or a box writes its depth, for the effects based on
+     * depth, such as depth of field. The depth is written to the scene depth texture during the
+     * scene pass or a depth prepass. Defaults to false.
+     *
+     * Note: When a depth prepass is used, the Sky Layer must be ordered before the Depth layer,
+     * which is the final layer used in the prepass.
+     */
+    depthWrite = false;
+
+    /**
+     * The strength of the fisheye projection, from 0, the perspective projection of the camera, to
+     * 1. Defaults to 0. Only used with {@link SKYTYPE_INFINITE} and a perspective camera.
+     */
+    fisheye = 0;
+
+    /** @private */
+    _rotation = new SkyRotation();
+
+    /**
+     * @type {string}
+     * @private
+     */
+    _projection = SKYTYPE_INFINITE;
+
+    /** @private */
+    _projectionBox = new OrientedBox();
+
+    /** @private */
+    _center = new Vec3();
+
+    /**
+     * The settings of {@link Scene#sky}, when they place the dome or the box: their node and center
+     * are used instead of the projection box and the center. They take the placement over when they
+     * are set, and give it up when it is set here.
+     *
+     * @type {SkySettings|null}
+     * @ignore
+     */
+    _skySettings = null;
+
+    /**
+     * Sets the rotation of the drawn sky. Defaults to {@link Quat.IDENTITY}.
+     *
+     * @type {Quat}
+     */
+    set rotation(value) {
+        this._rotation.value.copy(value);
+    }
+
+    /**
+     * Gets the rotation of the drawn sky.
+     *
+     * @type {Quat}
+     */
+    get rotation() {
+        return this._rotation.value;
+    }
+
+    /**
+     * The matrix the shaders apply the rotation with.
+     *
+     * @type {Mat3}
+     * @ignore
+     */
+    get rotationMatrix() {
+        return this._rotation.matrix;
+    }
+
+    /**
+     * Sets the shape the sky is projected onto. Can be:
+     *
+     * - {@link SKYTYPE_INFINITE}: infinitely far away.
+     * - {@link SKYTYPE_DOME}: a dome with a flat floor, generally suitable for exteriors.
+     * - {@link SKYTYPE_BOX}: a box, generally suitable for interiors.
+     *
+     * A dome or a box is placed by {@link projectionBox}, and the scene stands on its floor.
+     * Defaults to {@link SKYTYPE_INFINITE}.
+     *
+     * @type {string}
+     */
+    set projection(value) {
+        this._projection = value;
+        this._skySettings = null;
+    }
+
+    /**
+     * Gets the shape the sky is projected onto.
+     *
+     * @type {string}
+     */
+    get projection() {
+        return this._projection;
+    }
+
+    /**
+     * Sets the box a dome or a box projection fills, in world space, with the floor at its bottom
+     * face. The box is used as given, not copied, so moving it moves the background. Defaults to a
+     * box with sides of 1 centered at the origin.
+     *
+     * @type {OrientedBox}
+     */
+    set projectionBox(value) {
+        this._projectionBox = value;
+        this._skySettings = null;
+    }
+
+    /**
+     * Gets the box a dome or a box projection fills.
+     *
+     * @type {OrientedBox}
+     */
+    get projectionBox() {
+        return this._projectionBox;
+    }
+
+    /**
+     * Sets the point the sky was captured from, such as the top of the tripod of the camera, which a
+     * dome or a box is projected from. Given in the space of {@link projectionBox}, from -1 to 1
+     * along each of its axes. Defaults to (0, 0, 0), the center of the box.
+     *
+     * @type {Vec3}
+     */
+    set center(value) {
+        this._center.copy(value);
+        this._skySettings = null;
+    }
+
+    /**
+     * Gets the point the sky was captured from.
+     *
+     * @type {Vec3}
+     */
+    get center() {
+        return this._center;
+    }
+
+    /**
+     * Sets {@link blur} to a level of the environment lighting of the sky, from 0, sharp, to
+     * {@link Sky#blurLevels}. A blur of a whole level is the fastest to draw. Set the sky first, as
+     * the number of levels can depend on it.
+     *
+     * @param {number} level - The level.
+     */
+    setBlurLevel(level) {
+        this.blur = level / (this.sky?.blurLevels ?? ENVATLAS_LEVELS);
+    }
+}
+
+export { Background };

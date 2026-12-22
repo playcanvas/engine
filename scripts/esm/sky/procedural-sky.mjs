@@ -300,9 +300,6 @@ const NIGHT_CORE_WGSL = /* wgsl */ `
 `;
 
 const SKYBOX_OVERRIDE_GLSL = /* glsl */ `
-    #define LIT_SKYBOX_INTENSITY
-
-    #include "envProcPS"
     #include "gammaPS"
     #include "tonemappingPS"
 
@@ -312,6 +309,7 @@ const SKYBOX_OVERRIDE_GLSL = /* glsl */ `
     #endif
 
     varying vec3 vViewDir;
+    uniform float skyIntensity;            // the brightness of the drawn sky, set by the engine
 
     ${SKY_CORE_GLSL}
     ${NIGHT_CORE_GLSL}
@@ -338,15 +336,12 @@ const SKYBOX_OVERRIDE_GLSL = /* glsl */ `
                 linear = mix(proceduralSky(dir), proceduralNight(dir), nb);
             }
 
-            gl_FragColor = vec4(gammaCorrectOutput(toneMap(processEnvironment(linear))), 1.0);
+            gl_FragColor = vec4(gammaCorrectOutput(toneMap(linear * skyIntensity)), 1.0);
         #endif
     }
 `;
 
 const SKYBOX_OVERRIDE_WGSL = /* wgsl */ `
-    #define LIT_SKYBOX_INTENSITY
-
-    #include "envProcPS"
     #include "gammaPS"
     #include "tonemappingPS"
 
@@ -356,6 +351,7 @@ const SKYBOX_OVERRIDE_WGSL = /* wgsl */ `
     #endif
 
     varying vViewDir: vec3f;
+    uniform skyIntensity: f32;             // the brightness of the drawn sky, set by the engine
 
     ${SKY_CORE_WGSL}
     ${NIGHT_CORE_WGSL}
@@ -380,7 +376,7 @@ const SKYBOX_OVERRIDE_WGSL = /* wgsl */ `
                 linear = mix(proceduralSky(dir), proceduralNight(dir), nb);
             }
 
-            output.color = vec4f(gammaCorrectOutput(toneMap(processEnvironment(linear))), 1.0);
+            output.color = vec4f(gammaCorrectOutput(toneMap(linear * uniform.skyIntensity)), 1.0);
         #endif
         return output;
     }

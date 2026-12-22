@@ -8,7 +8,25 @@ import { DomeGeometry } from '../geometry/dome-geometry.js';
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  */
 
+// the height of the dome, whose width and depth are 1, as those of the box
+const DOME_HEIGHT = 0.55;
+
+/**
+ * The geometry of the background. A dome and a box stand on the y = 0 plane, centered on it.
+ *
+ * @ignore
+ */
 class SkyGeometry {
+    /**
+     * Returns the height of a dome or a box, whose width and depth are 1.
+     *
+     * @param {string} type - The type of the sky. One of the SKYTYPE_* constants.
+     * @returns {number} The height.
+     */
+    static height(type) {
+        return type === SKYTYPE_DOME ? DOME_HEIGHT : 1;
+    }
+
     static create(device, type) {
         switch (type) {
             case SKYTYPE_BOX: return SkyGeometry.box(device);

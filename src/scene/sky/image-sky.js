@@ -11,7 +11,10 @@ import { Sky } from './sky.js';
 /**
  * A sky made of textures: prefiltered environment lighting, which lights the scene, and a sharp
  * cubemap, blended into the sharp reflections. Assign it to {@link Environment#sky} to light the
- * scene. Without environment lighting it lights nothing.
+ * scene, and to {@link Background#sky} to draw it behind the scene.
+ *
+ * Without environment lighting it lights nothing, and is drawn sharp at any blur. Without a cubemap
+ * it is drawn, and reflected, from the environment lighting alone, which holds less detail.
  *
  * Both textures are made from a loaded image by {@link EnvLightingGenerator}. The sky does not own
  * them: destroy them when they are no longer used. They can be replaced at any time.
@@ -26,9 +29,7 @@ import { Sky } from './sky.js';
  * });
  */
 class ImageSky extends Sky {
-    // The chunk names the textures `{SKY}_skybox` and `{SKY}_envAtlas`. When drawn, the cubemap is
-    // displayed without blur, and the levels of the environment lighting with it. Without a cubemap
-    // level 0 of the lighting is displayed, and without lighting the cubemap at any blur.
+    // The chunk names the textures `{SKY}_skybox` and `{SKY}_envAtlas`
 
     /**
      * The sharp cubemap, or null.
@@ -112,6 +113,11 @@ class ImageSky extends Sky {
     }
 
     /** @ignore */
+    get providesRadiance() {
+        return !!(this.envLighting || this.skyCubemap);
+    }
+
+    /** @ignore */
     get providesAmbient() {
         return !!this.envLighting;
     }
@@ -186,6 +192,16 @@ class ImageSky extends Sky {
         if (envLighting) {
             target.setParameter(names[1], envLighting);
         }
+    }
+
+    /**
+     * @param {number} blur - The blur.
+     * @returns {Texture|null} The texture.
+     * @ignore
+     */
+    getDisplayedTexture(blur) {
+        const { skyCubemap, envLighting } = this;
+        return blur ? (envLighting || skyCubemap) : (skyCubemap || envLighting);
     }
 }
 

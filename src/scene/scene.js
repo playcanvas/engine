@@ -4,14 +4,14 @@ import { Color } from '../core/math/color.js';
 import { Vec3 } from '../core/math/vec3.js';
 import { Quat } from '../core/math/quat.js';
 import { math } from '../core/math/math.js';
-import { Mat3 } from '../core/math/mat3.js';
 import { PIXELFORMAT_RGBA8 } from '../platform/graphics/constants.js';
 import { BAKE_COLORDIR, LAYERID_IMMEDIATE } from './constants.js';
 import { LightingParams } from './lighting/lighting-params.js';
-import { Sky } from './skybox/sky.js';
+import { SkySettings } from './skybox/sky-settings.js';
+import { Background } from './sky/background.js';
 import { Environment } from './sky/environment.js';
 import { ImageSky } from './sky/image-sky.js';
-import { setSkyRotationMatrix } from './sky/sky-rotation.js';
+import { ENVATLAS_LEVELS } from './sky/sky.js';
 import { Immediate } from './immediate/immediate.js';
 import { FogParams } from './fog-params.js';
 
@@ -21,6 +21,7 @@ import { FogParams } from './fog-params.js';
  * @import { LayerComposition } from './composition/layer-composition.js'
  * @import { Layer } from './layer.js'
  * @import { Renderer } from './renderer/renderer.js'
+ * @import { Sky } from './sky/sky.js'
  * @import { Texture } from '../platform/graphics/texture.js'
  * @import { GSplatParams } from './gsplat-unified/gsplat-params.js'
  */
@@ -31,9 +32,9 @@ import { FogParams } from './fog-params.js';
  *
  * Each application has one at {@link AppBase#scene}. The scene owns the rendering setup that is
  * not tied to a single entity: the {@link layers} composition that decides render order; the
- * lighting environment through {@link environment}, {@link ambientLight}, {@link skybox},
- * {@link envAtlas} and the {@link sky} and {@link lighting} parameter objects; {@link exposure},
- * or {@link physicalUnits} in its place, for overall brightness; the lightmapping settings; and the fog described below.
+ * lighting environment through {@link environment} and {@link ambientLight}; the sky drawn behind
+ * the scene, {@link background}; the {@link lighting} parameter object; {@link exposure}, or
+ * {@link physicalUnits} in its place, for overall brightness; the lightmapping settings; and the fog described below.
  *
  * The scene fires `prerender` and `postrender` for each camera that renders it, and `precull`
  * and `postcull` around visibility culling. Per-frame work that needs to know the camera belongs
@@ -273,8 +274,14 @@ class Scene extends EventHandler {
     _environment = new Environment();
 
     /**
+     * @type {Background}
+     * @private
+     */
+    _background = new Background();
+
+    /**
      * The sky made of {@link skybox} and {@link envAtlas}, which setting them assigns to the
-     * environment.
+     * environment and the background.
      *
      * @type {ImageSky}
      * @private
@@ -327,13 +334,7 @@ class Scene extends EventHandler {
          */
         this._layers = null;
 
-        this._skyboxIntensity = 1;
-        this._skyboxLuminance = 20000;
         this._skyboxMip = 0;
-        this._skyboxHighlightMultiplier = 1;
-
-        this._skyboxRotation = new Quat();
-        this._skyboxRotationMat3 = new Mat3();
 
         // ambient light lightmapping properties
         this._ambientBakeNumSamples = 1;
@@ -371,7 +372,7 @@ class Scene extends EventHandler {
         this._gsplatParams = null;
 
         // skybox
-        this._sky = new Sky();
+        this._sky = new SkySettings(this._background);
 
         this._stats = {
             meshInstances: 0,
@@ -473,8 +474,8 @@ class Scene extends EventHandler {
      * Gets the {@link Environment} that lights the scene.
      *
      * The {@link envAtlas}, {@link skybox}, {@link skyboxIntensity}, {@link skyboxLuminance} and
-     * {@link skyboxRotation} properties set it as well, together with the sky drawn behind the
-     * scene. The last one set is used.
+     * {@link skyboxRotation} properties set it as well, together with the {@link background}. The
+     * last one set is used.
      *
      * @type {Environment}
      */
@@ -483,19 +484,49 @@ class Scene extends EventHandler {
     }
 
     /**
-     * Assigns the sky made of the skybox and the environment atlas to the environment, after a
-     * texture was set. Removing a texture leaves another sky given to the environment alone, and
-     * removing both leaves the environment without a sky.
+     * Gets the {@link Background}, the sky drawn behind the scene.
+     *
+     * The {@link envAtlas} and {@link skybox} properties, those starting with `skybox`, and
+     * {@link sky} set it as well. The last one set is used.
+     *
+     * @type {Background}
+     */
+    get background() {
+        return this._background;
+    }
+
+    /**
+     * The sky to draw, or null when there is none, it has nothing to draw, or it is the one made of
+     * the skybox and the environment atlas and {@link sky} is disabled.
+     *
+     * @type {Sky|null}
+     * @ignore
+     */
+    get _drawnSky() {
+        const { sky } = this._background;
+        return sky?.providesRadiance && (sky !== this._skyboxSky || this._sky.enabled) ? sky : null;
+    }
+
+    /**
+     * Assigns the sky made of the skybox and the environment atlas to the environment and the
+     * background, after a texture was set. Removing a texture leaves another sky given to either
+     * alone, and removing both leaves them without a sky.
      *
      * @param {Texture|null} texture - The texture set.
      * @private
      */
     _assignSkyboxSky(texture) {
-        const { _skyboxSky, _environment } = this;
+        const { _skyboxSky, _environment, _background } = this;
         if (texture) {
             _environment.sky = _skyboxSky;
-        } else if (_environment.sky === _skyboxSky && !_skyboxSky.envLighting && !_skyboxSky.skyCubemap) {
-            _environment.sky = null;
+            _background.sky = _skyboxSky;
+        } else if (!_skyboxSky.envLighting && !_skyboxSky.skyCubemap) {
+            if (_environment.sky === _skyboxSky) {
+                _environment.sky = null;
+            }
+            if (_background.sky === _skyboxSky) {
+                _background.sky = null;
+            }
         }
     }
 
@@ -557,9 +588,9 @@ class Scene extends EventHandler {
     }
 
     /**
-     * Gets the {@link Sky} that defines sky properties.
+     * Gets the settings of the drawn sky, which set the {@link background}.
      *
-     * @type {Sky}
+     * @type {SkySettings}
      */
     get sky() {
         return this._sky;
@@ -688,7 +719,7 @@ class Scene extends EventHandler {
     set skyboxIntensity(value) {
         // a uniform set every frame, which neither the sky nor the shaders of the materials
         // need to be rebuilt for
-        this._skyboxIntensity = value;
+        this._background.intensity = value;
         this._environment.intensity = value;
     }
 
@@ -698,7 +729,7 @@ class Scene extends EventHandler {
      * @type {number}
      */
     get skyboxIntensity() {
-        return this._skyboxIntensity;
+        return this._background.intensity;
     }
 
     /**
@@ -711,7 +742,7 @@ class Scene extends EventHandler {
      */
     set skyboxLuminance(value) {
         // a uniform set every frame, like skyboxIntensity
-        this._skyboxLuminance = value;
+        this._background.luminance = value;
         this._environment.luminance = value;
     }
 
@@ -721,7 +752,7 @@ class Scene extends EventHandler {
      * @type {number}
      */
     get skyboxLuminance() {
-        return this._skyboxLuminance;
+        return this._background.luminance;
     }
 
     /**
@@ -731,6 +762,7 @@ class Scene extends EventHandler {
      * @type {number}
      */
     set skyboxMip(value) {
+        this._background.blur = value / ENVATLAS_LEVELS;
         if (value !== this._skyboxMip) {
             this._skyboxMip = value;
 
@@ -759,7 +791,7 @@ class Scene extends EventHandler {
      */
     set skyboxHighlightMultiplier(value) {
         // a value of the sky material, set before each frame
-        this._skyboxHighlightMultiplier = value;
+        this._background.highlightMultiplier = value;
     }
 
     /**
@@ -768,7 +800,7 @@ class Scene extends EventHandler {
      * @type {number}
      */
     get skyboxHighlightMultiplier() {
-        return this._skyboxHighlightMultiplier;
+        return this._background.highlightMultiplier;
     }
 
     /**
@@ -777,13 +809,9 @@ class Scene extends EventHandler {
      * @type {Quat}
      */
     set skyboxRotation(value) {
+        // the shaders always apply the rotation, so changing it only updates the matrix uniform
+        this._background.rotation = value;
         this._environment.rotation = value;
-        if (!this._skyboxRotation.equals(value)) {
-            this._skyboxRotation.copy(value);
-
-            // the shaders always apply the rotation, so changing it only updates the matrix uniform
-            setSkyRotationMatrix(value, this._skyboxRotationMat3);
-        }
     }
 
     /**
@@ -792,7 +820,7 @@ class Scene extends EventHandler {
      * @type {Readonly<Quat>}
      */
     get skyboxRotation() {
-        return this._skyboxRotation;
+        return this._background.rotation;
     }
 
     destroy() {
@@ -863,17 +891,6 @@ class Scene extends EventHandler {
         });
 
         this.updateShaders = true;
-    }
-
-    // get the actual texture to use for skybox rendering
-    _getSkyboxTex() {
-        const { envAtlas, skybox } = this;
-        if (this._skyboxMip) {
-            // blurry skybox from the env atlas
-            return envAtlas || skybox;
-        }
-
-        return skybox || envAtlas;
     }
 
     /**
