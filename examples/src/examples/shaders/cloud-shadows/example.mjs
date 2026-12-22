@@ -34,6 +34,7 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
+    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -72,7 +73,14 @@ const shaderChunks = device.isWebGPU ? shaderChunksWgsl : shaderChunksGlsl;
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender, featureBackground];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureLights,
+    featureRender,
+    featureBackground,
+    featureLegacySky
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

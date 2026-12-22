@@ -145,7 +145,7 @@ class AppOptions {
      * and "folder" need {@link featureProjectAssets}; and "bundle" needs {@link featureBundles}.
      * "json", "text", "binary", "html", "css" and "shader" are part of the core.
      * - Sky: drawing the sky behind the scene, {@link Scene#background}, needs {@link featureBackground}.
-     * Lighting the scene with its environment, such as {@link Scene#envAtlas}, needs no feature.
+     * Lighting the scene, {@link Scene#environment}, needs no feature.
      * - Other: {@link AppBase#xr} needs {@link featureXr}, {@link AppBase#lightmapper} needs
      * {@link featureLightmapper}, {@link AppBase#batcher} needs {@link featureBatching},
      * {@link AppBase#i18n} with localization assets needs {@link featureI18n},
@@ -220,7 +220,8 @@ class AppOptions {
      * current APIs, for example `[featureAll, featureLegacy]`, or only the deprecated APIs it
      * uses, such as {@link featureLegacyMaterials} for the gloss API of {@link StandardMaterial},
      * {@link featureLegacyLightDirection} for lights shining along the negative y-axis of their
-     * entity, or {@link featureLegacySky} for the sky and environment API of engine V2.
+     * entity, or {@link featureLegacySky} for the sky and environment API of engine V2, such as the
+     * `envAtlas` and `skybox` properties of the scene.
      *
      * @type {Feature[]}
      * @example

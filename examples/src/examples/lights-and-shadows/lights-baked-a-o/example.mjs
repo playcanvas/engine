@@ -28,6 +28,7 @@ import {
     featureBackground,
     featureCubemapAssets,
     featureGltfAssets,
+    featureLegacySky,
     featureLightmapper,
     featureLights,
     featureRender,
@@ -76,7 +77,8 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureCubemapAssets,
-    featureBackground
+    featureBackground,
+    featureLegacySky
 ];
 
 const app = new AppBase(canvas);

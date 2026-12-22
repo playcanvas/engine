@@ -44,6 +44,7 @@ import {
     drawQuadWithShader,
     featureBackground,
     featureGltfDraco,
+    featureLegacySky,
     featureRender,
     featureTextureAssets
 } from 'playcanvas';
@@ -105,7 +106,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfDraco, featureRender, featureBackground];
+createOptions.features = [featureTextureAssets, featureGltfDraco, featureRender, featureBackground, featureLegacySky];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

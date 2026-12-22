@@ -20,9 +20,9 @@ import { glossReplacement } from '../../../src/scene/materials/standard-material
 import { StandardMaterialOptions } from '../../../src/scene/materials/standard-material-options.js';
 import { StandardMaterialValidator } from '../../../src/scene/materials/standard-material-validator.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
+import { LegacySky } from '../../../src/scene/scene-legacy.js';
 import { standard } from '../../../src/scene/shader-lib/programs/standard.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
-import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { useLegacyMaterials } from '../../legacy-materials.mjs';
 
 describe('StandardMaterial', function () {
@@ -976,7 +976,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('metalness constant', function () {
-        const scene = { environment: { sky: null }, _reflectedSkybox: null };
+        const scene = { environment: { sky: null } };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1005,7 +1005,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('constants applied as uniforms', function () {
-        const scene = { environment: { sky: null }, _reflectedSkybox: null };
+        const scene = { environment: { sky: null } };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1079,13 +1079,11 @@ describe('StandardMaterial', function () {
     describe('environment textures', function () {
         const envTexture = name => ({ name, encoding: 'rgbm' });
 
-        // the environment textures of the scene are those of its environment sky
-        const environmentSky = new ImageSky({ envLighting: envTexture('sceneAtlas'), skyCubemap: envTexture('sceneSkybox') });
+        // the environment textures of the scene are those of its environment sky, here the sky of
+        // featureLegacySky, whose cubemap is reflected when it has no atlas
+        const environmentSky = new LegacySky({ envLighting: envTexture('sceneAtlas'), skyCubemap: envTexture('sceneSkybox') });
         const scene = {
             environment: { sky: environmentSky },
-            get _reflectedSkybox() {
-                return environmentSky.envLighting ? null : environmentSky.skyCubemap;
-            },
             set envAtlas(value) {
                 environmentSky.envLighting = value;
             },

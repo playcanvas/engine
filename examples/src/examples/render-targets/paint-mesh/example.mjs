@@ -28,6 +28,7 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureBackground,
+    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -70,7 +71,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground];
+createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground, featureLegacySky];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

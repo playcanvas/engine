@@ -130,9 +130,9 @@ class LitMaterialOptionsBuilder {
         if (material.useSkybox && environmentSky?.providesReflections) {
             litOptions.reflectionSource = REFLECTIONSRC_SKY;
             litOptions.reflectionEncoding = null;
-        } else if (material.useSkybox && scene._reflectedSkybox) {
+        } else if (material.useSkybox && environmentSky?.reflectedCubemap) {
             litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            litOptions.reflectionEncoding = scene._reflectedSkybox.encoding;
+            litOptions.reflectionEncoding = environmentSky.reflectedCubemap.encoding;
         } else {
             litOptions.reflectionSource = REFLECTIONSRC_NONE;
             litOptions.reflectionEncoding = null;

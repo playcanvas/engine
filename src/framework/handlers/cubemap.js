@@ -6,6 +6,7 @@ import {
 } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { Asset } from '../asset/asset.js';
+import { SkyboxFollower } from '../asset/skybox-follower.js';
 import { ResourceHandler } from './handler.js';
 import { hasFeature } from '../../scene/features/constants.js';
 import { FEATURE_CUBEMAP_ASSETS } from '../features/constants.js';
@@ -36,6 +37,14 @@ const getAssetDataType = (assetData) => {
  */
 class CubemapHandler extends ResourceHandler {
     /**
+     * Makes the sky of the scene from the cubemap asset its settings have.
+     *
+     * @type {SkyboxFollower}
+     * @ignore
+     */
+    skyboxFollower;
+
+    /**
      * Create a new CubemapHandler instance.
      *
      * @param {AppBase} app - The running {@link AppBase}.
@@ -49,6 +58,7 @@ class CubemapHandler extends ResourceHandler {
         this._device = app.graphicsDevice;
         this._registry = app.assets;
         this._loader = app.loader;
+        this.skyboxFollower = new SkyboxFollower(app);
     }
 
     load(url, callback, asset) {

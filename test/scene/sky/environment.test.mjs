@@ -18,6 +18,7 @@ import { StandardMaterial } from '../../../src/scene/materials/standard-material
 import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
+import { createLegacySkyApp, useLegacySky } from '../../legacy-sky.mjs';
 
 describe('Environment', function () {
 
@@ -48,13 +49,25 @@ describe('Environment', function () {
     };
     const skyMaterial = () => app.renderer.backgroundRenderer.skyMesh.meshInstance.material;
 
+    const addCamera = () => {
+        const camera = new Entity('Camera');
+        camera.addComponent('camera');
+        app.root.addChild(camera);
+    };
+
+    // the source of the reflections of a material using the scene environment
+    const reflections = () => {
+        const options = { litOptions: {} };
+        const material = new StandardMaterial();
+        material.shaderOptBuilder._updateEnvOptions(options, material, app.scene, {});
+        return options.litOptions.reflectionSource;
+    };
+
     beforeEach(function () {
         jsdomSetup();
         app = createApp();
         textures = [];
-        const camera = new Entity('Camera');
-        camera.addComponent('camera');
-        app.root.addChild(camera);
+        addCamera();
     });
 
     afterEach(function () {
@@ -80,7 +93,6 @@ describe('Environment', function () {
         expect(value('scene_envAtlas')).to.equal(envLighting);
         expect(value('scene_skybox')).to.equal(null);
         expect(app.renderer.backgroundRenderer.skyMesh).to.equal(null);
-        expect(app.scene.envAtlas).to.equal(null);
 
         app.scene.environment.sky = null;
         app.render();
@@ -91,7 +103,9 @@ describe('Environment', function () {
 
         it('are separate from those of the drawn sky', function () {
             const { scene } = app;
-            scene.envAtlas = texture('atlas');
+            const sky = new ImageSky({ envLighting: texture('atlas') });
+            scene.environment.sky = sky;
+            scene.background.sky = sky;
             scene.environment.intensity = 0.5;
             scene.environment.rotation = new Quat().setFromEulerAngles(0, 90, 0);
             app.render();
@@ -105,26 +119,6 @@ describe('Environment', function () {
             app.render();
             expect(value('skyboxIntensity')).to.equal(100);
             expect(skyMaterial().getParameter('skyIntensity').data).to.equal(20000);
-        });
-
-        it('are both set by the skybox properties of the scene', function () {
-            const { scene } = app;
-            const rotation = new Quat().setFromEulerAngles(10, 20, 30);
-            scene.envAtlas = texture('atlas');
-            scene.skyboxIntensity = 3;
-            scene.skyboxLuminance = 500;
-            scene.skyboxRotation = rotation;
-            expect(scene.environment.intensity).to.equal(3);
-            expect(scene.environment.luminance).to.equal(500);
-            expect(scene.environment.rotation.equals(rotation)).to.equal(true);
-            app.render();
-            expect(skyMaterial().getParameter('skyIntensity').data).to.equal(3);
-            expect(Array.from(skyMaterial().getParameter('skyRotation').data)).to.deep.equal(Array.from(value('cubeMapRotationMatrix')));
-
-            // the same value again replaces a rotation given to the environment since
-            scene.environment.rotation = Quat.IDENTITY;
-            scene.skyboxRotation = rotation;
-            expect(scene.environment.rotation.equals(rotation)).to.equal(true);
         });
 
         it('follows a rotation changed in place', function () {
@@ -246,20 +240,10 @@ describe('Environment', function () {
             const { environment, background } = app.scene;
             background.projection = SKYTYPE_BOX;
             expect(environment.projection).to.equal(SKYTYPE_INFINITE);
-            app.scene.sky.type = SKYTYPE_DOME;
-            expect(environment.projection).to.equal(SKYTYPE_INFINITE);
         });
     });
 
     describe('sky', function () {
-
-        // the source of the reflections of a material using the scene environment
-        const reflections = () => {
-            const options = { litOptions: {} };
-            const material = new StandardMaterial();
-            material.shaderOptBuilder._updateEnvOptions(options, material, app.scene, {});
-            return options.litOptions.reflectionSource;
-        };
 
         it('rebuilds the shaders only when the shader of the sky changes', function () {
             const { scene } = app;
@@ -281,6 +265,50 @@ describe('Environment', function () {
             app.render();
             app.render();
             expect(rebuilds).to.deep.equal([true, true, false, false, true, false]);
+        });
+
+        it('sets the sampling its lighting is read with', function () {
+            const lighting = texture('lighting', {
+                addressU: ADDRESS_REPEAT, addressV: ADDRESS_REPEAT, minFilter: FILTER_NEAREST, magFilter: FILTER_NEAREST
+            });
+            const sky = new ImageSky();
+            sky.envLighting = lighting;
+            expect(sky.envLighting).to.equal(lighting);
+            expect(lighting.addressU).to.equal(ADDRESS_CLAMP_TO_EDGE);
+            expect(lighting.addressV).to.equal(ADDRESS_CLAMP_TO_EDGE);
+            expect(lighting.minFilter).to.equal(FILTER_LINEAR);
+            expect(lighting.magFilter).to.equal(FILTER_LINEAR);
+        });
+    });
+
+    describe('with featureLegacySky', function () {
+
+        useLegacySky();
+
+        beforeEach(function () {
+            app.destroy();
+            app = createLegacySkyApp();
+            addCamera();
+        });
+
+        it('are both set by the skybox properties of the scene', function () {
+            const { scene } = app;
+            const rotation = new Quat().setFromEulerAngles(10, 20, 30);
+            scene.envAtlas = texture('atlas');
+            scene.skyboxIntensity = 3;
+            scene.skyboxLuminance = 500;
+            scene.skyboxRotation = rotation;
+            expect(scene.environment.intensity).to.equal(3);
+            expect(scene.environment.luminance).to.equal(500);
+            expect(scene.environment.rotation.equals(rotation)).to.equal(true);
+            app.render();
+            expect(skyMaterial().getParameter('skyIntensity').data).to.equal(3);
+            expect(Array.from(skyMaterial().getParameter('skyRotation').data)).to.deep.equal(Array.from(value('cubeMapRotationMatrix')));
+
+            // the same value again replaces a rotation given to the environment since
+            scene.environment.rotation = Quat.IDENTITY;
+            scene.skyboxRotation = rotation;
+            expect(scene.environment.rotation.equals(rotation)).to.equal(true);
         });
 
         it('is set by the skybox and the environment atlas of the scene', function () {
@@ -341,17 +369,10 @@ describe('Environment', function () {
             sinon.restore();
         });
 
-        it('sets the sampling its lighting is read with', function () {
-            const lighting = texture('lighting', {
-                addressU: ADDRESS_REPEAT, addressV: ADDRESS_REPEAT, minFilter: FILTER_NEAREST, magFilter: FILTER_NEAREST
-            });
-            const sky = new ImageSky();
-            sky.envLighting = lighting;
-            expect(sky.envLighting).to.equal(lighting);
-            expect(lighting.addressU).to.equal(ADDRESS_CLAMP_TO_EDGE);
-            expect(lighting.addressV).to.equal(ADDRESS_CLAMP_TO_EDGE);
-            expect(lighting.minFilter).to.equal(FILTER_LINEAR);
-            expect(lighting.magFilter).to.equal(FILTER_LINEAR);
+        it('keeps its projection when the sky settings change that of the background', function () {
+            app.scene.sky.type = SKYTYPE_DOME;
+            expect(app.scene.background.projection).to.equal(SKYTYPE_DOME);
+            expect(app.scene.environment.projection).to.equal(SKYTYPE_INFINITE);
         });
     });
 });

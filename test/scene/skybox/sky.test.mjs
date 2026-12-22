@@ -6,10 +6,15 @@ import { OrientedBox } from '../../../src/core/shape/oriented-box.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { LAYERID_SKYBOX, SKYTYPE_BOX, SKYTYPE_DOME } from '../../../src/scene/constants.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
+import { createLegacySkyApp, useLegacySky } from '../../legacy-sky.mjs';
 
-describe('Sky', function () {
+// the sky settings and the skybox properties of the scene, which featureLegacySky brings
+describe('SkySettings', function () {
+
+    useLegacySky();
 
     /** @type {import('../../../src/framework/app-base.js').AppBase} */
     let app;
@@ -25,7 +30,7 @@ describe('Sky', function () {
 
     beforeEach(function () {
         jsdomSetup();
-        app = createApp();
+        app = createLegacySkyApp();
 
         const entity = new Entity('Camera');
         entity.addComponent('camera');
@@ -355,8 +360,7 @@ describe('Sky', function () {
         };
 
         [SKYTYPE_DOME, SKYTYPE_BOX].forEach((skyType) => {
-            it(`places a ${skyType} on the background as the sky settings do`, function () {
-                const { scene } = app;
+            it(`places a ${skyType} as the background does without the legacy sky`, function () {
                 const placement = {
                     skyType,
                     skyMeshPosition: [1, 2, 3],
@@ -364,22 +368,25 @@ describe('Sky', function () {
                     skyMeshScale: [40, 30, 50],
                     skyCenter: [0.1, 0.2, -0.1]
                 };
-                scene.applySettings(settings(placement));
-                expect(scene.background._skySettings).to.equal(null);
-                const native = drawn();
-
-                // using the sky settings continues from the same placement
+                const { scene } = app;
                 const { sky } = scene;
+                scene.applySettings(settings(placement));
                 expect(scene.background._skySettings).to.equal(sky);
                 expect(sky.type).to.equal(skyType);
                 expect(sky.node.getLocalScale().toString()).to.equal('[40, 30, 50]');
                 expect(sky.center.toString()).to.equal('[0.1, 0.2, -0.1]');
-                drawn().forEach((v, i) => expect(v, `value ${i}`).to.be.closeTo(native[i], 1e-4));
+                const legacy = drawn();
 
-                // and once used, they follow the settings of the scene
-                scene.applySettings(settings({ ...placement, skyMeshScale: [4, 3, 5] }));
-                expect(sky.node.getLocalScale().toString()).to.equal('[4, 3, 5]');
-                expect(scene.background._skySettings).to.equal(sky);
+                // the same settings in an application without the legacy sky
+                app.destroy();
+                app = createApp();
+                const camera = new Entity('Camera');
+                camera.addComponent('camera');
+                app.root.addChild(camera);
+                app.scene.background.sky = new ImageSky({ envLighting: new Texture(app.graphicsDevice, { width: 4, height: 4 }) });
+                app.scene.applySettings(settings(placement));
+                expect(app.scene.background._skySettings).to.equal(null);
+                drawn().forEach((v, i) => expect(v, `value ${i}`).to.be.closeTo(legacy[i], 1e-4));
             });
         });
 
@@ -388,7 +395,6 @@ describe('Sky', function () {
             scene.applySettings(settings({ skyType: SKYTYPE_DOME, skyMeshScale: [40, 30, 50] }));
             const box = new OrientedBox();
             scene.background.projectionBox = box;
-            expect(scene.sky.node.getLocalScale().toString()).to.equal('[1, 1, 1]');
             expect(scene.background._skySettings).to.equal(null);
             expect(scene.background.projectionBox).to.equal(box);
         });

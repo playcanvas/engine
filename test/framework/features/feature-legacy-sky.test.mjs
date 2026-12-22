@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
+import { Asset } from '../../../src/framework/asset/asset.js';
 import { FEATURE_LEGACY_SKY } from '../../../src/framework/features/constants.js';
 import { featureAll } from '../../../src/framework/features/feature-all.js';
 import { featureLegacySky } from '../../../src/framework/features/feature-legacy-sky.js';
@@ -11,10 +12,11 @@ import { Texture } from '../../../src/platform/graphics/texture.js';
 import { hasFeature } from '../../../src/scene/features/constants.js';
 import { EnvLightingGenerator } from '../../../src/scene/graphics/env-lighting-generator.js';
 import { EnvLighting } from '../../../src/scene/graphics/env-lighting.js';
+import { legacySkyAccessors } from '../../../src/scene/scene-legacy-hints.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 import { useLegacyMaterials } from '../../legacy-materials.mjs';
-import { useLegacySky } from '../../legacy-sky.mjs';
+import { createLegacySkyApp, useLegacySky } from '../../legacy-sky.mjs';
 
 /**
  * @import { AppBase } from '../../../src/framework/app-base.js'
@@ -53,6 +55,69 @@ describe('Legacy sky feature', function () {
             }
 
             source.destroy();
+        });
+
+        it('ignores the sky properties, naming the feature and what replaces each', function () {
+            const errorOnce = sinon.stub(Debug, 'errorOnce');
+            const { scene } = app;
+            for (const name of legacySkyAccessors) {
+                scene[name] = 1;
+                expect(scene[name], name).to.equal(undefined);
+            }
+            scene.setSkybox([]);
+            app.setSkybox(null);
+
+            const names = [...legacySkyAccessors, 'setSkybox'].map(name => `Scene#${name} `).concat('AppBase#setSkybox ');
+            for (const name of names) {
+                const messages = errorOnce.getCalls().map(call => call.args[0]).filter(message => message.startsWith(name));
+                expect(messages, name).to.not.have.lengthOf(0);
+                expect(messages[0], name).to.match(/featureLegacySky/).and.to.match(/instead/);
+                expect(messages[0], name).to.not.match(/undefined/);
+            }
+            expect(scene.environment.sky).to.equal(null);
+            expect(scene.background.intensity).to.equal(1);
+        });
+    });
+
+    describe('sky properties of the scene', function () {
+
+        useLegacySky();
+
+        it('report the deprecation, on the scene of the application only', function () {
+            const other = createLegacySkyApp();
+            const deprecated = sinon.stub(Debug, 'deprecated');
+            const errorOnce = sinon.stub(Debug, 'errorOnce');
+            for (const name of legacySkyAccessors) {
+                expect(other.scene[name], name).to.not.equal(undefined);
+                expect(deprecated.lastCall.args[0]).to.include(`Scene#${name} is deprecated`).and.to.not.match(/undefined/);
+            }
+            expect(errorOnce.called).to.equal(false);
+
+            // the application without the feature is left alone
+            expect(app.scene.envAtlas).to.equal(undefined);
+            expect(errorOnce.calledOnce).to.equal(true);
+            other.destroy();
+        });
+
+        it('app.setSkybox follows a cubemap asset, and removes it', function () {
+            app.destroy();
+            app = createLegacySkyApp();
+            const deprecated = sinon.stub(Debug, 'deprecated');
+            const load = sinon.stub(app.assets, 'load');
+            const envLighting = new Texture(app.graphicsDevice, { width: 4, height: 4, mipmaps: false });
+            const asset = new Asset('sky', 'cubemap');
+            asset.resources = [null, envLighting];
+            app.assets.add(asset);
+
+            app.setSkybox(asset);
+            expect(deprecated.calledWithMatch(/AppBase#setSkybox/)).to.equal(true);
+            expect(load.calledWith(asset)).to.equal(true);
+            expect(app.scene.envAtlas).to.equal(envLighting);
+            expect(app.scene.environment.sky.envLighting).to.equal(envLighting);
+
+            app.setSkybox(null);
+            expect(app.scene.environment.sky).to.equal(null);
+            envLighting.destroy();
         });
     });
 
