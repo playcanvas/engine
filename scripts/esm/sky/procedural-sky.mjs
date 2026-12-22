@@ -14,6 +14,7 @@ import {
     Color,
     EnvLightingGenerator,
     FILTER_LINEAR,
+    ImageSky,
     Mat4,
     PIXELFORMAT_RGBA8,
     Quat,
@@ -713,6 +714,9 @@ class ProceduralSky extends Script {
     /** @type {Texture|null} */
     _envAtlas = null;
 
+    /** @type {ImageSky|null} */
+    _sky = null;
+
     /** @private */
     _origSkyboxGLSL = null;
 
@@ -897,7 +901,10 @@ class ProceduralSky extends Script {
         // assign once - later bakes reuse the same texture object, so materials pick up the new
         // content without recreating the sky mesh
         if (firstBake) {
-            this.app.scene.envAtlas = this._envAtlas;
+            const { environment, background } = this.app.scene;
+            this._sky = new ImageSky({ envLighting: this._envAtlas });
+            environment.sky = this._sky;
+            background.sky = this._sky;
         }
     }
 
@@ -1012,8 +1019,14 @@ class ProceduralSky extends Script {
             ShaderChunks.get(device, SHADERLANGUAGE_WGSL).set('skyboxPS', this._origSkyboxWGSL);
         }
 
-        if (this.app.scene.envAtlas === this._envAtlas) {
-            this.app.scene.envAtlas = null;
+        if (this._sky) {
+            const { environment, background } = this.app.scene;
+            for (const slot of [environment, background]) {
+                if (slot.sky === this._sky) {
+                    slot.sky = null;
+                }
+            }
+            this._sky = null;
         }
 
         this._equirectRT?.colorBuffer?.destroy();

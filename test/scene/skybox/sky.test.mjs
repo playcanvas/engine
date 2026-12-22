@@ -2,9 +2,10 @@ import { expect } from 'chai';
 
 import { Quat } from '../../../src/core/math/quat.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
+import { OrientedBox } from '../../../src/core/shape/oriented-box.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
-import { LAYERID_SKYBOX, SKYTYPE_DOME } from '../../../src/scene/constants.js';
+import { LAYERID_SKYBOX, SKYTYPE_BOX, SKYTYPE_DOME } from '../../../src/scene/constants.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -324,15 +325,72 @@ describe('Sky', function () {
             expect(sky.center.toString()).to.equal('[1, 2, 3]');
         });
 
-        it('fires set:skyboxMip when the mip level changes', function () {
+        it('applies the skybox to both the environment and the background', function () {
             const { scene } = app;
-            const levels = [];
-            scene.on('set:skyboxMip', level => levels.push(level));
+            const { environment, background } = scene;
+            scene.applySettings(settings({ skyboxIntensity: 2, skyboxLuminance: 500, skyboxMip: 3, skyboxRotation: [0, 90, 0] }));
+            const rotation = new Quat().setFromEulerAngles(0, 90, 0);
+            for (const slot of [environment, background]) {
+                expect(slot.intensity).to.equal(2);
+                expect(slot.luminance).to.equal(500);
+                expect(slot.rotation.equals(rotation)).to.equal(true);
+            }
+            expect(background.blur).to.equal(0.6);
+            expect(scene.skyboxMip).to.equal(3);
 
-            scene.applySettings(settings({ skyboxMip: 2 }));
-            scene.applySettings(settings({ skyboxMip: 2 }));
-            scene.skyboxMip = 0;
-            expect(levels).to.deep.equal([2, 0]);
+            // the rotation is kept when the settings have none, the rest is reset
+            scene.applySettings(settings({}));
+            expect(environment.intensity).to.equal(1);
+            expect(background.blur).to.equal(0);
+            expect(background.rotation.equals(rotation)).to.equal(true);
+        });
+
+        // the world transform the dome or the box is drawn with, and the point it is projected from
+        const drawn = () => {
+            app.render();
+            return [
+                ...skyMesh().meshInstance.node.getWorldTransform().data,
+                ...app.graphicsDevice.scope.resolve('projectedSkydomeCenter').value
+            ];
+        };
+
+        [SKYTYPE_DOME, SKYTYPE_BOX].forEach((skyType) => {
+            it(`places a ${skyType} on the background as the sky settings do`, function () {
+                const { scene } = app;
+                const placement = {
+                    skyType,
+                    skyMeshPosition: [1, 2, 3],
+                    skyMeshRotation: [10, 20, 30],
+                    skyMeshScale: [40, 30, 50],
+                    skyCenter: [0.1, 0.2, -0.1]
+                };
+                scene.applySettings(settings(placement));
+                expect(scene.background._skySettings).to.equal(null);
+                const native = drawn();
+
+                // using the sky settings continues from the same placement
+                const { sky } = scene;
+                expect(scene.background._skySettings).to.equal(sky);
+                expect(sky.type).to.equal(skyType);
+                expect(sky.node.getLocalScale().toString()).to.equal('[40, 30, 50]');
+                expect(sky.center.toString()).to.equal('[0.1, 0.2, -0.1]');
+                drawn().forEach((v, i) => expect(v, `value ${i}`).to.be.closeTo(native[i], 1e-4));
+
+                // and once used, they follow the settings of the scene
+                scene.applySettings(settings({ ...placement, skyMeshScale: [4, 3, 5] }));
+                expect(sky.node.getLocalScale().toString()).to.equal('[4, 3, 5]');
+                expect(scene.background._skySettings).to.equal(sky);
+            });
+        });
+
+        it('leaves a placement set on the background after the settings alone', function () {
+            const { scene } = app;
+            scene.applySettings(settings({ skyType: SKYTYPE_DOME, skyMeshScale: [40, 30, 50] }));
+            const box = new OrientedBox();
+            scene.background.projectionBox = box;
+            expect(scene.sky.node.getLocalScale().toString()).to.equal('[1, 1, 1]');
+            expect(scene.background._skySettings).to.equal(null);
+            expect(scene.background.projectionBox).to.equal(box);
         });
     });
 });

@@ -3,7 +3,7 @@ import { Vec3 } from '../../core/math/vec3.js';
 import { LAYERID_SKYBOX, SKYTYPE_INFINITE } from '../constants.js';
 import { GraphNode } from '../graph-node.js';
 import { FisheyeProjection } from '../graphics/fisheye-projection.js';
-import { SkyGeometry } from './sky-geometry.js';
+import { skyHeight } from './sky-height.js';
 import { SkyMesh } from './sky-mesh.js';
 
 /**
@@ -177,7 +177,7 @@ class BackgroundRenderer {
             this._node.setLocalRotation(_rotation.setFromMat4(worldTransform));
             this._node.setLocalScale(
                 halfExtents.x * 2,
-                halfExtents.y * 2 / SkyGeometry.height(projection),
+                halfExtents.y * 2 / skyHeight(projection),
                 halfExtents.z * 2
             );
 

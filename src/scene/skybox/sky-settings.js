@@ -43,8 +43,18 @@ class SkySettings {
      */
     constructor(background) {
         this._background = background;
+
+        // continue from the placement the settings of the scene gave the background
+        if (background._renderSettings) {
+            this.applySettings(background._renderSettings);
+        }
     }
 
+    /**
+     * Applies the render settings of a scene placing the sky.
+     *
+     * @param {object} render - The render settings.
+     */
     applySettings(render) {
         this.type = render.skyType ?? SKYTYPE_INFINITE;
         this.node.setLocalPosition(new Vec3(render.skyMeshPosition ?? [0, 0, 0]));

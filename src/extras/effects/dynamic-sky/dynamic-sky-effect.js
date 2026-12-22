@@ -24,6 +24,7 @@ import { MeshInstance } from '../../../scene/mesh-instance.js';
 import { ChunkUtils } from '../../../scene/shader-lib/chunk-utils.js';
 import { ShaderChunks } from '../../../scene/shader-lib/shader-chunks.js';
 import { ShaderUtils } from '../../../scene/shader-lib/shader-utils.js';
+import { ImageSky } from '../../../scene/sky/image-sky.js';
 import { SkyGeometry } from '../../../scene/skybox/sky-geometry.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
 import { CLOUDTYPE_FLAT, CLOUDTYPE_NONE, CLOUDTYPE_VOLUMETRIC } from '../../render-passes/constants.js';
@@ -172,10 +173,10 @@ const UV_MOD = [1, 1, 0, 0];
  * {@link DynamicSkyEffect#cloudResolution}. Their noise is generated on the CPU when the clouds are
  * first used.
  *
- * The effect also generates the lighting of the scene from its sky: the environment atlas lighting
- * the materials, assigned to {@link Scene#envAtlas}, see {@link DynamicSkyEffect#lighting}. The
- * cameras without the effect, such as the cameras rendering planar reflections, render the sky of
- * the scene from that environment atlas - a still image of this sky.
+ * The effect also generates the lighting of the scene from its sky: an environment atlas, made into
+ * a sky assigned to {@link Scene#environment} and {@link Scene#background}, see
+ * {@link DynamicSkyEffect#lighting}. The cameras without the effect, such as the cameras rendering
+ * planar reflections, render the background from that environment atlas - a still image of this sky.
  *
  * The effect can also haze the scene with the sky, see {@link DynamicSkyEffect#haze}: with their
  * distance, the lit materials fade into the color of the sky behind them, in place of the fog of
@@ -581,8 +582,9 @@ class DynamicSkyEffect extends CameraFrameEffect {
     hazeBaseHeight = 0;
 
     /**
-     * Whether the effect generates the lighting of the scene from its sky - the environment atlas
-     * lighting the materials, assigned to {@link Scene#envAtlas}. Only one effect should do so, the
+     * Whether the effect generates the lighting of the scene from its sky, and assigns it to
+     * {@link Scene#environment}, replacing any other sky there, and to {@link Scene#background} with
+     * it. Another sky can be given to the background afterwards. Only one effect should do so, the
      * one of the main camera. The lighting is generated when the effect is first used, and again
      * when the sun moves by {@link DynamicSkyEffect#lightingThreshold}, when a setting of the sky
      * changes by more than a percent, when the clouds drift by {@link DynamicSkyEffect#lightingCloudThreshold}, and when
@@ -874,6 +876,13 @@ class DynamicSkyEffect extends CameraFrameEffect {
     _envAtlas = null;
 
     /**
+     * The sky made of the environment atlas, which lights the scene.
+     *
+     * @private
+     */
+    _imageSky = new ImageSky();
+
+    /**
      * With the lighting interpolated, the environment atlas the lighting is generated to, the one
      * it blends from, and the render target of the environment atlas of the scene, which shows the
      * blend.
@@ -1090,10 +1099,12 @@ class DynamicSkyEffect extends CameraFrameEffect {
         this._destroyLightingSource();
         this._destroyInterpolationTargets();
         if (this._envAtlas) {
-            const scene = this._scene;
-            if (scene?.envAtlas === this._envAtlas) {
-                scene.envAtlas = null;
+            for (const slot of [this._scene?.environment, this._scene?.background]) {
+                if (slot?.sky === this._imageSky) {
+                    slot.sky = null;
+                }
             }
+            this._imageSky.envLighting = null;
             this._envAtlas.destroy();
             this._envAtlas = null;
         }
@@ -1779,13 +1790,15 @@ class DynamicSkyEffect extends CameraFrameEffect {
         this._bakeJump = cos < Math.cos(this.lightingThreshold * LIGHTING_JUMP_THRESHOLDS * math.DEG_TO_RAD) ||
             this._settingsChanged(LIGHTING_JUMP_TOLERANCE);
 
-        // the environment atlas is assigned before the frame renders, so the materials are set up
-        // for it, and its content is generated before the scene renders
+        // the sky is assigned before the frame renders, so the materials are set up for it, and the
+        // content of its environment atlas is generated before the scene renders
         if (this.lighting) {
             this._createLightingTargets();
+            this._imageSky.envLighting = this._envAtlas;
             const scene = this._scene ?? this.cameraFrame?.app.scene;
-            if (scene && scene.envAtlas !== this._envAtlas) {
-                scene.envAtlas = this._envAtlas;
+            if (scene && scene.environment.sky !== this._imageSky) {
+                scene.environment.sky = this._imageSky;
+                scene.background.sky = this._imageSky;
                 this._scene = scene;
             }
         }
@@ -1917,8 +1930,7 @@ class DynamicSkyEffect extends CameraFrameEffect {
         }
 
         // interpolated, the lighting is generated to an atlas of its own, and blended from the
-        // previous one to the atlas of the scene, which is assigned to the scene once - a change of
-        // the atlas of the scene would set the sky of the scene up again
+        // previous one to the atlas lighting the scene, which stays the same
         if (this.lightingInterpolation) {
             if (this._atlasLatest?.width !== atlasSize) {
                 this._destroyInterpolationTargets();

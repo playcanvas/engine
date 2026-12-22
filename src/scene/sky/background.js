@@ -1,12 +1,14 @@
-import { OrientedBox } from '../../core/shape/oriented-box.js';
+import { Mat4 } from '../../core/math/mat4.js';
+import { Quat } from '../../core/math/quat.js';
 import { Vec3 } from '../../core/math/vec3.js';
+import { OrientedBox } from '../../core/shape/oriented-box.js';
 import { SKYTYPE_INFINITE } from '../constants.js';
+import { skyHeight } from '../skybox/sky-height.js';
 import { SkyRotation } from './sky-rotation.js';
 import { ENVATLAS_LEVELS } from './sky.js';
 
 /**
  * @import { Mat3 } from '../../core/math/mat3.js'
- * @import { Quat } from '../../core/math/quat.js'
  * @import { Sky } from './sky.js'
  * @import { SkySettings } from '../skybox/sky-settings.js'
  */
@@ -111,6 +113,15 @@ class Background {
     _skySettings = null;
 
     /**
+     * The render settings of the scene, when they placed the dome or the box, for the settings of
+     * {@link Scene#sky} to place it the same if they are used afterwards.
+     *
+     * @type {object|null}
+     * @ignore
+     */
+    _renderSettings = null;
+
+    /**
      * Sets the rotation of the drawn sky. Defaults to {@link Quat.IDENTITY}.
      *
      * @type {Quat}
@@ -152,7 +163,7 @@ class Background {
      */
     set projection(value) {
         this._projection = value;
-        this._skySettings = null;
+        this._placed();
     }
 
     /**
@@ -173,7 +184,7 @@ class Background {
      */
     set projectionBox(value) {
         this._projectionBox = value;
-        this._skySettings = null;
+        this._placed();
     }
 
     /**
@@ -194,7 +205,7 @@ class Background {
      */
     set center(value) {
         this._center.copy(value);
-        this._skySettings = null;
+        this._placed();
     }
 
     /**
@@ -215,6 +226,42 @@ class Background {
      */
     setBlurLevel(level) {
         this.blur = level / (this.sky?.blurLevels ?? ENVATLAS_LEVELS);
+    }
+
+    /**
+     * The placement was set here, so it no longer comes from elsewhere.
+     *
+     * @private
+     */
+    _placed() {
+        this._skySettings = null;
+        this._renderSettings = null;
+    }
+
+    /**
+     * Applies the render settings of a scene placing the sky. They give the transform of a mesh with
+     * a width and depth of 1 standing on its origin, and the center in its space.
+     *
+     * @param {object} render - The render settings.
+     * @ignore
+     */
+    applySettings(render) {
+        const type = render.skyType ?? SKYTYPE_INFINITE;
+        const height = skyHeight(type);
+        const scale = new Vec3(render.skyMeshScale ?? [1, 1, 1]);
+        const rotation = new Quat().setFromEulerAngles(new Vec3(render.skyMeshRotation ?? [0, 0, 0]));
+        const halfExtents = new Vec3(scale.x, scale.y * height, scale.z).mulScalar(0.5);
+
+        // from the middle of the floor to the middle of the box
+        const position = rotation.transformVector(new Vec3(0, halfExtents.y, 0));
+        position.add(new Vec3(render.skyMeshPosition ?? [0, 0, 0]));
+
+        const center = render.skyCenter ?? [0, 1, 0];
+        this.projection = type;
+        this.projectionBox = new OrientedBox(new Mat4().setTRS(position, rotation, Vec3.ONE), halfExtents);
+        this.center = new Vec3(center[0] * 2, center[1] * 2 / height - 1, center[2] * 2);
+        this.depthWrite = render.skyDepthWrite ?? false;
+        this._renderSettings = render;
     }
 }
 

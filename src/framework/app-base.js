@@ -1917,7 +1917,6 @@ class AppBase extends EventHandler {
                 this.assets.off(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.off(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.off('change', this._onSkyboxChanged, this);
-                this.scene.off('set:skyboxMip', this._onSkyboxMipChanged, this);
             }
 
             // set new asset
@@ -1926,30 +1925,16 @@ class AppBase extends EventHandler {
                 this.assets.on(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.once(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.on('change', this._onSkyboxChanged, this);
-                this.scene.on('set:skyboxMip', this._onSkyboxMipChanged, this);
 
-                this._onSkyboxMipChanged();
+                // the faces are used whatever the blur of the background, as the reflections are sharp
+                this._skyboxAsset.loadFaces = true;
 
                 this.assets.load(this._skyboxAsset);
             }
 
+            // without the textures of the previous asset, those of the new one assign the sky again
+            this.scene._setSkyboxTextures(null);
             this._onSkyboxChanged();
-        }
-    }
-
-    /**
-     * The faces of the skybox asset are loaded only for its display at mip level 0, which a scene
-     * displaying a blurrier level does not need. Loads them when the scene changes to level 0,
-     * which patches the loaded asset and updates the skybox of the scene once they load. While the
-     * asset loads, setting the flag is enough: the registry patches the asset once it has loaded,
-     * which loads the faces then.
-     *
-     * @private
-     */
-    _onSkyboxMipChanged() {
-        const asset = this._skyboxAsset;
-        if (asset && this.scene.skyboxMip === 0 && !asset.loadFaces) {
-            asset.loadFaces = true;
         }
     }
 
@@ -1960,7 +1945,7 @@ class AppBase extends EventHandler {
 
     /** @private */
     _onSkyboxChanged() {
-        this.scene.setSkybox(this._skyboxAsset ? this._skyboxAsset.resources : null);
+        this.scene._setSkyboxTextures(this._skyboxAsset ? this._skyboxAsset.resources : null);
     }
 
     /**

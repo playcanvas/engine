@@ -2,7 +2,6 @@ import { Debug } from '../core/debug.js';
 import { EventHandler } from '../core/event-handler.js';
 import { Color } from '../core/math/color.js';
 import { Vec3 } from '../core/math/vec3.js';
-import { Quat } from '../core/math/quat.js';
 import { math } from '../core/math/math.js';
 import { PIXELFORMAT_RGBA8 } from '../platform/graphics/constants.js';
 import { BAKE_COLORDIR, LAYERID_IMMEDIATE } from './constants.js';
@@ -20,6 +19,7 @@ import { FogParams } from './fog-params.js';
  * @import { GraphicsDevice } from '../platform/graphics/graphics-device.js'
  * @import { LayerComposition } from './composition/layer-composition.js'
  * @import { Layer } from './layer.js'
+ * @import { Quat } from '../core/math/quat.js'
  * @import { Renderer } from './renderer/renderer.js'
  * @import { Sky } from './sky/sky.js'
  * @import { Texture } from '../platform/graphics/texture.js'
@@ -45,8 +45,7 @@ import { FogParams } from './fog-params.js';
  *
  * @example
  * // Light the scene from a prefiltered environment and brighten it slightly
- * app.scene.envAtlas = envAtlasAsset.resource;
- * app.scene.skybox = skyboxAsset.resource;
+ * app.scene.environment.sky = new ImageSky({ envLighting: envLightingAsset.resource });
  * app.scene.exposure = 1.2;
  * @example
  * // Run code for each camera just before it renders the scene
@@ -280,13 +279,22 @@ class Scene extends EventHandler {
     _background = new Background();
 
     /**
-     * The sky made of {@link skybox} and {@link envAtlas}, which setting them assigns to the
-     * environment and the background.
+     * The sky made of the skybox asset of the application, see {@link AppBase#setSkybox}, or of
+     * {@link skybox} and {@link envAtlas}. Setting them assigns it to the environment and the
+     * background.
      *
      * @type {ImageSky}
-     * @private
+     * @ignore
      */
     _skyboxSky = new ImageSky();
+
+    /**
+     * The settings at {@link sky}, created when they are first used.
+     *
+     * @type {SkySettings|null}
+     * @private
+     */
+    _sky = null;
 
     /**
      * The fog parameters.
@@ -334,8 +342,6 @@ class Scene extends EventHandler {
          */
         this._layers = null;
 
-        this._skyboxMip = 0;
-
         // ambient light lightmapping properties
         this._ambientBakeNumSamples = 1;
         this._ambientBakeSpherePart = 0.4;
@@ -370,9 +376,6 @@ class Scene extends EventHandler {
          * @ignore
          */
         this._gsplatParams = null;
-
-        // skybox
-        this._sky = new SkySettings(this._background);
 
         this._stats = {
             meshInstances: 0,
@@ -504,7 +507,7 @@ class Scene extends EventHandler {
      */
     get _drawnSky() {
         const { sky } = this._background;
-        return sky?.providesRadiance && (sky !== this._skyboxSky || this._sky.enabled) ? sky : null;
+        return sky?.providesRadiance && (sky !== this._skyboxSky || this._sky?.enabled !== false) ? sky : null;
     }
 
     /**
@@ -593,6 +596,7 @@ class Scene extends EventHandler {
      * @type {SkySettings}
      */
     get sky() {
+        this._sky ??= new SkySettings(this._background);
         return this._sky;
     }
 
@@ -763,12 +767,6 @@ class Scene extends EventHandler {
      */
     set skyboxMip(value) {
         this._background.blur = value / ENVATLAS_LEVELS;
-        if (value !== this._skyboxMip) {
-            this._skyboxMip = value;
-
-            // lets the application load the faces of its skybox asset, needed at mip level 0
-            this.fire('set:skyboxMip', value);
-        }
     }
 
     /**
@@ -777,7 +775,7 @@ class Scene extends EventHandler {
      * @type {number}
      */
     get skyboxMip() {
-        return this._skyboxMip;
+        return this._background.blur * ENVATLAS_LEVELS;
     }
 
     /**
@@ -860,15 +858,21 @@ class Scene extends EventHandler {
         this.lightmapMaxResolution = render.lightmapMaxResolution;
         this.lightmapMode = render.lightmapMode;
         this.exposure = render.exposure;
-        this.skyboxIntensity = render.skyboxIntensity ?? 1;
-        this.skyboxLuminance = render.skyboxLuminance ?? 20000;
-        this.skyboxMip = render.skyboxMip ?? 0;
 
-        if (render.skyboxRotation) {
-            this.skyboxRotation = (new Quat()).setFromEulerAngles(render.skyboxRotation[0], render.skyboxRotation[1], render.skyboxRotation[2]);
+        // the settings of the skybox are those of both the lighting and the drawn sky
+        const { _environment, _background } = this;
+        for (const slot of [_environment, _background]) {
+            slot.intensity = render.skyboxIntensity ?? 1;
+            slot.luminance = render.skyboxLuminance ?? 20000;
+            if (render.skyboxRotation) {
+                slot.rotation.setFromEulerAngles(render.skyboxRotation[0], render.skyboxRotation[1], render.skyboxRotation[2]);
+            }
         }
+        _background.blur = (render.skyboxMip ?? 0) / ENVATLAS_LEVELS;
+        _background.applySettings(render);
 
-        this.sky.applySettings(render);
+        // once used, the settings of the drawn sky keep placing it by their node
+        this._sky?.applySettings(render);
 
         this.lighting.applySettings(render);
 
@@ -900,8 +904,28 @@ class Scene extends EventHandler {
      * followed by the env atlas. If undefined, scene will remove skybox.
      */
     setSkybox(textures) {
-        this.skybox = textures?.[0] || null;
-        this.envAtlas = textures?.[1] || null;
+        this._setSkyboxTextures(null);
+        this._setSkyboxTextures(textures);
+    }
+
+    /**
+     * Sets the textures of the sky made of the skybox asset. The first textures assign it to the
+     * environment and the background, and without textures it is removed from them. Replacing its
+     * textures, as when the faces of the asset load, leaves another sky assigned since in place.
+     *
+     * @param {Texture[]|null} [textures] - The resources of a cubemap asset: the cubemap, followed
+     * by the environment lighting.
+     * @ignore
+     */
+    _setSkyboxTextures(textures) {
+        const sky = this._skyboxSky;
+        const replaced = sky.skyCubemap ?? sky.envLighting;
+        sky.skyCubemap = textures?.[0] || null;
+        sky.envLighting = textures?.[1] || null;
+        const texture = sky.skyCubemap ?? sky.envLighting;
+        if (!replaced || !texture) {
+            this._assignSkyboxSky(texture);
+        }
     }
 
     /**

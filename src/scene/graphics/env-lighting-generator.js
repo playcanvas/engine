@@ -53,14 +53,18 @@ const regenerateOnRestore = (texture, source, generate) => {
  * @example
  * // made once, from a loaded .hdr
  * const hdr = hdrAsset.resource;
- * app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: hdr });
- * app.scene.skybox = EnvLightingGenerator.createSkyCubemap(hdr, { halfFloat: true });
+ * const sky = new ImageSky({
+ *     envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: hdr }),
+ *     skyCubemap: EnvLightingGenerator.createSkyCubemap(hdr, { halfFloat: true })
+ * });
+ * app.scene.environment.sky = sky;
+ * app.scene.background.sky = sky;
  * @example
  * // regenerated in place, for example from a probe rendered again
  * const generator = new EnvLightingGenerator(app.graphicsDevice);
  * const lighting = EnvLightingGenerator.createLighting(app.graphicsDevice);
  * generator.lightingFromTexture(probeCubemap, lighting);
- * app.scene.envAtlas = lighting;
+ * app.scene.environment.sky = new ImageSky({ envLighting: lighting });
  *
  * // the generator only releases its own resources, never a target
  * generator.destroy();
@@ -158,7 +162,8 @@ class EnvLightingGenerator {
      * render it. Defaults to false.
      * @returns {Texture} The sky cubemap.
      * @example
-     * app.scene.skybox = EnvLightingGenerator.createSkyCubemap(hdr, { halfFloat: true });
+     * const skyCubemap = EnvLightingGenerator.createSkyCubemap(hdr, { halfFloat: true });
+     * app.scene.background.sky = new ImageSky({ skyCubemap });
      */
     static createSkyCubemap(source, options = {}) {
         const size = options.size ?? skyCubemapSize(source);
