@@ -976,7 +976,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('metalness constant', function () {
-        const scene = { envAtlas: null, skybox: null, _environmentSky: new ImageSky() };
+        const scene = { environment: { sky: null }, _reflectedSkybox: null };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1005,7 +1005,7 @@ describe('StandardMaterial', function () {
     });
 
     describe('constants applied as uniforms', function () {
-        const scene = { envAtlas: null, skybox: null, _environmentSky: new ImageSky() };
+        const scene = { environment: { sky: null }, _reflectedSkybox: null };
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1082,7 +1082,10 @@ describe('StandardMaterial', function () {
         // the environment textures of the scene are those of its environment sky
         const environmentSky = new ImageSky({ envLighting: envTexture('sceneAtlas'), skyCubemap: envTexture('sceneSkybox') });
         const scene = {
-            _environmentSky: environmentSky,
+            environment: { sky: environmentSky },
+            get _reflectedSkybox() {
+                return environmentSky.envLighting ? null : environmentSky.skyCubemap;
+            },
             set envAtlas(value) {
                 environmentSky.envLighting = value;
             },
@@ -1157,7 +1160,7 @@ describe('StandardMaterial', function () {
             expect(lit.useSceneEnv).to.equal(true);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.environmentSky).to.equal(scene._environmentSky);
+            expect(lit.environmentSky).to.equal(environmentSky);
 
             material.useSkybox = false;
             lit = resolve(material);
@@ -1214,7 +1217,7 @@ describe('StandardMaterial', function () {
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
             expect(lit.useSceneEnv).to.equal(false);
             expect(lit.environmentSky).to.equal(material._getEnvironmentSky());
-            expect(lit.environmentSky).to.not.equal(scene._environmentSky);
+            expect(lit.environmentSky).to.not.equal(environmentSky);
             expect(lit.environmentSky.skyCubemap).to.equal(material.cubeMap);
         });
 
@@ -1257,7 +1260,7 @@ describe('StandardMaterial', function () {
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.reflectionEncoding).to.equal('linear');
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.environmentSky).to.equal(scene._environmentSky);
+            expect(lit.environmentSky).to.equal(environmentSky);
             expect(lit.useSceneEnv).to.equal(true);
             expect(lit.skyboxIntensity).to.equal(true);
 

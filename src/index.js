@@ -217,6 +217,8 @@ export { ChunkUtils } from './scene/shader-lib/chunk-utils.js';
 export { ShaderChunks } from './scene/shader-lib/shader-chunks.js';
 
 // SCENE / SKY
+export { Environment } from './scene/sky/environment.js';
+export { ImageSky } from './scene/sky/image-sky.js';
 export { Sky } from './scene/skybox/sky.js';
 
 // SCENE / SPLAT

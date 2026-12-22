@@ -1,7 +1,4 @@
 export default /* wgsl */`
-    #define LIT_SKYBOX_INTENSITY
-
-    #include "envProcPS"
     #include "gammaPS"
     #include "tonemappingPS"
     #include "sceneTexturesPS"
@@ -21,6 +18,7 @@ export default /* wgsl */`
     varying vViewDir : vec3f;
     uniform skyboxHighlightMultiplier : f32;
     uniform skyBlur : f32;
+    uniform skyIntensity : f32;
 
     #if defined(SKY_FISHEYE) && !defined(SKYMESH)
         uniform fisheye_k : f32;
@@ -28,13 +26,13 @@ export default /* wgsl */`
         uniform fisheye_projMat00 : f32;
         uniform fisheye_projMat11 : f32;
         uniform matrix_view : mat4x4f;
-        uniform cubeMapRotationMatrix : mat3x3f;
+        uniform skyRotation : mat3x3f;
         varying vClipXYW : vec3f;
     #endif
 
     #ifdef SKYMESH
         varying vWorldPos : vec3f;
-        uniform cubeMapRotationMatrix : mat3x3f;
+        uniform skyRotation : mat3x3f;
         uniform projectedSkydomeCenter : vec3f;
     #endif
 
@@ -76,13 +74,13 @@ export default /* wgsl */`
                     uniform.matrix_view[2].xyz
                 );
                 dir = transpose(viewMat3) * camDir;
-                dir = dir * uniform.cubeMapRotationMatrix;
+                dir = dir * uniform.skyRotation;
 
             #elif defined(SKYMESH)
 
                 // get vector from world space pos to tripod origin
                 var envDir : vec3f = normalize(input.vWorldPos - uniform.projectedSkydomeCenter);
-                dir = envDir * uniform.cubeMapRotationMatrix;
+                dir = envDir * uniform.skyRotation;
 
             #else
 
@@ -99,7 +97,7 @@ export default /* wgsl */`
                 linear *= uniform.skyboxHighlightMultiplier;
             }
             
-            output.color = vec4f(gammaCorrectOutput(toneMap(processEnvironment(linear))), 1.0);
+            output.color = vec4f(gammaCorrectOutput(toneMap(linear * uniform.skyIntensity)), 1.0);
 
             #if defined(SCENE_TEXTURE_DEPTH) && defined(SKYMESH)
                 writeSceneTextureDepth(&output, input.vLinearDepth, 1.0);

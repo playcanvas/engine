@@ -169,6 +169,8 @@ class SkyMesh {
         const sky = this.sky;
         material.setParameter('skyboxHighlightMultiplier', scene.skyboxHighlightMultiplier);
         material.setParameter('skyBlur', scene.skyboxMip / sky.blurLevels);
+        material.setParameter('skyIntensity', scene.physicalUnits ? scene.skyboxLuminance : scene.skyboxIntensity);
+        material.setParameter('skyRotation', scene._skyboxRotationMat3.data);
         sky.setParameters(material, SKY_PREFIX);
     }
 

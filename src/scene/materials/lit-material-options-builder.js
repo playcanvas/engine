@@ -126,13 +126,13 @@ class LitMaterialOptionsBuilder {
         litOptions.toneMap = material.useTonemap ? renderParams.toneMapping : TONEMAP_NONE;
 
         // source of reflections, the sky of the scene environment when it provides them
-        const environmentSky = scene._environmentSky;
-        if (material.useSkybox && environmentSky.providesReflections) {
+        const environmentSky = scene.environment.sky;
+        if (material.useSkybox && environmentSky?.providesReflections) {
             litOptions.reflectionSource = REFLECTIONSRC_SKY;
             litOptions.reflectionEncoding = null;
-        } else if (material.useSkybox && scene.skybox) {
+        } else if (material.useSkybox && scene._reflectedSkybox) {
             litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            litOptions.reflectionEncoding = scene.skybox.encoding;
+            litOptions.reflectionEncoding = scene._reflectedSkybox.encoding;
         } else {
             litOptions.reflectionSource = REFLECTIONSRC_NONE;
             litOptions.reflectionEncoding = null;
@@ -141,7 +141,7 @@ class LitMaterialOptionsBuilder {
         // source of environment ambient is as follows:
         if (material.ambientSH) {
             litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
-        } else if (litOptions.reflectionSource !== REFLECTIONSRC_NONE && environmentSky.providesAmbient) {
+        } else if (litOptions.reflectionSource !== REFLECTIONSRC_NONE && environmentSky?.providesAmbient) {
             litOptions.ambientSource = AMBIENTSRC_SKY;
         } else {
             litOptions.ambientSource = AMBIENTSRC_CONSTANT;

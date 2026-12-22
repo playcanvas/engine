@@ -4,7 +4,7 @@ export default /* wgsl */`
 
     uniform matrix_view : mat4x4f;
     uniform matrix_projectionSkybox : mat4x4f;
-    uniform cubeMapRotationMatrix : mat3x3f;
+    uniform skyRotation : mat3x3f;
 
     varying vViewDir : vec3f;
 
@@ -56,7 +56,7 @@ export default /* wgsl */`
 
             // into the world with the transpose of the rotation of the view, then into the sky
             let viewRotation : mat3x3f = mat3x3f(view[0].xyz, view[1].xyz, view[2].xyz);
-            output.vViewDir = (viewDir * viewRotation) * uniform.cubeMapRotationMatrix;
+            output.vViewDir = (viewDir * viewRotation) * uniform.skyRotation;
 
             #ifdef SKY_FISHEYE
                 // the fragment shader rebuilds the direction from the clip position before the flip

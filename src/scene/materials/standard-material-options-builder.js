@@ -283,7 +283,7 @@ class StandardMaterialOptionsBuilder {
         // the sky lighting the material: its own, made of its environment atlas, or the sky of the
         // scene environment, one sky lighting a material
         const materialSky = stdMat._getEnvironmentSky();
-        const sceneSky = scene._environmentSky;
+        const sceneSky = scene.environment.sky;
         let usingSceneEnv = false;
 
         // source of environment reflections is as follows, a planar reflection replacing only the
@@ -301,14 +301,14 @@ class StandardMaterialOptionsBuilder {
         } else if (stdMat.sphereMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_SPHEREMAP;
             options.litOptions.reflectionEncoding = stdMat.sphereMap.encoding;
-        } else if (useSceneEnv && sceneSky.providesReflections) {
+        } else if (useSceneEnv && sceneSky?.providesReflections) {
             // the reflections of the sky of the scene environment
             options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
             options.litOptions.reflectionEncoding = null;
             usingSceneEnv = true;
-        } else if (useSceneEnv && scene.skybox) {
+        } else if (useSceneEnv && scene._reflectedSkybox) {
             options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            options.litOptions.reflectionEncoding = scene.skybox.encoding;
+            options.litOptions.reflectionEncoding = scene._reflectedSkybox.encoding;
             usingSceneEnv = true;
         } else {
             options.litOptions.reflectionSource = REFLECTIONSRC_NONE;
@@ -321,7 +321,7 @@ class StandardMaterialOptionsBuilder {
         } else if (materialSky) {
             // the ambient light of the sky of the material
             options.litOptions.ambientSource = AMBIENTSRC_SKY;
-        } else if (useSceneEnv && sceneSky.providesAmbient) {
+        } else if (useSceneEnv && sceneSky?.providesAmbient) {
             // the ambient light of the sky of the scene environment, also when a planar reflection
             // replaces the reflections
             options.litOptions.ambientSource = AMBIENTSRC_SKY;
