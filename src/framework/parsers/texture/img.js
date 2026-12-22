@@ -2,6 +2,7 @@ import {
     PIXELFORMAT_RGBA8, TEXHINT_ASSET
 } from '../../../platform/graphics/constants.js';
 import { Texture } from '../../../platform/graphics/texture.js';
+import { TextureUtils } from '../../../platform/graphics/texture-utils.js';
 import { http } from '../../../platform/net/http.js';
 
 import { ABSOLUTE_URL } from '../../asset/constants.js';
@@ -81,17 +82,21 @@ class ImgParser extends TextureParser {
     }
 
     open(url, data, device, textureOptions = {}) {
+
+        // an image larger than the device supports is scaled down to the largest size it does
+        const image = TextureUtils.downsampleImage(data, device.maxTextureSize);
+
         const texture = new Texture(device, {
             name: url,
             profilerHint: TEXHINT_ASSET,
-            width: data.width,
-            height: data.height,
+            width: image.width,
+            height: image.height,
             format: PIXELFORMAT_RGBA8,
 
             ...textureOptions
         });
 
-        texture.setSource(data);
+        texture.setSource(image);
         return texture;
     }
 

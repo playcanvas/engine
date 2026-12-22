@@ -24,38 +24,6 @@ import { TextureUtils } from '../texture-utils.js';
  */
 
 /**
- * Checks that an image's width and height do not exceed the max texture size. If they do, it will
- * be scaled down to that maximum size and returned as a canvas element.
- *
- * @param {HTMLImageElement} image - The image to downsample.
- * @param {number} size - The maximum allowed size of the image.
- * @returns {HTMLImageElement|HTMLCanvasElement} The downsampled image.
- */
-function downsampleImage(image, size) {
-    const srcW = image.width;
-    const srcH = image.height;
-
-    if ((srcW > size) || (srcH > size)) {
-        const scale = size / Math.max(srcW, srcH);
-        const dstW = Math.floor(srcW * scale);
-        const dstH = Math.floor(srcH * scale);
-
-        Debug.warn(`Image dimensions larger than max supported texture size of ${size}. Resizing from ${srcW}, ${srcH} to ${dstW}, ${dstH}.`);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = dstW;
-        canvas.height = dstH;
-
-        const context = canvas.getContext('2d');
-        context.drawImage(image, 0, 0, srcW, srcH, 0, 0, dstW, dstH);
-
-        return canvas;
-    }
-
-    return image;
-}
-
-/**
  * A WebGL implementation of the Texture.
  *
  * @ignore
@@ -70,19 +38,6 @@ class WebglTexture {
     _glInternalFormat;
 
     _glPixelType;
-
-    _glCreated;
-
-    // size of the storage allocated for an HTML element source, which texElementSubImage2D draws into
-    _elementWidth = 0;
-
-    _elementHeight = 0;
-
-    // the mip levels of faces, or of 2D and volume textures, whose storage a write allocated, as
-    // `${mipLevel}:${face}`, and whether mipmap generation allocated the storage of all mip levels
-    _writtenLevels = new Set();
-
-    _mipsAllocated = false;
 
     dirtyParameterFlags = 0;
 
@@ -112,9 +67,6 @@ class WebglTexture {
 
     loseContext() {
         this._glTexture = null;
-        this._glCreated = false;
-        this._writtenLevels.clear();
-        this._mipsAllocated = false;
     }
 
     propertyChanged(flag) {
@@ -482,459 +434,51 @@ class WebglTexture {
                 break;
         }
 
-        this._glCreated = false;
     }
 
     /**
-     * @param {WebglGraphicsDevice} device - The device.
-     * @param {Texture} texture - The texture to update.
-     */
-    upload(device, texture) {
-
-        Debug.assert(texture.device, 'Attempting to use a texture that has been destroyed.', texture);
-        const gl = device.gl;
-
-        if (!texture._needsUpload && texture._needsMipmapsUpload && texture._mipmapsUploaded) {
-            return;
-        }
-
-        let mipLevel = 0;
-        let mipObject;
-        let resMult;
-
-        const requiredMipLevels = texture.numLevels;
-
-        if (texture.array && !this._glCreated) {
-            // for texture arrays we reserve the space in advance
-            gl.texStorage3D(gl.TEXTURE_2D_ARRAY,
-                requiredMipLevels,
-                this._glInternalFormat,
-                texture._width,
-                texture._height,
-                texture._arrayLength);
-        }
-
-        // Upload all existing mip levels. Initialize 0 mip anyway.
-        while (texture._levels[mipLevel] || mipLevel === 0) {
-
-            if (!texture._needsUpload && mipLevel === 0) {
-                mipLevel++;
-                continue;
-            } else if (mipLevel && (!texture._needsMipmapsUpload || !texture._mipmaps)) {
-                break;
-            }
-
-            mipObject = texture._levels[mipLevel];
-            resMult = 1 / Math.pow(2, mipLevel);
-
-            if (mipLevel === 1 && !texture._compressed && !texture._integerFormat && texture._levels.length < requiredMipLevels) {
-                // We have more than one mip levels we want to assign, but we need all mips to make
-                // the texture complete. Therefore first generate all mip chain from 0, then assign custom mips.
-                // (this implies the call to _completePartialMipLevels above was unsuccessful)
-                gl.generateMipmap(this._glTarget);
-                this._mipsAllocated = true;
-                texture._mipmapsUploaded = true;
-            }
-
-            if (texture._cubemap) {
-                // ----- CUBEMAP -----
-                let face;
-
-                if (device._isBrowserInterface(mipObject[0])) {
-                    // Upload the image, canvas or video
-                    for (face = 0; face < 6; face++) {
-                        if (!texture._levelsUpdated[0][face]) {
-                            continue;
-                        }
-
-                        let src = mipObject[face];
-                        // Downsize images that are too large to be used as cube maps
-                        if (device._isImageBrowserInterface(src)) {
-                            if (src.width > device.maxCubeMapSize || src.height > device.maxCubeMapSize) {
-                                src = downsampleImage(src, device.maxCubeMapSize);
-                                if (mipLevel === 0) {
-                                    texture._width = src.width;
-                                    texture._height = src.height;
-                                }
-                            }
-                        }
-
-                        device.setUnpackFlipY(false);
-                        device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
-
-                        if (this._glCreated) {
-                            gl.texSubImage2D(
-                                gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-                                mipLevel,
-                                0, 0,
-                                this._glFormat,
-                                this._glPixelType,
-                                src
-                            );
-                        } else {
-                            gl.texImage2D(
-                                gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-                                mipLevel,
-                                this._glInternalFormat,
-                                this._glFormat,
-                                this._glPixelType,
-                                src
-                            );
-                        }
-                    }
-                } else {
-                    // Upload the byte array
-                    resMult = 1 / Math.pow(2, mipLevel);
-                    for (face = 0; face < 6; face++) {
-                        if (!texture._levelsUpdated[0][face]) {
-                            continue;
-                        }
-
-                        const texData = mipObject[face];
-                        if (texture._compressed) {
-                            if (this._glCreated && texData) {
-                                gl.compressedTexSubImage2D(
-                                    gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-                                    mipLevel,
-                                    0, 0,
-                                    Math.max(texture._width * resMult, 1),
-                                    Math.max(texture._height * resMult, 1),
-                                    this._glInternalFormat,
-                                    texData);
-                            } else {
-                                gl.compressedTexImage2D(
-                                    gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-                                    mipLevel,
-                                    this._glInternalFormat,
-                                    Math.max(texture._width * resMult, 1),
-                                    Math.max(texture._height * resMult, 1),
-                                    0,
-                                    texData
-                                );
-                            }
-                        } else {
-                            device.setUnpackFlipY(false);
-                            device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
-                            // Ensure alignment is 1 for byte array uploads (see 2D texture comment)
-                            device.setUnpackAlignment(1);
-                            if (this._glCreated && texData) {
-                                gl.texSubImage2D(
-                                    gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-                                    mipLevel,
-                                    0, 0,
-                                    Math.max(texture._width * resMult, 1),
-                                    Math.max(texture._height * resMult, 1),
-                                    this._glFormat,
-                                    this._glPixelType,
-                                    texData
-                                );
-                            } else {
-                                gl.texImage2D(
-                                    gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-                                    mipLevel,
-                                    this._glInternalFormat,
-                                    Math.max(texture._width * resMult, 1),
-                                    Math.max(texture._height * resMult, 1),
-                                    0,
-                                    this._glFormat,
-                                    this._glPixelType,
-                                    texData
-                                );
-                            }
-                        }
-                    }
-                }
-            } else if (texture._volume) {
-                // ----- 3D -----
-                // Image/canvas/video not supported (yet?)
-                // Upload the byte array
-                if (texture._compressed) {
-                    gl.compressedTexImage3D(gl.TEXTURE_3D,
-                        mipLevel,
-                        this._glInternalFormat,
-                        Math.max(texture._width * resMult, 1),
-                        Math.max(texture._height * resMult, 1),
-                        Math.max(texture._depth * resMult, 1),
-                        0,
-                        mipObject);
-                } else {
-                    device.setUnpackFlipY(false);
-                    device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
-                    // Ensure alignment is 1 for byte array uploads (see 2D texture comment)
-                    device.setUnpackAlignment(1);
-                    gl.texImage3D(gl.TEXTURE_3D,
-                        mipLevel,
-                        this._glInternalFormat,
-                        Math.max(texture._width * resMult, 1),
-                        Math.max(texture._height * resMult, 1),
-                        Math.max(texture._depth * resMult, 1),
-                        0,
-                        this._glFormat,
-                        this._glPixelType,
-                        mipObject);
-                }
-            } else if (texture.array) {
-                // ----- 2D ARRAY -----
-                // Only upload if mipObject is a valid array with correct length.
-                // If mipObject is null or length doesn't match, skip - storage was already allocated via texStorage3D.
-                if (Array.isArray(mipObject) && texture._arrayLength === mipObject.length) {
-                    if (texture._compressed) {
-                        for (let index = 0; index < texture._arrayLength; index++) {
-                            gl.compressedTexSubImage3D(
-                                gl.TEXTURE_2D_ARRAY,
-                                mipLevel,
-                                0,
-                                0,
-                                index,
-                                Math.max(Math.floor(texture._width * resMult), 1),
-                                Math.max(Math.floor(texture._height * resMult), 1),
-                                1,
-                                this._glInternalFormat,
-                                mipObject[index]
-                            );
-                        }
-                    } else {
-                        // Ensure alignment is 1 for byte array uploads (see 2D texture comment)
-                        device.setUnpackAlignment(1);
-                        for (let index = 0; index < texture._arrayLength; index++) {
-                            gl.texSubImage3D(
-                                gl.TEXTURE_2D_ARRAY,
-                                mipLevel,
-                                0,
-                                0,
-                                index,
-                                Math.max(Math.floor(texture._width * resMult), 1),
-                                Math.max(Math.floor(texture._height * resMult), 1),
-                                1,
-                                this._glFormat,
-                                this._glPixelType,
-                                mipObject[index]
-                            );
-                        }
-                    }
-                }
-            } else {
-                // ----- 2D -----
-                if (device._isBrowserInterface(mipObject)) {
-
-                    // Handle HTML elements via the HTML-in-Canvas API if supported
-                    if (device._isHTMLElementInterface(mipObject) && device.supportsHtmlTextures) {
-                        device.setUnpackFlipY(false);
-                        device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
-
-                        const rect = mipObject.getBoundingClientRect();
-                        const w = Math.floor(rect.width) || texture._width;
-                        const h = Math.floor(rect.height) || texture._height;
-
-                        if (gl.texElementSubImage2D) {
-                            // the element is drawn into existing storage, so allocate it for a new
-                            // source or size. Compare against the allocated size, as setSource has
-                            // already set the texture size to the element's new size.
-                            if (!this._glCreated || texture._levelsUpdated[0] || this._elementWidth !== w || this._elementHeight !== h) {
-                                Debug.assert(this._glFormat === gl.RGBA && this._glPixelType === gl.UNSIGNED_BYTE,
-                                    `Texture '${texture.name}' has a format texElementSubImage2D cannot write. Use an 8-bit RGBA format for an HTML element source.`, texture);
-
-                                gl.texImage2D(
-                                    gl.TEXTURE_2D,
-                                    mipLevel,
-                                    this._glInternalFormat,
-                                    w, h,
-                                    0,
-                                    this._glFormat,
-                                    this._glPixelType,
-                                    null
-                                );
-                                this._elementWidth = w;
-                                this._elementHeight = h;
-                            }
-
-                            // draw the element at the texture size, not its default canvas grid
-                            // size, which differs with the device pixel ratio
-                            gl.texElementSubImage2D(
-                                gl.TEXTURE_2D,
-                                mipLevel,
-                                0, 0,
-                                mipObject,
-                                { width: w, height: h }
-                            );
-                        } else {
-                            // Chrome 154 and earlier
-                            gl.texElementImage2D(
-                                gl.TEXTURE_2D,
-                                this._glInternalFormat,
-                                mipObject
-                            );
-                        }
-
-                        if (mipLevel === 0) {
-                            texture._width = w;
-                            texture._height = h;
-                        }
-                    } else {
-                        // Downsize images that are too large to be used as textures
-                        if (device._isImageBrowserInterface(mipObject)) {
-                            if (mipObject.width > device.maxTextureSize || mipObject.height > device.maxTextureSize) {
-                                mipObject = downsampleImage(mipObject, device.maxTextureSize);
-                                if (mipLevel === 0) {
-                                    texture._width = mipObject.width;
-                                    texture._height = mipObject.height;
-                                }
-                            }
-                        }
-
-                        const w = mipObject.width || mipObject.videoWidth;
-                        const h = mipObject.height || mipObject.videoHeight;
-
-                        // Upload the image, canvas or video
-                        device.setUnpackFlipY(false);
-                        device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
-
-                        // TEMP: disable fast path for video updates until
-                        // https://bugs.chromium.org/p/chromium/issues/detail?id=1511207 is resolved
-                        if (this._glCreated && texture._width === w && texture._height === h && !device._isImageVideoInterface(mipObject)) {
-                            gl.texSubImage2D(
-                                gl.TEXTURE_2D,
-                                mipLevel,
-                                0, 0,
-                                this._glFormat,
-                                this._glPixelType,
-                                mipObject
-                            );
-                        } else {
-                            gl.texImage2D(
-                                gl.TEXTURE_2D,
-                                mipLevel,
-                                this._glInternalFormat,
-                                this._glFormat,
-                                this._glPixelType,
-                                mipObject
-                            );
-
-                            if (mipLevel === 0) {
-                                texture._width = w;
-                                texture._height = h;
-                            }
-                        }
-                    }
-                } else {
-                    // Upload the byte array
-                    resMult = 1 / Math.pow(2, mipLevel);
-                    if (texture._compressed) {
-                        if (this._glCreated && mipObject) {
-                            gl.compressedTexSubImage2D(
-                                gl.TEXTURE_2D,
-                                mipLevel,
-                                0, 0,
-                                Math.max(Math.floor(texture._width * resMult), 1),
-                                Math.max(Math.floor(texture._height * resMult), 1),
-                                this._glInternalFormat,
-                                mipObject
-                            );
-                        } else {
-                            gl.compressedTexImage2D(
-                                gl.TEXTURE_2D,
-                                mipLevel,
-                                this._glInternalFormat,
-                                Math.max(Math.floor(texture._width * resMult), 1),
-                                Math.max(Math.floor(texture._height * resMult), 1),
-                                0,
-                                mipObject
-                            );
-                        }
-                    } else {
-                        device.setUnpackFlipY(false);
-                        device.setUnpackPremultiplyAlpha(texture._premultiplyAlpha);
-                        // Ensure alignment is 1 for byte array uploads. Other code paths (e.g.
-                        // webgl-upload-stream) may change UNPACK_ALIGNMENT to match the data type's
-                        // BYTES_PER_ELEMENT. For non-RGBA formats like R8/RG8/RGB8 with row widths
-                        // not divisible by 4, alignment must be 1 to avoid "buffer not big enough" errors.
-                        device.setUnpackAlignment(1);
-                        if (this._glCreated && mipObject) {
-                            gl.texSubImage2D(
-                                gl.TEXTURE_2D,
-                                mipLevel,
-                                0, 0,
-                                Math.max(texture._width * resMult, 1),
-                                Math.max(texture._height * resMult, 1),
-                                this._glFormat,
-                                this._glPixelType,
-                                mipObject
-                            );
-                        } else {
-                            gl.texImage2D(
-                                gl.TEXTURE_2D,
-                                mipLevel,
-                                this._glInternalFormat,
-                                Math.max(texture._width * resMult, 1),
-                                Math.max(texture._height * resMult, 1),
-                                0,
-                                this._glFormat,
-                                this._glPixelType,
-                                mipObject
-                            );
-                        }
-                    }
-                }
-
-                if (mipLevel === 0) {
-                    texture._mipmapsUploaded = false;
-                } else {
-                    texture._mipmapsUploaded = true;
-                }
-            }
-            mipLevel++;
-        }
-
-        if (texture._needsUpload) {
-            if (texture._cubemap) {
-                for (let i = 0; i < 6; i++) {
-                    texture._levelsUpdated[0][i] = false;
-                }
-            } else {
-                texture._levelsUpdated[0] = false;
-            }
-        }
-
-        if (!texture._compressed && !texture._integerFormat && texture._mipmaps && texture._needsMipmapsUpload && texture._levels.length === 1) {
-            gl.generateMipmap(this._glTarget);
-            this._mipsAllocated = true;
-            texture._mipmapsUploaded = true;
-        }
-
-        // update vram stats
-        if (texture._gpuSize) {
-            texture.adjustVramSizeTracking(device._vram, -texture._gpuSize);
-        }
-
-        texture._gpuSize = texture.gpuSize;
-        texture.adjustVramSizeTracking(device._vram, texture._gpuSize);
-
-        if (texture.releaseSourceAfterUpload) {
-            texture.releaseSources();
-        }
-
-        this._glCreated = true;
-    }
-
-    /**
+     * Allocates the storage of all mip levels, and of all faces of a cubemap, of the bound texture,
+     * once created, so that writes can update any part of it.
+     *
+     * TODO: use texStorage2D / texStorage3D for all textures.
+     *
      * @param {WebglGraphicsDevice} device - The graphics device.
-     * @param {Texture} texture - The texture.
      */
-    uploadImmediate(device, texture) {
+    allocate(device) {
+        const gl = device.gl;
+        const texture = this.texture;
+        const numLevels = texture.numLevels;
 
-        // Downloads can complete during context loss. Keep the upload pending so its source
-        // survives and a valid GPU texture is created when it is next used after recovery.
-        if (device.isContextLost()) {
+        if (texture.array) {
+            gl.texStorage3D(gl.TEXTURE_2D_ARRAY, numLevels, this._glInternalFormat, texture.width, texture.height, texture.arrayLength);
             return;
         }
 
-        if (texture._needsUpload || texture._needsMipmapsUpload) {
+        const faces = texture._cubemap ? 6 : 1;
+        for (let mipLevel = 0; mipLevel < numLevels; mipLevel++) {
+            const width = TextureUtils.calcLevelDimension(texture.width, mipLevel);
+            const height = TextureUtils.calcLevelDimension(texture.height, mipLevel);
+            const depth = texture.volume ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) : 1;
 
-            // this uploads the texture as well
-            device.setTexture(texture, 0);
+            // compressed formats cannot be specified without data
+            const data = texture._compressed ? new Uint8Array(TextureUtils.calcLevelGpuSize(width, height, depth, texture.format)) : null;
 
-            texture._needsUpload = false;
-            texture._needsMipmapsUpload = false;
+            if (texture.volume) {
+                if (texture._compressed) {
+                    gl.compressedTexImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
+                } else {
+                    gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, null);
+                }
+            } else {
+                for (let face = 0; face < faces; face++) {
+                    const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + face : gl.TEXTURE_2D;
+                    if (texture._compressed) {
+                        gl.compressedTexImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, data);
+                    } else {
+                        gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, null);
+                    }
+                }
+            }
         }
     }
 
@@ -948,116 +492,16 @@ class WebglTexture {
     }
 
     /**
-     * Binds the texture for a write, creating it and uploading its pending data first.
+     * Binds the texture for a write, creating it first.
      *
      * @param {WebglGraphicsDevice} device - The graphics device.
      * @private
      */
     _bindForWrite(device) {
-        const texture = this.texture;
-        const gl = device.gl;
-
-        // a texture without CPU data has nothing for the upload path to upload, which cannot specify
-        // compressed storage without data either, so the write allocates the storage itself
-        const empty = !this._glCreated && !texture._levels.some(level => (Array.isArray(level) ? level.some(Boolean) : !!level));
-        if (empty) {
-            texture._needsUpload = false;
-            texture._needsMipmapsUpload = false;
-        }
-
         const unit = device.maxCombinedTextures - 1;
-        device.setTexture(texture, unit);
+        device.setTexture(this.texture, unit);
         device.activeTexture(unit);
-        device.bindTexture(texture);
-
-        // allocate the storage of all mip levels, and of all faces of a cubemap, keeping the texture
-        // complete, as the upload path would
-        if (empty) {
-            if (texture.array) {
-                gl.texStorage3D(gl.TEXTURE_2D_ARRAY, texture.numLevels, this._glInternalFormat, texture.width, texture.height, texture.arrayLength);
-            } else {
-                const faces = texture._cubemap ? 6 : 1;
-                for (let mipLevel = 0; mipLevel < texture.numLevels; mipLevel++) {
-                    for (let face = 0; face < faces; face++) {
-                        this._allocate(device, mipLevel, face);
-                    }
-                }
-            }
-            this._glCreated = true;
-            this._mipsAllocated = true;
-
-            // update the vram stats, as the upload path would
-            if (texture._gpuSize) {
-                texture.adjustVramSizeTracking(device._vram, -texture._gpuSize);
-            }
-            texture._gpuSize = texture.gpuSize;
-            texture.adjustVramSizeTracking(device._vram, texture._gpuSize);
-        }
-    }
-
-    /**
-     * Reports whether the storage of a mip level of a face, or of a 2D or volume texture, is
-     * allocated, so that a part of it can be written. A full write specifies the storage of the
-     * mip level itself.
-     *
-     * TODO: remove once the storage of all textures is allocated when they are created.
-     *
-     * @param {number} mipLevel - The mip level.
-     * @param {number} layer - The cubemap face, 0 for other textures.
-     * @returns {boolean} True if the storage is allocated.
-     * @private
-     */
-    _isAllocated(mipLevel, layer) {
-        const texture = this.texture;
-        if (texture.array || this._mipsAllocated || this._writtenLevels.has(`${mipLevel}:${layer}`)) {
-            return true;
-        }
-
-        // levels the texture has data for are uploaded, and mip level 0 of 2D textures and cubemaps
-        // is allocated by the upload path
-        const level = texture._levels[mipLevel];
-        return !!(texture._cubemap ? level?.[layer] : level) || (mipLevel === 0 && !texture._volume && this._glCreated);
-    }
-
-    /**
-     * Allocates the storage of a mip level of a face, or of a 2D or volume texture, unless it is
-     * allocated already.
-     *
-     * @param {WebglGraphicsDevice} device - The graphics device.
-     * @param {number} mipLevel - The mip level.
-     * @param {number} layer - The cubemap face, 0 for other textures.
-     * @private
-     */
-    _allocate(device, mipLevel, layer) {
-        if (this._isAllocated(mipLevel, layer)) {
-            return;
-        }
-
-        const gl = device.gl;
-        const texture = this.texture;
-        const width = TextureUtils.calcLevelDimension(texture.width, mipLevel);
-        const height = TextureUtils.calcLevelDimension(texture.height, mipLevel);
-
-        // compressed formats cannot be specified without data
-        const data = texture._compressed ? new Uint8Array(TextureUtils.calcLevelGpuSize(width, height,
-            texture.volume ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) : 1, texture.format)) : null;
-
-        if (texture.volume) {
-            const depth = TextureUtils.calcLevelDimension(texture.depth, mipLevel);
-            if (texture._compressed) {
-                gl.compressedTexImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
-            } else {
-                gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, null);
-            }
-        } else {
-            const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer : gl.TEXTURE_2D;
-            if (texture._compressed) {
-                gl.compressedTexImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, data);
-            } else {
-                gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, null);
-            }
-        }
-        this._writtenLevels.add(`${mipLevel}:${layer}`);
+        device.bindTexture(this.texture);
     }
 
     /**
@@ -1098,9 +542,7 @@ class WebglTexture {
                 } else {
                     gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, data);
                 }
-                this._writtenLevels.add(`${mipLevel}:0`);
             } else {
-                this._allocate(device, mipLevel, 0);
                 if (compressed) {
                     gl.compressedTexSubImage3D(gl.TEXTURE_3D, mipLevel, x, y, z, width, height, depth, this._glInternalFormat, data);
                 } else {
@@ -1115,9 +557,7 @@ class WebglTexture {
                 } else {
                     gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, data);
                 }
-                this._writtenLevels.add(`${mipLevel}:${layer}`);
             } else {
-                this._allocate(device, mipLevel, layer);
                 if (compressed) {
                     gl.compressedTexSubImage2D(target, mipLevel, x, y, width, height, this._glInternalFormat, data);
                 } else {
@@ -1170,9 +610,7 @@ class WebglTexture {
                 height === TextureUtils.calcLevelDimension(texture.height, mipLevel);
             if (full) {
                 gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, source);
-                this._writtenLevels.add(`${mipLevel}:${layer}`);
             } else {
-                this._allocate(device, mipLevel, layer);
                 gl.texSubImage2D(target, mipLevel, x, y, width, height, this._glFormat, this._glPixelType, source);
             }
         }
@@ -1203,7 +641,6 @@ class WebglTexture {
         }
 
         this._bindForWrite(device);
-        this._allocate(device, mipLevel, 0);
         device.setUnpackFlipY(false);
         device.setUnpackPremultiplyAlpha(premultiplyAlpha);
         gl.texElementSubImage2D(gl.TEXTURE_2D, mipLevel, x, y, element, { width, height });

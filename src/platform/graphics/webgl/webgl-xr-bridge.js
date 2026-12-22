@@ -319,8 +319,6 @@ class WebglXrBridge {
                 texture.impl._glFormat = gl.DEPTH_COMPONENT;
                 break;
         }
-
-        texture.impl._glCreated = true;
     }
 
     onGraphicsDeviceLost() {

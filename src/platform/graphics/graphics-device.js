@@ -608,14 +608,6 @@ class GraphicsDevice extends EventHandler {
     textures = new Set();
 
     /**
-     * A set of textures that need to be uploaded to the GPU.
-     *
-     * @type {Set<Texture>}
-     * @ignore
-     */
-    texturesToUpload = new Set();
-
-    /**
      * A set of currently created render targets.
      *
      * @type {Set<RenderTarget>}
@@ -1147,7 +1139,6 @@ class GraphicsDevice extends EventHandler {
      */
     onTextureDestroyed(texture) {
         this.textures.delete(texture);
-        this.texturesToUpload.delete(texture);
         this.scope.removeValue(texture);
     }
 
@@ -1214,13 +1205,19 @@ class GraphicsDevice extends EventHandler {
     }
 
     /**
-     * Calls {@link Texture#regenerate} of each texture which has it, once the context is restored,
-     * so textures generated on the GPU render their content again before the application is told
-     * the device is restored.
+     * Restores the content of the textures once the context is restored and the device has
+     * restored its own resources, such as the shaders generating mipmaps, before the application
+     * is told the device is restored: writes the CPU copy of each texture to its recreated GPU
+     * texture, then calls {@link Texture#regenerate} of each texture which has it, so textures
+     * generated on the GPU from those render their content again.
      *
      * @ignore
      */
     regenerateTextures() {
+        for (const texture of this.textures) {
+            texture.restoreContent();
+        }
+
         // a copy, as regenerating can create and destroy textures, such as temporary ones
         for (const texture of Array.from(this.textures)) {
             texture.regenerate?.();

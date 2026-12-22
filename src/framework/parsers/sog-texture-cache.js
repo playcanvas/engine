@@ -144,7 +144,7 @@ class SogTextureCache {
         return {
             entries,
             release: () => entries.splice(0).forEach(entry => this._release(entry)),
-            releaseSource: () => first.forEach(entry => entry.texture?.setReleaseSourceAfterUpload())
+            releaseSource: () => first.forEach(entry => entry.texture?.releaseCpuCopy())
         };
     }
 
