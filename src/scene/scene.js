@@ -6,16 +6,17 @@ import { math } from '../core/math/math.js';
 import { PIXELFORMAT_RGBA8 } from '../platform/graphics/constants.js';
 import { BAKE_COLORDIR, LAYERID_IMMEDIATE } from './constants.js';
 import { LightingParams } from './lighting/lighting-params.js';
-import { SkySettings } from './skybox/sky-settings.js';
 import { Background } from './sky/background.js';
 import { Environment } from './sky/environment.js';
-import { ImageSky } from './sky/image-sky.js';
 import { ENVATLAS_LEVELS } from './sky/sky.js';
 import { Immediate } from './immediate/immediate.js';
 import { FogParams } from './fog-params.js';
+import { legacySkyAccessors, skyReplacement } from './scene-legacy-hints.js';
 
 /**
  * @import { Entity } from '../framework/entity.js'
+ * @import { ImageSky } from './sky/image-sky.js'
+ * @import { SkySettings } from './skybox/sky-settings.js'
  * @import { GraphicsDevice } from '../platform/graphics/graphics-device.js'
  * @import { LayerComposition } from './composition/layer-composition.js'
  * @import { Layer } from './layer.js'
@@ -81,10 +82,10 @@ class Scene extends EventHandler {
     static EVENT_SETLAYERS = 'set:layers';
 
     /**
-     * Fired when the sky is created to display a texture, which happens before it is rendered
-     * after the texture it displays or the type of the sky changes, or after the sky is enabled.
-     * The handler is passed the {@link Texture} the sky displays: the {@link skybox} or, when
-     * {@link skyboxMip} is above 0 or there is no skybox, a texture of the environment lighting.
+     * Fired when the {@link background} starts drawing a texture, before it is rendered: when its
+     * sky is first drawn, or drawn again after its projection changes, and when the texture its sky
+     * displays changes. The handler is passed the {@link Texture}: for an {@link ImageSky} its sharp
+     * cubemap or, when the background is blurred or there is no cubemap, its environment lighting.
      * The sky is only drawn, and the event fired, with {@link featureBackground}.
      *
      * @event
@@ -181,8 +182,9 @@ class Scene extends EventHandler {
     static EVENT_POSTCULL = 'postcull';
 
     /**
-     * If enabled, the ambient lighting will be baked into lightmaps. This will be either the
-     * {@link skybox} if set up, otherwise {@link ambientLight}. Defaults to false.
+     * If enabled, the ambient lighting will be baked into lightmaps. This will be the
+     * light of the {@link environment} if it has a sky, otherwise {@link ambientLight}. Defaults to
+     * false.
      */
     ambientBake = false;
 
@@ -279,20 +281,19 @@ class Scene extends EventHandler {
     _background = new Background();
 
     /**
-     * The sky made of the skybox asset of the application, see {@link AppBase#setSkybox}, or of
-     * {@link skybox} and {@link envAtlas}. Setting them assigns it to the environment and the
-     * background.
+     * The sky made of the skybox of the scene settings, or of the skybox properties of
+     * {@link featureLegacySky}, which create it.
      *
-     * @type {ImageSky}
+     * @type {ImageSky|null}
      * @ignore
      */
-    _skyboxSky = new ImageSky();
+    _skyboxSky = null;
 
     /**
-     * The settings at {@link sky}, created when they are first used.
+     * The settings of the drawn sky by the API of engine V2, created by {@link featureLegacySky}.
      *
      * @type {SkySettings|null}
-     * @private
+     * @ignore
      */
     _sky = null;
 
@@ -476,10 +477,6 @@ class Scene extends EventHandler {
     /**
      * Gets the {@link Environment} that lights the scene.
      *
-     * The {@link envAtlas}, {@link skybox}, {@link skyboxIntensity}, {@link skyboxLuminance} and
-     * {@link skyboxRotation} properties set it as well, together with the {@link background}. The
-     * last one set is used.
-     *
      * @type {Environment}
      */
     get environment() {
@@ -489,9 +486,6 @@ class Scene extends EventHandler {
     /**
      * Gets the {@link Background}, the sky drawn behind the scene.
      *
-     * The {@link envAtlas} and {@link skybox} properties, those starting with `skybox`, and
-     * {@link sky} set it as well. The last one set is used.
-     *
      * @type {Background}
      */
     get background() {
@@ -499,75 +493,14 @@ class Scene extends EventHandler {
     }
 
     /**
-     * The sky to draw, or null when there is none, it has nothing to draw, or it is the one made of
-     * the skybox and the environment atlas and {@link sky} is disabled.
+     * The sky to draw, or null when there is none, or it has nothing to draw.
      *
      * @type {Sky|null}
      * @ignore
      */
     get _drawnSky() {
         const { sky } = this._background;
-        return sky?.providesRadiance && (sky !== this._skyboxSky || this._sky?.enabled !== false) ? sky : null;
-    }
-
-    /**
-     * Assigns the sky made of the skybox and the environment atlas to the environment and the
-     * background, after a texture was set. Removing a texture leaves another sky given to either
-     * alone, and removing both leaves them without a sky.
-     *
-     * @param {Texture|null} texture - The texture set.
-     * @private
-     */
-    _assignSkyboxSky(texture) {
-        const { _skyboxSky, _environment, _background } = this;
-        if (texture) {
-            _environment.sky = _skyboxSky;
-            _background.sky = _skyboxSky;
-        } else if (!_skyboxSky.envLighting && !_skyboxSky.skyCubemap) {
-            if (_environment.sky === _skyboxSky) {
-                _environment.sky = null;
-            }
-            if (_background.sky === _skyboxSky) {
-                _background.sky = null;
-            }
-        }
-    }
-
-    /**
-     * The skybox reflected as it is by the materials, when it is set without an environment atlas,
-     * or null.
-     *
-     * @type {Texture|null}
-     * @ignore
-     */
-    get _reflectedSkybox() {
-        const sky = this._skyboxSky;
-        return this._environment.sky === sky && !sky.envLighting ? sky.skyCubemap : null;
-    }
-
-    /**
-     * Sets the environment lighting atlas: prefiltered mip levels of the environment packed into a
-     * single equirectangular texture. To build one from an equirectangular or cubemap source, use
-     * {@link EnvLightingGenerator.createLighting}; a raw HDR texture assigned here will not light the
-     * scene correctly.
-     *
-     * @type {Texture|null}
-     */
-    set envAtlas(value) {
-        if (value !== this._skyboxSky.envLighting) {
-            this._skyboxSky.envLighting = value;
-            this.updateShaders = true;
-        }
-        this._assignSkyboxSky(value);
-    }
-
-    /**
-     * Gets the environment lighting atlas.
-     *
-     * @type {Texture|null}
-     */
-    get envAtlas() {
-        return this._skyboxSky.envLighting;
+        return sky?.drawn ? sky : null;
     }
 
     /**
@@ -588,16 +521,6 @@ class Scene extends EventHandler {
      */
     get layers() {
         return this._layers;
-    }
-
-    /**
-     * Gets the settings of the drawn sky, which set the {@link background}.
-     *
-     * @type {SkySettings}
-     */
-    get sky() {
-        this._sky ??= new SkySettings(this._background);
-        return this._sky;
     }
 
     /**
@@ -688,139 +611,6 @@ class Scene extends EventHandler {
         return this._lightmapFilterSmoothness;
     }
 
-    /**
-     * Sets the base cubemap texture used as the scene's skybox when skyboxMip is 0. Defaults to null.
-     *
-     * For a sky that needs no cubemap asset, `playcanvas/scripts/esm/sky/procedural-sky.mjs`
-     * renders an analytic daylight sky and keeps a directional light aligned with the sun so
-     * direct lighting and shadows match. Related scene-dressing scripts ship alongside it:
-     * `water.mjs`, `grid.mjs` and `shadow-catcher.mjs`.
-     *
-     * @type {Texture|null}
-     */
-    set skybox(value) {
-        if (value !== this._skyboxSky.skyCubemap) {
-            this._skyboxSky.skyCubemap = value;
-            this.updateShaders = true;
-        }
-        this._assignSkyboxSky(value);
-    }
-
-    /**
-     * Gets the base cubemap texture used as the scene's skybox when skyboxMip is 0.
-     *
-     * @type {Texture|null}
-     */
-    get skybox() {
-        return this._skyboxSky.skyCubemap;
-    }
-
-    /**
-     * Sets the multiplier for skybox intensity. Defaults to 1. Unused if physical units are used.
-     *
-     * @type {number}
-     */
-    set skyboxIntensity(value) {
-        // a uniform set every frame, which neither the sky nor the shaders of the materials
-        // need to be rebuilt for
-        this._background.intensity = value;
-        this._environment.intensity = value;
-    }
-
-    /**
-     * Gets the multiplier for skybox intensity.
-     *
-     * @type {number}
-     */
-    get skyboxIntensity() {
-        return this._background.intensity;
-    }
-
-    /**
-     * Sets the brightness of the skybox and of the environment lighting in lux (lm/m^2), used
-     * instead of {@link skyboxIntensity} when {@link physicalUnits} is true: the scale applied to
-     * the environment so that the lighting it gives the scene is in lux. Defaults to 20000, a
-     * sunny day, which suits the default aperture, shutter and sensitivity of a camera.
-     *
-     * @type {number}
-     */
-    set skyboxLuminance(value) {
-        // a uniform set every frame, like skyboxIntensity
-        this._background.luminance = value;
-        this._environment.luminance = value;
-    }
-
-    /**
-     * Gets the brightness of the skybox and of the environment lighting in lux (lm/m^2).
-     *
-     * @type {number}
-     */
-    get skyboxLuminance() {
-        return this._background.luminance;
-    }
-
-    /**
-     * Sets the mip level of the skybox to be displayed. A level above 0 displays a blurry skybox
-     * from {@link Scene#envAtlas}. Defaults to 0 (base level).
-     *
-     * @type {number}
-     */
-    set skyboxMip(value) {
-        this._background.blur = value / ENVATLAS_LEVELS;
-    }
-
-    /**
-     * Gets the mip level of the skybox to be displayed.
-     *
-     * @type {number}
-     */
-    get skyboxMip() {
-        return this._background.blur * ENVATLAS_LEVELS;
-    }
-
-    /**
-     * Sets the highlight multiplier for the skybox. The HDR skybox can represent brightness levels
-     * up to a maximum of 64, with any values beyond this being clipped. This limitation prevents
-     * the accurate representation of extremely bright sources, such as the Sun, which can affect
-     * HDR bloom rendering by not producing enough bloom. The multiplier adjusts the brightness
-     * after clipping, enhancing the bloom effect for bright sources. Defaults to 1.
-     *
-     * @type {number}
-     */
-    set skyboxHighlightMultiplier(value) {
-        // a value of the sky material, set before each frame
-        this._background.highlightMultiplier = value;
-    }
-
-    /**
-     * Gets the highlight multiplied for the skybox.
-     *
-     * @type {number}
-     */
-    get skyboxHighlightMultiplier() {
-        return this._background.highlightMultiplier;
-    }
-
-    /**
-     * Sets the rotation of the skybox to be displayed. Defaults to {@link Quat.IDENTITY}.
-     *
-     * @type {Quat}
-     */
-    set skyboxRotation(value) {
-        // the shaders always apply the rotation, so changing it only updates the matrix uniform
-        this._background.rotation = value;
-        this._environment.rotation = value;
-    }
-
-    /**
-     * Gets the rotation of the skybox to be displayed. Use the setter to update skybox state.
-     *
-     * @type {Readonly<Quat>}
-     */
-    get skyboxRotation() {
-        return this._background.rotation;
-    }
-
     destroy() {
         this.root = null;
         this.off();
@@ -871,7 +661,7 @@ class Scene extends EventHandler {
         _background.blur = (render.skyboxMip ?? 0) / ENVATLAS_LEVELS;
         _background.applySettings(render);
 
-        // once used, the settings of the drawn sky keep placing it by their node
+        // the API of engine V2 places the drawn sky by a node instead
         this._sky?.applySettings(render);
 
         this.lighting.applySettings(render);
@@ -895,37 +685,6 @@ class Scene extends EventHandler {
         });
 
         this.updateShaders = true;
-    }
-
-    /**
-     * Sets the cubemap for the scene skybox.
-     *
-     * @param {Texture[]} [textures] - The resources of a cubemap asset: the skybox cubemap,
-     * followed by the env atlas. If undefined, scene will remove skybox.
-     */
-    setSkybox(textures) {
-        this._setSkyboxTextures(null);
-        this._setSkyboxTextures(textures);
-    }
-
-    /**
-     * Sets the textures of the sky made of the skybox asset. The first textures assign it to the
-     * environment and the background, and without textures it is removed from them. Replacing its
-     * textures, as when the faces of the asset load, leaves another sky assigned since in place.
-     *
-     * @param {Texture[]|null} [textures] - The resources of a cubemap asset: the cubemap, followed
-     * by the environment lighting.
-     * @ignore
-     */
-    _setSkyboxTextures(textures) {
-        const sky = this._skyboxSky;
-        const replaced = sky.skyCubemap ?? sky.envLighting;
-        sky.skyCubemap = textures?.[0] || null;
-        sky.envLighting = textures?.[1] || null;
-        const texture = sky.skyCubemap ?? sky.envLighting;
-        if (!replaced || !texture) {
-            this._assignSkyboxSky(texture);
-        }
     }
 
     /**
@@ -1018,5 +777,30 @@ class Scene extends EventHandler {
 
     // ---- deprecated block end ----
 }
+
+// #if _DEBUG
+// The sky API of engine V2 is only defined by featureLegacySky, on the scene of its application.
+// Without it, debug builds define these stubs, which point at the current API and at the feature.
+(() => {
+    const report = (name) => {
+        Debug.errorOnce(`Scene#${name} is deprecated and ignored. ${skyReplacement(name)} Or add featureLegacySky to AppOptions#features to keep using the sky API of engine V2.`);
+    };
+
+    legacySkyAccessors.forEach((name) => {
+        Object.defineProperty(Scene.prototype, name, {
+            get: () => {
+                report(name);
+                return undefined;
+            },
+            set: () => {
+                report(name);
+            },
+            configurable: true
+        });
+    });
+
+    Scene.prototype.setSkybox = () => report('setSkybox');
+})();
+// #endif
 
 export { Scene };

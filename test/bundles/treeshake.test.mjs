@@ -1332,4 +1332,41 @@ describe('build / treeshake', function () {
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
         expect(inputs.filter(path => path.includes('standard-material-legacy') || path.includes('legacy-gloss-migration')), 'retained gloss API').to.deep.equal([]);
     });
+
+    it('the sky API of engine V2 is dropped without featureLegacySky', async function () {
+        const retained = result => Object.keys(Object.values(result.metafile.outputs)[0].inputs)
+        .filter(path => /scene-legacy|env-lighting-legacy|sky-settings/.test(path));
+
+        // featureAll does not bring it either
+        const result = await bundle(`
+            import { AppBase, ImageSky, featureAll } from "playcanvas";
+            globalThis.__sky = [AppBase, ImageSky, featureAll];
+        `);
+        expect(retained(result), 'retained sky API').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, featureLegacySky } from "playcanvas";
+            globalThis.__sky = [AppBase, featureLegacySky];
+        `);
+        expect(retained(withFeature), 'sky API').to.include.members([
+            'build/playcanvas/src/scene/scene-legacy.js', 'build/playcanvas/src/scene/skybox/sky-settings.js'
+        ]);
+    });
+
+    it('AppBase does not retain the image sky, which an application or a feature using one brings', async function () {
+        const retained = result => Object.keys(Object.values(result.metafile.outputs)[0].inputs)
+        .filter(path => /image-sky|skybox-sky|skybox-follower/.test(path));
+
+        const result = await bundle(`
+            import { AppBase, AppOptions } from "playcanvas";
+            globalThis.__sky = { AppBase, AppOptions };
+        `);
+        expect(retained(result), 'retained image sky').to.deep.equal([]);
+
+        const withFeature = await bundle(`
+            import { AppBase, AppOptions, featureCubemapAssets } from "playcanvas";
+            globalThis.__sky = { AppBase, AppOptions, featureCubemapAssets };
+        `);
+        expect(retained(withFeature), 'image sky').to.have.lengthOf(3);
+    });
 });

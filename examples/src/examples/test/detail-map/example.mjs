@@ -23,6 +23,7 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureDefaultMaterial,
+    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -74,7 +75,8 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureDefaultMaterial,
-    featureBackground
+    featureBackground,
+    featureLegacySky
 ];
 
 const app = new AppBase(canvas);

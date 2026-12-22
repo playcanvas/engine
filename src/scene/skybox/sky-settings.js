@@ -4,11 +4,13 @@ import { GraphNode } from '../graph-node.js';
 
 /**
  * @import { Background } from '../sky/background.js'
+ * @import { ImageSky } from '../sky/image-sky.js'
  */
 
 /**
- * The settings of {@link Scene#sky}, which set the {@link Background} of the scene. They place a
- * dome or a box by a node instead of its projection box.
+ * The settings at the `sky` property of the scene in engine V2, which {@link featureLegacySky}
+ * brings. They set the {@link Background} of the scene, and place a dome or a box by a node instead
+ * of its projection box.
  *
  * @ignore
  */
@@ -19,8 +21,11 @@ class SkySettings {
      */
     _background;
 
-    /** @private */
-    _enabled = true;
+    /**
+     * @type {ImageSky & { enabled: boolean }}
+     * @private
+     */
+    _skyboxSky;
 
     /**
      * The center of the sky.
@@ -40,14 +45,12 @@ class SkySettings {
 
     /**
      * @param {Background} background - The background of the scene.
+     * @param {ImageSky & { enabled: boolean }} skyboxSky - The sky made of the skybox and the
+     * environment atlas of the scene.
      */
-    constructor(background) {
+    constructor(background, skyboxSky) {
         this._background = background;
-
-        // continue from the placement the settings of the scene gave the background
-        if (background._renderSettings) {
-            this.applySettings(background._renderSettings);
-        }
+        this._skyboxSky = skyboxSky;
     }
 
     /**
@@ -68,7 +71,7 @@ class SkySettings {
     }
 
     /**
-     * Sets whether the sky made of {@link Scene#skybox} and {@link Scene#envAtlas} is rendered.
+     * Sets whether the sky made of the skybox and the environment atlas of the scene is rendered.
      * When disabled, the sky is not rendered and its mesh and shader are not created, while it
      * still lights the scene. Defaults to true.
      *
@@ -80,7 +83,7 @@ class SkySettings {
      */
     set enabled(value) {
         // the shaders of the materials do not depend on it, as the lighting they use does not change
-        this._enabled = value;
+        this._skyboxSky.enabled = value;
     }
 
     /**
@@ -89,7 +92,7 @@ class SkySettings {
      * @type {boolean}
      */
     get enabled() {
-        return this._enabled;
+        return this._skyboxSky.enabled;
     }
 
     /**

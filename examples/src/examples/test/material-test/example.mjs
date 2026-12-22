@@ -21,6 +21,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureBackground,
+    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -60,7 +61,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground];
+createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground, featureLegacySky];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

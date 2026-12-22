@@ -880,11 +880,11 @@ class ForwardRenderer extends Renderer {
         }
 
         // the sky of the environment, or its textures, can be replaced at any time. The materials
-        // include its shader, or reflect the skybox alone, and are rebuilt when that changes, or
+        // include its shader, or reflect its cubemap alone, and are rebuilt when that changes, or
         // when the projection of the reflections does
-        const { environment } = scene;
-        const projected = environment.sky && environment.projection === SKYTYPE_BOX;
-        const environmentShaderKey = `${environment.sky?.shaderKey ?? ''}${scene._reflectedSkybox ? '_reflected' : ''}${projected ? '_box' : ''}`;
+        const { sky, projection } = scene.environment;
+        const projected = sky && projection === SKYTYPE_BOX;
+        const environmentShaderKey = `${sky?.shaderKey ?? ''}${sky?.reflectedCubemap ? '_reflected' : ''}${projected ? '_box' : ''}`;
         if (this._environmentShaderKey !== environmentShaderKey) {
             this._environmentShaderKey = environmentShaderKey;
             scene.updateShaders = true;

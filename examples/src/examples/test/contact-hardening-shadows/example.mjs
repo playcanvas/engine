@@ -38,6 +38,7 @@ import {
     featureBackground,
     featureDirectionalShadows,
     featureGltfAssets,
+    featureLegacySky,
     featureLightsBasic,
     featureLocalShadows,
     featureRender,
@@ -98,7 +99,8 @@ createOptions.features = [
     featureAreaLights,
     featureScripts,
     featureRender,
-    featureBackground
+    featureBackground,
+    featureLegacySky
 ];
 
 const app = new AppBase(canvas);

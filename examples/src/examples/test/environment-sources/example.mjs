@@ -54,6 +54,7 @@ import {
     featureBackground,
     featureCubemapAssets,
     featureFontAssets,
+    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -85,7 +86,8 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureCubemapAssets,
-    featureBackground
+    featureBackground,
+    featureLegacySky
 ];
 
 const app = new AppBase(canvas);

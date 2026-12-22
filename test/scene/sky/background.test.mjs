@@ -10,6 +10,7 @@ import { SKYTYPE_BOX, SKYTYPE_DOME, SKYTYPE_INFINITE } from '../../../src/scene/
 import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
+import { createLegacySkyApp, useLegacySky } from '../../legacy-sky.mjs';
 
 describe('Background', function () {
 
@@ -42,13 +43,17 @@ describe('Background', function () {
         actual.forEach((value, i) => expect(value, `value ${i}`).to.be.closeTo(expected[i], 1e-4));
     };
 
+    const addCamera = () => {
+        const camera = new Entity('Camera');
+        camera.addComponent('camera');
+        app.root.addChild(camera);
+    };
+
     beforeEach(function () {
         jsdomSetup();
         app = createApp();
         textures = [];
-        const camera = new Entity('Camera');
-        camera.addComponent('camera');
-        app.root.addChild(camera);
+        addCamera();
     });
 
     afterEach(function () {
@@ -210,8 +215,21 @@ describe('Background', function () {
             expectClose(placement().slice(16), [5, -2, -5]);
         });
 
-        it('matches a dome or a box placed by the sky settings of the scene', function () {
+    });
+
+    describe('with featureLegacySky, the properties of the scene', function () {
+
+        useLegacySky();
+
+        beforeEach(function () {
+            app.destroy();
+            app = createLegacySkyApp();
+            addCamera();
+        });
+
+        it('place a dome or a box as the projection box does', function () {
             const { background, sky } = app.scene;
+            background.sky = new ImageSky({ envLighting: texture('lighting') });
             const rotation = new Quat().setFromEulerAngles(10, 30, 0);
             for (const [projection, height] of [[SKYTYPE_DOME, 0.55], [SKYTYPE_BOX, 1]]) {
                 sky.type = projection;
@@ -230,9 +248,6 @@ describe('Background', function () {
                 expectClose(actual, expected);
             }
         });
-    });
-
-    describe('properties of the scene', function () {
 
         it('are set on the background, and read from it', function () {
             const { scene } = app;

@@ -18,6 +18,7 @@ import { FOG_LINEAR, PROJECTION_ORTHOGRAPHIC, SHADER_FORWARD, SHADERDEF_SCREENSP
 import { LightList } from '../../../src/scene/lighting/light-list.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { RenderPassForward } from '../../../src/scene/renderer/render-pass-forward.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -555,7 +556,7 @@ describe('Reverse-z', function () {
 
         it('places the sky at the far plane', function () {
             const envAtlas = new Texture(app.graphicsDevice, { name: 'EnvAtlas', width: 4, height: 4, mipmaps: false });
-            app.scene.envAtlas = envAtlas;
+            app.scene.background.sky = new ImageSky({ envLighting: envAtlas });
             const entity = new Entity('camera');
             entity.addComponent('camera', { reverseZ: true });
             app.root.addChild(entity);

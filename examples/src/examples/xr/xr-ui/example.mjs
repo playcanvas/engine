@@ -44,6 +44,7 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
+    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -114,7 +115,8 @@ createOptions.features = [
     featureXr,
     featureScripts,
     featureRender,
-    featureBackground
+    featureBackground,
+    featureLegacySky
 ];
 
 const app = new AppBase(canvas);

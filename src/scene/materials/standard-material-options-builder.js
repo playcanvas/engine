@@ -307,9 +307,9 @@ class StandardMaterialOptionsBuilder {
             options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
             options.litOptions.reflectionEncoding = null;
             usingSceneEnv = true;
-        } else if (useSceneEnv && scene._reflectedSkybox) {
+        } else if (useSceneEnv && sceneSky?.reflectedCubemap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            options.litOptions.reflectionEncoding = scene._reflectedSkybox.encoding;
+            options.litOptions.reflectionEncoding = sceneSky.reflectedCubemap.encoding;
             usingSceneEnv = true;
         } else {
             options.litOptions.reflectionSource = REFLECTIONSRC_NONE;

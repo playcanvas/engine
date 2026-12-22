@@ -71,6 +71,28 @@ class Sky {
     }
 
     /**
+     * Whether a background given the sky draws it. Only the sky of {@link featureLegacySky} can opt
+     * out.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    get drawn() {
+        return this.providesRadiance;
+    }
+
+    /**
+     * The cubemap the materials reflect when the sky provides no reflections, or null. Only the sky
+     * of {@link featureLegacySky} has one.
+     *
+     * @type {Texture|null}
+     * @ignore
+     */
+    get reflectedCubemap() {
+        return null;
+    }
+
+    /**
      * Whether the sky lights the scene with ambient light.
      *
      * @type {boolean}

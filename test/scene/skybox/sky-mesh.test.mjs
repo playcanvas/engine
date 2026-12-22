@@ -4,6 +4,7 @@ import { Entity } from '../../../src/framework/entity.js';
 import { CULLFACE_FRONT, CULLFACE_NONE } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { LAYERID_SKYBOX, SKYTYPE_BOX, SKYTYPE_DOME, SKYTYPE_INFINITE } from '../../../src/scene/constants.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { SkyGeometry } from '../../../src/scene/skybox/sky-geometry.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
@@ -34,7 +35,7 @@ describe('SkyMesh', function () {
         jsdomSetup();
         app = createApp();
         envAtlas = new Texture(app.graphicsDevice, { name: 'EnvAtlas', width: 4, height: 4 });
-        app.scene.envAtlas = envAtlas;
+        app.scene.background.sky = new ImageSky({ envLighting: envAtlas });
     });
 
     afterEach(function () {
@@ -93,8 +94,8 @@ describe('SkyMesh', function () {
         app.render();
         const { meshInstance } = app.renderer.backgroundRenderer.skyMesh;
 
-        // changing the sky type rebuilds the sky mesh
-        app.scene.sky.type = SKYTYPE_DOME;
+        // changing the projection rebuilds the sky mesh
+        app.scene.background.projection = SKYTYPE_DOME;
         app.render();
         expect(app.renderer.backgroundRenderer.skyMesh.meshInstance).to.not.equal(meshInstance);
         expect(skyRendered(first)).to.equal(true);
@@ -129,7 +130,7 @@ describe('SkyMesh', function () {
         it('draws a dome or a box as a mesh seen from the inside', function () {
             createCamera('Camera');
             for (const type of [SKYTYPE_DOME, SKYTYPE_BOX]) {
-                app.scene.sky.type = type;
+                app.scene.background.projection = type;
                 app.render();
                 const { meshInstance } = app.renderer.backgroundRenderer.skyMesh;
                 expect(meshInstance.mesh.vertexBuffer.numVertices, type).to.be.greaterThan(3);

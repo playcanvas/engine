@@ -43,6 +43,7 @@ import {
     drawQuadWithShader,
     featureBackground,
     featureGltfAssets,
+    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets
@@ -84,7 +85,14 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts, featureRender, featureBackground];
+createOptions.features = [
+    featureTextureAssets,
+    featureGltfAssets,
+    featureScripts,
+    featureRender,
+    featureBackground,
+    featureLegacySky
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

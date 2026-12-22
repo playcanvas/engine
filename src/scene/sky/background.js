@@ -22,6 +22,11 @@ import { ENVATLAS_LEVELS } from './sky.js';
  * installed, otherwise its settings are kept, and nothing is drawn. A camera can opt out of
  * drawing it, see {@link CameraComponent#renderBackground}.
  *
+ * For a sky that needs no image, `playcanvas/scripts/esm/sky/procedural-sky.mjs` renders an
+ * analytic daylight sky and keeps a directional light aligned with the sun, so direct lighting and
+ * shadows match. Related scene-dressing scripts ship alongside it: `water.mjs`, `grid.mjs` and
+ * `shadow-catcher.mjs`.
+ *
  * @category Graphics
  * @example
  * // light the scene by a sky, and draw it blurred
@@ -103,23 +108,14 @@ class Background {
     _center = new Vec3();
 
     /**
-     * The settings of {@link Scene#sky}, when they place the dome or the box: their node and center
-     * are used instead of the projection box and the center. They take the placement over when they
-     * are set, and give it up when it is set here.
+     * The settings of {@link featureLegacySky}, when they place the dome or the box: their node and
+     * center are used instead of the projection box and the center. They take the placement over
+     * when they are set, and give it up when it is set here.
      *
      * @type {SkySettings|null}
      * @ignore
      */
     _skySettings = null;
-
-    /**
-     * The render settings of the scene, when they placed the dome or the box, for the settings of
-     * {@link Scene#sky} to place it the same if they are used afterwards.
-     *
-     * @type {object|null}
-     * @ignore
-     */
-    _renderSettings = null;
 
     /**
      * Sets the rotation of the drawn sky. Defaults to {@link Quat.IDENTITY}.
@@ -163,7 +159,7 @@ class Background {
      */
     set projection(value) {
         this._projection = value;
-        this._placed();
+        this._skySettings = null;
     }
 
     /**
@@ -184,7 +180,7 @@ class Background {
      */
     set projectionBox(value) {
         this._projectionBox = value;
-        this._placed();
+        this._skySettings = null;
     }
 
     /**
@@ -205,7 +201,7 @@ class Background {
      */
     set center(value) {
         this._center.copy(value);
-        this._placed();
+        this._skySettings = null;
     }
 
     /**
@@ -226,16 +222,6 @@ class Background {
      */
     setBlurLevel(level) {
         this.blur = level / (this.sky?.blurLevels ?? ENVATLAS_LEVELS);
-    }
-
-    /**
-     * The placement was set here, so it no longer comes from elsewhere.
-     *
-     * @private
-     */
-    _placed() {
-        this._skySettings = null;
-        this._renderSettings = null;
     }
 
     /**
@@ -261,7 +247,6 @@ class Background {
         this.projectionBox = new OrientedBox(new Mat4().setTRS(position, rotation, Vec3.ONE), halfExtents);
         this.center = new Vec3(center[0] * 2, center[1] * 2 / height - 1, center[2] * 2);
         this.depthWrite = render.skyDepthWrite ?? false;
-        this._renderSettings = render;
     }
 }
 

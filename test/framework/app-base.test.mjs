@@ -204,7 +204,7 @@ describe('AppBase', function () {
 
     });
 
-    describe('#setSkybox', function () {
+    describe('skybox of the scene settings', function () {
 
         const faceUrls = ['posx.png', 'negx.png', 'posy.png', 'negy.png', 'posz.png', 'negz.png'];
 
@@ -228,6 +228,25 @@ describe('AppBase', function () {
             return asset;
         };
 
+        // applies scene settings with the given skybox
+        const applySkybox = (asset, render) => app.applySceneSettings({
+            physics: { gravity: [0, -9.8, 0] },
+            render: {
+                global_ambient: [0, 0, 0],
+                fog: 'none',
+                fog_color: [0, 0, 0],
+                fog_start: 1,
+                fog_end: 1000,
+                fog_density: 0.01,
+                lightmapSizeMultiplier: 1,
+                lightmapMaxResolution: 1024,
+                lightmapMode: 1,
+                exposure: 1,
+                skybox: asset?.id ?? null,
+                ...render
+            }
+        });
+
         const loaded = asset => new Promise((resolve) => {
             asset.ready(resolve);
         });
@@ -237,19 +256,17 @@ describe('AppBase', function () {
 
         it('loads the faces and the lighting whatever the blur of the background', async function () {
             const { scene } = app;
-            scene.background.setBlurLevel(2);
             const asset = createSkyboxAsset();
-            app.setSkybox(asset);
+            applySkybox(asset, { skyboxMip: 2 });
             await loaded(asset);
 
             const { sky } = scene.environment;
+            expect(scene.background.blur).to.equal(2 / 5);
             expect(scene.background.sky).to.equal(sky);
             expect(sky.envLighting).to.not.equal(null);
             expect(sky.skyCubemap.cubemap).to.equal(true);
-            expect(scene.skybox).to.equal(sky.skyCubemap);
-            expect(scene.envAtlas).to.equal(sky.envLighting);
 
-            app.setSkybox(null);
+            applySkybox(null);
             expect(scene.environment.sky).to.equal(null);
             expect(scene.background.sky).to.equal(null);
         });
@@ -266,7 +283,7 @@ describe('AppBase', function () {
                 setTimeout(() => callback(null, {}), 10);
             };
             const facesLoaded = changed(asset);
-            app.setSkybox(asset);
+            applySkybox(asset);
             const { sky } = scene.environment;
             expect(scene.background.sky).to.equal(sky);
             expect(sky.envLighting).to.not.equal(null);
@@ -280,14 +297,44 @@ describe('AppBase', function () {
             expect(scene.background.sky).to.equal(other);
 
             // nor does removing the asset remove the other sky
-            app.setSkybox(null);
+            applySkybox(null);
             expect(scene.environment.sky).to.equal(null);
             expect(scene.background.sky).to.equal(other);
 
             // setting an asset again assigns its sky to both
-            app.setSkybox(asset);
+            applySkybox(asset);
             expect(scene.environment.sky).to.equal(sky);
             expect(scene.background.sky).to.equal(sky);
+        });
+
+        it('waits for an asset added after the settings, and removes the sky with the asset', async function () {
+            const { scene } = app;
+            const asset = new Asset('sky', 'cubemap', { url: 'atlas.png', filename: 'atlas.png' }, { textures: faceUrls });
+            applySkybox(asset);
+            expect(scene.environment.sky).to.equal(null);
+
+            app.assets.add(asset);
+            await loaded(asset);
+            expect(scene.environment.sky.envLighting).to.not.equal(null);
+            expect(scene.background.sky).to.equal(scene.environment.sky);
+
+            app.assets.remove(asset);
+            expect(scene.environment.sky).to.equal(null);
+            expect(scene.background.sky).to.equal(null);
+        });
+
+        it('names the feature it needs', function () {
+            app.destroy();
+            app = createApp({ appOptions: { features: [] } });
+            const assert = stub(Debug, 'assert');
+            const failed = () => assert.getCalls().filter(call => !call.args[0]).map(call => call.args[1]);
+
+            applySkybox(null);
+            expect(failed()).to.deep.equal([]);
+            applySkybox({ id: 1 });
+            expect(failed()).to.have.lengthOf(1);
+            expect(failed()[0]).to.match(/featureCubemapAssets/);
+            expect(app.scene.environment.sky).to.equal(null);
         });
     });
 

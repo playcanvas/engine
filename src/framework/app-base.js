@@ -19,6 +19,7 @@ import { ForwardRenderer } from '../scene/renderer/forward-renderer.js';
 import { FrameGraph } from '../scene/frame-graph.js';
 import { Layer } from '../scene/layer.js';
 import { LayerComposition } from '../scene/composition/layer-composition.js';
+import { skyReplacement } from '../scene/scene-legacy-hints.js';
 import { Scene } from '../scene/scene.js';
 import { setDefaultMaterial } from '../scene/materials/default-material.js';
 
@@ -52,6 +53,7 @@ import { TextHandler } from './handlers/text.js';
  * @import { BatchManager } from '../scene/batching/batch-manager.js'
  * @import { BundleRegistry } from './bundle/bundle-registry.js'
  * @import { ComponentSystem } from './components/system.js'
+ * @import { CubemapHandler } from './handlers/cubemap.js'
  * @import { I18n } from './i18n/i18n.js'
  * @import { ElementInput } from './input/element-input.js'
  * @import { EventHandle } from '../core/event-handle.js'
@@ -204,12 +206,6 @@ class AppBase extends EventHandler {
 
     /** @private */
     _allowResize = true;
-
-    /**
-     * @type {Asset|null}
-     * @private
-     */
-    _skyboxAsset = null;
 
     /**
      * The sound manager of the application, created by {@link featureSound}.
@@ -1870,8 +1866,6 @@ class AppBase extends EventHandler {
      * app.applySceneSettings(settings);
      */
     applySceneSettings(settings) {
-        let asset;
-
         // gravity is engine state - the physics backend applies it when present
         if (this.systems.rigidbody) {
             const [x, y, z] = settings.physics.gravity;
@@ -1880,19 +1874,10 @@ class AppBase extends EventHandler {
 
         this.scene.applySettings(settings);
 
-        if (settings.render.hasOwnProperty('skybox')) {
-            if (settings.render.skybox) {
-                asset = this.assets.get(settings.render.skybox);
-
-                if (asset) {
-                    this.setSkybox(asset);
-                } else {
-                    this.assets.once(`add:${settings.render.skybox}`, this.setSkybox, this);
-                }
-            } else {
-                this.setSkybox(null);
-            }
-        }
+        // the skybox is a cubemap asset, which its handler makes a sky of
+        const cubemapHandler = /** @type {CubemapHandler|undefined} */ (this.loader.getHandler('cubemap'));
+        Debug.assert(cubemapHandler || !settings.render.skybox, 'The skybox of the scene settings is a cubemap asset, which needs featureCubemapAssets, listed in AppOptions#features.');
+        cubemapHandler?.skyboxFollower?.applySettings(settings.render);
     }
 
     // #if _DEBUG
@@ -1905,48 +1890,16 @@ class AppBase extends EventHandler {
     }
     // #endif
 
+    // #if _DEBUG
     /**
-     * Sets the skybox asset to current scene, and subscribes to asset load/change events.
+     * Replaced by {@link featureLegacySky}, which defines it on its application.
      *
-     * @param {Asset} asset - Asset of type `skybox` to be set to, or null to remove skybox.
+     * @ignore
      */
-    setSkybox(asset) {
-        if (asset !== this._skyboxAsset) {
-            // cleanup previous asset
-            if (this._skyboxAsset) {
-                this.assets.off(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
-                this.assets.off(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
-                this._skyboxAsset.off('change', this._onSkyboxChanged, this);
-            }
-
-            // set new asset
-            this._skyboxAsset = asset;
-            if (this._skyboxAsset) {
-                this.assets.on(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
-                this.assets.once(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
-                this._skyboxAsset.on('change', this._onSkyboxChanged, this);
-
-                // the faces are used whatever the blur of the background, as the reflections are sharp
-                this._skyboxAsset.loadFaces = true;
-
-                this.assets.load(this._skyboxAsset);
-            }
-
-            // without the textures of the previous asset, those of the new one assign the sky again
-            this.scene._setSkyboxTextures(null);
-            this._onSkyboxChanged();
-        }
+    setSkybox() {
+        Debug.errorOnce(`AppBase#setSkybox is deprecated and ignored. ${skyReplacement('setSkyboxAsset')} Or add featureLegacySky to AppOptions#features to keep using the sky API of engine V2.`);
     }
-
-    /** @private */
-    _onSkyboxRemoved() {
-        this.setSkybox(null);
-    }
-
-    /** @private */
-    _onSkyboxChanged() {
-        this.scene._setSkyboxTextures(this._skyboxAsset ? this._skyboxAsset.resources : null);
-    }
+    // #endif
 
     /**
      * Provide an opportunity to modify the timestamp supplied by requestAnimationFrame.

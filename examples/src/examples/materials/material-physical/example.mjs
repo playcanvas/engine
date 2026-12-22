@@ -18,6 +18,7 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureFontAssets,
+    featureLegacySky,
     featureRender,
     featureTextureAssets,
     featureUi
@@ -49,7 +50,14 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureRender, featureBackground];
+createOptions.features = [
+    featureTextureAssets,
+    featureFontAssets,
+    featureUi,
+    featureRender,
+    featureBackground,
+    featureLegacySky
+];
 
 const app = new AppBase(canvas);
 app.init(createOptions);

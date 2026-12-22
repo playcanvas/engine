@@ -19,6 +19,7 @@ import { BLEND_NORMAL, DITHER_BLUENOISE } from '../../../src/scene/constants.js'
 import { LightList } from '../../../src/scene/lighting/light-list.js';
 import { ShaderMaterial } from '../../../src/scene/materials/shader-material.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -262,7 +263,10 @@ describe('Renderer view texture bind groups', function () {
             sinon.restore();
             const assert = sinon.spy(Debug, 'assert');
 
-            app.scene.envAtlas = new Texture(device, { name: 'envAtlas', width: 64, height: 64, mipmaps: false, projection: TEXTUREPROJECTION_EQUIRECT });
+            const envLighting = new Texture(device, { name: 'envAtlas', width: 64, height: 64, mipmaps: false, projection: TEXTUREPROJECTION_EQUIRECT });
+            const sky = new ImageSky({ envLighting });
+            app.scene.environment.sky = sky;
+            app.scene.background.sky = sky;
 
             app.root.findByName('Camera').camera.requestSceneColorMap(true);
 
