@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+
 import { expect } from 'chai';
 
-import { ESM_TARGETS, createAppFrom, loadEsm, setupDom, teardownDom } from './helpers.mjs';
+import {
+    ESM_TARGETS, UMD_TARGETS, createAppFrom, loadEsm, setupDom, teardownDom
+} from './helpers.mjs';
 
 // release builds strip comments, indentation and blank lines from the shader chunks. The text of
 // each line has to stay as written: applications patch chunks by searching for parts of a line, and
@@ -42,6 +46,26 @@ describe('build / shader chunks', function () {
                     expect(release.get(chunk).trim(), chunk).to.equal(codeLines(code).join('\n'));
                 });
             });
+        });
+    });
+
+    // the GLSL and WGSL versions of a shader are much alike, but gzip only finds repeated text within
+    // 32 KB, so a bundle has to keep them together to compress well
+    ['rel esm bundle', 'min esm bundle', 'rel umd', 'min umd'].forEach((name) => {
+        it(`${name} keeps glsl and wgsl versions together`, async function () {
+            setupDom();
+            const glsl = await loadChunks('min esm bundle', 'glsl');
+            const wgsl = await loadChunks('min esm bundle', 'wgsl');
+            const bundle = readFileSync([...ESM_TARGETS, ...UMD_TARGETS].find(t => t.name === name).path, 'utf8');
+
+            const names = [...glsl.keys()].filter(chunk => glsl.get(chunk) && wgsl.get(chunk));
+            expect(names.length, 'number of pairs').to.be.greaterThan(100);
+            const apart = names.filter((chunk) => {
+                const positions = [glsl, wgsl].map(chunks => bundle.indexOf(chunks.get(chunk)));
+                expect(positions, chunk).to.not.include(-1);
+                return Math.abs(positions[0] - positions[1]) > 32 * 1024;
+            });
+            expect(apart).to.deep.equal([]);
         });
     });
 });
