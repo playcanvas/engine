@@ -1,6 +1,5 @@
 import { Debug } from '../../../core/debug.js';
 import { platform } from '../../../core/platform.js';
-import { PIXELFORMAT_RGBA8 } from '../constants.js';
 import { DebugGraphics } from '../debug-graphics.js';
 import { DeviceCache } from '../device-cache.js';
 import { getMultisampledTextureCache } from '../multi-sampled-texture-cache.js';
@@ -271,7 +270,8 @@ class WebglRenderTarget {
                 const buffer = gl.createRenderbuffer();
                 this._glMsaaColorBuffers.push(buffer);
 
-                const internalFormat = device.backBufferFormat === PIXELFORMAT_RGBA8 ? gl.RGBA8 : gl.RGB8;
+                // matches the canvas, as a resolve needs the same format
+                const internalFormat = device.backBufferAlpha ? gl.RGBA8 : gl.RGB8;
 
                 gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
                 gl.renderbufferStorageMultisample(gl.RENDERBUFFER, target._samples, internalFormat, target.width, target.height);

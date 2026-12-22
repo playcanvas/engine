@@ -11,7 +11,7 @@ import {
     FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR,
     FUNC_ALWAYS,
     MIPMAPFILTER_GAUSSIAN,
-    PIXELFORMAT_R8, PIXELFORMAT_RG8, PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8,
+    PIXELFORMAT_R8, PIXELFORMAT_RG8, PIXELFORMAT_RGBA8,
     PIXELFORMAT_R32F, PIXELFORMAT_RG32F, PIXELFORMAT_RGBA32F,
     STENCILOP_KEEP,
     UNIFORMTYPE_BOOL, UNIFORMTYPE_INT, UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3,
@@ -955,12 +955,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
         this.backBuffer.impl.suppliedColorFramebuffer = frameBuffer;
     }
 
-    // Update framebuffer format based on the current framebuffer, as this is use to create matching multi-sampled framebuffer
+    // Update the alpha of the back buffer based on the current framebuffer, as this is used to create matching multi-sampled framebuffer
     updateBackbufferFormat(framebuffer) {
         const gl = this.gl;
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-        const alphaBits = this.gl.getParameter(this.gl.ALPHA_BITS);
-        this.backBufferFormat = alphaBits ? PIXELFORMAT_RGBA8 : PIXELFORMAT_RGB8;
+        this.backBufferAlpha = gl.getParameter(gl.ALPHA_BITS) > 0;
+        this.backBufferFormat = PIXELFORMAT_RGBA8;
     }
 
     updateBackbuffer() {

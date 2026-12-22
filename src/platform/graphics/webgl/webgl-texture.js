@@ -1,8 +1,8 @@
 import { Debug } from '../../../core/debug.js';
 import {
-    PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT3, PIXELFORMAT_DXT5,
+    PIXELFORMAT_RGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT3, PIXELFORMAT_DXT5,
     PIXELFORMAT_RGB16F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA32F, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH,
-    PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RG11B10F, PIXELFORMAT_SRGB8, PIXELFORMAT_SRGBA8, PIXELFORMAT_ETC1,
+    PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RG11B10F, PIXELFORMAT_SRGBA8, PIXELFORMAT_ETC1,
     PIXELFORMAT_ETC2_RGB, PIXELFORMAT_ETC2_RGBA, PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1,
     PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1, PIXELFORMAT_ASTC_4x4, PIXELFORMAT_ATC_RGB,
     PIXELFORMAT_ATC_RGBA, PIXELFORMAT_BGRA8, PIXELFORMAT_R8I, PIXELFORMAT_R8U, PIXELFORMAT_R16I, PIXELFORMAT_R16U,
@@ -141,14 +141,9 @@ class WebglTexture {
                 this._glInternalFormat = gl.RG8;
                 this._glPixelType = gl.UNSIGNED_BYTE;
                 break;
-            case PIXELFORMAT_RGB8:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = gl.RGB8;
-                this._glPixelType = gl.UNSIGNED_BYTE;
-                break;
             case PIXELFORMAT_RGBA8:
-                this._glFormat = gl.RGBA;
-                this._glInternalFormat = gl.RGBA8;
+                this._glFormat = texture._opaque ? gl.RGB : gl.RGBA;
+                this._glInternalFormat = texture._opaque ? gl.RGB8 : gl.RGBA8;
                 this._glPixelType = gl.UNSIGNED_BYTE;
                 break;
             case PIXELFORMAT_BGRA8:
@@ -341,11 +336,6 @@ class WebglTexture {
                 this._glFormat = gl.RGB;
                 this._glInternalFormat = gl.R11F_G11F_B10F;
                 this._glPixelType = gl.UNSIGNED_INT_10F_11F_11F_REV;
-                break;
-            case PIXELFORMAT_SRGB8:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = gl.SRGB8;
-                this._glPixelType = gl.UNSIGNED_BYTE;
                 break;
             case PIXELFORMAT_SRGBA8:
                 this._glFormat = gl.RGBA;

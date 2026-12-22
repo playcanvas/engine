@@ -135,12 +135,20 @@ class GraphicsDevice extends EventHandler {
     backBufferSize = new Vec2();
 
     /**
-     * The pixel format of the back buffer. Typically PIXELFORMAT_RGBA8, PIXELFORMAT_BGRA8 or
-     * PIXELFORMAT_RGB8.
+     * The pixel format of the back buffer. Typically PIXELFORMAT_RGBA8 or
+     * PIXELFORMAT_BGRA8.
      *
      * @ignore
      */
     backBufferFormat;
+
+    /**
+     * True if the back buffer has an alpha channel. False only on WebGL, for a canvas created
+     * without alpha, where the back buffer is RGB8 while {@link backBufferFormat} is RGBA8.
+     *
+     * @ignore
+     */
+    backBufferAlpha = true;
 
     /**
      * True if the back buffer should use anti-aliasing.

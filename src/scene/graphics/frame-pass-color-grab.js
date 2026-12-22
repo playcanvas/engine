@@ -56,11 +56,26 @@ class FramePassColorGrab extends FramePass {
         this.releaseRenderTarget(this.colorRenderTarget);
     }
 
+    /**
+     * True if the pass grabs from a back buffer without alpha, which the texture needs to match.
+     *
+     * @type {boolean}
+     * @private
+     */
+    get _opaqueSource() {
+        return !this.source && !this.device.backBufferAlpha;
+    }
+
     shouldReallocate(targetRT, sourceTexture, sourceFormat) {
 
         // need to reallocate if format or mipmaps do not match
         const targetFormat = targetRT?.colorBuffer.format;
         if (targetFormat !== sourceFormat || targetRT?.colorBuffer.mipmaps !== this.camera.sceneColorMapMipmaps) {
+            return true;
+        }
+
+        // need to reallocate if the alpha of the back buffer changes, as an XR session starts or ends
+        if (targetRT.colorBuffer._opaque !== this._opaqueSource) {
             return true;
         }
 
@@ -85,6 +100,7 @@ class FramePassColorGrab extends FramePass {
             addressU: ADDRESS_CLAMP_TO_EDGE,
             addressV: ADDRESS_CLAMP_TO_EDGE
         });
+        texture._opaque = this._opaqueSource;
 
         if (renderTarget) {
 
