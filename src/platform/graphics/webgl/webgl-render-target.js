@@ -357,11 +357,7 @@ class WebglRenderTarget {
             // src
             const srcFramebuffer = gl.createFramebuffer();
             device.setFramebuffer(srcFramebuffer);
-            const buffer = this._glMsaaColorBuffers[i];
-
-            gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
-            gl.renderbufferStorageMultisample(gl.RENDERBUFFER, target._samples, colorBuffer.impl._glInternalFormat, target.width, target.height);
-            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, buffer);
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this._glMsaaColorBuffers[i]);
 
             gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
 
