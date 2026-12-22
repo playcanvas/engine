@@ -513,6 +513,8 @@ class WebglGraphicsDevice extends GraphicsDevice {
             gl.SAMPLER_CUBE,
             gl.UNSIGNED_INT_SAMPLER_2D,
             gl.INT_SAMPLER_2D,
+            gl.UNSIGNED_INT_SAMPLER_CUBE,
+            gl.INT_SAMPLER_CUBE,
             gl.SAMPLER_2D_SHADOW,
             gl.SAMPLER_CUBE_SHADOW,
             gl.SAMPLER_3D,
@@ -684,7 +686,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
         this.pcUniformType[gl.UNSIGNED_INT_SAMPLER_2D]  = UNIFORMTYPE_UTEXTURE2D;
 
         this.pcUniformType[gl.INT_SAMPLER_CUBE]         = UNIFORMTYPE_ITEXTURECUBE;
-        this.pcUniformType[gl.UNSIGNED_INT_SAMPLER_2D]  = UNIFORMTYPE_UTEXTURECUBE;
+        this.pcUniformType[gl.UNSIGNED_INT_SAMPLER_CUBE] = UNIFORMTYPE_UTEXTURECUBE;
 
         this.pcUniformType[gl.INT_SAMPLER_3D]           = UNIFORMTYPE_ITEXTURE3D;
         this.pcUniformType[gl.UNSIGNED_INT_SAMPLER_3D]  = UNIFORMTYPE_UTEXTURE3D;
