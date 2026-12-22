@@ -6,7 +6,8 @@ import {
     PIXELFORMAT_RGBA8, PIXELFORMAT_BGRA8, DEVICETYPE_WEBGPU,
     BUFFERUSAGE_READ, BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, semanticToLocation,
     PIXELFORMAT_SRGBA8, DISPLAYFORMAT_LDR_SRGB, PIXELFORMAT_SBGRA8, DISPLAYFORMAT_HDR,
-    PIXELFORMAT_RGBA16F, UNUSED_UNIFORM_NAME, BUFFERUSAGE_INDIRECT, BINDGROUP_VIEW, SHADERLANGUAGE_WGSL
+    PIXELFORMAT_RGBA16F, UNUSED_UNIFORM_NAME, BUFFERUSAGE_INDIRECT, BINDGROUP_VIEW, SHADERLANGUAGE_WGSL,
+    MIPMAPFILTER_NONE
 } from '../constants.js';
 import { BindGroupFormat } from '../bind-group-format.js';
 import { BindGroup } from '../bind-group.js';
@@ -1863,7 +1864,9 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             if (colorOps.genMipmaps) {
                 const renderTarget = renderPass.renderTarget;
                 const colorBuffer = renderTarget._colorBuffers[i];
-                this.mipmapRenderer.generate(colorBuffer.impl, renderTarget.getLayer(colorBuffer), colorBuffer.mipmapFilter);
+                if (colorBuffer.mipmapFilter !== MIPMAPFILTER_NONE) {
+                    this.mipmapRenderer.generate(colorBuffer.impl, renderTarget.getLayer(colorBuffer), colorBuffer.mipmapFilter);
+                }
             }
         }
 

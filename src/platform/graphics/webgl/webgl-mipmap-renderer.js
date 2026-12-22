@@ -116,15 +116,6 @@ class WebglMipmapRenderer {
     _levelFramebuffer = null;
 
     /**
-     * The WebGL textures whose mip levels were allocated. The levels of a texture are only defined
-     * once WebGL generates them, and a level which is not defined cannot be blitted to.
-     *
-     * @type {WeakSet<WebGLTexture>}
-     * @private
-     */
-    _allocated = new WeakSet();
-
-    /**
      * @param {WebglGraphicsDevice} device - The WebGL graphics device.
      */
     constructor(device) {
@@ -151,7 +142,6 @@ class WebglMipmapRenderer {
             scratch.framebuffer = null;
         });
         this._levelFramebuffer = null;
-        this._allocated = new WeakSet();
     }
 
     /**
@@ -237,11 +227,13 @@ class WebglMipmapRenderer {
     }
 
     /**
-     * Generates the mip levels of a 2D texture from its top level.
+     * Generates mip levels of a 2D texture, each from the mip level above it.
      *
      * @param {Texture} texture - The texture.
+     * @param {number} baseMipLevel - The mip level the generation starts from.
+     * @param {number} lastMipLevel - The last mip level generated.
      */
-    generate(texture) {
+    generate(texture, baseMipLevel, lastMipLevel) {
         const device = this._device;
         const gl = device.gl;
         const glTexture = texture.impl._glTexture;
@@ -256,12 +248,6 @@ class WebglMipmapRenderer {
         if (texture.impl.dirtyParameterFlags) {
             device.setTextureParameters(texture);
             texture.impl.dirtyParameterFlags = 0;
-        }
-
-        // let WebGL define the mip levels the first time, they are replaced below
-        if (!this._allocated.has(glTexture)) {
-            gl.generateMipmap(gl.TEXTURE_2D);
-            this._allocated.add(glTexture);
         }
 
         // sample single levels bilinearly and clamped, whatever the sampling setup of the texture,
@@ -284,13 +270,9 @@ class WebglMipmapRenderer {
         device.setDrawStates(BlendState.NOBLEND, DepthState.NODEPTH);
         device.setShader(this._getShader());
 
-        // WebGL defines the whole mip chain, whatever the number of levels of the texture, and
-        // samples all of it, so all of its levels are generated, as WebGL's own generation does
-        const numLevels = TextureUtils.calcMipLevelsCount(texture.width, texture.height);
-
-        let width = texture.width;
-        let height = texture.height;
-        for (let level = 1; level < numLevels; level++) {
+        let width = TextureUtils.calcLevelDimension(texture.width, baseMipLevel);
+        let height = TextureUtils.calcLevelDimension(texture.height, baseMipLevel);
+        for (let level = baseMipLevel + 1; level <= lastMipLevel; level++) {
             this._sourceLevel[0] = 1 / width;
             this._sourceLevel[1] = 1 / height;
             this._sourceLevel[2] = level - 1;

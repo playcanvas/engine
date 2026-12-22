@@ -4,7 +4,8 @@ import { stub } from 'sinon';
 import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT1_SRGB,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ, isMultisampleCapablePixelFormat,
-    PIXELFORMAT_DEPTH, PIXELFORMAT_R32U, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4
+    PIXELFORMAT_DEPTH, PIXELFORMAT_R32U, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
+    MIPMAPFILTER_GAUSSIAN, MIPMAPFILTER_NONE
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { createGraphicsDevice } from '../../device.mjs';
@@ -817,6 +818,107 @@ describe('Texture', function () {
             canvas.height = 4;
             t.write(canvas, { slice: 1 });
         }, 'volume textures');
+    });
+
+    describe('#generateMipmaps', function () {
+
+        let calls;
+        let errors;
+        let originalError;
+
+        beforeEach(function () {
+            calls = [];
+            errors = [];
+            originalError = console.error;
+            console.error = (...args) => {
+                errors.push(args.join(' '));
+            };
+        });
+
+        afterEach(function () {
+            console.error = originalError;
+        });
+
+        // a texture whose backend records the writes and mipmap generations
+        const createTexture = (options = {}) => {
+            const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 16, height: 8, ...options });
+            texture.impl.writeData = (d, data, region) => calls.push(['data', region.mipLevel, region.layer]);
+            texture.impl.generateMipmaps = (d, layer, baseMipLevel, mipLevelCount, filter) => {
+                calls.push(['mipmaps', layer, baseMipLevel, mipLevelCount, filter]);
+            };
+            return texture;
+        };
+
+        it('generates all mip levels from mip level 0 by default, with the filter of the texture', function () {
+            const texture = createTexture({ mipmapFilter: MIPMAPFILTER_GAUSSIAN });
+            texture.generateMipmaps();
+            expect(calls).to.deep.equal([['mipmaps', undefined, 0, 4, 'gaussian']]);
+            texture.destroy();
+        });
+
+        it('generates a range of mip levels, of a face or a layer, with a given filter', function () {
+            const texture = createTexture();
+            texture.generateMipmaps({ baseMipLevel: 1, mipLevelCount: 2, filter: MIPMAPFILTER_GAUSSIAN });
+            const cubemap = createTexture({ cubemap: true, width: 8, height: 8 });
+            cubemap.generateMipmaps({ face: 2, baseMipLevel: 2 });
+            const array = createTexture({ arrayLength: 3 });
+            array.generateMipmaps({ layer: 1 });
+            expect(calls).to.deep.equal([
+                ['mipmaps', undefined, 1, 2, 'gaussian'],
+                ['mipmaps', 2, 2, 1, 'box'],
+                ['mipmaps', 1, 0, 4, 'box']
+            ]);
+            expect(errors).to.have.lengthOf(0);
+            [texture, cubemap, array].forEach(t => t.destroy());
+        });
+
+        it('does nothing for a texture without mip levels to generate', function () {
+            const texture = createTexture({ mipmaps: false });
+            texture.generateMipmaps();
+            expect(calls).to.have.lengthOf(0);
+            expect(errors).to.have.lengthOf(0);
+            texture.destroy();
+        });
+
+        it('rejects invalid options and formats', function () {
+            const texture = createTexture();
+            texture.generateMipmaps({ face: 1 });
+            texture.generateMipmaps({ baseMipLevel: 2, mipLevelCount: 3 });
+            texture.generateMipmaps({ filter: MIPMAPFILTER_NONE });
+            const compressed = createTexture({ format: PIXELFORMAT_DXT1 });
+            compressed.generateMipmaps();
+            expect(calls).to.have.lengthOf(0);
+            expect(errors).to.have.lengthOf(4);
+            texture.destroy();
+            compressed.destroy();
+        });
+
+        it('is not run automatically for a texture with the MIPMAPFILTER_NONE filter, which it uses the box filter for', function () {
+            const texture = createTexture({ mipmapFilter: MIPMAPFILTER_NONE });
+            texture.write(new Uint8Array(16 * 8 * 4));
+            texture.generateMipmaps();
+            expect(calls).to.deep.equal([['data', 0, 0], ['mipmaps', undefined, 0, 4, 'box']]);
+            texture.destroy();
+        });
+
+        it('drops the mip levels it generates from the CPU copy', function () {
+            const levels = [16 * 8, 8 * 4, 4 * 2, 2, 1].map(size => new Uint8Array(size * 4));
+            const texture = createTexture({ levels });
+            texture.generateMipmaps({ baseMipLevel: 1, mipLevelCount: 2 });
+            expect([0, 1, 2, 3, 4].map(level => texture.getCpuLevel(level) !== null)).to.deep.equal([true, true, false, false, true]);
+            texture.destroy();
+        });
+
+        it('generates the missing mip levels of a texture with the MIPMAPFILTER_NONE filter when the content is restored', function () {
+            const texture = createTexture({ mipmapFilter: MIPMAPFILTER_NONE });
+            texture.write(new Uint8Array(16 * 8 * 4));
+            texture.write(new Uint8Array(4), { mipLevel: 4 });
+            texture.generateMipmaps({ mipLevelCount: 3 });
+            calls.length = 0;
+            texture.restoreContent();
+            expect(calls).to.deep.equal([['data', 0, 0], ['mipmaps', undefined, 0, 4, 'box'], ['data', 4, 0]]);
+            texture.destroy();
+        });
     });
 
     describe('#resize', function () {

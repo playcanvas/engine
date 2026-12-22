@@ -10,7 +10,7 @@ import {
     FILTER_NEAREST, FILTER_LINEAR, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR,
     FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR,
     FUNC_ALWAYS,
-    MIPMAPFILTER_GAUSSIAN,
+    MIPMAPFILTER_GAUSSIAN, MIPMAPFILTER_NONE,
     PIXELFORMAT_R8, PIXELFORMAT_RG8, PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8,
     PIXELFORMAT_R32F, PIXELFORMAT_RG32F, PIXELFORMAT_RGBA32F,
     STENCILOP_KEEP,
@@ -1972,7 +1972,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
                 const colorOps = renderPass.colorArrayOps[i];
                 if (colorOps.genMipmaps) {
                     const colorBuffer = target._colorBuffers[i];
-                    if (colorBuffer && colorBuffer.impl._glTexture && colorBuffer.mipmaps) {
+                    if (colorBuffer && colorBuffer.impl._glTexture && colorBuffer.mipmaps && colorBuffer.mipmapFilter !== MIPMAPFILTER_NONE) {
 
                         DebugGraphics.pushGpuMarker(this, `MIPS${i}`);
 
@@ -2055,7 +2055,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
             // If the active render target is auto-mipmapped, generate its mip chain
             const colorBuffer = target._colorBuffer;
-            if (colorBuffer && colorBuffer.impl._glTexture && colorBuffer.mipmaps) {
+            if (colorBuffer && colorBuffer.impl._glTexture && colorBuffer.mipmaps && colorBuffer.mipmapFilter !== MIPMAPFILTER_NONE) {
                 // TODO: this regenerates the mipmaps of all cubemap faces / array layers, not only
                 // the one rendered to (#9688)
                 this.generateMipmaps(colorBuffer);
@@ -2066,24 +2066,49 @@ class WebglGraphicsDevice extends GraphicsDevice {
     }
 
     /**
-     * Generates the mipmaps of a texture from its top level, with the filter the texture specifies
-     * by {@link Texture#mipmapFilter}. WebGL's own mipmap generation is used for the box filter,
-     * and for the textures the Gaussian filter does not apply to.
+     * Generates mip levels of a texture, each from the mip level above it, by default all of them
+     * from its top level, with the filter the texture specifies by {@link Texture#mipmapFilter}.
+     * WebGL's own mipmap generation is used for the box filter, and for the textures the Gaussian
+     * filter does not apply to. It generates the mip levels of all faces of a cubemap and all
+     * layers of an array texture.
      *
      * @param {Texture} texture - The texture.
+     * @param {number} [baseMipLevel] - The mip level the generation starts from. Defaults to 0.
+     * @param {number} [mipLevelCount] - The number of mip levels to generate below the base mip
+     * level. Defaults to all of them.
+     * @param {string} [filter] - The filter. Defaults to the {@link Texture#mipmapFilter} of the
+     * texture.
      * @ignore
      */
-    generateMipmaps(texture) {
-        if (texture.mipmapFilter === MIPMAPFILTER_GAUSSIAN && !texture.cubemap && !texture.array && !texture.volume &&
-            (this.textureFloatFilterable || !float32Formats.has(texture.format))) {
-            this._mipmapRenderer ??= new WebglMipmapRenderer(this);
-            this._mipmapRenderer.generate(texture);
-        } else {
-            this.activeTexture(this.maxCombinedTextures - 1);
-            this.bindTexture(texture);
-            this.gl.generateMipmap(texture.impl._glTarget);
+    generateMipmaps(texture, baseMipLevel = 0, mipLevelCount = texture.numLevels - 1 - baseMipLevel, filter = texture.mipmapFilter) {
+        const lastMipLevel = baseMipLevel + mipLevelCount;
+        if (mipLevelCount <= 0 || lastMipLevel >= texture.numLevels) {
+            return;
         }
 
+        if (filter === MIPMAPFILTER_GAUSSIAN && !texture.cubemap && !texture.array && !texture.volume &&
+            (this.textureFloatFilterable || !float32Formats.has(texture.format))) {
+            this._mipmapRenderer ??= new WebglMipmapRenderer(this);
+            this._mipmapRenderer.generate(texture, baseMipLevel, lastMipLevel);
+        } else {
+            const gl = this.gl;
+            const target = texture.impl._glTarget;
+            this.activeTexture(this.maxCombinedTextures - 1);
+            this.bindTexture(texture);
+
+            // a part of the mip chain is generated within the range of levels WebGL generates,
+            // restored to the defaults after
+            const partial = baseMipLevel > 0 || lastMipLevel < texture.numLevels - 1;
+            if (partial) {
+                gl.texParameteri(target, gl.TEXTURE_BASE_LEVEL, baseMipLevel);
+                gl.texParameteri(target, gl.TEXTURE_MAX_LEVEL, lastMipLevel);
+            }
+            gl.generateMipmap(target);
+            if (partial) {
+                gl.texParameteri(target, gl.TEXTURE_BASE_LEVEL, 0);
+                gl.texParameteri(target, gl.TEXTURE_MAX_LEVEL, 1000);
+            }
+        }
     }
 
     /**

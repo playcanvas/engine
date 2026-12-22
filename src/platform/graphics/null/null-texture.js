@@ -26,7 +26,7 @@ class NullTexture {
     writeElement(device, element, region, premultiplyAlpha) {
     }
 
-    generateMipmaps(device, layer) {
+    generateMipmaps(device, layer, baseMipLevel, mipLevelCount, filter) {
     }
 }
 

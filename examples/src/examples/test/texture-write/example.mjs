@@ -12,6 +12,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
     MIPMAPFILTER_GAUSSIAN,
+    MIPMAPFILTER_NONE,
     NullGraphicsDevice,
     PIXELFORMAT_DXT1,
     PIXELFORMAT_RGBA8,
@@ -345,6 +346,57 @@ test('mipmaps turned off keep mip level 0', async () => {
     const t = createTexture({ width: 4, height: 4, mipmaps: true, levels });
     t.mipmaps = false;
     return compare(levels[0], await t.read({ immediate: true }));
+});
+
+/**
+ * @param {number} count - The number of pixels.
+ * @param {number[]} rgba - The color.
+ * @returns {Uint8Array} Pixels of the color.
+ */
+const solid = (count, rgba) => new Uint8Array(count * 4).map((v, i) => rgba[i % 4]);
+
+test('generateMipmaps: a range of mip levels, the others untouched', async () => {
+    const t = createTexture({ width: 8, height: 8, mipmaps: true });
+    const red = [200, 40, 40, 255];
+    const blue = [40, 40, 200, 255];
+    t.write(solid(64, red), { mipLevel: 0 });
+    t.write(solid(1, blue), { mipLevel: 3 });
+    t.generateMipmaps({ baseMipLevel: 0, mipLevelCount: 2 });
+    return (
+        compare(solid(16, red), await t.read({ mipLevel: 1, immediate: true }), 1) ??
+        compare(solid(4, red), await t.read({ mipLevel: 2, immediate: true }), 1) ??
+        compare(solid(1, blue), await t.read({ mipLevel: 3, immediate: true }))
+    );
+});
+
+test('generateMipmaps: from a mip level above 0', async () => {
+    const t = createTexture({ width: 8, height: 8, mipmaps: true });
+    const green = [40, 200, 40, 255];
+    t.write(solid(64, [200, 40, 40, 255]));
+    t.write(solid(16, green), { mipLevel: 1 });
+    t.generateMipmaps({ baseMipLevel: 1 });
+    return compare(solid(1, green), await t.read({ mipLevel: 3, immediate: true }), 1);
+});
+
+test('MIPMAPFILTER_NONE: a level-0 write keeps the written mip level 1', async () => {
+    const t = createTexture({ width: 4, height: 4, mipmaps: true, mipmapFilter: MIPMAPFILTER_NONE });
+    const green = solid(4, [40, 200, 40, 255]);
+    t.write(green, { mipLevel: 1 });
+    t.write(solid(16, [200, 40, 40, 255]));
+    return compare(green, await t.read({ mipLevel: 1, immediate: true }));
+});
+
+test('Gaussian mipmaps of a texture with fewer mip levels than the full chain', async () => {
+    const t = createTexture({
+        width: 8,
+        height: 8,
+        mipmaps: true,
+        numLevels: 2,
+        mipmapFilter: MIPMAPFILTER_GAUSSIAN
+    });
+    const color = solid(64, [40, 120, 200, 255]);
+    t.write(color);
+    return compare(color.subarray(0, 16 * 4), await t.read({ mipLevel: 1, immediate: true }), 1);
 });
 
 // last, as they lose the textures of the tests before them
