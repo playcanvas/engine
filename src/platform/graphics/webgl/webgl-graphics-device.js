@@ -1073,45 +1073,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
     // #endif
 
     /**
-     * Query the precision supported by ints and floats in vertex and fragment shaders. Note that
-     * getShaderPrecisionFormat is not guaranteed to be present (such as some instances of the
-     * default Android browser). In this case, assume highp is available.
-     *
-     * @returns {"highp"|"mediump"|"lowp"} The highest precision supported by the WebGL context.
-     * @ignore
-     */
-    getPrecision() {
-        const gl = this.gl;
-        let precision = 'highp';
-
-        if (gl.getShaderPrecisionFormat) {
-            const vertexShaderPrecisionHighpFloat = gl.getShaderPrecisionFormat(gl.VERTEX_SHADER, gl.HIGH_FLOAT);
-            const vertexShaderPrecisionMediumpFloat = gl.getShaderPrecisionFormat(gl.VERTEX_SHADER, gl.MEDIUM_FLOAT);
-
-            const fragmentShaderPrecisionHighpFloat = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
-            const fragmentShaderPrecisionMediumpFloat = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.MEDIUM_FLOAT);
-
-            if (vertexShaderPrecisionHighpFloat && vertexShaderPrecisionMediumpFloat && fragmentShaderPrecisionHighpFloat && fragmentShaderPrecisionMediumpFloat) {
-
-                const highpAvailable = vertexShaderPrecisionHighpFloat.precision > 0 && fragmentShaderPrecisionHighpFloat.precision > 0;
-                const mediumpAvailable = vertexShaderPrecisionMediumpFloat.precision > 0 && fragmentShaderPrecisionMediumpFloat.precision > 0;
-
-                if (!highpAvailable) {
-                    if (mediumpAvailable) {
-                        precision = 'mediump';
-                        Debug.warn('WARNING: highp not supported, using mediump');
-                    } else {
-                        precision = 'lowp';
-                        Debug.warn('WARNING: highp and mediump not supported, using lowp');
-                    }
-                }
-            }
-        }
-
-        return precision;
-    }
-
-    /**
      * Returns the first of the named extensions that the device supports.
      *
      * @param {...string} names - The names of the extension, in order of preference.
@@ -1229,7 +1190,9 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
         const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
-        this.maxPrecision = this.precision = this.getPrecision();
+        // GLSL ES 3.00 requires highp support in both vertex and fragment shaders
+        this.precision = 'highp';
+        this.maxPrecision = 'highp';
 
         // Query parameter values from the WebGL context
         this.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
