@@ -98,7 +98,7 @@ const reprojectSkyCubemap = (source, target) => {
 
 /**
  * Creates the cubemap a source is reprojected into before it is prefiltered, stored as HDR where
- * the device can render it, with mipmaps.
+ * the device can render it, with mipmaps, and otherwise as RGBP, without them.
  *
  * @param {GraphicsDevice} device - The graphics device.
  * @param {number} size - The width and height of each face.
@@ -116,7 +116,9 @@ const createLightingSource = (device, size) => {
         type: format === PIXELFORMAT_RGBA8 ? RGBA8_TYPE : TEXTURETYPE_DEFAULT,
         addressU: ADDRESS_CLAMP_TO_EDGE,
         addressV: ADDRESS_CLAMP_TO_EDGE,
-        mipmaps: true
+
+        // RGBP values cannot be averaged, mipmaps of them would darken the prefiltered lighting
+        mipmaps: format !== PIXELFORMAT_RGBA8
     });
 };
 

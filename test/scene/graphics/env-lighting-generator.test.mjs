@@ -250,6 +250,28 @@ describe('EnvLightingGenerator', function () {
         });
     });
 
+    describe('lighting source without float rendering', function () {
+
+        it('is RGBP without mipmaps, as RGBP values cannot be averaged', function () {
+            const device = app.graphicsDevice;
+            device.textureHalfFloatRenderable = false;
+            device.textureFloatRenderable = false;
+
+            const generator = new EnvLightingGenerator(device);
+            const target = EnvLightingGenerator.createLighting(device, { size: 128 });
+            const source = equirect();
+            generator.lightingFromTexture(source, target);
+            const lightingSource = generator._lightingSource;
+            expect(lightingSource.format).to.equal(PIXELFORMAT_RGBA8);
+            expect(lightingSource.type).to.equal(TEXTURETYPE_RGBP);
+            expect(lightingSource.mipmaps).to.equal(false);
+
+            generator.destroy();
+            target.destroy();
+            source.destroy();
+        });
+    });
+
     describe('#lightingFromSky', function () {
 
         it('renders the sky into the lighting source it shares with textures, with the values of the sky', function () {
