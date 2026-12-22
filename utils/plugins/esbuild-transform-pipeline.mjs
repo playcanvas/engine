@@ -23,7 +23,9 @@ const processShaderChunks = (source) => {
         .replace(/[ \t]*\/\/.*/g, '')
         .replace(/[ \t]*\/\*[\s\S]*?\*\//g, '')
         .concat('\n')
-        .replace(/\n{2,}/g, '\n');
+        // drop indentation, trailing spaces and blank lines, but keep the line breaks and the text
+        // of each line: shader processing is line based, and applications patch chunks by text
+        .replace(/\s*\n\s*/g, '\n');
     });
 };
 
