@@ -1360,7 +1360,10 @@ class Texture {
      * @private
      */
     _writeCpuData() {
-        const cpuData = /** @type {Map<number, CpuEntry>} */ (this._cpuData);
+
+        // a snapshot, as writing mip level 0 to generate the mipmaps drops the mip levels above it
+        // from the copy, which are then written over the generated ones and kept again
+        const cpuData = new Map(/** @type {Map<number, CpuEntry>} */ (this._cpuData));
         const layers = this._layerCount;
         const numLevels = this._numLevels;
         let fullChain = true;
@@ -1925,9 +1928,19 @@ class Texture {
             return;
         }
 
-        // the CPU copy is kept also while the context is lost, and written once it is restored
-        if (this._cpuData) {
+        // without an explicit mip level, the mipmaps of the written face or layer follow mip level 0
+        const generate = options.mipLevel === undefined && this._mipmaps && !this._compressed && !this._integerFormat;
+
+        // the CPU copy is kept also while the context is lost, and written once it is restored. The
+        // mip levels the mipmaps replace are dropped from it, to be generated again when restored
+        const cpuData = this._cpuData;
+        if (cpuData) {
             this._keepWritten(source, options, region);
+            if (generate) {
+                for (let level = 1; level < this._numLevels; level++) {
+                    cpuData.delete(cpuKey(level, layer));
+                }
+            }
         }
 
         if (device.isContextLost()) {
@@ -1956,8 +1969,7 @@ class Texture {
         // stamp the content version, allowing consumers to detect that the content has changed
         this.uploadVersion = device.renderVersion;
 
-        // without an explicit mip level, the mipmaps of the written face or layer follow mip level 0
-        if (options.mipLevel === undefined && this._mipmaps && !this._compressed && !this._integerFormat) {
+        if (generate) {
             this.impl.generateMipmaps(device, this._cubemap || this.array ? layer : undefined);
         }
     }
