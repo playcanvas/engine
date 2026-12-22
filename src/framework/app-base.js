@@ -1935,26 +1935,25 @@ class AppBase extends EventHandler {
                 this.assets.load(this._skyboxAsset);
             }
 
+            // without the textures of the previous asset, those of the new one assign the sky again
+            this.scene._setSkyboxTextures(null);
             this._onSkyboxChanged();
         }
     }
 
     /**
-     * The faces of the skybox asset are loaded only to draw it sharp, which a scene with a blurred
-     * background does not need. Loads them once the background no longer blurs it, which patches
-     * the loaded asset and updates the sky of the scene once they load. While the asset loads,
-     * setting the flag is enough: the registry patches the asset once it has loaded, which loads
-     * the faces then. Called each frame, as the background only holds values.
+     * The faces of the skybox asset are not loaded while the background is blurred. Loads them once
+     * it is not, for the background and for the reflections, even when another sky is drawn. This
+     * patches the loaded asset and updates its sky once they load. While the asset loads, setting
+     * the flag is enough: the registry patches the asset once it has loaded, which loads the faces
+     * then. Called each frame, as the background only holds values.
      *
      * @private
      */
     _updateSkyboxFaces() {
         const asset = this._skyboxAsset;
-        if (asset && !asset.loadFaces) {
-            const { background, _skyboxSky } = this.scene;
-            if (background.blur === 0 && (!background.sky || background.sky === _skyboxSky)) {
-                asset.loadFaces = true;
-            }
+        if (asset && !asset.loadFaces && this.scene.background.blur === 0) {
+            asset.loadFaces = true;
         }
     }
 

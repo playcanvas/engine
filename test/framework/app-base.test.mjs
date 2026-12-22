@@ -262,7 +262,7 @@ describe('AppBase', function () {
             expect(scene.background.sky).to.equal(null);
         });
 
-        it('does not load the faces while the background draws another sky', async function () {
+        it('loads the faces for the reflections while the background draws another sky, and keeps it', async function () {
             const { scene } = app;
             scene.background.setBlurLevel(2);
             const asset = createSkyboxAsset();
@@ -271,14 +271,25 @@ describe('AppBase', function () {
 
             const sky = new ImageSky();
             scene.background.sky = sky;
-            scene.background.blur = 0;
             app.render();
             expect(asset.loadFaces).to.not.equal(true);
+
+            const facesLoaded = changed(asset);
+            scene.background.blur = 0;
+            app.render();
+            await facesLoaded;
+            expect(scene.environment.sky.skyCubemap.cubemap).to.equal(true);
+            expect(scene.background.sky).to.equal(sky);
 
             // nor does removing the asset remove the other sky
             app.setSkybox(null);
             expect(scene.environment.sky).to.equal(null);
             expect(scene.background.sky).to.equal(sky);
+
+            // setting an asset again assigns its sky to both
+            app.setSkybox(asset);
+            expect(scene.environment.sky).to.not.equal(null);
+            expect(scene.background.sky).to.equal(scene.environment.sky);
         });
 
         it('loads the faces when the background becomes sharp after the load chose its textures', async function () {

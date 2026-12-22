@@ -904,12 +904,14 @@ class Scene extends EventHandler {
      * followed by the env atlas. If undefined, scene will remove skybox.
      */
     setSkybox(textures) {
+        this._setSkyboxTextures(null);
         this._setSkyboxTextures(textures);
     }
 
     /**
-     * Sets the textures of the sky made of the skybox asset, and assigns it to the environment and
-     * the background. Without textures, it is removed from them.
+     * Sets the textures of the sky made of the skybox asset. The first textures assign it to the
+     * environment and the background, and without textures it is removed from them. Replacing its
+     * textures, as when the faces of the asset load, leaves another sky assigned since in place.
      *
      * @param {Texture[]|null} [textures] - The resources of a cubemap asset: the cubemap, followed
      * by the environment lighting.
@@ -917,9 +919,13 @@ class Scene extends EventHandler {
      */
     _setSkyboxTextures(textures) {
         const sky = this._skyboxSky;
+        const replaced = sky.skyCubemap ?? sky.envLighting;
         sky.skyCubemap = textures?.[0] || null;
         sky.envLighting = textures?.[1] || null;
-        this._assignSkyboxSky(sky.skyCubemap ?? sky.envLighting);
+        const texture = sky.skyCubemap ?? sky.envLighting;
+        if (!replaced || !texture) {
+            this._assignSkyboxSky(texture);
+        }
     }
 
     /**
