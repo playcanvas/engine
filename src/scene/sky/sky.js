@@ -44,6 +44,10 @@ const _noDefines = new Map();
  * float roughness, vec3 worldPos)`: the reflection in the world direction `dir` at the given
  * roughness, from 0 to 1, at `worldPos`.
  *
+ * `SKY_LIGHTING_SOURCE` is defined when the radiance is rendered to generate environment lighting
+ * from it, rather than drawn. A sky whose sun also lights the scene as a directional light leaves
+ * the sun out then, as it would light the scene twice.
+ *
  * The values are returned before any processing such as the intensity, and the directions are
  * already rotated by the user of the sky. The chunk declares the uniforms and textures its
  * functions read, each named with the `{SKY}` prefix, which the user of the sky defines, so a

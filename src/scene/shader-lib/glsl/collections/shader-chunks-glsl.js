@@ -24,6 +24,7 @@ import outputTex2DPS from '../chunks/common/frag/outputTex2D.js';
 import pickPS from '../chunks/common/frag/pick.js';
 import reprojectPS from '../chunks/internal/frag/reproject.js';
 import reprojectVS from '../chunks/internal/vert/reproject.js';
+import skyToCubemapPS from '../chunks/internal/frag/skyToCubemap.js';
 import reversibleTonemapPS from '../chunks/common/frag/reversibleTonemap.js';
 import screenDepthPS from '../chunks/common/frag/screenDepth.js';
 import skinBatchVS from '../chunks/common/vert/skinBatch.js';
@@ -79,6 +80,7 @@ const shaderChunksGLSL = {
     pickPS,
     reprojectPS,
     reprojectVS,
+    skyToCubemapPS,
     reversibleTonemapPS,
     screenDepthPS,
     skinBatchVS,

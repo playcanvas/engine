@@ -4,9 +4,11 @@ import {
     createEnvLightingAtlas, createLightingSource, createSkyCubemapTexture, prefilterEnvLighting,
     reprojectLightingSource, reprojectSkyCubemap, skyCubemapSize
 } from './env-lighting.js';
+import { renderSkyToCubemap } from './sky-to-cubemap.js';
 
 /**
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
+ * @import { Sky } from '../sky/sky.js'
  * @import { Texture } from '../../platform/graphics/texture.js'
  */
 
@@ -73,7 +75,7 @@ class EnvLightingGenerator {
     device;
 
     /**
-     * The cubemap a source is reprojected into before it is prefiltered.
+     * The cubemap a source is reprojected or a sky rendered into before it is prefiltered.
      *
      * @type {Texture|null}
      * @private
@@ -201,14 +203,54 @@ class EnvLightingGenerator {
             return;
         }
 
-        const sourceSize = options?.sourceSize || 128;
-        if (this._lightingSource?.width !== sourceSize) {
-            this._lightingSource?.destroy();
-            this._lightingSource = createLightingSource(this.device, sourceSize);
-        }
+        const lightingSource = this._getLightingSource(options?.sourceSize || 128);
+        reprojectLightingSource(source, lightingSource);
+        prefilterEnvLighting(lightingSource, target, options);
+    }
 
-        reprojectLightingSource(source, this._lightingSource);
-        prefilterEnvLighting(this._lightingSource, target, options);
+    /**
+     * Generates environment lighting from the radiance of a sky into a target, in one frame: the
+     * sky is rendered without blur into a cubemap the generator keeps, which is then prefiltered.
+     * The lighting matches what the sky draws, as both come from its radiance, apart from what the
+     * sky leaves out as it already lights the scene as a light, such as its sun, see {@link Sky}.
+     * Generating into the same target again updates it in place, such as when the sky changes; when
+     * to do so is up to the caller.
+     *
+     * @param {Sky} sky - The sky.
+     * @param {Texture} target - The texture to write the lighting into, created by
+     * {@link EnvLightingGenerator.createLighting}.
+     * @param {object} [options] - The quality options.
+     * @param {number} [options.sourceSize] - The width and height of each face of the cubemap the
+     * sky is rendered into. Defaults to 128.
+     * @param {number} [options.numReflectionSamples] - The number of samples of the rough
+     * reflections. Defaults to 1024.
+     * @param {number} [options.numAmbientSamples] - The number of samples of the ambient light.
+     * Defaults to 2048.
+     * @ignore
+     */
+    lightingFromSky(sky, target, options) {
+        Debug.assert(!target.cubemap && target.width === target.height,
+            'EnvLightingGenerator#lightingFromSky: the target must be a square 2D texture, see EnvLightingGenerator.createLighting', target);
+
+        const lightingSource = this._getLightingSource(options?.sourceSize || 128);
+        renderSkyToCubemap(sky, lightingSource);
+        prefilterEnvLighting(lightingSource, target, options);
+    }
+
+    /**
+     * Returns the cubemap a source is reprojected or rendered into before it is prefiltered, of
+     * the given size.
+     *
+     * @param {number} size - The width and height of each face.
+     * @returns {Texture} The cubemap.
+     * @private
+     */
+    _getLightingSource(size) {
+        if (this._lightingSource?.width !== size) {
+            this._lightingSource?.destroy();
+            this._lightingSource = createLightingSource(this.device, size);
+        }
+        return this._lightingSource;
     }
 
     /**

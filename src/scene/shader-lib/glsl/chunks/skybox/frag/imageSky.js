@@ -6,6 +6,8 @@ export default /* glsl */`
 // adjacent levels blended between them. The values are decoded by {skyCubemapDecode} and
 // {envAtlasDecode}, defined for the encodings of the textures.
 
+#include "decodePS"
+
 #ifdef IMAGESKY_CUBEMAP
     uniform samplerCube {SKY}_skybox;
 #endif
