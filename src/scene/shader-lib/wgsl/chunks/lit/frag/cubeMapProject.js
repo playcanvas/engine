@@ -5,10 +5,29 @@ export default /* wgsl */`
     uniform envBoxMax: vec3f;
 #endif
 
+#ifdef LIT_ENVIRONMENT_BOX
+    uniform environmentBoxMatrix: mat4x4f;     // from the world to the box, a cube from -1 to 1
+    uniform environmentBoxCenter: vec3f;       // the point the sky was captured from, in world space
+#endif
+
 fn cubeMapProject(nrdir: vec3f) -> vec3f {
 
     #if LIT_CUBEMAP_PROJECTION == NONE
-        return cubeMapRotate(nrdir);
+        #ifdef LIT_ENVIRONMENT_BOX
+
+            // the distance to where the ray leaves the box, found in the space of the box, is the
+            // same in world space. A surface outside the box is handled as if it was on it
+            let boxPos: vec3f = (uniform.environmentBoxMatrix * vec4f(litArgs_worldPosition, 1.0)).xyz;
+            let boxDir: vec3f = (uniform.environmentBoxMatrix * vec4f(nrdir, 0.0)).xyz;
+            let exits: vec3f = (vec3f(1.0) - boxPos * sign(boxDir)) / max(abs(boxDir), vec3f(1e-9));
+            let dist: f32 = max(min(min(exits.x, exits.y), exits.z), 0.0);
+
+            // the rotation turns the sky inside the box, and not the box
+            return cubeMapRotate(normalize(litArgs_worldPosition + nrdir * dist - uniform.environmentBoxCenter));
+
+        #else
+            return cubeMapRotate(nrdir);
+        #endif
     #endif
 
     #if LIT_CUBEMAP_PROJECTION == BOX

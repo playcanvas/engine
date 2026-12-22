@@ -898,6 +898,8 @@ class Renderer {
                 new UniformFormat('matrix_viewProjection', UNIFORMTYPE_MAT4),
                 new UniformFormat('matrix_view3', UNIFORMTYPE_MAT3),
                 new UniformFormat('cubeMapRotationMatrix', UNIFORMTYPE_MAT3),
+                new UniformFormat('environmentBoxMatrix', UNIFORMTYPE_MAT4),
+                new UniformFormat('environmentBoxCenter', UNIFORMTYPE_VEC3),
                 new UniformFormat('view_position', UNIFORMTYPE_VEC3),
                 new UniformFormat('skyboxIntensity', UNIFORMTYPE_FLOAT),
                 new UniformFormat('viewport_size', UNIFORMTYPE_VEC4),

@@ -1,5 +1,5 @@
 import {
-    CUBEPROJ_NONE,
+    CUBEPROJ_NONE, SKYTYPE_BOX,
     MASK_AFFECT_DYNAMIC, TONEMAP_NONE, SHADERDEF_INSTANCING, SHADERDEF_MORPH_NORMAL,
     SHADERDEF_MORPH_POSITION, SHADERDEF_SCREENSPACE, SHADERDEF_SKIN,
     SHADERDEF_NOSHADOW, SHADERDEF_TANGENTS, SPRITE_RENDERMODE_SIMPLE,
@@ -157,6 +157,7 @@ class LitMaterialOptionsBuilder {
         // the environment of a lit material is always the one of the scene, whose textures the
         // renderer sets
         litOptions.useSceneEnv = hasSkybox || litBySky;
+        litOptions.useEnvironmentBox = hasSkybox && scene.environment.projection === SKYTYPE_BOX;
     }
 
     static updateLightingOptions(litOptions, material, scene, objDefs, lightList) {

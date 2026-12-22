@@ -5,10 +5,15 @@ import { Mat3 } from '../../../src/core/math/mat3.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Quat } from '../../../src/core/math/quat.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
+import { OrientedBox } from '../../../src/core/shape/oriented-box.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { ADDRESS_CLAMP_TO_EDGE, ADDRESS_REPEAT, FILTER_LINEAR, FILTER_NEAREST } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
-import { REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY } from '../../../src/scene/constants.js';
+import {
+    CUBEPROJ_BOX, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY, SKYTYPE_BOX, SKYTYPE_DOME, SKYTYPE_INFINITE
+} from '../../../src/scene/constants.js';
+import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
+import { LitMaterial } from '../../../src/scene/materials/lit-material.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
@@ -30,6 +35,17 @@ describe('Environment', function () {
 
     const cubemap = name => texture(name, { cubemap: true });
     const value = name => app.graphicsDevice.scope.resolve(name).value;
+
+    // for each frame rendered since, if it rebuilt the shaders
+    const recordRebuilds = () => {
+        const rebuilds = [];
+        const beginFrame = app.renderer.beginFrame;
+        app.renderer.beginFrame = function (...args) {
+            rebuilds.push(app.scene.updateShaders);
+            return beginFrame.apply(this, args);
+        };
+        return rebuilds;
+    };
     const skyMaterial = () => app.renderer.backgroundRenderer.skyMesh.meshInstance.material;
 
     beforeEach(function () {
@@ -122,6 +138,119 @@ describe('Environment', function () {
         });
     });
 
+    describe('projection', function () {
+
+        const projected = (setup) => {
+            const options = { litOptions: {} };
+            const material = new StandardMaterial();
+            setup?.(material);
+            material.shaderOptBuilder._updateEnvOptions(options, material, app.scene, {});
+            return options.litOptions.useEnvironmentBox;
+        };
+
+        const matrix = () => new Mat4().set(Array.from(value('environmentBoxMatrix')));
+        const expectVec3 = (v, x, y, z) => {
+            expect(v.x).to.be.closeTo(x, 1e-5);
+            expect(v.y).to.be.closeTo(y, 1e-5);
+            expect(v.z).to.be.closeTo(z, 1e-5);
+        };
+
+        it('is infinite by default', function () {
+            const { environment } = app.scene;
+            expect(environment.projection).to.equal(SKYTYPE_INFINITE);
+            expect(environment.projectionBox).to.be.an.instanceof(OrientedBox);
+            expect(environment.center.equals(Vec3.ZERO)).to.equal(true);
+            environment.sky = new ImageSky({ envLighting: texture('lighting') });
+            expect(projected()).to.equal(false);
+        });
+
+        it('gives the shaders the transform into the box, and the center in world space', function () {
+            const { environment } = app.scene;
+            const transform = new Mat4().setTRS(new Vec3(10, 2, -5), new Quat().setFromEulerAngles(0, 90, 0), Vec3.ONE);
+            const halfExtents = new Vec3(4, 2, 3);
+            environment.sky = new ImageSky({ envLighting: texture('lighting') });
+            environment.projection = SKYTYPE_BOX;
+            environment.projectionBox = new OrientedBox(transform, halfExtents);
+            environment.center = new Vec3(0.5, -0.5, 1);
+            app.render();
+
+            // the corners of the box are the corners of a cube from -1 to 1
+            expectVec3(matrix().transformPoint(transform.transformPoint(new Vec3(4, 2, 3))), 1, 1, 1);
+            expectVec3(matrix().transformPoint(transform.transformPoint(new Vec3(-4, 2, -3))), -1, 1, -1);
+            const center = transform.transformPoint(new Vec3(2, -1, 3));
+            expectVec3(new Vec3(...value('environmentBoxCenter')), center.x, center.y, center.z);
+        });
+
+        it('follows a box and a center changed in place, without rebuilding shaders', function () {
+            const { environment } = app.scene;
+            environment.sky = new ImageSky({ envLighting: texture('lighting') });
+            environment.projection = SKYTYPE_BOX;
+            app.render();
+
+            const rebuilds = recordRebuilds();
+            environment.projectionBox.worldTransform = new Mat4().setTranslate(3, 0, 0);
+            environment.center.set(1, 0, 0);
+            app.render();
+            expectVec3(matrix().transformPoint(new Vec3(3.5, 0, 0)), 1, 0, 0);
+            expectVec3(new Vec3(...value('environmentBoxCenter')), 3.5, 0, 0);
+
+            environment.projection = SKYTYPE_INFINITE;
+            app.render();
+            app.render();
+            expect(rebuilds).to.deep.equal([false, true, false]);
+        });
+
+        it('does not rebuild shaders without a sky', function () {
+            app.render();
+            const rebuilds = recordRebuilds();
+            app.scene.environment.projection = SKYTYPE_BOX;
+            app.render();
+            expect(rebuilds).to.deep.equal([false]);
+        });
+
+        it('applies to the materials reflecting the scene environment', function () {
+            const { environment } = app.scene;
+            environment.projection = SKYTYPE_BOX;
+            expect(projected()).to.equal(false);
+
+            environment.sky = new ImageSky({ envLighting: texture('lighting') });
+            expect(projected()).to.equal(true);
+            const litOptions = {};
+            LitMaterialOptionsBuilder.updateEnvOptions(litOptions, new LitMaterial(), app.scene, {});
+            expect(litOptions.useEnvironmentBox).to.equal(true);
+
+            // not to those with a projection or an environment of their own
+            expect(projected((m) => {
+                m.cubeMapProjection = CUBEPROJ_BOX;
+            })).to.equal(false);
+            expect(projected((m) => {
+                m.useSkybox = false;
+            })).to.equal(false);
+            expect(projected((m) => {
+                m.envAtlas = texture('own');
+            })).to.equal(false);
+            expect(projected((m) => {
+                m.cubeMap = cubemap('own cubemap');
+            })).to.equal(false);
+
+            // which has the ambient light of the environment, and planar reflections
+            expect(projected((m) => {
+                m.planarReflectionMap = texture('planar');
+            })).to.equal(false);
+
+            environment.projection = SKYTYPE_DOME;
+            expect(projected()).to.equal(false);
+        });
+
+        it('is separate from the projection of the background', function () {
+            const { environment, background } = app.scene;
+            background.projection = SKYTYPE_BOX;
+            expect(environment.projection).to.equal(SKYTYPE_INFINITE);
+            app.scene.sky.type = SKYTYPE_DOME;
+            expect(environment.projection).to.equal(SKYTYPE_INFINITE);
+        });
+    });
+
     describe('sky', function () {
 
         // the source of the reflections of a material using the scene environment
@@ -135,12 +264,7 @@ describe('Environment', function () {
         it('rebuilds the shaders only when the shader of the sky changes', function () {
             const { scene } = app;
             const sky = new ImageSky({ envLighting: texture('first') });
-            const flagged = [];
-            const beginFrame = app.renderer.beginFrame;
-            app.renderer.beginFrame = function (...args) {
-                flagged.push(scene.updateShaders);
-                return beginFrame.apply(this, args);
-            };
+            const rebuilds = recordRebuilds();
             app.render();
 
             scene.environment.sky = sky;
@@ -156,7 +280,7 @@ describe('Environment', function () {
             scene.environment.sky.skyCubemap = cubemap('cubemap');
             app.render();
             app.render();
-            expect(flagged).to.deep.equal([true, true, false, false, true, false]);
+            expect(rebuilds).to.deep.equal([true, true, false, false, true, false]);
         });
 
         it('is set by the skybox and the environment atlas of the scene', function () {

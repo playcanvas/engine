@@ -1,9 +1,11 @@
 import { now } from '../../core/time.js';
 import { Debug } from '../../core/debug.js';
 import { Color } from '../../core/math/color.js';
+import { Mat4 } from '../../core/math/mat4.js';
+import { Vec3 } from '../../core/math/vec3.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import {
-    LAYERID_DEPTH
+    LAYERID_DEPTH, SKYTYPE_BOX
 } from '../constants.js';
 import { LightList } from '../lighting/light-list.js';
 import { Renderer } from './renderer.js';
@@ -17,6 +19,7 @@ import { warnViewUniformMaterialParameters, warnViewUniformMeshInstanceParameter
 /**
  * @import { Camera } from '../camera.js'
  * @import { CameraComponent } from '../../framework/components/camera/component.js'
+ * @import { Environment } from '../sky/environment.js'
  * @import { FrameGraph } from '../frame-graph.js'
  * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  * @import { LayerComposition } from '../composition/layer-composition.js'
@@ -31,6 +34,8 @@ import { warnViewUniformMaterialParameters, warnViewUniformMeshInstanceParameter
 
 const _noLights = new LightList();
 const tmpColor = new Color();
+const tmpVec3 = new Vec3();
+const tmpMat4 = new Mat4();
 
 const _drawCallList = {
     drawCalls: [],
@@ -122,6 +127,8 @@ class ForwardRenderer extends Renderer {
         this.ambientId = scope.resolve('light_globalAmbient');
         this.skyboxIntensityId = scope.resolve('skyboxIntensity');
         this.cubeMapRotationMatrixId = scope.resolve('cubeMapRotationMatrix');
+        this.environmentBoxMatrixId = scope.resolve('environmentBoxMatrix');
+        this.environmentBoxCenterId = scope.resolve('environmentBoxCenter');
         this.sceneEnvAtlasId = scope.resolve('scene_envAtlas');
         this.sceneSkyboxId = scope.resolve('scene_skybox');
 
@@ -143,6 +150,8 @@ class ForwardRenderer extends Renderer {
 
         this.fogColor = new Float32Array(3);
         this.ambientColor = new Float32Array(3);
+        this._environmentBoxMatrix = new Mat4();
+        this._environmentBoxCenter = new Float32Array(3);
 
         this.pcssDiskSamples = vogelDiskPrecalculationSamples(16);
         this.pcssSphereSamples = vogelSpherePrecalculationSamples(16);
@@ -177,6 +186,7 @@ class ForwardRenderer extends Renderer {
         const { environment } = scene;
         this.skyboxIntensityId.setValue(scene.physicalUnits ? environment.luminance : environment.intensity);
         this.cubeMapRotationMatrixId.setValue(environment.rotationMatrix.data);
+        this._setEnvironmentBox(environment);
 
         // the values of the sky of the scene environment, read by the materials without an
         // environment of their own, set here for every view. The textures of an image sky, which can
@@ -184,6 +194,32 @@ class ForwardRenderer extends Renderer {
         this.sceneEnvAtlasId.setValue(null);
         this.sceneSkyboxId.setValue(null);
         environment.sky?.setParameters(this._environmentTarget, ENVIRONMENT_SKY_PREFIX);
+    }
+
+    /**
+     * Sets the uniforms of the box the reflections of the scene environment are projected onto.
+     * They are part of the view uniform buffer, so they are set without a projection as well.
+     *
+     * @param {Environment} environment - The environment of the scene.
+     * @private
+     */
+    _setEnvironmentBox(environment) {
+        const { _environmentBoxMatrix: matrix, _environmentBoxCenter: center } = this;
+
+        if (environment.projection === SKYTYPE_BOX) {
+            const { worldTransform, halfExtents } = environment.projectionBox;
+
+            // the transform of a cube from -1 to 1 into the box, inverted
+            matrix.mul2(worldTransform, tmpMat4.setScale(halfExtents.x, halfExtents.y, halfExtents.z)).invert();
+
+            worldTransform.transformPoint(tmpVec3.mul2(environment.center, halfExtents), tmpVec3);
+            center[0] = tmpVec3.x;
+            center[1] = tmpVec3.y;
+            center[2] = tmpVec3.z;
+        }
+
+        this.environmentBoxMatrixId.setValue(matrix.data);
+        this.environmentBoxCenterId.setValue(center);
     }
 
     /**
@@ -844,8 +880,11 @@ class ForwardRenderer extends Renderer {
         }
 
         // the sky of the environment, or its textures, can be replaced at any time. The materials
-        // include its shader, or reflect the skybox alone, and are rebuilt when that changes
-        const environmentShaderKey = `${scene.environment.sky?.shaderKey ?? ''}${scene._reflectedSkybox ? '_reflected' : ''}`;
+        // include its shader, or reflect the skybox alone, and are rebuilt when that changes, or
+        // when the projection of the reflections does
+        const { environment } = scene;
+        const projected = environment.sky && environment.projection === SKYTYPE_BOX;
+        const environmentShaderKey = `${environment.sky?.shaderKey ?? ''}${scene._reflectedSkybox ? '_reflected' : ''}${projected ? '_box' : ''}`;
         if (this._environmentShaderKey !== environmentShaderKey) {
             this._environmentShaderKey = environmentShaderKey;
             scene.updateShaders = true;
