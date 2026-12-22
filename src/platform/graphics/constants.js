@@ -621,6 +621,8 @@ export const PIXELFORMAT_RGB565 = 3;
 export const PIXELFORMAT_RGBA5551 = 4;
 export const PIXELFORMAT_RGBA4 = 5;
 export const PIXELFORMAT_RGB8 = 6;
+export const PIXELFORMAT_RGB16F = 11;
+export const PIXELFORMAT_RGB32F = 13;
 export const PIXELFORMAT_SRGB8 = 19;
 
 /**
@@ -657,25 +659,11 @@ export const PIXELFORMAT_DXT3 = 9;
 export const PIXELFORMAT_DXT5 = 10;
 
 /**
- * 16-bit floating point RGB (16-bit float for each red, green and blue channels).
- *
- * @category Graphics
- */
-export const PIXELFORMAT_RGB16F = 11;
-
-/**
  * 16-bit floating point RGBA (16-bit float for each red, green, blue and alpha channels).
  *
  * @category Graphics
  */
 export const PIXELFORMAT_RGBA16F = 12;
-
-/**
- * 32-bit floating point RGB (32-bit float for each red, green and blue channels).
- *
- * @category Graphics
- */
-export const PIXELFORMAT_RGB32F = 13;
 
 /**
  * 32-bit floating point RGBA (32-bit float for each red, green, blue and alpha channels).
@@ -1099,9 +1087,7 @@ export const pixelFormatInfo = new Map([
     [PIXELFORMAT_RGBA8,         { name: 'RGBA8', size: 4, ldr: true, srgbFormat: PIXELFORMAT_SRGBA8, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_R16F,          { name: 'R16F', size: 2, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_RG16F,         { name: 'RG16F', size: 4, msaa: true, msaaResolve: true }],
-    [PIXELFORMAT_RGB16F,        { name: 'RGB16F', size: 8 }],
     [PIXELFORMAT_RGBA16F,       { name: 'RGBA16F', size: 8, msaa: true, msaaResolve: true }],
-    [PIXELFORMAT_RGB32F,        { name: 'RGB32F', size: 16 }],
     [PIXELFORMAT_RGBA32F,       { name: 'RGBA32F', size: 16 }],
     [PIXELFORMAT_R32F,          { name: 'R32F', size: 4, msaa: true }],
     [PIXELFORMAT_RG32F,         { name: 'RG32F', size: 8 }],
@@ -1193,7 +1179,7 @@ export const isIntegerPixelFormat = (format) => {
  */
 export const isFloat32PixelFormat = (format) => {
     return format === PIXELFORMAT_R32F || format === PIXELFORMAT_RG32F ||
-        format === PIXELFORMAT_RGB32F || format === PIXELFORMAT_RGBA32F;
+        format === PIXELFORMAT_RGBA32F;
 };
 
 /**
@@ -1317,7 +1303,6 @@ export const getPixelFormatArrayType = (format) => {
     switch (format) {
         case PIXELFORMAT_R32F:
         case PIXELFORMAT_RG32F:
-        case PIXELFORMAT_RGB32F:
         case PIXELFORMAT_RGBA32F:
             return Float32Array;
         case PIXELFORMAT_R32I:
@@ -1341,7 +1326,6 @@ export const getPixelFormatArrayType = (format) => {
         case PIXELFORMAT_RGBA16U:
         case PIXELFORMAT_R16F:
         case PIXELFORMAT_RG16F:
-        case PIXELFORMAT_RGB16F:
         case PIXELFORMAT_RGBA16F:
             return Uint16Array;
         case PIXELFORMAT_R8I:

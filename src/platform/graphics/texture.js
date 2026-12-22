@@ -8,7 +8,7 @@ import {
     FILTER_LINEAR, FILTER_LINEAR_MIPMAP_LINEAR, MIPMAPFILTER_BOX, MIPMAPFILTER_NONE,
     FUNC_LESS,
     PIXELFORMAT_RGBA8, PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
-    PIXELFORMAT_RGB8, PIXELFORMAT_SRGB8,
+    PIXELFORMAT_RGB8, PIXELFORMAT_SRGB8, PIXELFORMAT_RGB16F, PIXELFORMAT_RGB32F,
     TEXHINT_SHADOWMAP, TEXHINT_ASSET, TEXHINT_LIGHTMAP,
     TEXTURELOCK_WRITE,
     TEXTUREPROJECTION_NONE, TEXTUREPROJECTION_CUBE,
@@ -328,9 +328,7 @@ class Texture {
      * - {@link PIXELFORMAT_DXT1}
      * - {@link PIXELFORMAT_DXT3}
      * - {@link PIXELFORMAT_DXT5}
-     * - {@link PIXELFORMAT_RGB16F}
      * - {@link PIXELFORMAT_RGBA16F}
-     * - {@link PIXELFORMAT_RGB32F}
      * - {@link PIXELFORMAT_RGBA32F}
      * - {@link PIXELFORMAT_ETC1}
      * - {@link PIXELFORMAT_PVRTC_2BPP_RGB_1}
@@ -472,6 +470,8 @@ class Texture {
             'PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551 and PIXELFORMAT_RGBA4 are removed, use PIXELFORMAT_RGBA8 instead.', options);
         Debug.assert(format !== PIXELFORMAT_RGB8 && format !== PIXELFORMAT_SRGB8,
             'PIXELFORMAT_RGB8 and PIXELFORMAT_SRGB8 are removed, use PIXELFORMAT_RGBA8 or PIXELFORMAT_SRGBA8 instead.', options);
+        Debug.assert(format !== PIXELFORMAT_RGB16F && format !== PIXELFORMAT_RGB32F,
+            'PIXELFORMAT_RGB16F and PIXELFORMAT_RGB32F are removed, use PIXELFORMAT_RGBA16F or PIXELFORMAT_RGBA32F instead.', options);
         this._format = options.srgb ? pixelFormatLinearToGamma(format) : format;
         this._compressed = isCompressedPixelFormat(this._format);
         this._integerFormat = isIntegerPixelFormat(this._format);
@@ -1150,9 +1150,7 @@ class Texture {
      * - {@link PIXELFORMAT_DXT1}
      * - {@link PIXELFORMAT_DXT3}
      * - {@link PIXELFORMAT_DXT5}
-     * - {@link PIXELFORMAT_RGB16F}
      * - {@link PIXELFORMAT_RGBA16F}
-     * - {@link PIXELFORMAT_RGB32F}
      * - {@link PIXELFORMAT_RGBA32F}
      * - {@link PIXELFORMAT_ETC1}
      * - {@link PIXELFORMAT_PVRTC_2BPP_RGB_1}

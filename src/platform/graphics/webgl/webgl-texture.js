@@ -1,7 +1,7 @@
 import { Debug } from '../../../core/debug.js';
 import {
     PIXELFORMAT_RGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT3, PIXELFORMAT_DXT5,
-    PIXELFORMAT_RGB16F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA32F, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH,
+    PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH,
     PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RG11B10F, PIXELFORMAT_SRGBA8, PIXELFORMAT_ETC1,
     PIXELFORMAT_ETC2_RGB, PIXELFORMAT_ETC2_RGBA, PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1,
     PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1, PIXELFORMAT_ASTC_4x4, PIXELFORMAT_ATC_RGB,
@@ -287,20 +287,10 @@ class WebglTexture {
                 this._glInternalFormat = gl.RG16F;
                 this._glPixelType = gl.HALF_FLOAT;
                 break;
-            case PIXELFORMAT_RGB16F:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = gl.RGB16F;
-                this._glPixelType = gl.HALF_FLOAT;
-                break;
             case PIXELFORMAT_RGBA16F:
                 this._glFormat = gl.RGBA;
                 this._glInternalFormat = gl.RGBA16F;
                 this._glPixelType = gl.HALF_FLOAT;
-                break;
-            case PIXELFORMAT_RGB32F:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = gl.RGB32F;
-                this._glPixelType = gl.FLOAT;
                 break;
             case PIXELFORMAT_RGBA32F:
                 this._glFormat = gl.RGBA;

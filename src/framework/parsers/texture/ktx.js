@@ -6,8 +6,9 @@ import {
     PIXELFORMAT_ETC1, PIXELFORMAT_ETC2_RGB, PIXELFORMAT_ETC2_RGBA,
     PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1,
     PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8,
-    PIXELFORMAT_RG11B10F, PIXELFORMAT_RGB16F, PIXELFORMAT_RGBA16F,
-    TEXHINT_ASSET
+    PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F,
+    TEXHINT_ASSET,
+    getPixelFormatArrayType
 } from '../../../platform/graphics/constants.js';
 import { Texture } from '../../../platform/graphics/texture.js';
 import { Http } from '../../../platform/net/http.js';
@@ -36,29 +37,32 @@ const KNOWN_FORMATS = {
     0x8C41: PIXELFORMAT_SRGBA8,         // GL_SRGB8, expanded to four channels
     0x8C43: PIXELFORMAT_SRGBA8,         // GL_SRGB8_ALPHA8
     0x8C3A: PIXELFORMAT_RG11B10F,        // GL_R11F_G11F_B10F
-    0x881B: PIXELFORMAT_RGB16F,         // GL_RGB16F
+    0x881B: PIXELFORMAT_RGBA16F,        // GL_RGB16F, expanded to four channels
     0x881A: PIXELFORMAT_RGBA16F         // GL_RGBA16F
 };
 
-// formats with three 8-bit channels, which no pixel format of the engine stores
-const RGB8_FORMATS = new Set([0x8051, 0x8C41]);
+// formats with three channels, which no pixel format of the engine stores, and the value of an
+// opaque alpha to expand them with
+const RGB_FORMATS = new Map([
+    [0x8051, 255],      // GL_RGB8
+    [0x8C41, 255],      // GL_SRGB8
+    [0x881B, 0x3C00]    // GL_RGB16F, 1.0 as a half float
+]);
 
 /**
- * Expands an image with three 8-bit channels to four, with an opaque alpha.
+ * Expands an image with three channels to four, with an opaque alpha.
  *
- * @param {ArrayBuffer} buffer - The buffer holding the image.
- * @param {number} byteOffset - The offset of the image in the buffer.
- * @param {number} byteSize - The size of the image in bytes, including any padding of its rows.
+ * @param {Uint8Array|Uint16Array} src - The image, including any padding of its rows.
  * @param {number} width - The width of the image.
  * @param {number} height - The height of the image.
- * @returns {Uint8Array} The image with four channels, without padding.
+ * @param {number} alpha - The value of the alpha.
+ * @returns {Uint8Array|Uint16Array} The image with four channels, without padding.
  */
-function expandRgb8(buffer, byteOffset, byteSize, width, height) {
-    const src = new Uint8Array(buffer, byteOffset, byteSize);
-    const dst = new Uint8Array(width * height * 4);
+function expandRgb(src, width, height, alpha) {
+    const dst = new src.constructor(width * height * 4);
 
     // rows are padded to four bytes
-    const stride = byteSize / height;
+    const stride = src.length / height;
 
     let d = 0;
     for (let y = 0; y < height; y++) {
@@ -67,16 +71,16 @@ function expandRgb8(buffer, byteOffset, byteSize, width, height) {
             dst[d++] = src[s++];
             dst[d++] = src[s++];
             dst[d++] = src[s++];
-            dst[d++] = 255;
+            dst[d++] = alpha;
         }
     }
     return dst;
 }
 
+// WebGL only accepts data in the array type matching the format
 function createContainer(pixelFormat, buffer, byteOffset, byteSize) {
-    return (pixelFormat === PIXELFORMAT_RG11B10F) ?
-        new Uint32Array(buffer, byteOffset, byteSize / 4) :
-        new Uint8Array(buffer, byteOffset, byteSize);
+    const ArrayType = getPixelFormatArrayType(pixelFormat);
+    return new ArrayType(buffer, byteOffset, byteSize / ArrayType.BYTES_PER_ELEMENT);
 }
 
 /**
@@ -173,7 +177,7 @@ class KtxParser extends TextureParser {
         let offset = 16 + header.bytesOfKeyValueData / 4;
 
         const isCubemap = (header.numberOfFaces > 1);
-        const isRgb8 = RGB8_FORMATS.has(header.glInternalFormat);
+        const rgbAlpha = RGB_FORMATS.get(header.glInternalFormat);
         const levels = [];
         for (let mipmapLevel = 0; mipmapLevel < (header.numberOfMipmapLevels || 1); mipmapLevel++) {
             const imageSizeInBytes = dataU32[offset++];
@@ -187,9 +191,8 @@ class KtxParser extends TextureParser {
             const height = Math.max(header.pixelHeight >> mipmapLevel, 1);
 
             for (let face = 0; face < (isCubemap ? 6 : 1); ++face) {
-                target.push(isRgb8 ?
-                    expandRgb8(data, offset * 4, imageSizeInBytes, width, height) :
-                    createContainer(format, data, offset * 4, imageSizeInBytes));
+                const image = createContainer(format, data, offset * 4, imageSizeInBytes);
+                target.push(rgbAlpha !== undefined ? expandRgb(image, width, height, rgbAlpha) : image);
                 offset += (imageSizeInBytes + 3) >> 2;
             }
         }

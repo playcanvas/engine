@@ -1,11 +1,13 @@
 import { expect } from 'chai';
 
 import { KtxParser } from '../../../src/framework/parsers/texture/ktx.js';
-import { PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8 } from '../../../src/platform/graphics/constants.js';
 
 const GL_RGB8 = 0x8051;
 const GL_RGBA8 = 0x8058;
 const GL_SRGB8 = 0x8C41;
+const GL_RGBA16F = 0x881A;
+const GL_RGB16F = 0x881B;
 
 /**
  * Creates a KTX file, whose bytes count up from 1 through all of its images, with the padding of
@@ -13,7 +15,7 @@ const GL_SRGB8 = 0x8C41;
  *
  * @param {object} options - Options.
  * @param {number} options.format - The internal format of the file.
- * @param {number} options.channels - The number of 8-bit channels of the format.
+ * @param {number} options.channels - The number of bytes per texel of the format.
  * @param {number} options.width - The width.
  * @param {number} options.height - The height.
  * @param {number} [options.mips] - The number of mip levels. Defaults to 1.
@@ -103,4 +105,23 @@ describe('KtxParser', function () {
         expect(Array.from(levels[0])).to.deep.equal(Array.from({ length: 24 }, (_, i) => i + 1));
     });
 
+    // the bytes of the file count up, so each half float is made of two consecutive ones
+    const half = index => (index * 2 + 1) | ((index * 2 + 2) << 8);
+
+    it('keeps the data of GL_RGBA16F, as 16-bit values', function () {
+        const { format, levels } = parse({ format: GL_RGBA16F, channels: 8, width: 3, height: 2 });
+
+        expect(format).to.equal(PIXELFORMAT_RGBA16F);
+        expect(levels[0]).to.be.instanceOf(Uint16Array);
+        expect(Array.from(levels[0])).to.deep.equal(Array.from({ length: 24 }, (_, i) => half(i)));
+    });
+
+    it('expands GL_RGB16F to four channels, with an opaque alpha, skipping the padding of rows', function () {
+        const { format, levels } = parse({ format: GL_RGB16F, channels: 6, width: 3, height: 2, mips: 2 });
+        const texels = (first, count) => Array.from({ length: count }, (_, i) => [half(first + i * 3), half(first + i * 3 + 1), half(first + i * 3 + 2), 0x3C00]).flat();
+
+        expect(format).to.equal(PIXELFORMAT_RGBA16F);
+        expect(levels[0]).to.be.instanceOf(Uint16Array);
+        expect(levels.map(level => Array.from(level))).to.deep.equal([texels(0, 6), texels(18, 1)]);
+    });
 });
