@@ -8,6 +8,7 @@ import {
 import { LightList } from '../lighting/light-list.js';
 import { Renderer } from './renderer.js';
 import { RenderPassForward } from './render-pass-forward.js';
+import { ENVIRONMENT_SKY_PREFIX } from '../sky/sky.js';
 import { LayerRenderStep } from './layer-render-step.js';
 import { BINDGROUP_VIEW } from '../../platform/graphics/constants.js';
 import { getSingleAttachmentBlendState } from '../../platform/graphics/blend-state-utils.js';
@@ -123,6 +124,14 @@ class ForwardRenderer extends Renderer {
         this.cubeMapRotationMatrixId = scope.resolve('cubeMapRotationMatrix');
         this.sceneEnvAtlasId = scope.resolve('scene_envAtlas');
         this.sceneSkyboxId = scope.resolve('scene_skybox');
+
+        // receives the values of the sky of the scene environment
+        this._environmentTarget = {
+            setParameter: (name, value) => scope.resolve(name).setValue(value)
+        };
+
+        // identifies the shader the materials were built with for the scene environment
+        this._environmentShaderKey = '';
         this.pcssDiskSamplesId = scope.resolve('pcssDiskSamples[0]');
         this.pcssSphereSamplesId = scope.resolve('pcssSphereSamples[0]');
         this.screenSizeId = scope.resolve('screen_size');
@@ -165,14 +174,16 @@ class ForwardRenderer extends Renderer {
         }
         this.ambientId.setValue(ambientUniform);
 
-        this.skyboxIntensityId.setValue(scene.physicalUnits ? scene.skyboxLuminance : scene.skyboxIntensity);
-        this.cubeMapRotationMatrixId.setValue(scene._skyboxRotationMat3.data);
+        const { environment } = scene;
+        this.skyboxIntensityId.setValue(scene.physicalUnits ? environment.luminance : environment.intensity);
+        this.cubeMapRotationMatrixId.setValue(environment.rotationMatrix.data);
 
-        // the scene environment textures, sampled by materials without an environment of their own:
-        // the textures of the image sky of the scene environment, its scene_envAtlas and
-        // scene_skybox, set here for every view, and the skybox reflected alone without an atlas
-        this.sceneEnvAtlasId.setValue(scene.envAtlas);
-        this.sceneSkyboxId.setValue(scene.skybox);
+        // the values of the sky of the scene environment, read by the materials without an
+        // environment of their own, set here for every view. The textures of an image sky, which can
+        // be missing, are released first, so a texture no longer used is not kept
+        this.sceneEnvAtlasId.setValue(null);
+        this.sceneSkyboxId.setValue(null);
+        environment.sky?.setParameters(this._environmentTarget, ENVIRONMENT_SKY_PREFIX);
     }
 
     /**
@@ -830,6 +841,14 @@ class ForwardRenderer extends Renderer {
                     Debug.warnOnce('The scene has a sky to draw, which is drawn by featureBackground: add it to AppOptions#features, or set scene.sky.enabled to false to only light the scene with its environment.');
                 }
             });
+        }
+
+        // the sky of the environment, or its textures, can be replaced at any time. The materials
+        // include its shader, or reflect the skybox alone, and are rebuilt when that changes
+        const environmentShaderKey = `${scene.environment.sky?.shaderKey ?? ''}${scene._reflectedSkybox ? '_reflected' : ''}`;
+        if (this._environmentShaderKey !== environmentShaderKey) {
+            this._environmentShaderKey = environmentShaderKey;
+            scene.updateShaders = true;
         }
 
         // update layer composition

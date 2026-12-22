@@ -5,12 +5,13 @@ import { Vec3 } from '../core/math/vec3.js';
 import { Quat } from '../core/math/quat.js';
 import { math } from '../core/math/math.js';
 import { Mat3 } from '../core/math/mat3.js';
-import { Mat4 } from '../core/math/mat4.js';
-import { PIXELFORMAT_RGBA8, ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR } from '../platform/graphics/constants.js';
+import { PIXELFORMAT_RGBA8 } from '../platform/graphics/constants.js';
 import { BAKE_COLORDIR, LAYERID_IMMEDIATE } from './constants.js';
 import { LightingParams } from './lighting/lighting-params.js';
 import { Sky } from './skybox/sky.js';
+import { Environment } from './sky/environment.js';
 import { ImageSky } from './sky/image-sky.js';
+import { setSkyRotationMatrix } from './sky/sky-rotation.js';
 import { Immediate } from './immediate/immediate.js';
 import { FogParams } from './fog-params.js';
 
@@ -30,9 +31,9 @@ import { FogParams } from './fog-params.js';
  *
  * Each application has one at {@link AppBase#scene}. The scene owns the rendering setup that is
  * not tied to a single entity: the {@link layers} composition that decides render order; the
- * lighting environment through {@link ambientLight}, {@link skybox}, {@link envAtlas} and the
- * {@link sky} and {@link lighting} parameter objects; {@link exposure}, or {@link physicalUnits}
- * in its place, for overall brightness; the lightmapping settings; and the fog described below.
+ * lighting environment through {@link environment}, {@link ambientLight}, {@link skybox},
+ * {@link envAtlas} and the {@link sky} and {@link lighting} parameter objects; {@link exposure},
+ * or {@link physicalUnits} in its place, for overall brightness; the lightmapping settings; and the fog described below.
  *
  * The scene fires `prerender` and `postrender` for each camera that renders it, and `precull`
  * and `postcull` around visibility culling. Per-frame work that needs to know the camera belongs
@@ -266,29 +267,19 @@ class Scene extends EventHandler {
     physicalUnits = false;
 
     /**
-     * Environment lighting atlas
-     *
-     * @type {Texture|null}
+     * @type {Environment}
      * @private
      */
-    _envAtlas = null;
+    _environment = new Environment();
 
     /**
-     * The skybox cubemap as set by user (gets used when skyboxMip === 0)
-     *
-     * @type {Texture|null}
-     * @private
-     */
-    _skyboxCubeMap = null;
-
-    /**
-     * The sky of the scene environment, made of the skybox and the environment lighting atlas, which
-     * lights the materials using the scene environment.
+     * The sky made of {@link skybox} and {@link envAtlas}, which setting them assigns to the
+     * environment.
      *
      * @type {ImageSky}
-     * @ignore
+     * @private
      */
-    _environmentSky = new ImageSky();
+    _skyboxSky = new ImageSky();
 
     /**
      * The fog parameters.
@@ -343,7 +334,6 @@ class Scene extends EventHandler {
 
         this._skyboxRotation = new Quat();
         this._skyboxRotationMat3 = new Mat3();
-        this._skyboxRotationMat4 = new Mat4();
 
         // ambient light lightmapping properties
         this._ambientBakeNumSamples = 1;
@@ -480,6 +470,48 @@ class Scene extends EventHandler {
     }
 
     /**
+     * Gets the {@link Environment} that lights the scene.
+     *
+     * The {@link envAtlas}, {@link skybox}, {@link skyboxIntensity}, {@link skyboxLuminance} and
+     * {@link skyboxRotation} properties set it as well, together with the sky drawn behind the
+     * scene. The last one set is used.
+     *
+     * @type {Environment}
+     */
+    get environment() {
+        return this._environment;
+    }
+
+    /**
+     * Assigns the sky made of the skybox and the environment atlas to the environment, after a
+     * texture was set. Removing a texture leaves another sky given to the environment alone, and
+     * removing both leaves the environment without a sky.
+     *
+     * @param {Texture|null} texture - The texture set.
+     * @private
+     */
+    _assignSkyboxSky(texture) {
+        const { _skyboxSky, _environment } = this;
+        if (texture) {
+            _environment.sky = _skyboxSky;
+        } else if (_environment.sky === _skyboxSky && !_skyboxSky.envLighting && !_skyboxSky.skyCubemap) {
+            _environment.sky = null;
+        }
+    }
+
+    /**
+     * The skybox reflected as it is by the materials, when it is set without an environment atlas,
+     * or null.
+     *
+     * @type {Texture|null}
+     * @ignore
+     */
+    get _reflectedSkybox() {
+        const sky = this._skyboxSky;
+        return this._environment.sky === sky && !sky.envLighting ? sky.skyCubemap : null;
+    }
+
+    /**
      * Sets the environment lighting atlas: prefiltered mip levels of the environment packed into a
      * single equirectangular texture. To build one from an equirectangular or cubemap source, use
      * {@link EnvLightingGenerator.createLighting}; a raw HDR texture assigned here will not light the
@@ -488,21 +520,11 @@ class Scene extends EventHandler {
      * @type {Texture|null}
      */
     set envAtlas(value) {
-        if (value !== this._envAtlas) {
-            this._envAtlas = value;
-            this._environmentSky.envLighting = value;
-
-            // make sure required options are set up on the texture
-            if (value) {
-                value.addressU = ADDRESS_CLAMP_TO_EDGE;
-                value.addressV = ADDRESS_CLAMP_TO_EDGE;
-                value.minFilter = FILTER_LINEAR;
-                value.magFilter = FILTER_LINEAR;
-                value.mipmaps = false;
-            }
-
+        if (value !== this._skyboxSky.envLighting) {
+            this._skyboxSky.envLighting = value;
             this.updateShaders = true;
         }
+        this._assignSkyboxSky(value);
     }
 
     /**
@@ -511,7 +533,7 @@ class Scene extends EventHandler {
      * @type {Texture|null}
      */
     get envAtlas() {
-        return this._envAtlas;
+        return this._skyboxSky.envLighting;
     }
 
     /**
@@ -642,11 +664,11 @@ class Scene extends EventHandler {
      * @type {Texture|null}
      */
     set skybox(value) {
-        if (value !== this._skyboxCubeMap) {
-            this._skyboxCubeMap = value;
-            this._environmentSky.skyCubemap = value;
+        if (value !== this._skyboxSky.skyCubemap) {
+            this._skyboxSky.skyCubemap = value;
             this.updateShaders = true;
         }
+        this._assignSkyboxSky(value);
     }
 
     /**
@@ -655,7 +677,7 @@ class Scene extends EventHandler {
      * @type {Texture|null}
      */
     get skybox() {
-        return this._skyboxCubeMap;
+        return this._skyboxSky.skyCubemap;
     }
 
     /**
@@ -667,6 +689,7 @@ class Scene extends EventHandler {
         // a uniform set every frame, which neither the sky nor the shaders of the materials
         // need to be rebuilt for
         this._skyboxIntensity = value;
+        this._environment.intensity = value;
     }
 
     /**
@@ -689,6 +712,7 @@ class Scene extends EventHandler {
     set skyboxLuminance(value) {
         // a uniform set every frame, like skyboxIntensity
         this._skyboxLuminance = value;
+        this._environment.luminance = value;
     }
 
     /**
@@ -753,18 +777,12 @@ class Scene extends EventHandler {
      * @type {Quat}
      */
     set skyboxRotation(value) {
+        this._environment.rotation = value;
         if (!this._skyboxRotation.equals(value)) {
-
-            const isIdentity = value.equals(Quat.IDENTITY);
             this._skyboxRotation.copy(value);
 
             // the shaders always apply the rotation, so changing it only updates the matrix uniform
-            if (isIdentity) {
-                this._skyboxRotationMat3.setIdentity();
-            } else {
-                this._skyboxRotationMat4.setTRS(Vec3.ZERO, value, Vec3.ONE);
-                this._skyboxRotationMat3.invertMat4(this._skyboxRotationMat4);
-            }
+            setSkyRotationMatrix(value, this._skyboxRotationMat3);
         }
     }
 
@@ -849,12 +867,13 @@ class Scene extends EventHandler {
 
     // get the actual texture to use for skybox rendering
     _getSkyboxTex() {
+        const { envAtlas, skybox } = this;
         if (this._skyboxMip) {
             // blurry skybox from the env atlas
-            return this._envAtlas || this._skyboxCubeMap;
+            return envAtlas || skybox;
         }
 
-        return this._skyboxCubeMap || this._envAtlas;
+        return skybox || envAtlas;
     }
 
     /**

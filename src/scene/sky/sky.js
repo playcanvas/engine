@@ -89,6 +89,7 @@ class Sky {
      * of levels can be given as `level / blurLevels`.
      *
      * @type {number}
+     * @ignore
      */
     get blurLevels() {
         return ENVATLAS_LEVELS;
@@ -136,6 +137,8 @@ class Sky {
 
     /**
      * Releases the resources the sky owns.
+     *
+     * @ignore
      */
     destroy() {
     }

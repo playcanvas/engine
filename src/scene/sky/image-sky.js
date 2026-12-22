@@ -1,3 +1,4 @@
+import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR } from '../../platform/graphics/constants.js';
 import { ChunkUtils } from '../shader-lib/chunk-utils.js';
 import { ShaderChunks } from '../shader-lib/shader-chunks.js';
 import { Sky } from './sky.js';
@@ -8,21 +9,26 @@ import { Sky } from './sky.js';
  */
 
 /**
- * A sky made of textures: a sharp cubemap displayed without blur, and environment lighting, the
- * prefiltered atlas that lights the scene and provides the blurred levels. Either can be missing:
- * without a cubemap level 0 of the environment lighting is displayed, and without environment
- * lighting the cubemap is displayed at any blur, and the sky lights nothing. The chunk names the
- * textures `{SKY}_skybox` and `{SKY}_envAtlas`.
+ * A sky made of textures: prefiltered environment lighting, which lights the scene, and a sharp
+ * cubemap, blended into the sharp reflections. Assign it to {@link Environment#sky} to light the
+ * scene. Without environment lighting it lights nothing.
  *
- * @ignore
+ * Both textures are made from a loaded image by {@link EnvLightingGenerator}. The sky does not own
+ * them: destroy them when they are no longer used. They can be replaced at any time.
+ *
+ * @category Graphics
+ * @example
+ * // light the scene from a loaded .hdr
+ * const hdr = hdrAsset.resource;
+ * app.scene.environment.sky = new ImageSky({
+ *     envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: hdr }),
+ *     skyCubemap: EnvLightingGenerator.createSkyCubemap(hdr)
+ * });
  */
 class ImageSky extends Sky {
-    /**
-     * The prefiltered environment lighting atlas, or null.
-     *
-     * @type {Texture|null}
-     */
-    envLighting = null;
+    // The chunk names the textures `{SKY}_skybox` and `{SKY}_envAtlas`. When drawn, the cubemap is
+    // displayed without blur, and the levels of the environment lighting with it. Without a cubemap
+    // level 0 of the lighting is displayed, and without lighting the cubemap at any blur.
 
     /**
      * The sharp cubemap, or null.
@@ -30,6 +36,12 @@ class ImageSky extends Sky {
      * @type {Texture|null}
      */
     skyCubemap = null;
+
+    /**
+     * @type {Texture|null}
+     * @private
+     */
+    _envLighting = null;
 
     /**
      * The defines of the chunk, rebuilt when the shader key changes.
@@ -56,9 +68,13 @@ class ImageSky extends Sky {
     _names = new Map();
 
     /**
+     * Creates a new ImageSky.
+     *
      * @param {object} [options] - The textures of the sky.
-     * @param {Texture|null} [options.envLighting] - The prefiltered environment lighting atlas.
-     * @param {Texture|null} [options.skyCubemap] - The sharp cubemap.
+     * @param {Texture|null} [options.envLighting] - The prefiltered environment lighting, see
+     * {@link EnvLightingGenerator.createLighting}.
+     * @param {Texture|null} [options.skyCubemap] - The sharp cubemap, see
+     * {@link EnvLightingGenerator.createSkyCubemap}.
      */
     constructor({ envLighting = null, skyCubemap = null } = {}) {
         super();
@@ -66,18 +82,51 @@ class ImageSky extends Sky {
         this.skyCubemap = skyCubemap;
     }
 
+    /**
+     * Sets the prefiltered environment lighting, or null.
+     *
+     * @type {Texture|null}
+     */
+    set envLighting(value) {
+        if (value !== this._envLighting) {
+            this._envLighting = value;
+
+            // the options its regions are sampled with
+            if (value) {
+                value.addressU = ADDRESS_CLAMP_TO_EDGE;
+                value.addressV = ADDRESS_CLAMP_TO_EDGE;
+                value.minFilter = FILTER_LINEAR;
+                value.magFilter = FILTER_LINEAR;
+                value.mipmaps = false;
+            }
+        }
+    }
+
+    /**
+     * Gets the prefiltered environment lighting, or null.
+     *
+     * @type {Texture|null}
+     */
+    get envLighting() {
+        return this._envLighting;
+    }
+
+    /** @ignore */
     get providesAmbient() {
         return !!this.envLighting;
     }
 
+    /** @ignore */
     get providesReflections() {
         return !!this.envLighting;
     }
 
+    /** @ignore */
     get providesBlur() {
         return true;
     }
 
+    /** @ignore */
     get shaderKey() {
         const { envLighting, skyCubemap } = this;
         return `image_${skyCubemap ? skyCubemap.encoding : '-'}_${envLighting ? envLighting.encoding : '-'}`;
@@ -87,6 +136,7 @@ class ImageSky extends Sky {
      * @param {GraphicsDevice} device - The graphics device.
      * @param {string} shaderLanguage - The language of the chunk, GLSL or WGSL.
      * @returns {string|undefined} The chunk, or undefined if the device has none in the language.
+     * @ignore
      */
     getChunk(device, shaderLanguage) {
         return ShaderChunks.get(device, shaderLanguage).get('imageSkyPS');
@@ -94,6 +144,7 @@ class ImageSky extends Sky {
 
     /**
      * @type {Map<string, string|boolean>}
+     * @ignore
      */
     get defines() {
         const key = this.shaderKey;
@@ -119,6 +170,7 @@ class ImageSky extends Sky {
      * @param {{ setParameter: (name: string, value: any) => void }} target - Receives the values,
      * such as the material including the sky.
      * @param {string} prefix - The prefix the chunk of the sky is included with.
+     * @ignore
      */
     setParameters(target, prefix) {
         let names = this._names.get(prefix);

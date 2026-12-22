@@ -3,7 +3,7 @@ attribute vec4 aPosition;
 
 uniform mat4 matrix_view;
 uniform mat4 matrix_projectionSkybox;
-uniform mat3 cubeMapRotationMatrix;
+uniform mat3 skyRotation;
 
 varying vec3 vViewDir;
 
@@ -50,7 +50,7 @@ void main(void) {
         );
 
         // into the world with the transpose of the rotation of the view, then into the sky
-        vViewDir = (viewDir * mat3(view)) * cubeMapRotationMatrix;
+        vViewDir = (viewDir * mat3(view)) * skyRotation;
 
         #ifdef SKY_FISHEYE
             // the fragment shader rebuilds the direction from the clip position before the flip of
