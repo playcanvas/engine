@@ -61,13 +61,18 @@ import { TextureView } from './texture-view.js';
  * @property {number} [sourceY] - The top edge of the part of a browser source written.
  * @property {boolean} [flipY] - Whether a browser source is flipped vertically.
  * @property {boolean} [premultiplyAlpha] - Whether the color of a browser source is premultiplied
- * by its alpha.
+ * by its alpha, or undefined when the texture wrote the source with the premultiplied alpha
+ * {@link Texture#premultiplyAlpha} specifies, which it follows when written again.
  * @ignore
  */
 
 // the key of the CPU copy entry of a mip level of a cubemap face or array layer (0 for other
 // textures), as textures have fewer than 32 mip levels
 const cpuKey = (mipLevel, layer) => layer * 32 + mipLevel;
+
+// the write options the texture creates to write a browser source with the premultiplied alpha
+// Texture#premultiplyAlpha specifies, which the CPU copy keeps as following that property
+const inheritedAlphaOptions = new WeakSet();
 
 let id = 0;
 
@@ -1336,11 +1341,12 @@ class Texture {
         const layered = this._cubemap || this.array;
         const layers = this._layerCount;
         const count = Math.min(levels.length, this._numLevels);
+        const fullChain = count >= this._numLevels;
         for (let mipLevel = 0; mipLevel < count; mipLevel++) {
             const level = levels[mipLevel];
             if (level) {
                 for (let layer = 0; layer < layers; layer++) {
-                    this._writeLevel(layered ? level[layer] : level, null, mipLevel, layer, count);
+                    this._writeLevel(layered ? level[layer] : level, null, mipLevel, layer, fullChain);
                 }
             }
         }
@@ -1348,19 +1354,28 @@ class Texture {
 
     /**
      * Writes the CPU copy to the texture, each browser source with the options it was written
-     * with, as `_writeLevels` writes levels.
+     * with. Mip level 0 generates the mipmaps unless the copy holds every mip level of every face
+     * or layer, and the kept mip levels above it are written over the generated ones.
      *
      * @private
      */
     _writeCpuData() {
         const cpuData = /** @type {Map<number, CpuEntry>} */ (this._cpuData);
         const layers = this._layerCount;
-        const count = Math.min(this.cpuLevelCount, this._numLevels);
+        const numLevels = this._numLevels;
+        let fullChain = true;
+        for (let mipLevel = 0; fullChain && mipLevel < numLevels; mipLevel++) {
+            for (let layer = 0; fullChain && layer < layers; layer++) {
+                fullChain = !!cpuData.get(cpuKey(mipLevel, layer))?.data;
+            }
+        }
+
+        const count = Math.min(this.cpuLevelCount, numLevels);
         for (let mipLevel = 0; mipLevel < count; mipLevel++) {
             for (let layer = 0; layer < layers; layer++) {
                 const entry = cpuData.get(cpuKey(mipLevel, layer));
                 if (entry) {
-                    this._writeLevel(entry.data, ArrayBuffer.isView(entry.data) ? null : entry, mipLevel, layer, count);
+                    this._writeLevel(entry.data, ArrayBuffer.isView(entry.data) ? null : entry, mipLevel, layer, fullChain);
                 }
             }
         }
@@ -1387,18 +1402,22 @@ class Texture {
      * with, or null for the premultiplied alpha the texture specifies.
      * @param {number} mipLevel - The mip level.
      * @param {number} layer - The cubemap face or array layer, 0 for other textures.
-     * @param {number} count - The number of mip levels written.
+     * @param {boolean} fullChain - Whether the set holds every mip level of the texture.
      * @private
      */
-    _writeLevel(data, entry, mipLevel, layer, count) {
+    _writeLevel(data, entry, mipLevel, layer, fullChain) {
         if (data && isSourceReady(data)) {
-            const options = entry ? {
-                sourceX: entry.sourceX,
-                sourceY: entry.sourceY,
-                flipY: entry.flipY,
-                premultiplyAlpha: entry.premultiplyAlpha
-            } : this._sourceOptions(data);
-            if (mipLevel > 0 || count >= this._numLevels) {
+            let options;
+            if (entry) {
+                options = entry.premultiplyAlpha === undefined ? this._sourceOptions(data) :
+                    { premultiplyAlpha: entry.premultiplyAlpha };
+                options.sourceX = entry.sourceX;
+                options.sourceY = entry.sourceY;
+                options.flipY = entry.flipY;
+            } else {
+                options = this._sourceOptions(data);
+            }
+            if (mipLevel > 0 || fullChain) {
                 options.mipLevel = mipLevel;
             }
             if (this._cubemap) {
@@ -1412,15 +1431,17 @@ class Texture {
 
     /**
      * The write options of a browser source written by the texture itself: the premultiplied
-     * alpha the texture specifies.
+     * alpha the texture specifies, which the CPU copy keeps as following the texture.
      *
      * @param {TextureData|TextureSource} data - The data or browser source.
      * @returns {object} The write options.
      * @private
      */
     _sourceOptions(data) {
-        return (this._premultiplyAlpha && !ArrayBuffer.isView(data) && !isInstance(data, 'VideoFrame')) ?
+        const options = (this._premultiplyAlpha && !ArrayBuffer.isView(data) && !isInstance(data, 'VideoFrame')) ?
             { premultiplyAlpha: true } : {};
+        inheritedAlphaOptions.add(options);
+        return options;
     }
 
     /**
@@ -1448,12 +1469,19 @@ class Texture {
         const typed = ArrayBuffer.isView(source);
         if (x === 0 && y === 0 && width === levelWidth && height === levelHeight && depth === levelDepth) {
 
-            // a browser source is written again with its crop, orientation and alpha
+            // a browser source is written again with its crop, orientation and alpha, the alpha
+            // the texture specifies when it wrote the source with that
             if (typed) {
                 cpuData.set(key, { data: source });
             } else {
                 const { sourceX, sourceY, flipY, premultiplyAlpha } = options;
-                cpuData.set(key, { data: source, sourceX, sourceY, flipY, premultiplyAlpha: !!premultiplyAlpha });
+                cpuData.set(key, {
+                    data: source,
+                    sourceX,
+                    sourceY,
+                    flipY,
+                    premultiplyAlpha: inheritedAlphaOptions.has(options) ? undefined : !!premultiplyAlpha
+                });
             }
             return;
         }

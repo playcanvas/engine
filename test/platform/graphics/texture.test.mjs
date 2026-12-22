@@ -306,6 +306,46 @@ describe('Texture', function () {
             texture.destroy();
         });
 
+        it('writes a source the texture wrote again with the premultiplied alpha it specifies now', function () {
+            global.HTMLCanvasElement = window.HTMLCanvasElement;
+            const texture = createTexture();
+            const alphas = [];
+            texture.impl.writeImage = (d, source, region, sourceX, sourceY, flipY, premultiplyAlpha) => alphas.push(premultiplyAlpha);
+            const canvas = document.createElement('canvas');
+            canvas.width = 4;
+            canvas.height = 4;
+            texture.setSource(canvas);
+            texture.premultiplyAlpha = true;
+            texture.premultiplyAlpha = false;
+
+            // a source written with its own alpha keeps it
+            texture.write(canvas, { premultiplyAlpha: true });
+            texture.premultiplyAlpha = true;
+            texture.premultiplyAlpha = false;
+            expect(alphas).to.deep.equal([false, true, false, true, true, true]);
+            delete global.HTMLCanvasElement;
+            texture.destroy();
+        });
+
+        it('generates the mipmaps from mip level 0 when mip levels between the kept ones are missing', function () {
+            const texture = createTexture({ mipmaps: true });
+            const calls = [];
+            texture.impl.writeData = (d, data, region) => calls.push(region.mipLevel);
+            texture.impl.generateMipmaps = () => calls.push('mipmaps');
+            texture.write(new Uint8Array(4 * 4 * 4));
+            texture.write(new Uint8Array(4), { mipLevel: 2 });
+            calls.length = 0;
+            texture.restoreContent();
+            expect(calls).to.deep.equal([0, 'mipmaps', 2]);
+
+            // with every mip level kept, the levels are written as they are
+            texture.write(new Uint8Array(2 * 2 * 4), { mipLevel: 1 });
+            calls.length = 0;
+            texture.restoreContent();
+            expect(calls).to.deep.equal([0, 1, 2]);
+            texture.destroy();
+        });
+
         it('writes back only the mip levels the texture has', function () {
             const levels = [new Uint8Array(4 * 4 * 4), new Uint8Array(2 * 2 * 4), new Uint8Array(4)];
             const texture = createTexture({ mipmaps: true, levels });
