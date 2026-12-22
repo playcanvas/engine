@@ -213,4 +213,25 @@ describe('WebglTexture storage', function () {
         other.impl.writeImage(device, video, { mipLevel: 0, layer: 0, x: 0, y: 0, width: 2, height: 2 }, 0, 0, false, false);
         expect(names()).to.deep.equal(['texSubImage2D']);
     });
+
+    it('creates the render targets using the texture again when it switches to mutable storage', function () {
+        const { texture, impl } = createTexture();
+        const other = createTexture();
+        const target = { depthBuffer: null, _colorBuffers: [texture], destroyFrameBuffers: sinon.spy() };
+        const unrelated = { depthBuffer: other.texture, _colorBuffers: [other.texture], destroyFrameBuffers: sinon.spy() };
+        device.targets = new Set([target, unrelated]);
+
+        impl.writeImage(device, document.createElement('video'), { mipLevel: 0, layer: 0, x: 0, y: 0, width: 4, height: 4 }, 0, 0, false, false);
+        expect(target.destroyFrameBuffers.calledOnce).to.be.true;
+        expect(unrelated.destroyFrameBuffers.called).to.be.false;
+    });
+
+    it('keeps the fixed-size storage for a video when mip levels above 0 were written', function () {
+        const { texture, impl } = createTexture({ mipmaps: true });
+        texture._maxWrittenMipLevel = 1;
+        calls.length = 0;
+        impl.writeImage(device, document.createElement('video'), { mipLevel: 0, layer: 0, x: 0, y: 0, width: 4, height: 4 }, 0, 0, false, false);
+        expect(names()).to.deep.equal(['texSubImage2D']);
+        expect(impl._mutable).to.be.false;
+    });
 });

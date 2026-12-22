@@ -97,7 +97,9 @@ class WebglTexture {
      * 0 by texImage2D: a video, which browsers write fastest that way (crbug.com/1511207), and an
      * upload stream, which avoids a stall of texSubImage2D on large uploads. The GL texture is
      * replaced, created with mutable storage when the texture is next bound, which loses its
-     * content, so this precedes a write of the whole of mip level 0.
+     * content, so this precedes a write of the whole of mip level 0, and only when no other mip
+     * level holds content to keep. The render targets using the texture are created again, to
+     * attach the new GL texture.
      *
      * @param {WebglGraphicsDevice} device - The graphics device.
      */
@@ -106,6 +108,13 @@ class WebglTexture {
             this.destroy(device);
             this._mutable = true;
             this.dirtyParameterFlags = TEXPROPERTY_ALL;
+
+            const texture = this.texture;
+            for (const target of device.targets) {
+                if (target.depthBuffer === texture || target._colorBuffers?.includes(texture)) {
+                    target.destroyFrameBuffers();
+                }
+            }
         }
     }
 
@@ -635,8 +644,9 @@ class WebglTexture {
             height === TextureUtils.calcLevelDimension(texture.height, mipLevel);
 
         // a video written whole to mip level 0 switches the texture to mutable storage, as browsers
-        // write a video fastest by texImage2D
-        if (full && mipLevel === 0 && !texture._cubemap && !texture.array &&
+        // write a video fastest by texImage2D, unless mip levels above 0 were written, which the
+        // switch would lose
+        if (full && mipLevel === 0 && !texture._cubemap && !texture.array && texture._maxWrittenMipLevel <= 0 &&
             typeof HTMLVideoElement !== 'undefined' && source instanceof HTMLVideoElement) {
             this.makeMutable(device);
         }
