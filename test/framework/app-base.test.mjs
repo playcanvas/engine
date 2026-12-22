@@ -235,107 +235,59 @@ describe('AppBase', function () {
             asset.once('change', resolve);
         });
 
-        it('loads the faces once the background draws the skybox sharp', async function () {
+        it('loads the faces and the lighting whatever the blur of the background', async function () {
             const { scene } = app;
             scene.background.setBlurLevel(2);
             const asset = createSkyboxAsset();
             app.setSkybox(asset);
             await loaded(asset);
-            app.render();
-            expect(asset.loadFaces).to.not.equal(true);
-            expect(scene.environment.sky).to.equal(scene.background.sky);
-            expect(scene.environment.sky.envLighting).to.not.equal(null);
-            expect(scene.environment.sky.skyCubemap).to.equal(null);
-            expect(scene.skybox).to.equal(null);
-            expect(scene.envAtlas).to.not.equal(null);
 
-            const facesLoaded = changed(asset);
-            scene.background.blur = 0;
-            app.render();
-            expect(asset.loadFaces).to.equal(true);
-            await facesLoaded;
-            expect(scene.background.sky.skyCubemap.cubemap).to.equal(true);
-            expect(scene.skybox).to.equal(scene.background.sky.skyCubemap);
+            const { sky } = scene.environment;
+            expect(scene.background.sky).to.equal(sky);
+            expect(sky.envLighting).to.not.equal(null);
+            expect(sky.skyCubemap.cubemap).to.equal(true);
+            expect(scene.skybox).to.equal(sky.skyCubemap);
+            expect(scene.envAtlas).to.equal(sky.envLighting);
 
             app.setSkybox(null);
             expect(scene.environment.sky).to.equal(null);
             expect(scene.background.sky).to.equal(null);
         });
 
-        it('loads the faces for the reflections while the background draws another sky, and keeps it', async function () {
+        it('adds the faces to an asset loaded without them, and keeps another background set meanwhile', async function () {
             const { scene } = app;
-            scene.background.setBlurLevel(2);
             const asset = createSkyboxAsset();
-            app.setSkybox(asset);
+            app.assets.load(asset);
             await loaded(asset);
+            expect(asset.resources[0]).to.equal(null);
 
-            const sky = new ImageSky();
-            scene.background.sky = sky;
-            app.render();
-            expect(asset.loadFaces).to.not.equal(true);
-
+            // the images of the faces load later, which leaves time to set another background
+            app.loader.getHandler('texture').imgParser.load = (url, callback) => {
+                setTimeout(() => callback(null, {}), 10);
+            };
             const facesLoaded = changed(asset);
-            scene.background.blur = 0;
-            app.render();
-            await facesLoaded;
-            expect(scene.environment.sky.skyCubemap.cubemap).to.equal(true);
+            app.setSkybox(asset);
+            const { sky } = scene.environment;
             expect(scene.background.sky).to.equal(sky);
+            expect(sky.envLighting).to.not.equal(null);
+            expect(sky.skyCubemap).to.equal(null);
+
+            const other = new ImageSky();
+            scene.background.sky = other;
+            await facesLoaded;
+            expect(scene.environment.sky).to.equal(sky);
+            expect(sky.skyCubemap.cubemap).to.equal(true);
+            expect(scene.background.sky).to.equal(other);
 
             // nor does removing the asset remove the other sky
             app.setSkybox(null);
             expect(scene.environment.sky).to.equal(null);
-            expect(scene.background.sky).to.equal(sky);
+            expect(scene.background.sky).to.equal(other);
 
             // setting an asset again assigns its sky to both
             app.setSkybox(asset);
-            expect(scene.environment.sky).to.not.equal(null);
-            expect(scene.background.sky).to.equal(scene.environment.sky);
-        });
-
-        it('loads the faces when the background becomes sharp after the load chose its textures', async function () {
-            const { scene } = app;
-
-            // the images load later, so that the mip level changes while the asset loads
-            const requested = [];
-            let onRequest;
-            const firstRequest = new Promise((resolve) => {
-                onRequest = resolve;
-            });
-            app.loader.getHandler('texture').imgParser.load = (url, callback) => {
-                requested.push(url);
-                onRequest();
-                setTimeout(() => callback(null, {}), 10);
-            };
-
-            scene.skyboxMip = 2;
-            const asset = createSkyboxAsset();
-            app.setSkybox(asset);
-
-            // change the mip level once the load has chosen its textures: the atlas, not the faces
-            await firstRequest;
-            expect(requested).to.have.lengthOf(1);
-            expect(asset.loading).to.equal(true);
-            scene.skyboxMip = 0;
-            app.render();
-
-            await loaded(asset);
-            expect(asset.loadFaces).to.equal(true);
-            await changed(asset);
-            expect(scene.skybox.cubemap).to.equal(true);
-            expect(requested).to.have.lengthOf(7);
-        });
-
-        it('stops following the blur of the background once the skybox is removed', async function () {
-            const { scene } = app;
-            scene.skyboxMip = 2;
-            const asset = createSkyboxAsset();
-            app.setSkybox(asset);
-            await loaded(asset);
-
-            app.setSkybox(null);
-            scene.skyboxMip = 0;
-            app.render();
-            expect(asset.loadFaces).to.not.equal(true);
+            expect(scene.environment.sky).to.equal(sky);
+            expect(scene.background.sky).to.equal(sky);
         });
     });
 
