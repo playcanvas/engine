@@ -620,13 +620,8 @@ export const PIXELFORMAT_LA8 = 2;
 export const PIXELFORMAT_RGB565 = 3;
 export const PIXELFORMAT_RGBA5551 = 4;
 export const PIXELFORMAT_RGBA4 = 5;
-
-/**
- * 24-bit RGB (8-bits for red channel, 8 for green and 8 for blue).
- *
- * @category Graphics
- */
 export const PIXELFORMAT_RGB8 = 6;
+export const PIXELFORMAT_SRGB8 = 19;
 
 /**
  * 32-bit RGBA (8-bits for red channel, 8 for green, 8 for blue with 8-bit alpha).
@@ -717,13 +712,6 @@ export const PIXELFORMAT_DEPTHSTENCIL = 17;
  * @category Graphics
  */
 export const PIXELFORMAT_RG11B10F = 18;
-
-/**
- * Color-only sRGB format.
- *
- * @category Graphics
- */
-export const PIXELFORMAT_SRGB8 = 19;
 
 /**
  * Color sRGB format with additional alpha channel.
@@ -1108,7 +1096,6 @@ export const pixelFormatInfo = new Map([
     // float formats
     [PIXELFORMAT_R8,            { name: 'R8', size: 1, ldr: true, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_RG8,           { name: 'RG8', size: 2, ldr: true, msaa: true, msaaResolve: true }],
-    [PIXELFORMAT_RGB8,          { name: 'RGB8', size: 4, ldr: true, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_RGBA8,         { name: 'RGBA8', size: 4, ldr: true, srgbFormat: PIXELFORMAT_SRGBA8, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_R16F,          { name: 'R16F', size: 2, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_RG16F,         { name: 'RG16F', size: 4, msaa: true, msaaResolve: true }],
@@ -1127,7 +1114,6 @@ export const pixelFormatInfo = new Map([
     [PIXELFORMAT_DEPTH16,       { name: 'DEPTH16', size: 2, msaa: true }],
     [PIXELFORMAT_DEPTHSTENCIL,  { name: 'DEPTHSTENCIL', size: 4, msaa: true }],
     [PIXELFORMAT_RG11B10F,       { name: 'RG11B10F', size: 4, msaa: true, msaaResolve: true }],
-    [PIXELFORMAT_SRGB8,         { name: 'SRGB8', size: 4, ldr: true, srgb: true }],
     [PIXELFORMAT_SRGBA8,        { name: 'SRGBA8', size: 4, ldr: true, srgb: true, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_BGRA8,         { name: 'BGRA8', size: 4, ldr: true, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_SBGRA8,        { name: 'SBGRA8', size: 4, ldr: true, srgb: true, msaa: true, msaaResolve: true }],

@@ -365,11 +365,11 @@ class RenderTarget {
      * provided. Incompatible with a scene depth grab pass (`sceneDepthMap`), a depth prepass, or any
      * depth resolve, as the depth cannot be sampled or copied out. Defaults to false.
      * @example
-     * // Create a 512x512x24-bit render target with a depth buffer
+     * // Create a 512x512x32-bit render target with a depth buffer
      * const colorBuffer = new Texture(graphicsDevice, {
      *     width: 512,
      *     height: 512,
-     *     format: PIXELFORMAT_RGB8
+     *     format: PIXELFORMAT_RGBA8
      * });
      * const renderTarget = new RenderTarget({
      *     colorBuffer: colorBuffer,

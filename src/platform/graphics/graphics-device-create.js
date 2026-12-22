@@ -34,11 +34,10 @@ import { createGraphicsDeviceFrom } from './graphics-device-create-core.js';
  * implement it differently:
  *
  * - {@link DEVICETYPE_WEBGL2}: forwarded as the WebGL `alpha` context attribute, so the browser
- * decides whether the drawing buffer actually has an alpha channel. When it does not, the device's
- * `backBufferFormat` becomes {@link PIXELFORMAT_RGB8} rather than {@link PIXELFORMAT_RGBA8}, which
- * also changes the format of the scene color grab pass.
+ * decides whether the drawing buffer actually has an alpha channel. When it does not, the scene
+ * color grab pass reads its alpha as 1.
  * - {@link DEVICETYPE_WEBGPU}: selects the canvas alpha mode ('premultiplied' when true, 'opaque'
- * when false). The backbuffer always has an alpha channel, so `backBufferFormat` is unaffected and
+ * when false). The backbuffer always has an alpha channel, and
  * 'opaque' simply tells the compositor to ignore the alpha that is already there.
  *
  * Compositing is premultiplied on both backends, so a transparent canvas needs a camera

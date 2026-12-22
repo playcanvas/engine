@@ -209,11 +209,7 @@ const getTextureDeclarationType = (viewDimension, sampleType, multisampled = fal
 };
 
 // reverse of gpuTextureFormats: WGSL/GPU storage format string -> PIXELFORMAT. Built once, used to
-// reflect storage texture declarations. Several PIXELFORMATs can map to the same string (e.g. RGB8
-// and RGBA8 both -> 'rgba8unorm'); last-wins so the canonical/most-common format wins (RGBA8 over
-// RGB8 with the current table). This matches what callers pass to a hand-authored
-// BindStorageTextureFormat, avoiding a needless split of the bind group layout / pipeline cache
-// (whose key uses the numeric PIXELFORMAT, even though the GPUTextureFormat string is identical).
+// reflect storage texture declarations. Each string is mapped to by a single PIXELFORMAT.
 const gpuFormatToPixelFormat = new Map();
 gpuTextureFormats.forEach((str, pixelFormat) => {
     if (str) {

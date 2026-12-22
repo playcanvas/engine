@@ -177,6 +177,16 @@ describe('WebglTexture storage', function () {
         expect(names()).to.deep.equal(['texSubImage2D']);
     });
 
+    it('allocates an opaque RGBA8 texture as RGB8', function () {
+        const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 4, height: 4, mipmaps: false });
+        texture._opaque = true;
+        const impl = new WebglTexture(texture);
+        impl.initialize(device, texture);
+        impl.allocate(device);
+        expect(texture.format).to.equal(PIXELFORMAT_RGBA8);
+        expect(calls).to.deep.equal([['createTexture'], ['texStorage2D', 'TEXTURE_2D', 1, 'RGB8', 4, 4]]);
+    });
+
     it('allocates fixed-size storage of cubemaps, array and volume textures', function () {
         createTexture({ cubemap: true });
         createTexture({ array: true, arrayLength: 3 });

@@ -4,6 +4,7 @@ import { PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8 } from '../../../src/platform/gr
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { RenderTarget } from '../../../src/platform/graphics/render-target.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
+import { WebglGraphicsDevice } from '../../../src/platform/graphics/webgl/webgl-graphics-device.js';
 import { WebglRenderTarget } from '../../../src/platform/graphics/webgl/webgl-render-target.js';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -14,6 +15,9 @@ describe('WebglRenderTarget', function () {
 
     /** @type {Array<Array<*>>} */
     let calls;
+
+    // the number of alpha bits the canvas reports
+    let alphaBits;
 
     beforeEach(function () {
         jsdomSetup();
@@ -26,6 +30,9 @@ describe('WebglRenderTarget', function () {
         const counts = {};
         device.gl = new Proxy({}, {
             get(target, name) {
+                if (name === 'getParameter') {
+                    return () => alphaBits;
+                }
                 if (typeof name === 'string' && /^[a-z]/.test(name)) {
                     return (...args) => {
                         calls.push([name, ...args]);
@@ -74,5 +81,30 @@ describe('WebglRenderTarget', function () {
 
         target.destroy();
         colorBuffers.forEach(texture => texture.destroy());
+    });
+
+    describe('multi-sampled back buffer', function () {
+
+        const canvas = { name: 'canvas' };
+
+        // recreates the back buffer of the device as multi-sampled, on a canvas with or without alpha
+        const createBackBuffer = (alpha) => {
+            device.backBuffer.destroy();
+            device.createRenderTargetImpl = () => new WebglRenderTarget();
+            device.samples = 4;
+            WebglGraphicsDevice.prototype.createBackbuffer.call(device, canvas);
+            alphaBits = alpha ? 8 : 0;
+            WebglGraphicsDevice.prototype.updateBackbufferFormat.call(device, canvas);
+            device.backBuffer.impl.init(device, device.backBuffer);
+        };
+
+        [[true, 'RGBA8'], [false, 'RGB8']].forEach(([alpha, format]) => {
+            it(`is ${format} on a canvas ${alpha ? 'with' : 'without'} alpha, and is reported as RGBA8`, function () {
+                createBackBuffer(alpha);
+                expect(device.backBufferFormat).to.equal(PIXELFORMAT_RGBA8);
+                const storage = calls.find(call => call[0] === 'renderbufferStorageMultisample');
+                expect(storage[3]).to.equal(format);
+            });
+        });
     });
 });

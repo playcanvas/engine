@@ -8,6 +8,7 @@ import {
     FILTER_LINEAR, FILTER_LINEAR_MIPMAP_LINEAR, MIPMAPFILTER_BOX, MIPMAPFILTER_NONE,
     FUNC_LESS,
     PIXELFORMAT_RGBA8, PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
+    PIXELFORMAT_RGB8, PIXELFORMAT_SRGB8,
     TEXHINT_SHADOWMAP, TEXHINT_ASSET, TEXHINT_LIGHTMAP,
     TEXTURELOCK_WRITE,
     TEXTUREPROJECTION_NONE, TEXTUREPROJECTION_CUBE,
@@ -285,6 +286,15 @@ class Texture {
     _storage = false;
 
     /**
+     * True to allocate an RGBA8 texture as RGB8 on WebGL, for the texture the back buffer of a
+     * canvas without alpha is copied to, as WebGL only resolves a multi-sampled buffer to the same
+     * format. Set before the texture is first used. Ignored on WebGPU.
+     *
+     * @ignore
+     */
+    _opaque = false;
+
+    /**
      * The number of MSAA samples of the texture, 1 if not multisampled.
      *
      * @type {number}
@@ -314,7 +324,6 @@ class Texture {
      *
      * - {@link PIXELFORMAT_R8}
      * - {@link PIXELFORMAT_RG8}
-     * - {@link PIXELFORMAT_RGB8}
      * - {@link PIXELFORMAT_RGBA8}
      * - {@link PIXELFORMAT_DXT1}
      * - {@link PIXELFORMAT_DXT3}
@@ -423,11 +432,11 @@ class Texture {
      * texture with a format that supports multisampling, cannot be a storage texture, and has no
      * mipmaps (the mipmaps option is ignored). Defaults to 1.
      * @example
-     * // Create a 8x8x24-bit texture
+     * // Create a 8x8x32-bit texture
      * const texture = new Texture(graphicsDevice, {
      *     width: 8,
      *     height: 8,
-     *     format: PIXELFORMAT_RGB8
+     *     format: PIXELFORMAT_RGBA8
      * });
      *
      * // Fill the texture with a gradient
@@ -461,6 +470,8 @@ class Texture {
             'PIXELFORMAT_A8, PIXELFORMAT_L8 and PIXELFORMAT_LA8 are removed, use PIXELFORMAT_R8 or PIXELFORMAT_RG8 instead, and read the red and green channels in shaders.', options);
         Debug.assert(format !== PIXELFORMAT_RGB565 && format !== PIXELFORMAT_RGBA5551 && format !== PIXELFORMAT_RGBA4,
             'PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551 and PIXELFORMAT_RGBA4 are removed, use PIXELFORMAT_RGBA8 instead.', options);
+        Debug.assert(format !== PIXELFORMAT_RGB8 && format !== PIXELFORMAT_SRGB8,
+            'PIXELFORMAT_RGB8 and PIXELFORMAT_SRGB8 are removed, use PIXELFORMAT_RGBA8 or PIXELFORMAT_SRGBA8 instead.', options);
         this._format = options.srgb ? pixelFormatLinearToGamma(format) : format;
         this._compressed = isCompressedPixelFormat(this._format);
         this._integerFormat = isIntegerPixelFormat(this._format);
@@ -1135,7 +1146,6 @@ class Texture {
      *
      * - {@link PIXELFORMAT_R8}
      * - {@link PIXELFORMAT_RG8}
-     * - {@link PIXELFORMAT_RGB8}
      * - {@link PIXELFORMAT_RGBA8}
      * - {@link PIXELFORMAT_DXT1}
      * - {@link PIXELFORMAT_DXT3}

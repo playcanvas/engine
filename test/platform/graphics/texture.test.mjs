@@ -5,6 +5,7 @@ import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT1_SRGB,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ, isMultisampleCapablePixelFormat,
     PIXELFORMAT_DEPTH, PIXELFORMAT_R32U, PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8,
+    PIXELFORMAT_RGB8, PIXELFORMAT_SRGB8,
     PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4, MIPMAPFILTER_GAUSSIAN, MIPMAPFILTER_NONE
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -65,7 +66,9 @@ describe('Texture', function () {
             ['PIXELFORMAT_LA8', PIXELFORMAT_LA8],
             ['PIXELFORMAT_RGB565', PIXELFORMAT_RGB565],
             ['PIXELFORMAT_RGBA5551', PIXELFORMAT_RGBA5551],
-            ['PIXELFORMAT_RGBA4', PIXELFORMAT_RGBA4]
+            ['PIXELFORMAT_RGBA4', PIXELFORMAT_RGBA4],
+            ['PIXELFORMAT_RGB8', PIXELFORMAT_RGB8],
+            ['PIXELFORMAT_SRGB8', PIXELFORMAT_SRGB8]
         ].forEach(([name, format]) => {
             it(`asserts on ${name}, and fails to create the texture`, function () {
                 const error = stub(console, 'error');
