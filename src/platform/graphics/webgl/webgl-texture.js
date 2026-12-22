@@ -664,7 +664,9 @@ class WebglTexture {
     /**
      * Generates mip levels of the texture, each from the mip level above it, see
      * {@link Texture#generateMipmaps}. This generates the mip levels of all faces / array layers,
-     * as WebGL cannot generate them for one only (#9688).
+     * as WebGL cannot generate them for one only (#9688). Nothing is generated for a texture whose
+     * GL texture is not created yet, as it was not written, rendered or copied to, so it has no
+     * content to generate the mip levels from.
      *
      * @param {WebglGraphicsDevice} device - The graphics device.
      * @param {number|undefined} layer - The cubemap face or array layer whose mip levels are
@@ -674,7 +676,9 @@ class WebglTexture {
      * @param {string} filter - The filter.
      */
     generateMipmaps(device, layer, baseMipLevel, mipLevelCount, filter) {
-        device.generateMipmaps(this.texture, baseMipLevel, mipLevelCount, filter);
+        if (this._glTexture) {
+            device.generateMipmaps(this.texture, baseMipLevel, mipLevelCount, filter);
+        }
     }
 
     copy(source, options) {

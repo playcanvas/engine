@@ -399,6 +399,14 @@ test('Gaussian mipmaps of a texture with fewer mip levels than the full chain', 
     return compare(color.subarray(0, 16 * 4), await t.read({ mipLevel: 1, immediate: true }), 1);
 });
 
+test('generateMipmaps: a texture not written yet', () => {
+    // nothing to generate from, and no GL error on WebGL, which creates its GL texture on first use
+    createTexture({ width: 4, height: 4, mipmaps: true }).generateMipmaps();
+    createTexture({ width: 4, height: 4, mipmaps: true, cubemap: true }).generateMipmaps({ face: 1 });
+    createTexture({ width: 4, height: 4, mipmaps: true, arrayLength: 2 }).generateMipmaps();
+    return Promise.resolve(null);
+});
+
 // last, as they lose the textures of the tests before them
 if (typeof deviceProps.debugLoseContext === 'function') {
     test('content written back after a context loss', async () => {

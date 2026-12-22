@@ -1843,6 +1843,10 @@ class Texture {
      * `mipLevel` is specified, even as 0, the application owns the mipmaps: it writes the other
      * levels itself, or generates them by {@link Texture#generateMipmaps}.
      *
+     * On WebGL, generating the mipmaps of a cubemap face or an array layer generates those of all
+     * faces or layers. To write many faces or layers, write them with `mipLevel: 0`, and call
+     * {@link Texture#generateMipmaps} once after the last one.
+     *
      * With {@link Texture#keepCpuCopy}, a write of a whole mip level is kept to write it again when
      * the texture is created again, for example after a lost context. A write of a region or of one
      * depth slice drops that mip level from the copy, and it is then not restored.

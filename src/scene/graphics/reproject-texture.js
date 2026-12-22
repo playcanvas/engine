@@ -5,7 +5,8 @@ import {
     FILTER_NEAREST,
     RENDERTARGET_ORIGIN_BOTTOM,
     TEXTUREPROJECTION_OCTAHEDRAL, TEXTUREPROJECTION_CUBE,
-    SEMANTIC_POSITION
+    SEMANTIC_POSITION,
+    MIPMAPFILTER_NONE
 } from '../../platform/graphics/constants.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { DeviceCache } from '../../platform/graphics/device-cache.js';
@@ -489,11 +490,14 @@ function reprojectTexture(source, target, options = {}) {
         device.scope.resolve('samplesTexInverseSize').setValue([1.0 / samplesTex.width, 1.0 / samplesTex.height]);
     }
 
+    // the faces are rendered without generating the mipmaps, which are generated once after them,
+    // as WebGL generates the mipmaps of all faces of a cubemap each time
     for (let f = 0; f < (target.cubemap ? 6 : 1); f++) {
         if (face === null || f === face) {
             const renderTarget = new RenderTarget({
                 colorBuffer: target,
                 face: f,
+                mipLevel: 0,
                 depth: false,
                 origin: RENDERTARGET_ORIGIN_BOTTOM
             });
@@ -510,6 +514,10 @@ function reprojectTexture(source, target, options = {}) {
 
             renderTarget.destroy();
         }
+    }
+
+    if (target.mipmaps && target.mipmapFilter !== MIPMAPFILTER_NONE) {
+        target.generateMipmaps(target.cubemap && face !== null ? { face } : undefined);
     }
 
     DebugGraphics.popGpuMarker(device);

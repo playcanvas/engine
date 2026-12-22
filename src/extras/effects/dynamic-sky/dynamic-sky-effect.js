@@ -1910,11 +1910,15 @@ class DynamicSkyEffect extends CameraFrameEffect {
                 mipmaps: true
             });
             this._lightingSource = source;
+
+            // the faces are rendered without generating the mipmaps, which are generated once after
+            // them, as WebGL generates the mipmaps of all faces of a cubemap each time
             for (let face = 0; face < 6; face++) {
                 this._faceTargets.push(new RenderTarget({
                     name: `DynamicSkyLightingFace${face}`,
                     colorBuffer: source,
                     face,
+                    mipLevel: 0,
                     depth: false,
                     origin: RENDERTARGET_ORIGIN_BOTTOM
                 }));
@@ -2119,6 +2123,7 @@ class DynamicSkyEffect extends CameraFrameEffect {
             bakePass.init(this._faceTargets[face]);
             bakePass.render();
         }
+        this._lightingSource.generateMipmaps();
 
         // the lighting source is rendered above, so only the prefilter step runs
         prefilterEnvLighting(this._lightingSource, atlas, {

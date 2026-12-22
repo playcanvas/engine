@@ -128,12 +128,15 @@ class LensFlareShapes {
             });
         }
 
+        // the layers are rendered without generating the mipmaps, which are generated once after
+        // them, as WebGL generates the mipmaps of all layers of a texture array each time
         this.layers.clear();
         for (let i = 0; i < shapes.length; i++) {
             const { name, texture } = shapes[i];
             this._copy(i, name, texture);
             this.layers.set(name, i);
         }
+        this.texture.generateMipmaps();
 
         this.version++;
     }
@@ -195,11 +198,12 @@ class LensFlareShapes {
             fragmentChunk: 'lensFlareShapePS'
         });
 
-        // render the texture into its layer; the mipmaps of the array are regenerated afterwards
+        // render the texture into its layer; the mipmaps of the array are generated after all layers
         const rt = new RenderTarget({
             name: `LensFlareShape-${name}`,
             colorBuffer: this.texture,
             layer,
+            mipLevel: 0,
             depth: false
         });
         drawQuadWithShader(device, rt, shader, undefined, undefined, 'LensFlareShapeCopy');
@@ -219,6 +223,7 @@ class LensFlareShapes {
             name: `LensFlareShape-${name}`,
             colorBuffer: this.texture,
             layer,
+            mipLevel: 0,
             depth: false
         });
         const pass = new RenderPass(this.device);
