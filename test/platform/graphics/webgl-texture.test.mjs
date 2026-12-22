@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_L8, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { WebglTexture } from '../../../src/platform/graphics/webgl/webgl-texture.js';
@@ -107,5 +107,110 @@ describe('WebglTexture write of an HTML element', function () {
         expect([texture.width, texture.height]).to.deep.equal([64, 16]);
         expect(draws()).to.deep.equal([[32, 32], [64, 16]]);
         texture.destroy();
+    });
+});
+
+describe('WebglTexture storage', function () {
+
+    /** @type {NullGraphicsDevice} */
+    let device;
+
+    /** @type {Array<Array<*>>} */
+    let calls;
+
+    beforeEach(function () {
+        jsdomSetup();
+        globalThis.HTMLVideoElement = window.HTMLVideoElement;
+        device = new NullGraphicsDevice(document.createElement('canvas'));
+
+        // a WebGL context recording its calls, its constants named as themselves
+        calls = [];
+        const gl = new Proxy({}, {
+            get(target, name) {
+                if (typeof name === 'string' && /^[a-z]/.test(name)) {
+                    return (...args) => {
+                        calls.push([name, ...args]);
+                        return {};
+                    };
+                }
+                return name;
+            }
+        });
+        Object.assign(device, {
+            gl,
+            textureUnits: [],
+            setUnpackFlipY() {},
+            setUnpackPremultiplyAlpha() {},
+            setUnpackAlignment() {}
+        });
+    });
+
+    afterEach(function () {
+        device.destroy();
+        device = null;
+        delete globalThis.HTMLVideoElement;
+        jsdomTeardown();
+    });
+
+    // a texture written by a WebglTexture, created and allocated when bound, as the device does
+    const createTexture = (options) => {
+        const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 4, height: 4, mipmaps: false, ...options });
+        const impl = new WebglTexture(texture);
+        impl._bindForWrite = () => {
+            if (!impl._glTexture) {
+                impl.initialize(device, texture);
+                impl.allocate(device);
+            }
+        };
+        impl._bindForWrite();
+        return { texture, impl };
+    };
+
+    const names = () => calls.map(call => call[0]).filter(name => name !== 'pixelStorei');
+
+    it('allocates fixed-size storage, and updates it by texSubImage', function () {
+        const { impl } = createTexture({ width: 16, height: 8, mipmaps: true });
+        expect(calls).to.deep.equal([['createTexture'], ['texStorage2D', 'TEXTURE_2D', 5, 'RGBA8', 16, 8]]);
+
+        calls.length = 0;
+        impl.writeData(device, new Uint8Array(16 * 8 * 4), { mipLevel: 0, layer: 0, x: 0, y: 0, z: 0, width: 16, height: 8, depth: 1 });
+        expect(names()).to.deep.equal(['texSubImage2D']);
+    });
+
+    it('allocates fixed-size storage of cubemaps, array and volume textures', function () {
+        createTexture({ cubemap: true });
+        createTexture({ array: true, arrayLength: 3 });
+        createTexture({ volume: true, depth: 2 });
+        expect(calls.filter(call => call[0] !== 'createTexture')).to.deep.equal([
+            ['texStorage2D', 'TEXTURE_CUBE_MAP', 1, 'RGBA8', 4, 4],
+            ['texStorage3D', 'TEXTURE_2D_ARRAY', 1, 'RGBA8', 4, 4, 3],
+            ['texStorage3D', 'TEXTURE_3D', 1, 'RGBA8', 4, 4, 2]
+        ]);
+    });
+
+    it('keeps mutable storage for a format texStorage cannot allocate', function () {
+        const { impl } = createTexture({ format: PIXELFORMAT_L8 });
+        expect(names()).to.deep.equal(['createTexture', 'texImage2D']);
+
+        calls.length = 0;
+        impl.writeData(device, new Uint8Array(16), { mipLevel: 0, layer: 0, x: 0, y: 0, z: 0, width: 4, height: 4, depth: 1 });
+        impl.writeData(device, new Uint8Array(4), { mipLevel: 0, layer: 0, x: 0, y: 0, z: 0, width: 2, height: 2, depth: 1 });
+        expect(names()).to.deep.equal(['texImage2D', 'texSubImage2D']);
+    });
+
+    it('switches to mutable storage once, for a video written whole to mip level 0', function () {
+        const video = document.createElement('video');
+        const { impl } = createTexture();
+        calls.length = 0;
+        impl.writeImage(device, video, { mipLevel: 0, layer: 0, x: 0, y: 0, width: 4, height: 4 }, 0, 0, false, false);
+        impl.writeImage(device, video, { mipLevel: 0, layer: 0, x: 0, y: 0, width: 4, height: 4 }, 0, 0, false, false);
+        expect(names()).to.deep.equal(['deleteTexture', 'createTexture', 'texImage2D', 'texImage2D', 'texImage2D']);
+        expect(impl.dirtyParameterFlags).to.not.equal(0);
+
+        // a region of a video is written to the fixed-size storage
+        const other = createTexture();
+        calls.length = 0;
+        other.impl.writeImage(device, video, { mipLevel: 0, layer: 0, x: 0, y: 0, width: 2, height: 2 }, 0, 0, false, false);
+        expect(names()).to.deep.equal(['texSubImage2D']);
     });
 });
