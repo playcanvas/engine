@@ -912,14 +912,14 @@ describe('Texture', function () {
             texture.destroy();
         });
 
-        it('generates the missing mip levels of a texture with the MIPMAPFILTER_NONE filter when the content is restored', function () {
+        it('restores only the written mip levels of a texture with the MIPMAPFILTER_NONE filter', function () {
             const texture = createTexture({ mipmapFilter: MIPMAPFILTER_NONE });
             texture.write(new Uint8Array(16 * 8 * 4));
             texture.write(new Uint8Array(4), { mipLevel: 4 });
             texture.generateMipmaps({ mipLevelCount: 3 });
             calls.length = 0;
             texture.restoreContent();
-            expect(calls).to.deep.equal([['data', 0, 0], ['mipmaps', undefined, 0, 4, 'box'], ['data', 4, 0]]);
+            expect(calls).to.deep.equal([['data', 0, 0], ['data', 4, 0]]);
             texture.destroy();
         });
     });
