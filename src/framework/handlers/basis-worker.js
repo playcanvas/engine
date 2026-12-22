@@ -11,10 +11,8 @@ function BasisWorker() {
         cTFASTC_4x4: 10,                    // ASTC
         cTFATC_RGB: 11,                     // ATC rgb
         cTFATC_RGBA_INTERPOLATED_ALPHA: 12, // ATC rgba
-        // uncompressed (fallback) formats
-        cTFRGBA32: 13,                      // rgba 8888
-        cTFRGB565: 14,                      // rgb 565
-        cTFRGBA4444: 16                     // rgba 4444
+        // uncompressed (fallback) format
+        cTFRGBA32: 13                       // rgba 8888
     };
 
     // map of GPU to basis format for textures without alpha
@@ -25,18 +23,18 @@ function BasisWorker() {
         etc2: BASIS_FORMAT.cTFETC1,
         pvr: BASIS_FORMAT.cTFPVRTC1_4_RGB,
         atc: BASIS_FORMAT.cTFATC_RGB,
-        none: BASIS_FORMAT.cTFRGB565
+        none: BASIS_FORMAT.cTFRGBA32
     };
 
     // map of GPU to basis format for textures with alpha
     const alphaMapping = {
         astc: BASIS_FORMAT.cTFASTC_4x4,
         dxt: BASIS_FORMAT.cTFBC3,
-        etc1: BASIS_FORMAT.cTFRGBA4444,
+        etc1: BASIS_FORMAT.cTFRGBA32,
         etc2: BASIS_FORMAT.cTFETC2,
         pvr: BASIS_FORMAT.cTFPVRTC1_4_RGBA,
         atc: BASIS_FORMAT.cTFATC_RGBA_INTERPOLATED_ALPHA,
-        none: BASIS_FORMAT.cTFRGBA4444
+        none: BASIS_FORMAT.cTFRGBA32
     };
 
     // engine pixel format constants, reproduced here
@@ -51,9 +49,7 @@ function BasisWorker() {
         ASTC_4x4: 28,
         ATC_RGB: 29,
         ATC_RGBA: 30,
-        R8_G8_B8_A8: 7,
-        R5_G6_B5: 3,
-        R4_G4_B4_A4: 5
+        R8_G8_B8_A8: 7
     };
 
     // map of basis format to engine pixel format
@@ -69,12 +65,10 @@ function BasisWorker() {
             case BASIS_FORMAT.cTFATC_RGB: return PIXEL_FORMAT.ATC_RGB;
             case BASIS_FORMAT.cTFATC_RGBA_INTERPOLATED_ALPHA: return PIXEL_FORMAT.ATC_RGBA;
             case BASIS_FORMAT.cTFRGBA32: return PIXEL_FORMAT.R8_G8_B8_A8;
-            case BASIS_FORMAT.cTFRGB565: return PIXEL_FORMAT.R5_G6_B5;
-            case BASIS_FORMAT.cTFRGBA4444: return PIXEL_FORMAT.R4_G4_B4_A4;
         }
     };
 
-    // unswizzle two-component gggr8888 normal data into rgba8888
+    // unswizzle two-component gggr8888 normal data into rgba8888, in place
     const unswizzleGGGR = (data) => {
         // given R and G generate B
         const genB = function (R, G) {
@@ -91,24 +85,6 @@ function BasisWorker() {
             data[offset + 2] = genB(R, G);
             data[offset + 3] = 255;
         }
-
-        return data;
-    };
-
-    // pack rgba8888 data into rgb565
-    const pack565 = (data) => {
-        const result = new Uint16Array(data.length / 4);
-
-        for (let offset = 0; offset < data.length; offset += 4) {
-            const R = data[offset + 0];
-            const G = data[offset + 1];
-            const B = data[offset + 2];
-            result[offset / 4] = ((R & 0xf8) << 8) |  // 5
-                                 ((G & 0xfc) << 3) |  // 6
-                                 ((B >> 3));          // 5
-        }
-
-        return result;
     };
 
     const isPOT = (width, height) => {
@@ -189,20 +165,11 @@ function BasisWorker() {
         return false;
     };
 
-    // select the basis format for the target format, falling back to an uncompressed format when
-    // the target does not support the image dimensions
+    // select the basis format for the target format, falling back to uncompressed rgba8888 when the
+    // target does not support the image dimensions
     const selectBasisFormat = (format, hasAlpha, width, height, deviceDetails) => {
-        let basisFormat = hasAlpha ? alphaMapping[format] : opaqueMapping[format];
-        if (!dimensionsValid(width, height, basisFormat, deviceDetails)) {
-            basisFormat = hasAlpha ? BASIS_FORMAT.cTFRGBA32 : BASIS_FORMAT.cTFRGB565;
-        }
-
-        // WebGPU has no 16-bit uncompressed formats
-        if (deviceDetails.webgpu && (basisFormat === BASIS_FORMAT.cTFRGB565 || basisFormat === BASIS_FORMAT.cTFRGBA4444)) {
-            basisFormat = BASIS_FORMAT.cTFRGBA32;
-        }
-
-        return basisFormat;
+        const basisFormat = hasAlpha ? alphaMapping[format] : opaqueMapping[format];
+        return dimensionsValid(width, height, basisFormat, deviceDetails) ? basisFormat : BASIS_FORMAT.cTFRGBA32;
     };
 
     const transcodeKTX2 = (url, data, options) => {
@@ -250,8 +217,6 @@ function BasisWorker() {
             throw new Error(`Failed to start transcoding url=${url}`);
         }
 
-        const is16BitFormat = (basisFormat === BASIS_FORMAT.cTFRGB565 || basisFormat === BASIS_FORMAT.cTFRGBA4444);
-
         // transcode a single face of a single mip level into a typed array
         const transcodeImage = (mip, face) => {
             const dstSize = basisFile.getImageTranscodedSizeInBytes(mip, 0, face, basisFormat);
@@ -263,7 +228,7 @@ function BasisWorker() {
                 throw new Error(`Failed to transcode image url=${url}`);
             }
 
-            return is16BitFormat ? new Uint16Array(dst.buffer) : dst;
+            return dst;
         };
 
         const levelData = [];
@@ -285,9 +250,8 @@ function BasisWorker() {
 
         // handle unswizzle option
         if (unswizzle) {
-            basisFormat = BASIS_FORMAT.cTFRGB565;
             for (let i = 0; i < levelData.length; ++i) {
-                levelData[i] = pack565(unswizzleGGGR(levelData[i]));
+                unswizzleGGGR(levelData[i]);
             }
         }
 
@@ -365,9 +329,7 @@ function BasisWorker() {
                 }
             }
 
-            const is16BitFormat = (basisFormat === BASIS_FORMAT.cTFRGB565 || basisFormat === BASIS_FORMAT.cTFRGBA4444);
-
-            levelData.push(is16BitFormat ? new Uint16Array(dst.buffer) : dst);
+            levelData.push(dst);
         }
 
         basisFile.close();
@@ -375,9 +337,8 @@ function BasisWorker() {
 
         // handle unswizzle option
         if (unswizzle) {
-            basisFormat = BASIS_FORMAT.cTFRGB565;
             for (i = 0; i < levelData.length; ++i) {
-                levelData[i] = pack565(unswizzleGGGR(levelData[i]));
+                unswizzleGGGR(levelData[i]);
             }
         }
 

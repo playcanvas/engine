@@ -1,9 +1,10 @@
 import { expect } from 'chai';
+import { stub } from 'sinon';
 
 import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT1_SRGB,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ, isMultisampleCapablePixelFormat,
-    PIXELFORMAT_DEPTH, PIXELFORMAT_R32U
+    PIXELFORMAT_DEPTH, PIXELFORMAT_R32U, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { createGraphicsDevice } from '../../device.mjs';
@@ -52,6 +53,26 @@ describe('Texture', function () {
             const texture = new Texture(device, { format: PIXELFORMAT_RGBA16F, srgb: true });
             expect(texture.format).to.equal(PIXELFORMAT_RGBA16F);
             texture.destroy();
+        });
+    });
+
+    describe('#constructor: removed formats', function () {
+
+        [
+            ['PIXELFORMAT_RGB565', PIXELFORMAT_RGB565],
+            ['PIXELFORMAT_RGBA5551', PIXELFORMAT_RGBA5551],
+            ['PIXELFORMAT_RGBA4', PIXELFORMAT_RGBA4]
+        ].forEach(([name, format]) => {
+            it(`asserts on ${name}, and fails to create the texture`, function () {
+                const error = stub(console, 'error');
+                try {
+                    expect(() => new Texture(device, { name, format })).to.throw();
+                    expect(error.called).to.be.true;
+                    expect(error.firstCall.args.join(' ')).to.contain('ASSERT FAILED').and.to.contain(name);
+                } finally {
+                    error.restore();
+                }
+            });
         });
     });
 

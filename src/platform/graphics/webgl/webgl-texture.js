@@ -1,6 +1,6 @@
 import { Debug } from '../../../core/debug.js';
 import {
-    PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
+    PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8,
     PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT3, PIXELFORMAT_DXT5,
     PIXELFORMAT_RGB16F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA32F, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH,
     PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RG11B10F, PIXELFORMAT_SRGB8, PIXELFORMAT_SRGBA8, PIXELFORMAT_ETC1,
@@ -109,21 +109,6 @@ class WebglTexture {
                 this._glFormat = gl.RG;
                 this._glInternalFormat = gl.RG8;
                 this._glPixelType = gl.UNSIGNED_BYTE;
-                break;
-            case PIXELFORMAT_RGB565:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = gl.RGB565;
-                this._glPixelType = gl.UNSIGNED_SHORT_5_6_5;
-                break;
-            case PIXELFORMAT_RGBA5551:
-                this._glFormat = gl.RGBA;
-                this._glInternalFormat = gl.RGB5_A1;
-                this._glPixelType = gl.UNSIGNED_SHORT_5_5_5_1;
-                break;
-            case PIXELFORMAT_RGBA4:
-                this._glFormat = gl.RGBA;
-                this._glInternalFormat = gl.RGBA4;
-                this._glPixelType = gl.UNSIGNED_SHORT_4_4_4_4;
                 break;
             case PIXELFORMAT_RGB8:
                 this._glFormat = gl.RGB;
