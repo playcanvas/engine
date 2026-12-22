@@ -1,7 +1,7 @@
 import { Debug } from '../../core/debug.js';
 import { path } from '../../core/path.js';
 import {
-    ADDRESS_CLAMP_TO_EDGE, PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8,
+    ADDRESS_CLAMP_TO_EDGE,
     TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBM
 } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
@@ -160,18 +160,13 @@ class CubemapHandler extends ResourceHandler {
                     }));
                 }
 
-                // Force RGBA8 if we are loading a RGB8 texture due to a bug on M1 Macs Monterey and Chrome not
-                // rendering the face on right of the cubemap (`faceAssets[0]` and `resources[1]`).
-                // Using a RGBA8 texture works around the issue https://github.com/playcanvas/engine/issues/4091
-                const format = faceTextures[0].format;
-
                 const faces = new Texture(this._device, {
                     name: `${cubemapAsset.name}_faces`,
                     cubemap: true,
                     type: type || faceTextures[0].type,
                     width: faceTextures[0].width,
                     height: faceTextures[0].height,
-                    format: format === PIXELFORMAT_RGB8 ? PIXELFORMAT_RGBA8 : format,
+                    format: faceTextures[0].format,
                     mipmaps: assetData.mipmaps ?? true,
                     levels: faceLevels,
                     minFilter: assetData.hasOwnProperty('minFilter') ? assetData.minFilter : faceTextures[0].minFilter,

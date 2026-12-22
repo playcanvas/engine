@@ -4,7 +4,7 @@ import {
     TEXHINT_ASSET,
     ADDRESS_CLAMP_TO_EDGE, ADDRESS_MIRRORED_REPEAT, ADDRESS_REPEAT,
     FILTER_LINEAR, FILTER_NEAREST, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR, FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR,
-    PIXELFORMAT_RGB8,
+    PIXELFORMAT_RGBA8,
     TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBE, TEXTURETYPE_RGBM, TEXTURETYPE_SWIZZLEGGGR, TEXTURETYPE_RGBP
 } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
@@ -269,7 +269,7 @@ class TextureHandler extends ResourceHandler {
             texture = new Texture(this._device, {
                 width: 4,
                 height: 4,
-                format: PIXELFORMAT_RGB8
+                format: PIXELFORMAT_RGBA8
             });
         } else {
             // if the basis transcoder unswizzled a GGGR texture, remove the flag from the asset

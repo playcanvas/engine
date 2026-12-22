@@ -13,7 +13,7 @@ import {
     FILLMODE_FILL_WINDOW,
     MiniStats,
     NullGraphicsDevice,
-    PIXELFORMAT_RGB8,
+    PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
     StandardMaterial,
     TONEMAP_ACES,
@@ -365,7 +365,7 @@ app.on('update', (dt) => {
             const texture = new Texture(app.graphicsDevice, {
                 width: 64,
                 height: 64,
-                format: PIXELFORMAT_RGB8,
+                format: PIXELFORMAT_RGBA8,
                 mipmaps: false
             });
             textures.push(texture);
