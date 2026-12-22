@@ -607,25 +607,9 @@ export const PIXELFORMAT_A8 = 0;
 export const PIXELFORMAT_L8 = 1;
 export const PIXELFORMAT_LA8 = 2;
 
-/**
- * 16-bit RGB (5-bits for red channel, 6 for green and 5 for blue).
- *
- * @category Graphics
- */
+// removed formats, creating a texture with them asserts
 export const PIXELFORMAT_RGB565 = 3;
-
-/**
- * 16-bit RGBA (5-bits for red channel, 5 for green, 5 for blue with 1-bit alpha).
- *
- * @category Graphics
- */
 export const PIXELFORMAT_RGBA5551 = 4;
-
-/**
- * 16-bit RGBA (4-bits for red channel, 4 for green, 4 for blue with 4-bit alpha).
- *
- * @category Graphics
- */
 export const PIXELFORMAT_RGBA4 = 5;
 
 /**
@@ -1118,9 +1102,6 @@ export const pixelFormatInfo = new Map([
     [PIXELFORMAT_L8,            { name: 'L8', size: 1, ldr: true }],
     [PIXELFORMAT_LA8,           { name: 'LA8', size: 2, ldr: true }],
     [PIXELFORMAT_RG8,           { name: 'RG8', size: 2, ldr: true, msaa: true, msaaResolve: true }],
-    [PIXELFORMAT_RGB565,        { name: 'RGB565', size: 2, ldr: true }],
-    [PIXELFORMAT_RGBA5551,      { name: 'RGBA5551', size: 2, ldr: true }],
-    [PIXELFORMAT_RGBA4,         { name: 'RGBA4', size: 2, ldr: true }],
     [PIXELFORMAT_RGB8,          { name: 'RGB8', size: 4, ldr: true, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_RGBA8,         { name: 'RGBA8', size: 4, ldr: true, srgbFormat: PIXELFORMAT_SRGBA8, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_R16F,          { name: 'R16F', size: 2, msaa: true, msaaResolve: true }],
@@ -1366,9 +1347,6 @@ export const getPixelFormatArrayType = (format) => {
         case PIXELFORMAT_R16U:
         case PIXELFORMAT_RG16U:
         case PIXELFORMAT_RGBA16U:
-        case PIXELFORMAT_RGB565:
-        case PIXELFORMAT_RGBA5551:
-        case PIXELFORMAT_RGBA4:
         case PIXELFORMAT_R16F:
         case PIXELFORMAT_RG16F:
         case PIXELFORMAT_RGB16F:

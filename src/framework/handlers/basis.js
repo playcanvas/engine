@@ -1,5 +1,4 @@
 import { Debug } from '../../core/debug.js';
-import { PIXELFORMAT_RGB565, PIXELFORMAT_RGBA4 } from '../../platform/graphics/constants.js';
 import { WASMMODULE_BASIS } from '../constants.js';
 import { WasmModule } from '../wasm-module.js';
 import { BasisWorker } from './basis-worker.js';
@@ -93,12 +92,10 @@ class BasisQueue {
         } else {
             // (re)create typed array from the returned array buffers. cubemap levels are
             // arrays of six face buffers, all other levels are a single image buffer.
-            const TypedArray = (data.format === PIXELFORMAT_RGB565 || data.format === PIXELFORMAT_RGBA4) ?
-                Uint16Array : Uint8Array;
             data.levels = data.levels.map((level) => {
                 return Array.isArray(level) ?
-                    level.map(face => new TypedArray(face)) :
-                    new TypedArray(level);
+                    level.map(face => new Uint8Array(face)) :
+                    new Uint8Array(level);
             });
 
             for (let i = 0; i < callback.length; ++i) {
@@ -237,8 +234,8 @@ function basisTranscode(device, url, data, callback, options) {
     const deviceDetails = {
         formats: getCompressionFormats(device),
 
-        // WebGPU has no 16-bit uncompressed formats, and requires the dimensions of compressed
-        // textures to be multiples of the block size, unless it supports unaligned ones
+        // WebGPU requires the dimensions of compressed textures to be multiples of the block size,
+        // unless it supports unaligned ones
         webgpu: device.isWebGPU,
         unalignedCompression: !!device.extCompressedTextureUnaligned
     };

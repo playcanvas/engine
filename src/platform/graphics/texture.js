@@ -7,7 +7,7 @@ import {
     ADDRESS_REPEAT, ADDRESS_CLAMP_TO_EDGE,
     FILTER_LINEAR, FILTER_LINEAR_MIPMAP_LINEAR, MIPMAPFILTER_BOX,
     FUNC_LESS,
-    PIXELFORMAT_RGBA8,
+    PIXELFORMAT_RGBA8, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
     TEXHINT_SHADOWMAP, TEXHINT_ASSET, TEXHINT_LIGHTMAP,
     TEXTURELOCK_WRITE,
     TEXTUREPROJECTION_NONE, TEXTUREPROJECTION_CUBE,
@@ -314,9 +314,6 @@ class Texture {
      *
      * - {@link PIXELFORMAT_R8}
      * - {@link PIXELFORMAT_RG8}
-     * - {@link PIXELFORMAT_RGB565}
-     * - {@link PIXELFORMAT_RGBA5551}
-     * - {@link PIXELFORMAT_RGBA4}
      * - {@link PIXELFORMAT_RGB8}
      * - {@link PIXELFORMAT_RGBA8}
      * - {@link PIXELFORMAT_DXT1}
@@ -459,6 +456,8 @@ class Texture {
         // when srgb is requested, the texture is created in the sRGB variant of the format, if
         // one exists - this avoids an expensive runtime format switch when it is first used as such
         const format = options.format ?? PIXELFORMAT_RGBA8;
+        Debug.assert(format !== PIXELFORMAT_RGB565 && format !== PIXELFORMAT_RGBA5551 && format !== PIXELFORMAT_RGBA4,
+            'PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551 and PIXELFORMAT_RGBA4 are removed, use PIXELFORMAT_RGBA8 instead.', options);
         this._format = options.srgb ? pixelFormatLinearToGamma(format) : format;
         this._compressed = isCompressedPixelFormat(this._format);
         this._integerFormat = isIntegerPixelFormat(this._format);
@@ -1116,9 +1115,6 @@ class Texture {
      *
      * - {@link PIXELFORMAT_R8}
      * - {@link PIXELFORMAT_RG8}
-     * - {@link PIXELFORMAT_RGB565}
-     * - {@link PIXELFORMAT_RGBA5551}
-     * - {@link PIXELFORMAT_RGBA4}
      * - {@link PIXELFORMAT_RGB8}
      * - {@link PIXELFORMAT_RGBA8}
      * - {@link PIXELFORMAT_DXT1}
