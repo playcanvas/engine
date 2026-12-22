@@ -489,15 +489,18 @@ class WebgpuTexture {
     }
 
     /**
-     * Generates the mipmaps of the texture from its mip level 0, with the filter the texture
-     * specifies by {@link Texture#mipmapFilter}.
+     * Generates mip levels of the texture, each from the mip level above it, see
+     * {@link Texture#generateMipmaps}.
      *
      * @param {WebgpuGraphicsDevice} device - The graphics device.
-     * @param {number} [layer] - The cubemap face or array layer to generate the mipmaps of. When
-     * not specified, they are generated for all of them.
+     * @param {number|undefined} layer - The cubemap face or array layer to generate the mip levels
+     * of, or undefined for all of them.
+     * @param {number} baseMipLevel - The mip level the generation starts from.
+     * @param {number} mipLevelCount - The number of mip levels to generate below the base mip level.
+     * @param {string} filter - The filter.
      */
-    generateMipmaps(device, layer) {
-        device.mipmapRenderer.generate(this, layer, this.texture.mipmapFilter);
+    generateMipmaps(device, layer, baseMipLevel, mipLevelCount, filter) {
+        device.mipmapRenderer.generate(this, layer, filter, baseMipLevel, mipLevelCount);
     }
 
     read(x, y, width, height, options) {

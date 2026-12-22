@@ -189,17 +189,21 @@ class WebgpuMipmapRenderer {
      * @param {string} [filter] - The filter, {@link MIPMAPFILTER_BOX} or
      * {@link MIPMAPFILTER_GAUSSIAN}. The Gaussian filter applies to 2D textures of filterable
      * formats, others use the box filter. Defaults to {@link MIPMAPFILTER_BOX}.
+     * @param {number} [baseMipLevel] - The mip level the generation starts from. Defaults to 0.
+     * @param {number} [mipLevelCount] - The number of mip levels to generate below the base mip
+     * level. Defaults to all of them.
      */
-    generate(webgpuTexture, layer, filter = MIPMAPFILTER_BOX) {
+    generate(webgpuTexture, layer, filter = MIPMAPFILTER_BOX, baseMipLevel = 0, mipLevelCount = webgpuTexture.desc.mipLevelCount - 1 - baseMipLevel) {
 
         // ignore texture with no mipmaps
         const textureDescr = webgpuTexture.desc;
-        if (textureDescr.mipLevelCount <= 1) {
+        const lastMipLevel = baseMipLevel + mipLevelCount;
+        if (mipLevelCount <= 0 || lastMipLevel >= textureDescr.mipLevelCount) {
             return;
         }
 
         if (webgpuTexture.texture.volume) {
-            this.generateVolume(webgpuTexture);
+            this.generateVolume(webgpuTexture, baseMipLevel, lastMipLevel);
             return;
         }
 
@@ -227,7 +231,7 @@ class WebgpuMipmapRenderer {
         for (let face = firstFace; face < lastFace; face++) {
             srcViews[face] = webgpuTexture.createView({
                 dimension: '2d',
-                baseMipLevel: 0,
+                baseMipLevel,
                 mipLevelCount: 1,
                 baseArrayLayer: face
             });
@@ -238,7 +242,7 @@ class WebgpuMipmapRenderer {
 
         DebugGraphics.pushGpuMarker(device, 'MIPMAP-RENDERER');
 
-        for (let i = 1; i < textureDescr.mipLevelCount; i++) {
+        for (let i = baseMipLevel + 1; i <= lastMipLevel; i++) {
 
             for (let face = firstFace; face < lastFace; face++) {
 
@@ -283,9 +287,11 @@ class WebgpuMipmapRenderer {
      * without a sampler and filtered in the shader.
      *
      * @param {WebgpuTexture} webgpuTexture - The volume texture to generate mipmaps for.
+     * @param {number} baseMipLevel - The mip level the generation starts from.
+     * @param {number} lastMipLevel - The last mip level generated.
      * @private
      */
-    generateVolume(webgpuTexture) {
+    generateVolume(webgpuTexture, baseMipLevel, lastMipLevel) {
 
         const device = this.device;
         WebgpuDebug.validate(device);
@@ -306,7 +312,7 @@ class WebgpuMipmapRenderer {
 
         DebugGraphics.pushGpuMarker(device, 'MIPMAP-RENDERER-3D');
 
-        for (let i = 1; i < textureDescr.mipLevelCount; i++) {
+        for (let i = baseMipLevel + 1; i <= lastMipLevel; i++) {
 
             const srcView = webgpuTexture.createView({
                 dimension: '3d',
