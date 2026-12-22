@@ -14,7 +14,7 @@ import {
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
-    PIXELFORMAT_RGB8,
+    PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
     SphereGeometry,
     StandardMaterial,
@@ -260,7 +260,7 @@ function createReprojectionTexture(projection, size) {
     return new Texture(app.graphicsDevice, {
         width: size,
         height: size,
-        format: PIXELFORMAT_RGB8,
+        format: PIXELFORMAT_RGBA8,
         mipmaps: false,
         minFilter: FILTER_LINEAR,
         magFilter: FILTER_LINEAR,

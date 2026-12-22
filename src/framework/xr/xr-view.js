@@ -1,7 +1,7 @@
 import { RenderView } from '../../scene/render-view.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { Mat4 } from '../../core/math/mat4.js';
-import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RGB8, PIXELFORMAT_R32F } from '../../platform/graphics/constants.js';
+import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RGBA8, PIXELFORMAT_R32F } from '../../platform/graphics/constants.js';
 import { XRDEPTHSENSINGFORMAT_F32 } from './constants.js';
 
 /**
@@ -161,7 +161,7 @@ class XrView extends RenderView {
             // color texture
             if (this._manager.views.availableColor && this._xrCamera) {
                 this._textureColor = new Texture(device, {
-                    format: PIXELFORMAT_RGB8,
+                    format: PIXELFORMAT_RGBA8,
                     mipmaps: false,
                     addressU: ADDRESS_CLAMP_TO_EDGE,
                     addressV: ADDRESS_CLAMP_TO_EDGE,
