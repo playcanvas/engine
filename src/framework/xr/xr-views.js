@@ -1,8 +1,9 @@
+import { Debug } from '../../core/debug.js';
 import { platform } from '../../core/platform.js';
 import { EventHandler } from '../../core/event-handler.js';
 import { XrView } from './xr-view.js';
-import { XRTYPE_AR, XRDEPTHSENSINGUSAGE_GPU, XRDEPTHSENSINGFORMAT_L8A8, XRDEPTHSENSINGFORMAT_F32, XRDEPTHSENSINGFORMAT_R16U } from './constants.js';
-import { PIXELFORMAT_LA8, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH } from '../../platform/graphics/constants.js';
+import { XRTYPE_AR, XRDEPTHSENSINGUSAGE_GPU, XRDEPTHSENSINGFORMAT_L8A8, XRDEPTHSENSINGFORMAT_R16U } from './constants.js';
+import { PIXELFORMAT_R32F, PIXELFORMAT_DEPTH } from '../../platform/graphics/constants.js';
 
 /**
  * @import { XrManager } from './xr-manager.js'
@@ -87,16 +88,6 @@ class XrViews extends EventHandler {
 
     /** @private */
     _depthFormat = '';
-
-    /**
-     * @type {object}
-     * @private
-     */
-    _depthFormats = {
-        [XRDEPTHSENSINGFORMAT_L8A8]: PIXELFORMAT_LA8,
-        [XRDEPTHSENSINGFORMAT_R16U]: PIXELFORMAT_DEPTH,
-        [XRDEPTHSENSINGFORMAT_F32]: PIXELFORMAT_R32F
-    };
 
     /**
      * Create a new XrViews instance.
@@ -199,17 +190,21 @@ class XrViews extends EventHandler {
     }
 
     /**
-     * The depth sensing pixel format. Can be:
+     * The pixel format of the depth texture, see {@link XrView#textureDepth}, or null when depth is
+     * not available. Can be:
      *
-     * - `PIXELFORMAT_LA8`
+     * - {@link PIXELFORMAT_R32F}: always the format of depth sensed on the CPU, whichever format the
+     * browser gives it in
      * - {@link PIXELFORMAT_DEPTH}: values stored as in a depth buffer, as Quest Browser gives
      * them, see {@link XrView#depthNear}
-     * - {@link PIXELFORMAT_R32F}
      *
-     * @type {typeof PIXELFORMAT_LA8|typeof PIXELFORMAT_DEPTH|typeof PIXELFORMAT_R32F|null}
+     * @type {typeof PIXELFORMAT_DEPTH|typeof PIXELFORMAT_R32F|null}
      */
     get depthPixelFormat() {
-        return this._depthFormats[this._depthFormat] ?? null;
+        if (!this._depthFormat) {
+            return null;
+        }
+        return this.depthGpuOptimized && this._depthFormat === XRDEPTHSENSINGFORMAT_R16U ? PIXELFORMAT_DEPTH : PIXELFORMAT_R32F;
     }
 
     /**
@@ -279,6 +274,15 @@ class XrViews extends EventHandler {
 
         if (this._availableDepth) {
             const session = this._manager.session;
+
+            // a texture of the browser with depth packed in two channels, which no browser is known
+            // to give
+            if (session.depthUsage === XRDEPTHSENSINGUSAGE_GPU && session.depthDataFormat === XRDEPTHSENSINGFORMAT_L8A8) {
+                Debug.warn('XrViews: GPU optimized depth sensing in the luminance-alpha format is not supported, so depth is not available.');
+                this._availableDepth = false;
+                return;
+            }
+
             this._depthUsage = session.depthUsage;
             this._depthFormat = session.depthDataFormat;
         }

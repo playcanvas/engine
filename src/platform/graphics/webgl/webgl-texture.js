@@ -1,6 +1,5 @@
 import { Debug } from '../../../core/debug.js';
 import {
-    PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8,
     PIXELFORMAT_RGB8, PIXELFORMAT_RGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT3, PIXELFORMAT_DXT5,
     PIXELFORMAT_RGB16F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA32F, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH,
     PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RG11B10F, PIXELFORMAT_SRGB8, PIXELFORMAT_SRGBA8, PIXELFORMAT_ETC1,
@@ -24,11 +23,10 @@ import { TextureUtils } from '../texture-utils.js';
  * @import { WebglGraphicsDevice } from './webgl-graphics-device.js'
  */
 
-// formats which keep mutable storage, written whole by texImage*: the unsized formats, which
-// texStorage* does not accept, and the compressed formats whose extensions do not support
-// compressedTexSubImage2D
+// formats which keep mutable storage, written whole by compressedTexImage2D: the compressed formats
+// whose extensions do not support compressedTexSubImage2D
 const mutableFormats = new Set([
-    PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8, PIXELFORMAT_ETC1,
+    PIXELFORMAT_ETC1,
     PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1, PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1
 ]);
 
@@ -132,21 +130,6 @@ class WebglTexture {
                 (texture.array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D));
 
         switch (texture._format) {
-            case PIXELFORMAT_A8:
-                this._glFormat = gl.ALPHA;
-                this._glInternalFormat = gl.ALPHA;
-                this._glPixelType = gl.UNSIGNED_BYTE;
-                break;
-            case PIXELFORMAT_L8:
-                this._glFormat = gl.LUMINANCE;
-                this._glInternalFormat = gl.LUMINANCE;
-                this._glPixelType = gl.UNSIGNED_BYTE;
-                break;
-            case PIXELFORMAT_LA8:
-                this._glFormat = gl.LUMINANCE_ALPHA;
-                this._glInternalFormat = gl.LUMINANCE_ALPHA;
-                this._glPixelType = gl.UNSIGNED_BYTE;
-                break;
             case PIXELFORMAT_R8:
                 this._glFormat = gl.RED;
                 this._glInternalFormat = gl.R8;

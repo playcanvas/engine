@@ -7,7 +7,7 @@ import {
     ADDRESS_REPEAT, ADDRESS_CLAMP_TO_EDGE,
     FILTER_LINEAR, FILTER_LINEAR_MIPMAP_LINEAR, MIPMAPFILTER_BOX,
     FUNC_LESS,
-    PIXELFORMAT_RGBA8, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
+    PIXELFORMAT_RGBA8, PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
     TEXHINT_SHADOWMAP, TEXHINT_ASSET, TEXHINT_LIGHTMAP,
     TEXTURELOCK_WRITE,
     TEXTUREPROJECTION_NONE, TEXTUREPROJECTION_CUBE,
@@ -456,6 +456,8 @@ class Texture {
         // when srgb is requested, the texture is created in the sRGB variant of the format, if
         // one exists - this avoids an expensive runtime format switch when it is first used as such
         const format = options.format ?? PIXELFORMAT_RGBA8;
+        Debug.assert(format !== PIXELFORMAT_A8 && format !== PIXELFORMAT_L8 && format !== PIXELFORMAT_LA8,
+            'PIXELFORMAT_A8, PIXELFORMAT_L8 and PIXELFORMAT_LA8 are removed, use PIXELFORMAT_R8 or PIXELFORMAT_RG8 instead, and read the red and green channels in shaders.', options);
         Debug.assert(format !== PIXELFORMAT_RGB565 && format !== PIXELFORMAT_RGBA5551 && format !== PIXELFORMAT_RGBA4,
             'PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551 and PIXELFORMAT_RGBA4 are removed, use PIXELFORMAT_RGBA8 instead.', options);
         this._format = options.srgb ? pixelFormatLinearToGamma(format) : format;

@@ -27,12 +27,7 @@ float texelDepth(ivec2 texel, int layer) {
         vec4 value = texelFetch(depthMap, texel, 0);
     #endif
 
-    #ifdef DEPTH_PACKED
-        // millimeters in two bytes, as luminance and alpha
-        float raw = dot(value.ra, vec2(255.0, 65280.0));
-    #else
-        float raw = value.r;
-    #endif
+    float raw = value.r;
 
     if (depth_params.x > 0.0) {
         // a value of 1 is as far as the far plane: nothing seen
