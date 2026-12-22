@@ -17,6 +17,7 @@ import {
     REFLECTIONSRC_NONE, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_SPHEREMAP,
     REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY,
     AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
+    CUBEPROJ_NONE, SKYTYPE_BOX,
     SCENETEXTURE_DEPTH
 } from '../constants.js';
 import { _matTex2D } from '../shader-lib/programs/standard.js';
@@ -337,6 +338,13 @@ class StandardMaterialOptionsBuilder {
 
         // the environment chunks sample either the scene or the material textures, which use different uniforms
         options.litOptions.useSceneEnv = usingSceneEnv;
+
+        // the reflections of the scene environment are projected onto its box, unless the material
+        // has a projection of its own
+        const reflectionSource = options.litOptions.reflectionSource;
+        const reflectsSceneEnv = usingSceneEnv && reflectionSource !== REFLECTIONSRC_NONE && reflectionSource !== REFLECTIONSRC_PLANAR;
+        options.litOptions.useEnvironmentBox = reflectsSceneEnv &&
+            stdMat.cubeMapProjection === CUBEPROJ_NONE && scene.environment.projection === SKYTYPE_BOX;
 
         // the sky providing the reflections or the ambient light, which useSceneEnv tells apart
         const litBySky = options.litOptions.reflectionSource === REFLECTIONSRC_SKY || options.litOptions.ambientSource === AMBIENTSRC_SKY;

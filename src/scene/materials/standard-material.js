@@ -577,8 +577,10 @@ const isBlack = (color) => {
  * set to the view projection matrix of that camera. Rougher surfaces sample the smaller mipmaps of
  * the texture, blurring the reflection. A refraction of the material uses the scene color (see
  * {@link useDynamicRefraction}), as the texture holds no environment to refract.
- * @property {number} cubeMapProjection The type of projection applied to the cubeMap property:
- * - {@link CUBEPROJ_NONE}: The cube map is treated as if it is infinitely far away.
+ * @property {number} cubeMapProjection The type of projection applied to the reflections of the
+ * environment, of the material or of the scene:
+ * - {@link CUBEPROJ_NONE}: The environment is treated as if it is infinitely far away. The
+ * environment of the scene uses {@link Environment#projection} instead.
  * - {@link CUBEPROJ_BOX}: Box-projection based on a world space axis-aligned bounding box.
  * Defaults to {@link CUBEPROJ_NONE}.
  * @property {Texture|null} lightMap A custom lightmap of the material (default is null). Lightmaps
