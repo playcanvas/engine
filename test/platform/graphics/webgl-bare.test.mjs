@@ -107,7 +107,6 @@ const initDevice = (deviceType, params = fullCapabilities, extensions = allExten
 
     device.initOptions.deviceType = deviceType;
     device.gl = createGl(params, extensions);
-    device.getPrecision = () => 'highp';
     device.getExtension = proto.getExtension;
     Object.defineProperty(device, 'bare', Object.getOwnPropertyDescriptor(proto, 'bare'));
     Object.defineProperty(device, 'extDisjointTimerQuery',
