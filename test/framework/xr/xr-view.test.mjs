@@ -5,8 +5,11 @@ import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Quat } from '../../../src/core/math/quat.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
 import { Entity } from '../../../src/framework/entity.js';
+import {
+    XRDEPTHSENSINGFORMAT_F32, XRDEPTHSENSINGFORMAT_L8A8, XRDEPTHSENSINGFORMAT_R16U
+} from '../../../src/framework/xr/constants.js';
 import { XrView } from '../../../src/framework/xr/xr-view.js';
-import { PIXELFORMAT_RG8 } from '../../../src/platform/graphics/constants.js';
+import { FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_R32F } from '../../../src/platform/graphics/constants.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -91,11 +94,13 @@ describe('XrView', function () {
      * @param {boolean} [options.gpu] - Whether the depth is GPU optimized, as on Quest, rather than
      * CPU optimized. Defaults to true.
      * @param {boolean} [options.depth] - Whether the session senses depth. Defaults to true.
+     * @param {string} [options.format] - The format the browser gives the depth in. Defaults to
+     * XRDEPTHSENSINGFORMAT_L8A8, as phones do.
      * @returns {{ manager: object, view: XrView, xrView: object, frame: object, setDepth: Function }}
      * The view, the manager it belongs to, the XRView it starts with, a frame to update it with,
      * and a function that sets the depth information the frames give.
      */
-    const createDepthView = ({ gpu = true, depth = true } = {}) => {
+    const createDepthView = ({ gpu = true, depth = true, format = XRDEPTHSENSINGFORMAT_L8A8 } = {}) => {
         let depthInfo = null;
         const getDepthInformation = () => depthInfo;
 
@@ -114,9 +119,8 @@ describe('XrView', function () {
                 supportedDepth: depth,
                 availableDepth: depth,
                 depthGpuOptimized: gpu,
-                // a format of two bytes per pixel, as phones give depth in, which every device the
-                // tests run on can upload the view's 4x4 placeholder to
-                depthPixelFormat: PIXELFORMAT_RG8
+                depthFormat: format,
+                depthPixelFormat: PIXELFORMAT_R32F
             }
         };
 
@@ -174,6 +178,43 @@ describe('XrView', function () {
             // the depth goes into a new texture on the GPU, of its size, rather than the first,
             // which is 4x4
             expect(texture.impl).to.not.equal(impl);
+        });
+
+        [
+            [XRDEPTHSENSINGFORMAT_L8A8, Uint16Array],
+            [XRDEPTHSENSINGFORMAT_R16U, Uint16Array],
+            [XRDEPTHSENSINGFORMAT_F32, Float32Array]
+        ].forEach(([format, ArrayType]) => {
+            it(`holds ${format} depth on the CPU as floats`, function () {
+                const { view, xrView, frame, setDepth } = createDepthView({ gpu: false, format });
+                const texture = view.textureDepth;
+                expect(texture.format).to.equal(PIXELFORMAT_R32F);
+
+                const write = spy(texture, 'write');
+
+                // values which use one byte, both bytes, and the whole range, over two frames
+                [[0, 255, 256, 65535], [1, 1000, 8191, 40000]].forEach((values) => {
+                    setDepth(createDepthInformation({ width: 2, height: 2, data: new ArrayType(values).buffer }));
+                    view.update(frame, xrView);
+
+                    const data = write.lastCall.args[0];
+                    expect(data).to.be.an.instanceof(Float32Array);
+                    expect(Array.from(data)).to.deep.equal(values);
+                });
+            });
+        });
+
+        [
+            [false, true, FILTER_LINEAR],
+            [false, false, FILTER_NEAREST],
+            [true, true, FILTER_NEAREST]
+        ].forEach(([gpu, filterable, filter]) => {
+            it(`is ${filter === FILTER_LINEAR ? 'filtered' : 'not filtered'} for depth on the ${gpu ? 'GPU' : 'CPU'} when floats ${filterable ? 'are' : 'are not'} filterable`, function () {
+                app.graphicsDevice.textureFloatFilterable = filterable;
+                const { view } = createDepthView({ gpu });
+                expect(view.textureDepth.minFilter).to.equal(filter);
+                expect(view.textureDepth.magFilter).to.equal(filter);
+            });
         });
 
         it('keeps the texture that stands for the browser\'s own as depth on the GPU changes size', function () {

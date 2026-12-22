@@ -613,11 +613,10 @@ export const INDEXFORMAT_UINT32 = 2;
  */
 export const indexFormatByteSize = [1, 2, 4];
 
+// removed formats, creating a texture with them asserts
 export const PIXELFORMAT_A8 = 0;
 export const PIXELFORMAT_L8 = 1;
 export const PIXELFORMAT_LA8 = 2;
-
-// removed formats, creating a texture with them asserts
 export const PIXELFORMAT_RGB565 = 3;
 export const PIXELFORMAT_RGBA5551 = 4;
 export const PIXELFORMAT_RGBA4 = 5;
@@ -1107,10 +1106,7 @@ export const PIXELFORMAT_RGB10A2U = 75;
 export const pixelFormatInfo = new Map([
 
     // float formats
-    [PIXELFORMAT_A8,            { name: 'A8', size: 1, ldr: true }],
     [PIXELFORMAT_R8,            { name: 'R8', size: 1, ldr: true, msaa: true, msaaResolve: true }],
-    [PIXELFORMAT_L8,            { name: 'L8', size: 1, ldr: true }],
-    [PIXELFORMAT_LA8,           { name: 'LA8', size: 2, ldr: true }],
     [PIXELFORMAT_RG8,           { name: 'RG8', size: 2, ldr: true, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_RGB8,          { name: 'RGB8', size: 4, ldr: true, msaa: true, msaaResolve: true }],
     [PIXELFORMAT_RGBA8,         { name: 'RGBA8', size: 4, ldr: true, srgbFormat: PIXELFORMAT_SRGBA8, msaa: true, msaaResolve: true }],

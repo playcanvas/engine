@@ -27,12 +27,7 @@ fn texelDepth(texel: vec2i, layer: i32) -> f32 {
         let value: vec4f = textureLoad(depthMap, texel, 0);
     #endif
 
-    #ifdef DEPTH_PACKED
-        // millimeters in two bytes, as luminance and alpha
-        let raw: f32 = dot(value.ra, vec2f(255.0, 65280.0));
-    #else
-        let raw: f32 = value.r;
-    #endif
+    let raw: f32 = value.r;
 
     let params = uniform.depth_params;
     if (params.x > 0.0) {

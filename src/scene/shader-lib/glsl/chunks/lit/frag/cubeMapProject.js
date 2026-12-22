@@ -5,10 +5,29 @@ export default /* glsl */`
     uniform vec3 envBoxMax;
 #endif
 
+#ifdef LIT_ENVIRONMENT_BOX
+    uniform mat4 environmentBoxMatrix;     // from the world to the box, a cube from -1 to 1
+    uniform vec3 environmentBoxCenter;     // the point the sky was captured from, in world space
+#endif
+
 vec3 cubeMapProject(vec3 nrdir) {
 
     #if LIT_CUBEMAP_PROJECTION == NONE
-        return cubeMapRotate(nrdir);
+        #ifdef LIT_ENVIRONMENT_BOX
+
+            // the distance to where the ray leaves the box, found in the space of the box, is the
+            // same in world space. A surface outside the box is handled as if it was on it
+            vec3 boxPos = (environmentBoxMatrix * vec4(litArgs_worldPosition, 1.0)).xyz;
+            vec3 boxDir = mat3(environmentBoxMatrix) * nrdir;
+            vec3 exits = (1.0 - boxPos * sign(boxDir)) / max(abs(boxDir), 1e-9);
+            float dist = max(min(min(exits.x, exits.y), exits.z), 0.0);
+
+            // the rotation turns the sky inside the box, and not the box
+            return cubeMapRotate(normalize(litArgs_worldPosition + nrdir * dist - environmentBoxCenter));
+
+        #else
+            return cubeMapRotate(nrdir);
+        #endif
     #endif
 
     #if LIT_CUBEMAP_PROJECTION == BOX

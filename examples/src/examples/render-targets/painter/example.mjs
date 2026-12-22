@@ -10,7 +10,7 @@ import {
     Layer,
     Mouse,
     NullGraphicsDevice,
-    PIXELFORMAT_RGB8,
+    PIXELFORMAT_RGBA8,
     PROJECTION_ORTHOGRAPHIC,
     RENDERTARGET_ORIGIN_TOP,
     RESOLUTION_AUTO,
@@ -99,7 +99,7 @@ function createPrimitive(primitiveType, position, scale, layer, material) {
 const texture = new Texture(app.graphicsDevice, {
     width: 1024,
     height: 1024,
-    format: PIXELFORMAT_RGB8,
+    format: PIXELFORMAT_RGBA8,
     mipmaps: false,
     minFilter: FILTER_LINEAR,
     magFilter: FILTER_LINEAR

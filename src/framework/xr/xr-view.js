@@ -1,11 +1,12 @@
 import { RenderView } from '../../scene/render-view.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { Mat4 } from '../../core/math/mat4.js';
-import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RGB8, PIXELFORMAT_R32F, getPixelFormatArrayType } from '../../platform/graphics/constants.js';
-import { TextureUtils } from '../../platform/graphics/texture-utils.js';
+import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RGBA8, PIXELFORMAT_R32F } from '../../platform/graphics/constants.js';
+import { XRDEPTHSENSINGFORMAT_F32 } from './constants.js';
 
 /**
  * @import { EventHandle } from '../../core/event-handle.js'
+ * @import { GraphicsDevice } from '../../platform/graphics/graphics-device.js'
  * @import { XrManager } from './xr-manager.js'
  */
 
@@ -59,6 +60,14 @@ class XrView extends RenderView {
      * @private
      */
     _textureDepth = null;
+
+    /**
+     * Depth sensed on the CPU as 16-bit integers, converted to floats for the depth texture.
+     *
+     * @type {Float32Array|null}
+     * @private
+     */
+    _depthFloats = null;
 
     /**
      * @type {XRDepthInformation|null}
@@ -152,7 +161,7 @@ class XrView extends RenderView {
             // color texture
             if (this._manager.views.availableColor && this._xrCamera) {
                 this._textureColor = new Texture(device, {
-                    format: PIXELFORMAT_RGB8,
+                    format: PIXELFORMAT_RGBA8,
                     mipmaps: false,
                     addressU: ADDRESS_CLAMP_TO_EDGE,
                     addressV: ADDRESS_CLAMP_TO_EDGE,
@@ -166,7 +175,10 @@ class XrView extends RenderView {
         }
 
         if (this._manager.views.supportedDepth && this._manager.views.availableDepth) {
-            const filtering = this._manager.views.depthGpuOptimized ? FILTER_NEAREST : FILTER_LINEAR;
+            // depth on the CPU is filtered where the device can filter floats. Depth on the GPU is the
+            // browser's own texture, which can hold values stored as in a depth buffer
+            const filterable = !this._manager.views.depthGpuOptimized && device.textureFloatFilterable;
+            const filter = filterable ? FILTER_LINEAR : FILTER_NEAREST;
 
             this._textureDepth = new Texture(device, {
                 format: this._manager.views.depthPixelFormat,
@@ -174,8 +186,8 @@ class XrView extends RenderView {
                 mipmaps: false,
                 addressU: ADDRESS_CLAMP_TO_EDGE,
                 addressV: ADDRESS_CLAMP_TO_EDGE,
-                minFilter: filtering,
-                magFilter: filtering,
+                minFilter: filter,
+                magFilter: filter,
                 width: 4,
                 height: 4,
                 name: `XrView-${this._xrView.eye}-Depth`
@@ -198,27 +210,37 @@ class XrView extends RenderView {
     }
 
     /**
-     * Texture that contains packed depth information which is reconstructed using the underlying
-     * AR system. This texture can be used (not limited to) for reconstructing real world
-     * geometry, virtual object placement, occlusion of virtual object by the real world geometry,
-     * and more.
-     * The format of this texture is any of `PIXELFORMAT_LA8`, {@link PIXELFORMAT_DEPTH}, or
-     * {@link PIXELFORMAT_R32F} based on {@link XrViews#depthPixelFormat}. It is UV transformed
-     * based on the underlying AR system which can be normalized using {@link depthUvMatrix}.
-     * Equals to null if camera depth is not supported.
+     * Texture that contains depth information which is reconstructed using the underlying AR
+     * system. This texture can be used (not limited to) for reconstructing real world geometry,
+     * virtual object placement, occlusion of virtual object by the real world geometry, and more.
+     * The format of this texture is {@link PIXELFORMAT_R32F} or {@link PIXELFORMAT_DEPTH}, see
+     * {@link XrViews#depthPixelFormat}, with the depth in the red channel.
+     * It is UV transformed based on the underlying AR system which can be normalized using
+     * {@link depthUvMatrix}. Equals to null if camera depth is not supported.
+     *
+     * Depth sensed on the CPU, which is when {@link XrViews#depthGpuOptimized} is false, is
+     * linearly filtered when {@link GraphicsDevice#textureFloatFilterable} is true. Otherwise, and
+     * for depth on the GPU, a sample gives the nearest texel. Filtering smooths the low resolution
+     * of the depth, but blends the depths on the two sides of an edge, and values of 0, where there
+     * is no depth. To read exact values, whatever the filtering, fetch texels rather than sample
+     * them: with `texelFetch` in GLSL, or `textureLoad` in WGSL.
+     *
+     * A shader which filters the depth itself where samples are not filtered can be told so by a
+     * define set from the filter of this texture. The `CAPS_TEXTURE_FLOAT_FILTERABLE` define, which
+     * all shaders get, is not enough: it is for what the device supports, and depth on the GPU is not
+     * filtered even where it is defined.
      *
      * @type {Texture|null}
      * @example
-     * // GPU path, attaching texture to material
+     * // attaching texture to material
      * material.setParameter('texture_depthSensingMap', view.textureDepth);
      * material.setParameter('matrix_depth_uv', view.depthUvMatrix.data);
      * material.setParameter('depth_to_meters', view.depthValueToMeters);
      * @example
-     * // GLSL shader to unpack depth texture
-     * // when depth information is provided in form of LA8
+     * // GLSL shader to show linear depth, which is when view.depthNear is null
      * varying vec2 vUv0;
      *
-     * uniform sampler2D texture_depthSensingMap;
+     * uniform highp sampler2D texture_depthSensingMap;
      * uniform mat4 matrix_depth_uv;
      * uniform float depth_to_meters;
      *
@@ -226,11 +248,8 @@ class XrView extends RenderView {
      *     // transform UVs using depth matrix
      *     vec2 texCoord = (matrix_depth_uv * vec4(vUv0.xy, 0.0, 1.0)).xy;
      *
-     *     // get luminance alpha components from depth texture
-     *     vec2 packedDepth = texture2D(texture_depthSensingMap, texCoord).ra;
-     *
-     *     // unpack into single value in millimeters
-     *     float depth = dot(packedDepth, vec2(255.0, 256.0 * 255.0)) * depth_to_meters; // m
+     *     // get depth in meters
+     *     float depth = texture2D(texture_depthSensingMap, texCoord).r * depth_to_meters;
      *
      *     // normalize: 0m to 8m distance
      *     depth = min(depth / 8.0, 1.0); // 0..1 = 0m..8m
@@ -238,6 +257,19 @@ class XrView extends RenderView {
      *     // paint scene from black to white based on distance
      *     gl_FragColor = vec4(depth, depth, depth, 1.0);
      * }
+     * @example
+     * // GLSL to read the exact depth of a texel in meters, without filtering
+     * ivec2 size = textureSize(texture_depthSensingMap, 0);
+     * ivec2 texel = clamp(ivec2(texCoord * vec2(size)), ivec2(0), size - 1);
+     * float depth = texelFetch(texture_depthSensingMap, texel, 0).r * depth_to_meters;
+     * @example
+     * // tell the shader whether samples of the depth are filtered, for it to use #ifdef DEPTH_FILTERED
+     * app.xr.views.on('add', (view) => {
+     *     if (view.textureDepth) {
+     *         material.setDefine('DEPTH_FILTERED', view.textureDepth.magFilter === FILTER_LINEAR);
+     *         material.update();
+     *     }
+     * });
      */
     get textureDepth() {
         return this._textureDepth;
@@ -469,38 +501,45 @@ class XrView extends RenderView {
         }
 
         // update texture
-        if (this._depthInfo) {
-            if (gpu) {
-                this._manager.xrBridge?.syncCameraDepthTexture(
-                    this._depthInfo,
-                    this._textureDepth,
-                    this._manager.views.depthPixelFormat ?? PIXELFORMAT_R32F
-                );
-            } else {
-                // cpu
-                this._writeDepth(this._depthInfo.data);
-            }
+        if (gpu) {
+            this._manager.xrBridge?.syncCameraDepthTexture(
+                this._depthInfo,
+                this._textureDepth,
+                this._manager.views.depthPixelFormat ?? PIXELFORMAT_R32F
+            );
         } else {
-            // clear
-            this._writeDepth(new ArrayBuffer(TextureUtils.calcLevelGpuSize(width, height, 1, this._textureDepth.format)));
+            this._writeDepth(this._depthInfo.data);
         }
 
         if (resized) this.fire('depth:resize', width, height);
     }
 
     /**
-     * Writes depth sensed on the CPU to the depth texture. Depth on the CPU supports a single view,
-     * so a texture array, used for several views, is not written.
+     * Writes depth sensed on the CPU to the depth texture, as floats. The browser gives it as floats
+     * or as 16-bit integers, which the 'luminance-alpha' and 'unsigned-short' formats both are.
+     * Depth on the CPU supports a single view, so a texture array, used for several views, is not
+     * written.
      *
      * @param {ArrayBuffer} data - The depth data, the size of the depth texture.
      * @private
      */
     _writeDepth(data) {
         const texture = this._textureDepth;
-        if (!texture.array) {
-            const ArrayType = getPixelFormatArrayType(texture.format);
-            texture.write(new ArrayType(data));
+        if (texture.array) {
+            return;
         }
+
+        if (this._manager.views.depthFormat === XRDEPTHSENSINGFORMAT_F32) {
+            texture.write(new Float32Array(data));
+            return;
+        }
+
+        const values = new Uint16Array(data);
+        if (this._depthFloats?.length !== values.length) {
+            this._depthFloats = new Float32Array(values.length);
+        }
+        this._depthFloats.set(values);
+        texture.write(this._depthFloats);
     }
 
     _onDeviceLost() {

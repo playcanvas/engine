@@ -259,6 +259,11 @@ class LitShaderOptions {
     useSceneEnv = false;
 
     /**
+     * If the reflections of the scene environment are projected onto {@link Environment#projectionBox}.
+     */
+    useEnvironmentBox = false;
+
+    /**
      * The sky lighting the material, when its reflections or its ambient light come from a sky,
      * see REFLECTIONSRC_SKY and AMBIENTSRC_SKY: the sky of the scene environment with
      * {@link useSceneEnv}, otherwise the own sky of the material. Its shader key is part of the key
