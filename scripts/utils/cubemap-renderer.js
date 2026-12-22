@@ -81,12 +81,15 @@ CubemapRenderer.prototype.initialize = function () {
     let lastCamera = null;
     for (var i = 0; i < 6; i++) {
 
-        // render target, connected to cubemap texture face
+        // render target, connected to cubemap texture face. It generates the mipmaps of the cubemap
+        // after it renders: on WebGPU those of its face, on WebGL those of all faces, so there only
+        // the face rendered last generates them, once for all faces
         var renderTarget = new pc.RenderTarget({
             name: `CubemapRenderer-Face${i}`,
             colorBuffer: this.cubeMap,
             depth: this.depth,
             face: i,
+            mipLevel: this.app.graphicsDevice.isWebGL2 && i < 5 ? 0 : undefined,
             origin: pc.RENDERTARGET_ORIGIN_TOP
         });
 

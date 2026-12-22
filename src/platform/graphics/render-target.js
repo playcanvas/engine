@@ -294,7 +294,8 @@ class RenderTarget {
      * - {@link CUBEFACE_POSZ}
      * - {@link CUBEFACE_NEGZ}
      *
-     * Defaults to {@link CUBEFACE_POSX}.
+     * Defaults to {@link CUBEFACE_POSX}. See the `layer` option for the mipmaps regenerated after
+     * rendering to a face.
      * @param {number} [options.layer] - If the colorBuffer or depthBuffer parameter is a 2D array
      * texture (a texture created with `arrayLength`), use this option to specify the layer of the
      * array to render to. To render to multiple layers, create a render target for each layer,
@@ -306,9 +307,9 @@ class RenderTarget {
      *
      * When the color buffer has mipmaps, they are regenerated after rendering to a layer (or a
      * cubemap face). On WebGPU, this only regenerates the mipmaps of the rendered layer. On WebGL2,
-     * the mipmaps of all layers are regenerated, which is costly when rendering to many layers -
-     * to generate them only once, pass the `mipLevel: 0` option to all render targets except the
-     * one rendered last.
+     * the mipmaps of all layers are regenerated, which is costly when rendering to many layers. To
+     * generate them only once, pass the `mipLevel: 0` option to the render targets of all layers,
+     * and call {@link Texture#generateMipmaps} on the texture after rendering the last one.
      * @param {number} [options.slice] - If the colorBuffer parameter is a volume texture (a texture
      * created with `volume: true`), use this option to specify the depth slice of the volume to
      * render to. To render to multiple slices, create a render target for each slice, sharing the
@@ -321,7 +322,8 @@ class RenderTarget {
      * When the color buffer has mipmaps, the mipmaps of the whole volume are regenerated after
      * rendering to a slice, as each mip level is filtered from several depth slices. To generate
      * them only once when rendering to many slices, pass the `mipLevel: 0` option to all render
-     * targets except the one rendered last.
+     * targets except the one rendered last, or to all of them, and call
+     * {@link Texture#generateMipmaps} on the texture after rendering the last one.
      * @param {string} [options.name] - The name of the render target.
      * @param {string} [options.origin] - Controls the vertical orientation of the image stored
      * in the render target. Choose based on how the texture is sampled. Can be:

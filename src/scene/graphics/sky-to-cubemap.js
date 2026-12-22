@@ -1,5 +1,5 @@
 import { Debug } from '../../core/debug.js';
-import { RENDERTARGET_ORIGIN_BOTTOM, SEMANTIC_POSITION } from '../../platform/graphics/constants.js';
+import { MIPMAPFILTER_NONE, RENDERTARGET_ORIGIN_BOTTOM, SEMANTIC_POSITION } from '../../platform/graphics/constants.js';
 import { BlendState } from '../../platform/graphics/blend-state.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { RenderTarget } from '../../platform/graphics/render-target.js';
@@ -66,17 +66,24 @@ const renderSkyToCubemap = (sky, target) => {
         setParameter: (name, value) => scope.resolve(name).setValue(value)
     }, SKY_PREFIX);
 
+    // the faces are rendered without generating the mipmaps, which are generated once after them,
+    // as WebGL generates the mipmaps of all faces of a cubemap each time
     const faceId = scope.resolve('skyCubemapFace');
     for (let face = 0; face < 6; face++) {
         const renderTarget = new RenderTarget({
             colorBuffer: target,
             face: face,
+            mipLevel: 0,
             depth: false,
             origin: RENDERTARGET_ORIGIN_BOTTOM
         });
         faceId.setValue(face);
         drawQuadWithShader(device, renderTarget, shader, undefined, undefined, 'SkyToCubemap');
         renderTarget.destroy();
+    }
+
+    if (target.mipmaps && target.mipmapFilter !== MIPMAPFILTER_NONE) {
+        target.generateMipmaps();
     }
 
     DebugGraphics.popGpuMarker(device);
