@@ -6,6 +6,8 @@ import {
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { EnvLightingGenerator } from '../../../src/scene/graphics/env-lighting-generator.js';
+import { ShaderUtils } from '../../../src/scene/shader-lib/shader-utils.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -245,6 +247,61 @@ describe('EnvLightingGenerator', function () {
             target.destroy();
             withMipmaps.destroy();
             withoutMipmaps.destroy();
+        });
+    });
+
+    describe('#lightingFromSky', function () {
+
+        it('renders the sky into the lighting source it shares with textures, with the values of the sky', function () {
+            const generator = new EnvLightingGenerator(app.graphicsDevice);
+            const target = EnvLightingGenerator.createLighting(app.graphicsDevice, { size: 128 });
+            const skybox = cubemap(false);
+            const sky = new ImageSky({ skyCubemap: skybox });
+            const setParameters = sinon.spy(sky, 'setParameters');
+
+            generator.lightingFromSky(sky, target);
+            const lightingSource = generator._lightingSource;
+            expect(lightingSource.cubemap).to.equal(true);
+            expect(lightingSource.mipmaps).to.equal(true);
+            expect(lightingSource.width).to.equal(128);
+            expect(setParameters.calledOnce).to.equal(true);
+
+            // the values of the sky are set under the prefix of its chunk in the face shader
+            const scope = app.graphicsDevice.scope;
+            expect(scope.resolve('skySource_skybox').value).to.equal(skybox);
+
+            // a texture of the same source size reuses it, and another size replaces it
+            const source = equirect();
+            generator.lightingFromTexture(source, target);
+            expect(generator._lightingSource).to.equal(lightingSource);
+            generator.lightingFromSky(sky, target, { sourceSize: 32 });
+            expect(generator._lightingSource.width).to.equal(32);
+
+            sinon.restore();
+            generator.destroy();
+            target.destroy();
+            skybox.destroy();
+            source.destroy();
+        });
+
+        it('tells the sky that its radiance is a source of lighting', function () {
+            const generator = new EnvLightingGenerator(app.graphicsDevice);
+            const target = EnvLightingGenerator.createLighting(app.graphicsDevice, { size: 128 });
+            const skybox = cubemap(false);
+            const sky = new ImageSky({ skyCubemap: skybox });
+            const createShader = sinon.spy(ShaderUtils, 'createShader');
+
+            generator.lightingFromSky(sky, target);
+            const options = createShader.args.map(args => args[1]).find(o => o.fragmentChunk === 'skyToCubemapPS');
+            expect(options.fragmentDefines.get('SKY_LIGHTING_SOURCE')).to.equal(true);
+
+            // the defines of the sky, which it is also drawn with, are left alone
+            expect(sky.defines.has('SKY_LIGHTING_SOURCE')).to.equal(false);
+
+            sinon.restore();
+            generator.destroy();
+            target.destroy();
+            skybox.destroy();
         });
     });
 
