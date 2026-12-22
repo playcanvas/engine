@@ -14,7 +14,8 @@ import {
     PIXELFORMAT_ETC2_SRGB, PIXELFORMAT_ETC2_SRGBA, PIXELFORMAT_ASTC_4x4_SRGB, PIXELFORMAT_SBGRA8,
     PIXELFORMAT_BC6F, PIXELFORMAT_BC6UF, PIXELFORMAT_BC7, PIXELFORMAT_BC7_SRGBA,
     PIXELFORMAT_DEPTH16, PIXELFORMAT_RG32F,
-    PIXELFORMAT_RGB9E5, PIXELFORMAT_RG8S, PIXELFORMAT_RGBA8S, PIXELFORMAT_RGB10A2, PIXELFORMAT_RGB10A2U
+    PIXELFORMAT_RGB9E5, PIXELFORMAT_RG8S, PIXELFORMAT_RGBA8S, PIXELFORMAT_RGB10A2, PIXELFORMAT_RGB10A2U,
+    TEXPROPERTY_ALL
 } from '../constants.js';
 import { TextureUtils } from '../texture-utils.js';
 
@@ -22,6 +23,14 @@ import { TextureUtils } from '../texture-utils.js';
  * @import { Texture } from '../texture.js'
  * @import { WebglGraphicsDevice } from './webgl-graphics-device.js'
  */
+
+// formats which keep mutable storage, written whole by texImage*: the unsized formats, which
+// texStorage* does not accept, and the compressed formats whose extensions do not support
+// compressedTexSubImage2D
+const mutableFormats = new Set([
+    PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8, PIXELFORMAT_ETC1,
+    PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1, PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1
+]);
 
 /**
  * A WebGL implementation of the Texture.
@@ -38,6 +47,16 @@ class WebglTexture {
     _glInternalFormat;
 
     _glPixelType;
+
+    /**
+     * True when the GL texture has mutable storage, which texImage* can specify again: for the
+     * formats texStorage* cannot allocate, and once the texture is written from a video or by an
+     * upload stream, see {@link WebglTexture#makeMutable}. Other textures have fixed-size storage,
+     * allocated by texStorage* and written by texSubImage*.
+     *
+     * @type {boolean}
+     */
+    _mutable = false;
 
     dirtyParameterFlags = 0;
 
@@ -73,11 +92,40 @@ class WebglTexture {
         this.dirtyParameterFlags |= flag;
     }
 
+    /**
+     * Switches the texture to mutable storage, once, for writes which specify the whole of mip level
+     * 0 by texImage2D: a video, which browsers write fastest that way (crbug.com/1511207), and an
+     * upload stream, which avoids a stall of texSubImage2D on large uploads. The GL texture is
+     * replaced, created with mutable storage when the texture is next bound, which loses its
+     * content, so this precedes a write which replaces every mip level. The render targets using
+     * the texture are created again, to attach the new GL texture.
+     *
+     * @param {WebglGraphicsDevice} device - The graphics device.
+     */
+    makeMutable(device) {
+        if (!this._mutable) {
+            this.destroy(device);
+            this._mutable = true;
+            this.dirtyParameterFlags = TEXPROPERTY_ALL;
+
+            const texture = this.texture;
+            for (const target of device.targets) {
+                if (target.depthBuffer === texture || target._colorBuffers?.includes(texture)) {
+                    target.destroyFrameBuffers();
+                }
+            }
+        }
+    }
+
     initialize(device, texture) {
 
         const gl = device.gl;
 
         this._glTexture = gl.createTexture();
+
+        if (mutableFormats.has(texture._format)) {
+            this._mutable = true;
+        }
 
         this._glTarget = texture._cubemap ? gl.TEXTURE_CUBE_MAP :
             (texture._volume ? gl.TEXTURE_3D :
@@ -422,10 +470,9 @@ class WebglTexture {
     }
 
     /**
-     * Allocates the storage of all mip levels, and of all faces of a cubemap, of the bound texture,
-     * once created, so that writes can update any part of it.
-     *
-     * TODO: use texStorage2D / texStorage3D for all textures.
+     * Allocates the storage of all mip levels, and of all faces or layers, of the bound texture,
+     * once created, so that writes can update any part of it: fixed-size storage by texStorage*,
+     * or mutable storage by texImage* for the textures which need it.
      *
      * @param {WebglGraphicsDevice} device - The graphics device.
      */
@@ -434,8 +481,13 @@ class WebglTexture {
         const texture = this.texture;
         const numLevels = texture.numLevels;
 
-        if (texture.array) {
-            gl.texStorage3D(gl.TEXTURE_2D_ARRAY, numLevels, this._glInternalFormat, texture.width, texture.height, texture.arrayLength);
+        if (!this._mutable) {
+            if (texture.array || texture.volume) {
+                const depth = texture.array ? texture.arrayLength : texture.depth;
+                gl.texStorage3D(this._glTarget, numLevels, this._glInternalFormat, texture.width, texture.height, depth);
+            } else {
+                gl.texStorage2D(this._glTarget, numLevels, this._glInternalFormat, texture.width, texture.height);
+            }
             return;
         }
 
@@ -443,16 +495,17 @@ class WebglTexture {
         for (let mipLevel = 0; mipLevel < numLevels; mipLevel++) {
             const width = TextureUtils.calcLevelDimension(texture.width, mipLevel);
             const height = TextureUtils.calcLevelDimension(texture.height, mipLevel);
-            const depth = texture.volume ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) : 1;
+            const depth = texture.volume ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) :
+                (texture.array ? texture.arrayLength : 1);
 
             // compressed formats cannot be specified without data
             const data = texture._compressed ? new Uint8Array(TextureUtils.calcLevelGpuSize(width, height, depth, texture.format)) : null;
 
-            if (texture.volume) {
+            if (texture.volume || texture.array) {
                 if (texture._compressed) {
-                    gl.compressedTexImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
+                    gl.compressedTexImage3D(this._glTarget, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
                 } else {
-                    gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, null);
+                    gl.texImage3D(this._glTarget, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, null);
                 }
             } else {
                 for (let face = 0; face < faces; face++) {
@@ -509,7 +562,9 @@ class WebglTexture {
         device.setUnpackPremultiplyAlpha(false);
         device.setUnpackAlignment(1);
 
-        const full = x === 0 && y === 0 &&
+        // mutable storage is specified again by a write of a whole mip level, fixed-size storage
+        // only updated
+        const full = this._mutable && x === 0 && y === 0 &&
             width === TextureUtils.calcLevelDimension(texture.width, mipLevel) &&
             height === TextureUtils.calcLevelDimension(texture.height, mipLevel) &&
             (!texture.volume || depth === TextureUtils.calcLevelDimension(texture.depth, mipLevel));
@@ -563,11 +618,26 @@ class WebglTexture {
      * @param {number} sourceY - The top edge of the part of the source to write.
      * @param {boolean} flipY - True to flip the source vertically.
      * @param {boolean} premultiplyAlpha - True to premultiply the color of the source by its alpha.
+     * @param {boolean} generateMipmaps - True when the mipmaps are generated from mip level 0 after
+     * the write.
      */
-    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha) {
+    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha, generateMipmaps) {
         const gl = device.gl;
         const texture = this.texture;
         const { mipLevel, layer, x, y, width, height } = region;
+        const full = x === 0 && y === 0 &&
+            width === TextureUtils.calcLevelDimension(texture.width, mipLevel) &&
+            height === TextureUtils.calcLevelDimension(texture.height, mipLevel);
+
+        // a video written whole to mip level 0 switches the texture to mutable storage, as browsers
+        // write a video fastest by texImage2D. The switch loses the content of the other mip levels,
+        // so only when the write replaces them too: a texture of one mip level, or mipmaps generated
+        // from the written level
+        if (full && mipLevel === 0 && !texture._cubemap && !texture.array &&
+            (texture.numLevels === 1 || generateMipmaps) &&
+            typeof HTMLVideoElement !== 'undefined' && source instanceof HTMLVideoElement) {
+            this.makeMutable(device);
+        }
 
         this._bindForWrite(device);
         device.setUnpackFlipY(flipY);
@@ -590,10 +660,7 @@ class WebglTexture {
             gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, mipLevel, x, y, layer, width, height, 1, this._glFormat, this._glPixelType, source);
         } else {
             const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer : gl.TEXTURE_2D;
-            const full = x === 0 && y === 0 &&
-                width === TextureUtils.calcLevelDimension(texture.width, mipLevel) &&
-                height === TextureUtils.calcLevelDimension(texture.height, mipLevel);
-            if (full) {
+            if (full && this._mutable) {
                 gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, source);
             } else {
                 gl.texSubImage2D(target, mipLevel, x, y, width, height, this._glFormat, this._glPixelType, source);

@@ -20,7 +20,7 @@ class NullTexture {
     writeData(device, data, region) {
     }
 
-    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha) {
+    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha, generateMipmaps) {
     }
 
     writeElement(device, element, region, premultiplyAlpha) {

@@ -105,8 +105,8 @@ class WebglUploadStream {
 
     /**
      * Direct texture upload via gl.texImage2D — uploads the full buffer with a
-     * fresh storage allocation each call. Bypasses the engine's Texture.upload
-     * path (which uses texSubImage2D after the first frame). This avoids the
+     * fresh storage allocation each call, on a texture switched to mutable storage.
+     * Bypasses Texture#write, which updates fixed-size storage by texSubImage2D. This avoids the
      * texSubImage2D path's stall on multi-MB integer-format uploads through
      * Chrome's renderer→GPU IPC on some drivers.
      *
@@ -124,7 +124,9 @@ class WebglUploadStream {
         const gl = device.gl;
         const impl = target.impl;
 
-        // Ensure the GL texture object exists and is bound.
+        // Ensure the GL texture object exists, with mutable storage which texImage2D can specify
+        // again, and is bound.
+        impl.makeMutable(device);
         // @ts-ignore - setTexture is available on WebglGraphicsDevice
         device.setTexture(target, 0);
         device.activeTexture(0);

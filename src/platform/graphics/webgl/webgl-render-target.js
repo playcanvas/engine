@@ -123,6 +123,10 @@ class WebglRenderTarget {
 
         if (this._glFrameBuffer) {
             if (this._glFrameBuffer !== this.suppliedColorFramebuffer) {
+                // deleting the bound framebuffer binds the default one, which the device then tracks
+                if (device.activeFramebuffer === this._glFrameBuffer) {
+                    device.activeFramebuffer = null;
+                }
                 gl.deleteFramebuffer(this._glFrameBuffer);
             }
             this._glFrameBuffer = null;
