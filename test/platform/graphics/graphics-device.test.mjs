@@ -2,7 +2,7 @@ import { expect } from 'chai';
 
 import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_R16F, PIXELFORMAT_R32F, PIXELFORMAT_RG16F, PIXELFORMAT_RG32F,
-    PIXELFORMAT_RGB16F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F
+    PIXELFORMAT_RGB9E5, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F
 } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -186,9 +186,9 @@ describe('GraphicsDevice', function () {
         });
 
         it('skips a format it does not handle instead of failing', function () {
-            // three channel float formats are not renderable on either backend
-            expect(device.getRenderableHdrFormat([PIXELFORMAT_RGB16F, PIXELFORMAT_RGB32F], false)).to.be.undefined;
-            expect(device.getRenderableHdrFormat([PIXELFORMAT_RGB32F, PIXELFORMAT_R16F], false)).to.equal(PIXELFORMAT_R16F);
+            // the shared exponent format is not renderable on either backend
+            expect(device.getRenderableHdrFormat([PIXELFORMAT_RGB9E5], false)).to.be.undefined;
+            expect(device.getRenderableHdrFormat([PIXELFORMAT_RGB9E5, PIXELFORMAT_R16F], false)).to.equal(PIXELFORMAT_R16F);
         });
 
         it('falls back to a half float format when 32bit float blending is not supported', function () {
