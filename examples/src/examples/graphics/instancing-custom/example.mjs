@@ -11,6 +11,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     SEMANTIC_ATTR12,
@@ -26,7 +27,6 @@ import {
     VertexFormat,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureRender,
     featureTextureAssets
 } from 'playcanvas';
@@ -59,7 +59,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -82,9 +82,11 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 0.8;
-app.scene.envAtlas = assets.helipad.resource;
 
 // Set up some general scene rendering properties
 app.scene.ambientLight = new Color(0.1, 0.1, 0.1);

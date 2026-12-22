@@ -28,6 +28,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
+    ImageSky,
     LAYERID_DEPTH,
     Layer,
     Mat4,
@@ -44,7 +45,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -214,8 +214,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -393,8 +392,11 @@ await new Promise((resolve) => {
 app.start();
 
 // Environment lighting (skybox excluded from camera so background stays white)
-app.scene.envAtlas = assets.envatlas.resource;
-app.scene.skyboxIntensity = 2;
+const sky = new ImageSky({ envLighting: assets.envatlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 2;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 2;
 
 // Layers setup for reflective ground
 const worldLayer = app.scene.layers.getLayerByName('World');

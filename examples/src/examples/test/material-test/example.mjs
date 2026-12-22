@@ -10,6 +10,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LAYERID_DEPTH,
     Mouse,
     NullGraphicsDevice,
@@ -21,7 +22,6 @@ import {
     Vec3,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -61,7 +61,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -83,7 +83,9 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
 // Depth layer is where the framebuffer is copied to a texture to be used in the following layers.
 // Move the depth layer to take place after World and Skydome layers, to capture both of them.

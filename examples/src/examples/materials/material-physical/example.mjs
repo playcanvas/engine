@@ -7,6 +7,7 @@ import {
     ELEMENTTYPE_TEXT,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     MOUSEBUTTON_LEFT,
     Mouse,
     NullGraphicsDevice,
@@ -18,7 +19,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureFontAssets,
-    featureLegacySky,
     featureRender,
     featureTextureAssets,
     featureUi
@@ -50,14 +50,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureFontAssets,
-    featureUi,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureFontAssets, featureUi, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -79,8 +72,10 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(1);
 
 // Create an entity with a camera component
 const camera = new Entity();
@@ -159,7 +154,8 @@ mouse.on('mousemove', (event) => {
         y += event.dy;
 
         rot.setFromEulerAngles(0.2 * y, 0.2 * x, 0);
-        app.scene.skyboxRotation = rot;
+        app.scene.environment.rotation = rot;
+        app.scene.background.rotation = rot;
     }
 });
 app.on('destroy', () => mouse.detach());

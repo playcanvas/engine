@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -20,7 +21,6 @@ import {
     featureAnim,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featurePhysicsAmmo,
     featureRender,
@@ -74,8 +74,7 @@ createOptions.features = [
     featurePhysicsAmmo,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -107,8 +106,10 @@ wire.layer = app.scene.layers.getLayerByName('World');
 
 // Setup skydome
 app.scene.exposure = 2;
-app.scene.skyboxMip = 2;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 
 // Create an Entity with a light component
 const lightEntity = new Entity();

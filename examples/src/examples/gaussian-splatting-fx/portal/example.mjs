@@ -36,6 +36,7 @@ import {
     FUNC_GREATER,
     FUNC_LESSEQUAL,
     FUNC_NOTEQUAL,
+    ImageSky,
     Keyboard,
     LAYERID_SKYBOX,
     Layer,
@@ -56,7 +57,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -99,8 +99,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -141,8 +140,11 @@ app.start();
 // portal arch a soft ambient tint so it isn't pure black, while the actual
 // sky geometry stays hidden (the camera's clear color remains the visible
 // background, which keeps the focus on the splat scenes).
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 2.6;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 2.6;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 2.6;
 app.scene.layers.getLayerById(LAYERID_SKYBOX).enabled = false;
 
 // Global splat settings

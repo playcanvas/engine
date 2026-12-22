@@ -23,6 +23,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
@@ -32,7 +33,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -72,14 +72,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureGltfAssets,
-    featureLights,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -230,9 +223,11 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.envAtlas = assets.envatlas.resource;
-app.scene.skyboxMip = 0;
-app.scene.skyboxIntensity = 2;
+const sky = new ImageSky({ envLighting: assets.envatlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 2;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 2;
 app.scene.exposure = 1.5;
 
 // Create metallic material with the HTML texture for mirror-like reflections

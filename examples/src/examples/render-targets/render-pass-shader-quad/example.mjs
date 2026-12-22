@@ -25,6 +25,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA16F,
@@ -45,7 +46,6 @@ import {
     Vec4,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -184,7 +184,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureScripts, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -216,8 +216,10 @@ data.set('settings', {
 });
 
 // a photo studio environment the cube reflects, with a blurred skybox
-app.scene.envAtlas = assets.studio.resource;
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.studio.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 
 // ------ The canvas the trails are painted into ------
 

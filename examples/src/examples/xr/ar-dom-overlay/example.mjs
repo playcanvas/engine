@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LAYERID_SKYBOX,
@@ -33,7 +34,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -95,8 +95,7 @@ createOptions.features = [
     featureXr,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -134,8 +133,11 @@ app.start();
 
 // The daylight of the Studio lights the chair from all around, turned so that its window wall is
 // behind your left shoulder, lighting the front of the chair
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 150, 0);
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, 150, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, 150, 0);
 
 // On the desktop and on a headset, the chair stands on the floor 1.5 m in front of where you start,
 // facing you. A soft contact shadow comes with it: a transparent square that darkens whatever floor

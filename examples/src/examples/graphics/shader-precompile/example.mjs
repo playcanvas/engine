@@ -11,6 +11,7 @@ import {
     DITHER_BAYER8,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     SHADERLANGUAGE_GLSL,
@@ -21,7 +22,6 @@ import {
     Vec2,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -62,7 +62,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -142,9 +142,12 @@ app.on('frameend', () => {
     }
 });
 
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
-app.scene.skyboxIntensity = 0.6;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.6;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.6;
+app.scene.background.setBlurLevel(1);
 
 // A value unique to this run, compiled into every shader of the materials, so that the browser and
 // the graphics driver cannot reuse the shaders they compiled on a previous run, which would hide

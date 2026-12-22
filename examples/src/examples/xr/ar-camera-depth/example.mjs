@@ -14,6 +14,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LAYERID_SKYBOX,
@@ -59,7 +60,6 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureSound,
@@ -129,8 +129,7 @@ createOptions.features = [
     featureSound,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -179,7 +178,9 @@ app.scene.layers.insert(bandsLayer, 2);
 
 const studio = assets.studio.resource.instantiateRenderEntity({ layers: [studioLayer.id] });
 app.root.addChild(studio);
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
 // ----- You -----
 

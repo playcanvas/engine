@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -19,7 +20,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -62,8 +62,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -87,8 +86,10 @@ await new Promise((resolve) => {
 app.start();
 
 // Set skybox
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(1);
 
 // Get the instance of the cube it set up with render component and add it to scene
 const glbEntity = assets.model.resource.instantiateRenderEntity();

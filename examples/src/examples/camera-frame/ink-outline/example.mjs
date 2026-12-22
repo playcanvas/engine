@@ -30,6 +30,7 @@ import {
     FRAMERESOURCE_DEPTH,
     FRAMERESOURCE_SCENECOLORGRAB,
     FRAMERESOURCE_SCENETARGET,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -47,7 +48,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureParticles,
     featureRender,
@@ -97,8 +97,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -122,8 +121,10 @@ await new Promise((resolve) => {
 app.start();
 
 // The sky and the image based lighting
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 1.4;
 
 // ------ The scene ------

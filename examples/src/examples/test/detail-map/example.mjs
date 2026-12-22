@@ -11,6 +11,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -23,7 +24,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureDefaultMaterial,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -75,8 +75,7 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureDefaultMaterial,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -99,7 +98,9 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 3;
 
 // Create an entity with a camera component

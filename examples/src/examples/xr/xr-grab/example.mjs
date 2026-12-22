@@ -13,6 +13,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LAYERID_SKYBOX,
@@ -41,7 +42,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featurePhysicsAmmo,
     featureRender,
@@ -113,8 +113,7 @@ createOptions.features = [
     featurePhysicsAmmo,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -161,7 +160,9 @@ studio.findComponents('render').forEach((/** @type {RenderComponent} */ render) 
     render.castShadows = false;
 });
 app.root.addChild(studio);
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
 // In VR, the camera follows your head. With the local-floor reference space you stand on the
 // floor of the Studio, facing the table and the window wall.

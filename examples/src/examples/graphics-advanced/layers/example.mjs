@@ -21,6 +21,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FUNC_GREATER,
+    ImageSky,
     Keyboard,
     LAYERID_DEPTH,
     LAYERID_IMMEDIATE,
@@ -41,7 +42,6 @@ import {
     featureAnim,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -88,8 +88,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -113,7 +112,9 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome for environment lighting
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 1.2;
 
 // ------ Layer setup ------

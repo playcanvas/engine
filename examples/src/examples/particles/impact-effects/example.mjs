@@ -19,6 +19,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     GraphNode,
+    ImageSky,
     Layer,
     MeshInstance,
     Model,
@@ -35,7 +36,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureParticles,
     featurePhysicsAmmo,
@@ -108,8 +108,7 @@ createOptions.features = [
     featurePhysicsAmmo,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -142,8 +141,9 @@ app.scene.layers.insert(floorLayer, 1);
 const LIGHT_LAYERS = [worldLayer.id, floorLayer.id];
 
 // the sky shows through the windows and the skylight of the room
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 0;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 0.6;
 
 // mesh particles, such as the debris, are lit by the ambient light and directional lights only

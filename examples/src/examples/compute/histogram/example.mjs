@@ -21,6 +21,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
+    ImageSky,
     LAYERID_DEPTH,
     LAYERID_IMMEDIATE,
     LAYERID_UI,
@@ -44,7 +45,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -92,8 +92,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -127,8 +126,11 @@ data.set('settings', {
 // The studio environment gives the knot soft reflections and a little ambient light. The camera
 // does not render the skybox layer, so the background is the black clear color, and the floor
 // fades to black in the distance.
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 0.15;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.15;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.15;
 app.scene.fog.type = FOG_LINEAR;
 app.scene.fog.color = Color.BLACK;
 app.scene.fog.start = 8;

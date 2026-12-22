@@ -21,6 +21,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_NEAREST,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -36,7 +37,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -73,8 +73,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -176,8 +175,10 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.envAtlas = assets.envatlas.resource;
-app.scene.skyboxMip = 3;
+const sky = new ImageSky({ envLighting: assets.envatlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(3);
 app.scene.exposure = 1.5;
 
 // Add custom splatId stream to work buffer format (R32U)

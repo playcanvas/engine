@@ -17,6 +17,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
+    ImageSky,
     LAYERID_SKYBOX,
     Mesh,
     MeshInstance,
@@ -31,7 +32,6 @@ import {
     featureBackground,
     featureBundles,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -78,8 +78,7 @@ createOptions.features = [
     featureBundles,
     featureLights,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -105,8 +104,11 @@ app.start();
 
 // Soft studio reflections and ambient light from the bundled environment atlas. The skybox is not
 // rendered, the dark backdrop is the clear color of the camera.
-app.scene.envAtlas = assets.studio.resource;
-app.scene.skyboxIntensity = 0.35;
+const sky = new ImageSky({ envLighting: assets.studio.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.35;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.35;
 app.scene.exposure = 1;
 
 // The statue from the bundled model, measured to frame the scene around it

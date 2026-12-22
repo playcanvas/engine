@@ -22,6 +22,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     Quat,
@@ -38,7 +39,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -92,8 +92,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -125,9 +124,12 @@ data.set('settings', {
     bounce: true
 });
 
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxMip = 2;
-app.scene.skyboxIntensity = 0.5;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.5;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.5;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 0.8;
 
 // A large ground, which only receives the shadow

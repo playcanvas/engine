@@ -11,6 +11,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LAYERID_SKYBOX,
@@ -39,7 +40,6 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -99,8 +99,7 @@ createOptions.features = [
     featureUi,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -143,8 +142,11 @@ app.start();
 const studio = assets.studio.resource.instantiateRenderEntity();
 studio.setEulerAngles(0, 180, 0);
 app.root.addChild(studio);
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 180, 0);
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, 180, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, 180, 0);
 
 // ----- You -----
 

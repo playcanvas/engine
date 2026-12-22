@@ -18,6 +18,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
+    ImageSky,
     LAYERID_WORLD,
     Layer,
     Mesh,
@@ -46,7 +47,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -94,8 +94,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -119,9 +118,12 @@ await new Promise((resolve) => {
 app.start();
 
 // image based lighting and a skybox
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
-app.scene.skyboxIntensity = 0.7;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.7;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.7;
+app.scene.background.setBlurLevel(1);
 
 // the baked views: 16 directions around the statue, at 4 elevations above the ground
 const azimuthCount = 16;

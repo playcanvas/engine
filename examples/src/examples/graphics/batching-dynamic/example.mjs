@@ -14,6 +14,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -27,7 +28,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureBatching,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -72,8 +72,7 @@ createOptions.features = [
     featureBatching,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -103,7 +102,9 @@ data.set('stats', {
 
 // The lights of a studio, reflected by the metal. The studio itself is not visible, the sculpture
 // floats in a dark room, its floor fading into the darkness.
-app.scene.envAtlas = assets.studio.resource;
+const sky = new ImageSky({ envLighting: assets.studio.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.fog.type = FOG_LINEAR;
 app.scene.fog.color = Color.BLACK;
 app.scene.fog.start = 14;

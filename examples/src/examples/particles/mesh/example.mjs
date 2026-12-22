@@ -14,6 +14,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
+    ImageSky,
     Keyboard,
     LAYERID_UI,
     LAYERID_WORLD,
@@ -34,7 +35,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureParticles,
     featureRender,
@@ -79,8 +79,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -112,8 +111,11 @@ app.scene.fog.end = 28;
 
 // The environment gives the glossy floor and pedestal their reflections. The camera does not
 // render the skybox layer, so it is not visible.
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 0.4;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.4;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.4;
 
 // Mesh particles are not lit by the environment, only by the ambient light and directional lights
 app.scene.ambientLight = new Color(0.16, 0.12, 0.22);

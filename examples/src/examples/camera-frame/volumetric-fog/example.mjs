@@ -16,9 +16,9 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     SHADOW_PCF3_32F,
     SHADOW_PCSS_32F,
@@ -31,7 +31,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -73,8 +72,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -120,9 +118,12 @@ app.on('destroy', () => {
 });
 
 // Setup skydome
-app.scene.skyboxMip = 3;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, -70, 0);
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.setBlurLevel(3);
 
 // Instantiate the terrain
 /** @type {Entity} */

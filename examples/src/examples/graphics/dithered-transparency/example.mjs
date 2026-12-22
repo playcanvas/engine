@@ -18,6 +18,7 @@ import {
     DITHER_BAYER16,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -31,7 +32,6 @@ import {
     Vec3,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -77,14 +77,7 @@ createOptions.keyboard = new Keyboard(document.body);
 // Render at full native resolution
 device.maxPixelRatio = window.devicePixelRatio;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -107,9 +100,12 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup environment, used for reflections only: the backdrop is a dark void
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.1;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.1;
 app.scene.exposure = 1.2;
-app.scene.skyboxIntensity = 0.1;
 app.scene.layers.getLayerByName('Skybox').enabled = false;
 
 /**

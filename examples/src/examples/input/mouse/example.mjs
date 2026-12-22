@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     MOUSEBUTTON_LEFT,
     Mouse,
     NullGraphicsDevice,
@@ -16,7 +17,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureTextureAssets
 } from 'playcanvas';
@@ -47,7 +47,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureGltfAssets, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -70,9 +70,11 @@ await new Promise((resolve) => {
 app.start();
 
 // Set skybox
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(1);
 app.scene.exposure = 1.6;
-app.scene.skyboxMip = 1;
 
 // Create an Entity with a camera component
 const camera = new Entity();

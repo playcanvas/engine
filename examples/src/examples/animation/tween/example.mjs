@@ -18,6 +18,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Geometry,
+    ImageSky,
     LAYERID_UI,
     LAYERID_WORLD,
     Mesh,
@@ -34,7 +35,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureFontAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -74,8 +74,7 @@ createOptions.features = [
     featureUi,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -113,8 +112,11 @@ const BACKGROUND = '#1b202b';
 
 // The environment lights the scene and gives the glossy pucks their reflections. The camera does
 // not render the skybox layer, so it is not visible.
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 0.35;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.35;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.35;
 
 /**
  * Creates a lit material.

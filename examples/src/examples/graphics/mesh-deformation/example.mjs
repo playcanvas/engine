@@ -13,6 +13,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     SHADOW_VSM_16F,
@@ -22,7 +23,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -58,14 +58,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureGltfAssets,
-    featureLights,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -89,10 +82,13 @@ app.start();
 
 // Dark studio look: the environment only provides soft ambient light, the skybox itself is hidden
 const backgroundColor = new Color(0.035, 0.04, 0.06);
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.35;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.35;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 1;
-app.scene.skyboxIntensity = 0.35;
-app.scene.envAtlas = assets.helipad.resource;
 app.scene.layers.getLayerByName('Skybox').enabled = false;
 
 // Create an Entity with a camera component

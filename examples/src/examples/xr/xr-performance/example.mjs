@@ -10,6 +10,7 @@ import {
     ELEMENTTYPE_TEXT,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LIGHTFALLOFF_INVERSESQUARED,
@@ -36,7 +37,6 @@ import {
     featureFontAssets,
     featureGltfAssets,
     featureGpuProfiler,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -125,8 +125,7 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureGpuProfiler,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -196,7 +195,9 @@ app.start();
 // the room, as the light that bounces around it.
 const studio = assets.studio.resource.instantiateRenderEntity();
 app.root.addChild(studio);
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
 /** @type {Record<string, Texture>} */
 const nightImages = {
@@ -345,7 +346,9 @@ const setLighting = (level) => {
     // The environment was captured in the room with the lamps on, their light baked in, so it lights
     // the room as brightly as the lamps do. With the lamps lighting it as well, it is turned down to
     // what bounces from them. Baked, it lights what you hold, such as your controllers.
-    app.scene.skyboxIntensity = lit ? 0.35 : 1;
+    const envIntensity = lit ? 0.35 : 1;
+    app.scene.environment.intensity = envIntensity;
+    app.scene.background.intensity = envIntensity;
     for (const spot of spots) {
         spot.light.castShadows = level >= 3 || (level >= 2 && tableSpots.includes(spot));
     }

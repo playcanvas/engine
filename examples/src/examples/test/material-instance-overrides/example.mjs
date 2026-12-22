@@ -11,6 +11,7 @@ import {
     ELEMENTTYPE_TEXT,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     StandardMaterial,
@@ -20,7 +21,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureFontAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets,
@@ -64,8 +64,7 @@ createOptions.features = [
     featureLights,
     featureUi,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -85,7 +84,9 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
 const camera = new Entity('camera');
 camera.addComponent('camera', {

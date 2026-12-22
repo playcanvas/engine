@@ -19,10 +19,10 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     GamePads,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES2,
@@ -32,7 +32,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featurePhysicsAmmo,
     featureRender,
@@ -94,8 +93,7 @@ createOptions.features = [
     featurePhysicsAmmo,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -119,11 +117,13 @@ await new Promise((resolve) => {
 app.start();
 
 // a sunny sky, with the clipped sun boosted so that it is far brighter than the rest of it
-app.scene.skyboxMip = 0;
+const sky = new ImageSky({ envLighting: assets.morning.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, 10, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, 10, 0);
+app.scene.background.highlightMultiplier = 50;
 app.scene.exposure = 0.4;
-app.scene.skyboxHighlightMultiplier = 50;
-app.scene.envAtlas = assets.morning.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 10, 0);
 
 // Gravity (increase for more realistic jumping)
 app.systems.rigidbody?.gravity.set(0, -18, 0);

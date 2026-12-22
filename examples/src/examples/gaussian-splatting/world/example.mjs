@@ -26,10 +26,8 @@ import {
     TouchDevice,
     Vec3,
     createGraphicsDevice,
-    featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -64,9 +62,7 @@ createOptions.features = [
     featureGsplat,
     featureLights,
     featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
+    featureRender
 ];
 
 const app = new AppBase(canvas);
@@ -127,8 +123,6 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Setup skydome
-app.scene.skyboxMip = 1;
 app.scene.exposure = 1.5;
 
 // Enable rotation-based LOD updates and behind-camera penalty

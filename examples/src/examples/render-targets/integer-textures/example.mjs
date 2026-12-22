@@ -15,6 +15,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
+    ImageSky,
     KEY_1,
     KEY_2,
     KEY_3,
@@ -44,7 +45,6 @@ import {
     drawQuadWithShader,
     featureBackground,
     featureGltfDraco,
-    featureLegacySky,
     featureRender,
     featureTextureAssets
 } from 'playcanvas';
@@ -106,7 +106,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.keyboard = new Keyboard(document.body);
 
-createOptions.features = [featureTextureAssets, featureGltfDraco, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureGltfDraco, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -252,8 +252,10 @@ data.set('options', {
 app.start();
 
 // Setup skydome
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 1;
 
 // Create an Entity with a camera component

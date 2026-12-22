@@ -16,10 +16,10 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LIGHTFALLOFF_LINEAR,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     SHADOW_PCF3_32F,
     StandardMaterial,
@@ -31,7 +31,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -73,8 +72,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -118,10 +116,14 @@ app.on('destroy', () => {
 });
 
 // Setup a dim skydome, to give the scene a dusk feel where the local lights dominate
-app.scene.skyboxMip = 3;
-app.scene.skyboxIntensity = 0.15;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, -70, 0);
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.15;
+app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.15;
+app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.setBlurLevel(3);
 
 // The local lights of the volumetric fog sample the shadow atlas of the clustered lighting, which
 // is enabled by default. A larger atlas gives the shadows of the beams more detail.

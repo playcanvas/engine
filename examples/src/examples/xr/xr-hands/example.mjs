@@ -12,6 +12,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LAYERID_SKYBOX,
@@ -42,7 +43,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -99,8 +99,7 @@ createOptions.features = [
     featureXr,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -137,7 +136,9 @@ app.start();
 // The lighting of the Studio is baked into its textures. Your hands and the buttons are lit by the
 // daylight of the Studio too: an environment captured inside it.
 app.root.addChild(assets.studio.resource.instantiateRenderEntity());
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
 // In VR, the camera follows your head. With the local-floor reference space you stand on the
 // floor of the Studio, facing the table and the window wall.

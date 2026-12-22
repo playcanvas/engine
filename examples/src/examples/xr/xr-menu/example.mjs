@@ -6,6 +6,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     Mouse,
@@ -23,7 +24,6 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureSound,
@@ -87,8 +87,7 @@ createOptions.features = [
     featureSound,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -182,6 +181,10 @@ for (const render of studio.findComponents('render')) {
     }
 }
 
+const sky = new ImageSky();
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+
 /**
  * Shows the Studio in a lighting.
  *
@@ -192,7 +195,7 @@ const show = (lighting) => {
         material.emissiveMap = images[lighting];
         material.update();
     }
-    app.scene.envAtlas = environments[lighting].resource;
+    sky.envLighting = environments[lighting].resource;
 };
 
 // The Studio fades up from black as the example starts. A change of lighting dims it for a moment,
@@ -211,7 +214,8 @@ const brighten = () => {
         material.emissiveIntensity = intensity;
         material.update();
     }
-    app.scene.skyboxIntensity = intensity;
+    app.scene.environment.intensity = intensity;
+    app.scene.background.intensity = intensity;
 };
 
 app.on('update', (/** @type {number} */ dt) => {

@@ -24,6 +24,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
+    ImageSky,
     LAYERID_IMMEDIATE,
     LAYERID_UI,
     LAYERID_WORLD,
@@ -50,7 +51,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -98,8 +98,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -134,8 +133,11 @@ data.set('settings', {
 
 // The studio environment gives the knots their reflections. The camera does not render the skybox
 // layer, so the background is the clear color.
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 0.3;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.3;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.3;
 
 // ----- The generated textures -----
 

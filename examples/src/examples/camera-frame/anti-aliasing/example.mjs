@@ -16,6 +16,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -29,7 +30,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -75,8 +75,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -100,8 +99,9 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome with low intensity
-app.scene.envAtlas = assets.envatlas.resource;
-app.scene.skyboxMip = 0;
+const sky = new ImageSky({ envLighting: assets.envatlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 2.5;
 
 // Create an instance of the house and add it to the scene

@@ -10,6 +10,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -27,7 +28,6 @@ import {
     featureAreaLights,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -77,8 +77,7 @@ createOptions.features = [
     featureLights,
     featureAreaLights,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -169,9 +168,12 @@ function createPrimitive(primitiveType, position, scale, assetManifest, id = fal
 app.scene.lighting.areaLightsEnabled = true;
 
 // Setup skydome
-app.scene.skyboxMip = 1;
-app.scene.skyboxIntensity = 0.7;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.7;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.7;
+app.scene.background.setBlurLevel(1);
 
 // Create ground plane
 createPrimitive('plane', new Vec3(0, 0, 0), new Vec3(20, 20, 20), assets);

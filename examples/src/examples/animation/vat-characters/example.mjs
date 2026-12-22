@@ -28,6 +28,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -55,7 +56,6 @@ import {
     featureAnim,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -103,8 +103,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -145,9 +144,12 @@ await new Promise((resolve) => {
 app.start();
 
 // environment lighting, used by the StandardMaterial version of the characters and the ground
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 2;
-app.scene.skyboxIntensity = 0.7;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.7;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.7;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 1.2;
 app.scene.ambientLight = new Color(0.15, 0.16, 0.2);
 
