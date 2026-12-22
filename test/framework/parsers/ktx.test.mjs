@@ -124,4 +124,25 @@ describe('KtxParser', function () {
         expect(levels[0]).to.be.instanceOf(Uint16Array);
         expect(levels.map(level => Array.from(level))).to.deep.equal([texels(0, 6), texels(18, 1)]);
     });
+
+    [
+        ['GL_RGBA16F', GL_RGBA16F, [1, 0.5, 0.25, 0, -2, 0, 1, 1], [0x3C00, 0x3800, 0x3400, 0, 0xC000, 0, 0x3C00, 0x3C00]],
+        ['GL_RGB16F', GL_RGB16F, [1, 0.5, 0.25, -2, 0, 1], [0x3C00, 0x3800, 0x3400, 0x3C00, 0xC000, 0, 0x3C00, 0x3C00]]
+    ].forEach(([name, internalFormat, values, halves]) => {
+        it(`converts ${name} stored as 32-bit floats to half floats`, function () {
+            const GL_FLOAT = 0x1406;
+            const header = new Uint32Array([
+                0x58544BAB, 0xBB313120, 0x0A1A0A0D, 0x04030201,
+                GL_FLOAT, 4, 0, internalFormat, 0, 2, 1, 0, 0, 1, 1, 0, values.length * 4
+            ]);
+            const file = new Uint8Array(header.byteLength + values.length * 4);
+            file.set(new Uint8Array(header.buffer));
+            file.set(new Uint8Array(new Float32Array(values).buffer), header.byteLength);
+
+            const { format, levels } = new KtxParser().parse(file.buffer);
+            expect(format).to.equal(PIXELFORMAT_RGBA16F);
+            expect(levels[0]).to.be.instanceOf(Uint16Array);
+            expect(Array.from(levels[0])).to.deep.equal(halves);
+        });
+    });
 });

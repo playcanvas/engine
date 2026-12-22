@@ -1,4 +1,5 @@
 import { Debug } from '../../../core/debug.js';
+import { FloatPacking } from '../../../core/math/float-packing.js';
 
 import {
     ADDRESS_CLAMP_TO_EDGE, ADDRESS_REPEAT,
@@ -17,6 +18,9 @@ import { TextureParser } from './texture.js';
 
 // Defined here: https://www.khronos.org/opengles/sdk/tools/KTX/file_format_spec/
 const IDENTIFIER = [0x58544BAB, 0xBB313120, 0x0A1A0A0D]; // «KTX 11»\r\n\x1A\n
+
+// the type of data stored as 32-bit floats
+const GL_FLOAT = 0x1406;
 
 const KNOWN_FORMATS = {
     // compressed formats
@@ -78,7 +82,14 @@ function expandRgb(src, width, height, alpha) {
 }
 
 // WebGL only accepts data in the array type matching the format
-function createContainer(pixelFormat, buffer, byteOffset, byteSize) {
+function createContainer(pixelFormat, glType, buffer, byteOffset, byteSize) {
+
+    // a file can store the data of a half-float format as 32-bit floats
+    if (pixelFormat === PIXELFORMAT_RGBA16F && glType === GL_FLOAT) {
+        const floats = new Float32Array(buffer, byteOffset, byteSize / 4);
+        return Uint16Array.from(floats, value => FloatPacking.float2Half(value));
+    }
+
     const ArrayType = getPixelFormatArrayType(pixelFormat);
     return new ArrayType(buffer, byteOffset, byteSize / ArrayType.BYTES_PER_ELEMENT);
 }
@@ -191,7 +202,7 @@ class KtxParser extends TextureParser {
             const height = Math.max(header.pixelHeight >> mipmapLevel, 1);
 
             for (let face = 0; face < (isCubemap ? 6 : 1); ++face) {
-                const image = createContainer(format, data, offset * 4, imageSizeInBytes);
+                const image = createContainer(format, header.glType, data, offset * 4, imageSizeInBytes);
                 target.push(rgbAlpha !== undefined ? expandRgb(image, width, height, rgbAlpha) : image);
                 offset += (imageSizeInBytes + 3) >> 2;
             }
