@@ -254,15 +254,15 @@ describe('Texture', function () {
             texture.destroy();
         });
 
-        it('keeps a whole level written by reference, and copies a region into it', function () {
+        it('keeps a whole level written by reference, and drops it when a region of it is written', function () {
             const texture = createTexture();
             const level = new Uint8Array(4 * 4 * 4);
             texture.write(level);
             expect(texture.getCpuLevel(0)).to.equal(level);
 
             texture.write(new Uint8Array(2 * 2 * 4).fill(7), { x: 1, y: 1, width: 2, height: 2 });
-            expect(Array.from(level.subarray((1 * 4 + 1) * 4, (1 * 4 + 3) * 4))).to.deep.equal(new Array(8).fill(7));
-            expect(level[0]).to.equal(0);
+            expect(texture.getCpuLevel(0)).to.equal(null);
+            expect(level[5]).to.equal(0);
             texture.destroy();
         });
 
@@ -296,24 +296,20 @@ describe('Texture', function () {
             texture.destroy();
         });
 
-        it('keeps a first region write, in a zeroed copy of the level', function () {
+        it('does not restore a level written in part, a region or a depth slice', function () {
             const texture = createTexture();
             texture.write(new Uint8Array(2 * 2 * 4).fill(9), { mipLevel: 0, x: 2, y: 2, width: 2, height: 2 });
-            const kept = texture.getCpuLevel(0);
-            expect(kept).to.have.lengthOf(4 * 4 * 4);
-            expect(kept[(2 * 4 + 2) * 4]).to.equal(9);
-            expect(kept[0]).to.equal(0);
-            texture.destroy();
-        });
+            const volume = createTexture({ volume: true, depth: 2 });
+            volume.write(new Uint8Array(4 * 4 * 2 * 4));
+            volume.write(new Uint8Array(4 * 4 * 4), { slice: 1 });
+            expect(texture.getCpuLevel(0)).to.equal(null);
+            expect(volume.getCpuLevel(0)).to.equal(null);
 
-        it('copies a region of 4x4 blocks into the kept level of a compressed format', function () {
-            const texture = createTexture({ width: 8, height: 8, format: PIXELFORMAT_DXT1 });
-            texture.write(new Uint8Array(32));
-            texture.write(new Uint8Array(8).fill(5), { mipLevel: 0, x: 4, y: 4, width: 4, height: 4 });
-            const kept = texture.getCpuLevel(0);
-            expect(Array.from(kept.subarray(24, 32))).to.deep.equal(new Array(8).fill(5));
-            expect(kept[0]).to.equal(0);
+            texture.writes.length = 0;
+            texture.restoreContent();
+            expect(texture.writes).to.have.lengthOf(0);
             texture.destroy();
+            volume.destroy();
         });
 
         it('writes a browser source again with the options it was written with', function () {
@@ -363,11 +359,11 @@ describe('Texture', function () {
             texture.restoreContent();
             expect(calls).to.deep.equal([0, 'mipmaps', 2]);
 
-            // with every mip level kept, the levels are written as they are
+            // with every mip level kept, they are written over the generated ones
             texture.write(new Uint8Array(2 * 2 * 4), { mipLevel: 1 });
             calls.length = 0;
             texture.restoreContent();
-            expect(calls).to.deep.equal([0, 1, 2]);
+            expect(calls).to.deep.equal([0, 'mipmaps', 1, 2]);
             texture.destroy();
         });
 
