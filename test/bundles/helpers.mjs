@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
+import { parse } from 'acorn';
 import { JSDOM } from 'jsdom';
 
 // resolve a path under build/ relative to the repo root
@@ -39,6 +41,28 @@ export const ESM_TARGETS = [
 // anchoring on src (not a build artifact) means a uniform drop/rename by the build pipeline
 // is caught, instead of all targets silently agreeing with an equally-broken canonical.
 export const SOURCE_INDEX = fileURLToPath(new URL('../../src/index.js', import.meta.url));
+
+// names of the module-level `let` and `var` bindings that the source exports. The linter turns a
+// `let` that is never reassigned into a `const`, so these are the exports that can change
+export const mutableExports = () => {
+    const root = path.dirname(SOURCE_INDEX);
+    const files = readdirSync(root, { recursive: true }).filter(file => file.endsWith('.js'));
+
+    return files.flatMap((file) => {
+        const source = readFileSync(path.join(root, file), 'utf8');
+        const { body } = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
+        const exports = body.filter(node => node.type === 'ExportNamedDeclaration' && !node.source);
+        const variables = body.map(node => node.declaration ?? node)
+        .filter(node => node.type === 'VariableDeclaration' && node.kind !== 'const')
+        .flatMap(node => node.declarations.map(declaration => declaration.id.name));
+
+        return exports.flatMap((node) => {
+            const declared = node.declaration?.declarations?.map(d => [d.id.name, d.id.name]) ?? [];
+            const listed = node.specifiers.map(s => [s.local.name, s.exported.name]);
+            return [...declared, ...listed];
+        }).filter(([local]) => variables.includes(local)).map(([, name]) => name);
+    });
+};
 
 // the set of public export names, sorted, with the esm-only `default` filtered out
 export const exportNames = ns => Object.keys(ns).filter(k => k !== 'default').sort();
