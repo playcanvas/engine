@@ -217,9 +217,10 @@ export { ChunkUtils } from './scene/shader-lib/chunk-utils.js';
 export { ShaderChunks } from './scene/shader-lib/shader-chunks.js';
 
 // SCENE / SKY
+export { Background } from './scene/sky/background.js';
 export { Environment } from './scene/sky/environment.js';
 export { ImageSky } from './scene/sky/image-sky.js';
-export { Sky } from './scene/skybox/sky.js';
+export { Sky } from './scene/sky/sky.js';
 
 // SCENE / SPLAT
 export { GSplatCompressedResource } from './scene/gsplat/gsplat-compressed-resource.js';

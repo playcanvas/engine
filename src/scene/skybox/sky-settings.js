@@ -3,20 +3,21 @@ import { SKYTYPE_INFINITE } from '../constants.js';
 import { GraphNode } from '../graph-node.js';
 
 /**
- * The settings of the sky drawn behind the scene, which displays the skybox of the scene, or its
- * environment lighting. The sky is drawn when {@link featureBackground} is installed, otherwise
- * its settings are kept, and nothing is drawn.
- *
- * @category Graphics
+ * @import { Background } from '../sky/background.js'
  */
-class Sky {
+
+/**
+ * The settings of {@link Scene#sky}, which set the {@link Background} of the scene. They place a
+ * dome or a box by a node instead of its projection box.
+ *
+ * @ignore
+ */
+class SkySettings {
     /**
-     * The type of the sky. One of the SKYTYPE_* constants.
-     *
-     * @type {string}
+     * @type {Background}
      * @private
      */
-    _type = SKYTYPE_INFINITE;
+    _background;
 
     /** @private */
     _enabled = true;
@@ -28,12 +29,6 @@ class Sky {
      */
     _center = new Vec3(0, 1, 0);
 
-    /** @private */
-    _depthWrite = false;
-
-    /** @private */
-    _fisheye = 0;
-
     /**
      * A graph node with a transform used to render the sky mesh. Adjust the position, rotation and
      * scale of this node to orient the sky mesh. Ignored for {@link SKYTYPE_INFINITE}.
@@ -42,6 +37,13 @@ class Sky {
      * @readonly
      */
     node = new GraphNode('SkyMeshNode');
+
+    /**
+     * @param {Background} background - The background of the scene.
+     */
+    constructor(background) {
+        this._background = background;
+    }
 
     applySettings(render) {
         this.type = render.skyType ?? SKYTYPE_INFINITE;
@@ -56,9 +58,9 @@ class Sky {
     }
 
     /**
-     * Sets whether the sky is rendered. When disabled, the sky is not rendered and its mesh and
-     * shader are not created, while the environment lighting of the scene, such as
-     * {@link Scene#envAtlas}, still lights the scene. Defaults to true.
+     * Sets whether the sky made of {@link Scene#skybox} and {@link Scene#envAtlas} is rendered.
+     * When disabled, the sky is not rendered and its mesh and shader are not created, while it
+     * still lights the scene. Defaults to true.
      *
      * @type {boolean}
      * @example
@@ -92,7 +94,8 @@ class Sky {
      * @type {string}
      */
     set type(value) {
-        this._type = value;
+        this._background.projection = value;
+        this._background._skySettings = this;
     }
 
     /**
@@ -101,7 +104,7 @@ class Sky {
      * @type {string}
      */
     get type() {
-        return this._type;
+        return this._background.projection;
     }
 
     /**
@@ -112,6 +115,7 @@ class Sky {
      */
     set center(value) {
         this._center.copy(value);
+        this._background._skySettings = this;
     }
 
     /**
@@ -137,7 +141,7 @@ class Sky {
      * @type {boolean}
      */
     set depthWrite(value) {
-        this._depthWrite = value;
+        this._background.depthWrite = value;
     }
 
     /**
@@ -146,7 +150,7 @@ class Sky {
      * @type {boolean}
      */
     get depthWrite() {
-        return this._depthWrite;
+        return this._background.depthWrite;
     }
 
     /**
@@ -161,7 +165,7 @@ class Sky {
      * @type {number}
      */
     set fisheye(value) {
-        this._fisheye = value;
+        this._background.fisheye = value;
     }
 
     /**
@@ -170,8 +174,8 @@ class Sky {
      * @type {number}
      */
     get fisheye() {
-        return this._fisheye;
+        return this._background.fisheye;
     }
 }
 
-export { Sky };
+export { SkySettings };

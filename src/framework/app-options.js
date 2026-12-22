@@ -144,7 +144,7 @@ class AppOptions {
      * "cubemap" needs {@link featureCubemapAssets}; "scene", "hierarchy", "template", "material"
      * and "folder" need {@link featureProjectAssets}; and "bundle" needs {@link featureBundles}.
      * "json", "text", "binary", "html", "css" and "shader" are part of the core.
-     * - Sky: drawing the sky behind the scene, {@link Scene#sky}, needs {@link featureBackground}.
+     * - Sky: drawing the sky behind the scene, {@link Scene#background}, needs {@link featureBackground}.
      * Lighting the scene with its environment, such as {@link Scene#envAtlas}, needs no feature.
      * - Other: {@link AppBase#xr} needs {@link featureXr}, {@link AppBase#lightmapper} needs
      * {@link featureLightmapper}, {@link AppBase#batcher} needs {@link featureBatching},

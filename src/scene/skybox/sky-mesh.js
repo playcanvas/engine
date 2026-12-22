@@ -63,6 +63,13 @@ class SkyMesh {
     type;
 
     /**
+     * The graph node of the mesh instance.
+     *
+     * @type {GraphNode}
+     */
+    node;
+
+    /**
      * The layer the mesh instance is drawn in.
      *
      * @type {Layer}
@@ -92,6 +99,7 @@ class SkyMesh {
         this.sky = sky;
         this.shaderKey = sky.shaderKey;
         this.type = type;
+        this.node = node;
         this.skyLayer = layer;
 
         const material = new ShaderMaterial({
@@ -148,8 +156,8 @@ class SkyMesh {
     }
 
     /**
-     * Applies the sky settings of the scene that are material parameters, and so change without
-     * recreating the sky mesh.
+     * Applies the values of the background and its sky that are material parameters, and so change
+     * without recreating the sky mesh.
      *
      * @param {Scene} scene - The scene owning the sky.
      */
@@ -166,12 +174,12 @@ class SkyMesh {
      * @private
      */
     _setParameters(material, scene) {
-        const sky = this.sky;
-        material.setParameter('skyboxHighlightMultiplier', scene.skyboxHighlightMultiplier);
-        material.setParameter('skyBlur', scene.skyboxMip / sky.blurLevels);
-        material.setParameter('skyIntensity', scene.physicalUnits ? scene.skyboxLuminance : scene.skyboxIntensity);
-        material.setParameter('skyRotation', scene._skyboxRotationMat3.data);
-        sky.setParameters(material, SKY_PREFIX);
+        const { background } = scene;
+        material.setParameter('skyboxHighlightMultiplier', background.highlightMultiplier);
+        material.setParameter('skyBlur', background.blur);
+        material.setParameter('skyIntensity', scene.physicalUnits ? background.luminance : background.intensity);
+        material.setParameter('skyRotation', background.rotationMatrix.data);
+        this.sky.setParameters(material, SKY_PREFIX);
     }
 
     set depthWrite(value) {

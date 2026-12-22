@@ -500,7 +500,7 @@ const describeSources = () => {
     ];
     const refraction = pick(refractionItems);
 
-    // the sky mesh: Scene._getSkyboxTex prefers the cubemap at mip 0 and the atlas otherwise
+    // the drawn sky prefers the cubemap at mip 0 and the atlas otherwise
     const backgroundItems =
         scene.mip > 0
             ? [

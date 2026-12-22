@@ -1395,6 +1395,9 @@ class DynamicSkyEffect extends CameraFrameEffect {
         // the infinite sky is a triangle in clip space, covering the screen
         material.cull = CULLFACE_NONE;
         material.depthWrite = false;
+
+        // read by the vertex shader, and updated in place each frame
+        material.setParameter('skyRotation', this._rotation);
         this._material = material;
 
         this._node = new GraphNode('DynamicSkyNode');
@@ -1817,7 +1820,7 @@ class DynamicSkyEffect extends CameraFrameEffect {
         this._cloudShading[3] = camera.jitter > 0 ? (this._frameIndex * 0.618034) % 1 : 0;
 
         // the rotation of the sky of the scene, which its vertex shader applies
-        this._rotation.set(this._scene?._skyboxRotationMat3.data ?? IDENTITY_MAT3);
+        this._rotation.set(this._scene?.background.rotationMatrix.data ?? IDENTITY_MAT3);
 
         // the texture of the volumetric clouds at their resolution, and the camera they are rendered for
         if (this._cloudTarget) {

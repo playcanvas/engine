@@ -1,16 +1,17 @@
-import { Mat3 } from '../../core/math/mat3.js';
-import { Quat } from '../../core/math/quat.js';
-import { setSkyRotationMatrix } from './sky-rotation.js';
+import { SkyRotation } from './sky-rotation.js';
 
 /**
- * @import { ImageSky } from './image-sky.js'
+ * @import { Mat3 } from '../../core/math/mat3.js'
+ * @import { Quat } from '../../core/math/quat.js'
+ * @import { Sky } from './sky.js'
  */
 
 /**
  * The environment lighting: the sky that lights the materials with its ambient light and
  * reflections, with its brightness and rotation. The scene has one at {@link Scene#environment}.
  *
- * It only lights, and draws nothing.
+ * It only lights, and draws nothing. The sky drawn behind the scene is {@link Scene#background},
+ * which can be given the same sky.
  *
  * @category Graphics
  * @example
@@ -25,7 +26,7 @@ class Environment {
      * The sky the scene is lit by. With null, the default, there is no environment lighting, and
      * the materials are lit by {@link Scene#ambientLight} instead.
      *
-     * @type {ImageSky|null}
+     * @type {Sky|null}
      */
     sky = null;
 
@@ -42,17 +43,7 @@ class Environment {
     luminance = 20000;
 
     /** @private */
-    _rotation = new Quat();
-
-    /**
-     * The rotation the matrix was calculated from.
-     *
-     * @private
-     */
-    _matrixRotation = new Quat();
-
-    /** @private */
-    _rotationMatrix = new Mat3();
+    _rotation = new SkyRotation();
 
     /**
      * Sets the rotation of the lighting. Defaults to {@link Quat.IDENTITY}.
@@ -60,7 +51,7 @@ class Environment {
      * @type {Quat}
      */
     set rotation(value) {
-        this._rotation.copy(value);
+        this._rotation.value.copy(value);
     }
 
     /**
@@ -69,22 +60,17 @@ class Environment {
      * @type {Quat}
      */
     get rotation() {
-        return this._rotation;
+        return this._rotation.value;
     }
 
     /**
-     * The matrix of the rotation the shaders apply, see {@link setSkyRotationMatrix}.
+     * The matrix the shaders apply the rotation with.
      *
      * @type {Mat3}
      * @ignore
      */
     get rotationMatrix() {
-        // compared here rather than in the setter, as the rotation can be changed in place
-        if (!this._matrixRotation.equals(this._rotation)) {
-            this._matrixRotation.copy(this._rotation);
-            setSkyRotationMatrix(this._rotation, this._rotationMatrix);
-        }
-        return this._rotationMatrix;
+        return this._rotation.matrix;
     }
 }
 
