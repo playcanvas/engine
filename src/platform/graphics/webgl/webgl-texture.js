@@ -97,9 +97,8 @@ class WebglTexture {
      * 0 by texImage2D: a video, which browsers write fastest that way (crbug.com/1511207), and an
      * upload stream, which avoids a stall of texSubImage2D on large uploads. The GL texture is
      * replaced, created with mutable storage when the texture is next bound, which loses its
-     * content, so this precedes a write of the whole of mip level 0, and only when no other mip
-     * level holds content to keep. The render targets using the texture are created again, to
-     * attach the new GL texture.
+     * content, so this precedes a write which replaces every mip level. The render targets using
+     * the texture are created again, to attach the new GL texture.
      *
      * @param {WebglGraphicsDevice} device - The graphics device.
      */
@@ -634,8 +633,10 @@ class WebglTexture {
      * @param {number} sourceY - The top edge of the part of the source to write.
      * @param {boolean} flipY - True to flip the source vertically.
      * @param {boolean} premultiplyAlpha - True to premultiply the color of the source by its alpha.
+     * @param {boolean} generateMipmaps - True when the mipmaps are generated from mip level 0 after
+     * the write.
      */
-    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha) {
+    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha, generateMipmaps) {
         const gl = device.gl;
         const texture = this.texture;
         const { mipLevel, layer, x, y, width, height } = region;
@@ -644,9 +645,11 @@ class WebglTexture {
             height === TextureUtils.calcLevelDimension(texture.height, mipLevel);
 
         // a video written whole to mip level 0 switches the texture to mutable storage, as browsers
-        // write a video fastest by texImage2D, unless mip levels above 0 were written, which the
-        // switch would lose
-        if (full && mipLevel === 0 && !texture._cubemap && !texture.array && texture._maxWrittenMipLevel <= 0 &&
+        // write a video fastest by texImage2D. The switch loses the content of the other mip levels,
+        // so only when the write replaces them too: a texture of one mip level, or mipmaps generated
+        // from the written level
+        if (full && mipLevel === 0 && !texture._cubemap && !texture.array &&
+            (texture.numLevels === 1 || generateMipmaps) &&
             typeof HTMLVideoElement !== 'undefined' && source instanceof HTMLVideoElement) {
             this.makeMutable(device);
         }

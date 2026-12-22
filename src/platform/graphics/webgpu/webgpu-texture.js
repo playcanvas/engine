@@ -425,8 +425,10 @@ class WebgpuTexture {
      * @param {number} sourceY - The top edge of the part of the source to write.
      * @param {boolean} flipY - True to flip the source vertically.
      * @param {boolean} premultiplyAlpha - True to premultiply the color of the source by its alpha.
+     * @param {boolean} generateMipmaps - True when the mipmaps are generated from mip level 0 after
+     * the write.
      */
-    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha) {
+    writeImage(device, source, region, sourceX, sourceY, flipY, premultiplyAlpha, generateMipmaps) {
         const { mipLevel, layer, x, y, width, height } = region;
 
         // submit existing scheduled commands to the queue before copying to preserve the order

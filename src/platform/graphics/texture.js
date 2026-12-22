@@ -1963,7 +1963,7 @@ class Texture {
             this.impl.writeElement(device, source, region, !!options.premultiplyAlpha);
         } else {
             this.impl.writeImage(device, source, region, options.sourceX ?? 0, options.sourceY ?? 0,
-                !!options.flipY, !!options.premultiplyAlpha);
+                !!options.flipY, !!options.premultiplyAlpha, generate);
         }
 
         // stamp the content version, allowing consumers to detect that the content has changed

@@ -226,12 +226,22 @@ describe('WebglTexture storage', function () {
         expect(unrelated.destroyFrameBuffers.called).to.be.false;
     });
 
-    it('keeps the fixed-size storage for a video when mip levels above 0 were written', function () {
-        const { texture, impl } = createTexture({ mipmaps: true });
-        texture._maxWrittenMipLevel = 1;
+    it('switches a mipmapped texture for a video only when its mipmaps are generated from it', function () {
+        const video = document.createElement('video');
+        const region = { mipLevel: 0, layer: 0, x: 0, y: 0, width: 4, height: 4 };
+
+        // the other mip levels keep their content, written, copied or rendered
+        const kept = createTexture({ mipmaps: true });
         calls.length = 0;
-        impl.writeImage(device, document.createElement('video'), { mipLevel: 0, layer: 0, x: 0, y: 0, width: 4, height: 4 }, 0, 0, false, false);
+        kept.impl.writeImage(device, video, region, 0, 0, false, false, false);
         expect(names()).to.deep.equal(['texSubImage2D']);
-        expect(impl._mutable).to.be.false;
+        expect(kept.impl._mutable).to.be.false;
+
+        // the other mip levels are generated from the written one
+        const generated = createTexture({ mipmaps: true });
+        calls.length = 0;
+        generated.impl.writeImage(device, video, region, 0, 0, false, false, true);
+        expect(names()).to.deep.equal(['deleteTexture', 'createTexture', 'texImage2D', 'texImage2D', 'texImage2D', 'texImage2D']);
+        expect(generated.impl._mutable).to.be.true;
     });
 });
