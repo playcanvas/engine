@@ -49,14 +49,15 @@ describe('build / shader chunks', function () {
         });
     });
 
-    // the GLSL and WGSL versions of a shader are much alike, but gzip only finds repeated text within
-    // 32 KB, so a bundle has to keep them together to compress well
+    // the GLSL and WGSL versions of a shader are much alike, but gzip only finds repeated text
+    // within 32 KB, so a bundle has to keep them together to compress well
     ['rel esm bundle', 'min esm bundle', 'rel umd', 'min umd'].forEach((name) => {
         it(`${name} keeps glsl and wgsl versions together`, async function () {
             setupDom();
             const glsl = await loadChunks('min esm bundle', 'glsl');
             const wgsl = await loadChunks('min esm bundle', 'wgsl');
-            const bundle = readFileSync([...ESM_TARGETS, ...UMD_TARGETS].find(t => t.name === name).path, 'utf8');
+            const target = [...ESM_TARGETS, ...UMD_TARGETS].find(t => t.name === name);
+            const bundle = readFileSync(target.path, 'utf8');
 
             const names = [...glsl.keys()].filter(chunk => glsl.get(chunk) && wgsl.get(chunk));
             expect(names.length, 'number of pairs').to.be.greaterThan(100);
