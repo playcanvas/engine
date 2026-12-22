@@ -11,13 +11,14 @@ import { BatchGroup } from '../../../scene/batching/batch-group.js';
 import { GraphNode } from '../../../scene/graph-node.js';
 import { MeshInstance } from '../../../scene/mesh-instance.js';
 import { Component } from '../component.js';
+import { LayerMembership } from '../layer-membership.js';
 import { SPRITETYPE_SIMPLE, SPRITETYPE_ANIMATED } from './constants.js';
 import { SpriteAnimationClip } from './sprite-animation-clip.js';
 
 /**
  * @import { Asset } from '../../asset/asset.js'
  * @import { Entity } from '../../entity.js'
- * @import { EventHandle } from '../../../core/event-handle.js'
+ * @import { Layer } from '../../../scene/layer.js'
  * @import { SpriteComponentSystem } from './system.js'
  * @import { Sprite } from '../../../scene/sprite.js'
  */
@@ -135,23 +136,8 @@ class SpriteComponent extends Component {
      */
     static EVENT_LOOP = 'loop';
 
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayersChanged = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerAdded = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerRemoved = null;
+    /** @private */
+    _layerMembership = new LayerMembership(this, () => this._onLayersReplaced());
 
     /** @private */
     _type = SPRITETYPE_SIMPLE;
@@ -760,15 +746,8 @@ class SpriteComponent extends Component {
 
     onEnable() {
         const app = this.system.app;
-        const scene = app.scene;
-        const layers = scene.layers;
 
-        this._evtLayersChanged = scene.on('set:layers', this._onLayersChanged, this);
-
-        if (layers) {
-            this._evtLayerAdded = layers.on('add', this._onLayerAdded, this);
-            this._evtLayerRemoved = layers.on('remove', this._onLayerRemoved, this);
-        }
+        this._layerMembership.follow();
 
         this.addToLayers();
         if (this._autoPlayClip) {
@@ -782,18 +761,8 @@ class SpriteComponent extends Component {
 
     onDisable() {
         const app = this.system.app;
-        const scene = app.scene;
-        const layers = scene.layers;
 
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = null;
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = null;
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = null;
-        }
+        this._layerMembership.unfollow();
 
         this.stop();
         this.removeFromLayers();
@@ -840,32 +809,44 @@ class SpriteComponent extends Component {
         if (this._inLayers) return;
         if (!this._meshInstance) return;
 
-        const meshInstances = [this._meshInstance];
-
-        for (let i = 0, len = this._layers.length; i < len; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-            if (layer) {
-                layer.addMeshInstances(meshInstances);
-            }
-        }
-
         this._inLayers = true;
+        this._layerMembership.add();
     }
 
     /** @ignore */
     removeFromLayers() {
         if (!this._inLayers || !this._meshInstance) return;
 
-        const meshInstances = [this._meshInstance];
-
-        for (let i = 0, len = this._layers.length; i < len; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-            if (layer) {
-                layer.removeMeshInstances(meshInstances);
-            }
-        }
-
+        this._layerMembership.remove();
         this._inLayers = false;
+    }
+
+    /**
+     * @param {Layer} layer - The layer to add the mesh instance to.
+     * @ignore
+     */
+    _addToLayer(layer) {
+        if (this._inLayers && this._meshInstance) {
+            layer.addMeshInstances([this._meshInstance]);
+        }
+    }
+
+    /**
+     * @param {Layer} layer - The layer to remove the mesh instance from.
+     * @ignore
+     */
+    _removeFromLayer(layer) {
+        if (this._inLayers && this._meshInstance) {
+            layer.removeMeshInstances([this._meshInstance]);
+        }
+    }
+
+    /** @private */
+    _onLayersReplaced() {
+        // the flag is about the layers of the old composition, so it must not stop the mesh
+        // instance from being added to those of the new one
+        this._inLayers = false;
+        this.addToLayers();
     }
 
     /** @private */
@@ -1068,35 +1049,6 @@ class SpriteComponent extends Component {
                 this.play(clip.name);
             }
         }
-    }
-
-    _onLayersChanged(oldComp, newComp) {
-        // store the new handles, so that onDisable can unsubscribe from the current composition
-        this._evtLayerAdded?.off();
-        this._evtLayerAdded = newComp.on('add', this._onLayerAdded, this);
-        this._evtLayerRemoved?.off();
-        this._evtLayerRemoved = newComp.on('remove', this._onLayerRemoved, this);
-
-        if (this.enabled && this.entity.enabled) {
-            this.addToLayers();
-        }
-    }
-
-    _onLayerAdded(layer) {
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
-
-        if (this._inLayers && this.enabled && this.entity.enabled && this._meshInstance) {
-            layer.addMeshInstances([this._meshInstance]);
-        }
-    }
-
-    _onLayerRemoved(layer) {
-        if (!this._meshInstance) return;
-
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
-        layer.removeMeshInstances([this._meshInstance]);
     }
 
     /**
