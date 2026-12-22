@@ -28,7 +28,6 @@ import {
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_DEPTH,
-    PIXELFORMAT_LA8,
     PIXELFORMAT_R32F,
     Quat,
     RENDERTARGET_ORIGIN_TOP,
@@ -263,9 +262,6 @@ const sensed = {
     // whether the texture has a layer for each eye
     array: false,
 
-    // whether the values are millimeters in two bytes
-    packed: false,
-
     // from the normalized coordinates of the view, x to the right and y down, to the texture
     // coordinates
     uv: new Mat4(),
@@ -287,7 +283,6 @@ const senseStudio = () => {
     sensor.camera.aspectRatio = device.width / device.height;
     sensed.texture = sensorDepth;
     sensed.array = false;
-    sensed.packed = false;
     sensed.uv.setIdentity();
     sensed.params[0] = SENSOR_NEAR;
     sensed.params[1] = 1 - SENSOR_NEAR / SENSOR_FAR;
@@ -311,7 +306,6 @@ const senseRoom = (view) => {
     const near = view.depthNear;
     sensed.texture = texture;
     sensed.array = texture.array;
-    sensed.packed = app.xr.views.depthPixelFormat === PIXELFORMAT_LA8;
 
     // Depth on the GPU has its first row at the bottom, as a texture WebGL renders to does, where
     // depth on the CPU has it at the top
@@ -323,15 +317,6 @@ const senseRoom = (view) => {
     sensed.projection.copy(view.depthProjectionMatrix);
     sensed.transform.copy(view.depthWorldTransform);
 };
-
-// The depth is read texel by texel, which a texture of floats allows only when it isn't filtered
-app.xr.views.on('add', (/** @type {XrView} */ view) => {
-    const texture = view.textureDepth;
-    if (texture) {
-        texture.minFilter = FILTER_NEAREST;
-        texture.magFilter = FILTER_NEAREST;
-    }
-});
 
 // whether there is depth this frame, and in AR, how long it has been since there was
 let sensing = false;
@@ -388,19 +373,16 @@ app.root.addChild(bands);
 // whether the bands are shown, which the menu switches in AR
 let bandsShown = true;
 
-// how the shader reads the depth: from a texture with a layer for each eye, and packed values
+// whether the shader reads the depth from a texture with a layer for each eye
 let readsArray = false;
-let readsPacked = false;
 
 app.on('update', () => {
     bands.enabled = bandsShown && sensing;
     if (!sensing) return;
 
-    if (sensed.array !== readsArray || sensed.packed !== readsPacked) {
+    if (sensed.array !== readsArray) {
         readsArray = sensed.array;
-        readsPacked = sensed.packed;
         bandsMaterial.setDefine('DEPTH_ARRAY', readsArray);
-        bandsMaterial.setDefine('DEPTH_PACKED', readsPacked);
         bandsMaterial.update();
     }
     bandsMaterial.setParameter('depthMap', sensed.texture);
@@ -436,21 +418,19 @@ copyPass.init(gridTarget);
 // the copy covers the texture, so what it held needn't be loaded
 copyPass.setClearColor(Color.BLACK);
 
-/** @type {Map<number, Shader>} */
+/** @type {Map<boolean, Shader>} */
 const copyShaders = new Map();
 
 /**
  * @returns {Shader} The shader that copies the depth, as the sensor gives it.
  */
 const copyShader = () => {
-    const key = (sensed.array ? 1 : 0) + (sensed.packed ? 2 : 0);
-    let shader = copyShaders.get(key);
+    let shader = copyShaders.get(sensed.array);
     if (!shader) {
         const defines = new Map([['DEPTH_COPY', '']]);
         if (sensed.array) defines.set('DEPTH_ARRAY', '');
-        if (sensed.packed) defines.set('DEPTH_PACKED', '');
         shader = ShaderUtils.createShader(device, {
-            uniqueName: `DepthCopy${key}`,
+            uniqueName: sensed.array ? 'DepthCopyArray' : 'DepthCopy',
             attributes: { vertex_position: SEMANTIC_POSITION },
             vertexGLSL: depthGlslVert,
             fragmentGLSL: depthGlslFrag,
@@ -458,7 +438,7 @@ const copyShader = () => {
             fragmentWGSL: depthWgslFrag,
             fragmentDefines: defines
         });
-        copyShaders.set(key, shader);
+        copyShaders.set(sensed.array, shader);
     }
     return shader;
 };
