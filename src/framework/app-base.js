@@ -1347,6 +1347,8 @@ class AppBase extends EventHandler {
             this._batcher.updateAll();
         }
 
+        this._updateSkyboxFaces();
+
         ForwardRenderer._skipRenderCounter = 0;
 
         // render the scene composition
@@ -1917,7 +1919,6 @@ class AppBase extends EventHandler {
                 this.assets.off(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.off(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.off('change', this._onSkyboxChanged, this);
-                this.scene.off('set:skyboxMip', this._onSkyboxMipChanged, this);
             }
 
             // set new asset
@@ -1926,9 +1927,10 @@ class AppBase extends EventHandler {
                 this.assets.on(`load:${this._skyboxAsset.id}`, this._onSkyboxChanged, this);
                 this.assets.once(`remove:${this._skyboxAsset.id}`, this._onSkyboxRemoved, this);
                 this._skyboxAsset.on('change', this._onSkyboxChanged, this);
-                this.scene.on('set:skyboxMip', this._onSkyboxMipChanged, this);
 
-                this._onSkyboxMipChanged();
+                if (this.scene.background.blur === 0) {
+                    this._skyboxAsset.loadFaces = true;
+                }
 
                 this.assets.load(this._skyboxAsset);
             }
@@ -1938,18 +1940,21 @@ class AppBase extends EventHandler {
     }
 
     /**
-     * The faces of the skybox asset are loaded only for its display at mip level 0, which a scene
-     * displaying a blurrier level does not need. Loads them when the scene changes to level 0,
-     * which patches the loaded asset and updates the skybox of the scene once they load. While the
-     * asset loads, setting the flag is enough: the registry patches the asset once it has loaded,
-     * which loads the faces then.
+     * The faces of the skybox asset are loaded only to draw it sharp, which a scene with a blurred
+     * background does not need. Loads them once the background no longer blurs it, which patches
+     * the loaded asset and updates the sky of the scene once they load. While the asset loads,
+     * setting the flag is enough: the registry patches the asset once it has loaded, which loads
+     * the faces then. Called each frame, as the background only holds values.
      *
      * @private
      */
-    _onSkyboxMipChanged() {
+    _updateSkyboxFaces() {
         const asset = this._skyboxAsset;
-        if (asset && this.scene.skyboxMip === 0 && !asset.loadFaces) {
-            asset.loadFaces = true;
+        if (asset && !asset.loadFaces) {
+            const { background, _skyboxSky } = this.scene;
+            if (background.blur === 0 && (!background.sky || background.sky === _skyboxSky)) {
+                asset.loadFaces = true;
+            }
         }
     }
 
@@ -1960,7 +1965,7 @@ class AppBase extends EventHandler {
 
     /** @private */
     _onSkyboxChanged() {
-        this.scene.setSkybox(this._skyboxAsset ? this._skyboxAsset.resources : null);
+        this.scene._setSkyboxTextures(this._skyboxAsset ? this._skyboxAsset.resources : null);
     }
 
     /**

@@ -9,6 +9,7 @@ import {
     BLEND_NORMAL,
     CULLFACE_NONE,
     FOG_NONE,
+    ImageSky,
     PIXELFORMAT_RGBA8,
     SEMANTIC_POSITION,
     SHADERLANGUAGE_GLSL,
@@ -1026,7 +1027,8 @@ class Water extends Script {
 
     /**
      * The source of the reflection: 'planar' renders the scene mirrored by the water plane,
-     * 'sky' reflects the sky-dome (scene envAtlas) only, 'none' disables reflection.
+     * 'sky' reflects only the environment lighting of the scene, when Scene#environment has an
+     * ImageSky, 'none' disables reflection.
      *
      * @attribute
      * @type {string}
@@ -1660,7 +1662,9 @@ class Water extends Script {
         this._time += dt;
 
         const material = this._material;
-        const skyReflection = this.reflectionSource === 'sky' && !!this.app.scene.envAtlas;
+        const { sky } = this.app.scene.environment;
+        const envLighting = sky instanceof ImageSky ? sky.envLighting : null;
+        const skyReflection = this.reflectionSource === 'sky' && !!envLighting;
         const planarReflection = this.reflectionSource === 'planar';
 
         // sync shader variant defines
@@ -1723,7 +1727,7 @@ class Water extends Script {
 
         // sky reflection
         if (skyReflection) {
-            material.setParameter('texture_envAtlas', this.app.scene.envAtlas);
+            material.setParameter('texture_envAtlas', envLighting);
             material.setParameter('uSkyBlur', this.skyBlur);
         }
 

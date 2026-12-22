@@ -18,6 +18,7 @@ import { StandardMaterial } from '../../../src/scene/materials/standard-material
 import { shaderChunksGLSL } from '../../../src/scene/shader-lib/glsl/collections/shader-chunks-glsl.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
 import { shaderChunksWGSL } from '../../../src/scene/shader-lib/wgsl/collections/shader-chunks-wgsl.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -494,7 +495,8 @@ describe('DynamicSkyEffect', function () {
         it('lights the scene with the environment atlas it generates from the sky', function () {
             cameraFrame.addEffect(sky);
             cameraFrame.update();
-            expect(app.scene.envAtlas).to.equal(sky._envAtlas);
+            expect(app.scene.environment.sky.envLighting).to.equal(sky._envAtlas);
+            expect(app.scene.background.sky).to.equal(app.scene.environment.sky);
             expect(sky._envAtlas.width).to.equal(sky.atlasSize);
             expect(sky._lightingSource.width).to.equal(sky.lightingResolution);
 
@@ -616,17 +618,42 @@ describe('DynamicSkyEffect', function () {
             cameraFrame.addEffect(sky);
             cameraFrame.update();
             frameUpdate();
-            expect(app.scene.envAtlas).to.equal(null);
+            expect(app.scene.environment.sky).to.equal(null);
             expect(due()).to.equal(false);
         });
 
         it('removes its environment atlas from the scene once destroyed', function () {
             cameraFrame.addEffect(sky);
             cameraFrame.update();
-            expect(app.scene.envAtlas).to.not.equal(null);
+            expect(app.scene.environment.sky).to.not.equal(null);
 
             sky.destroy();
-            expect(app.scene.envAtlas).to.equal(null);
+            expect(app.scene.environment.sky).to.equal(null);
+            expect(app.scene.background.sky).to.equal(null);
+        });
+
+        it('replaces the sky lighting the scene, and leaves alone another one given to the background', function () {
+            const { environment, background } = app.scene;
+            const other = new ImageSky();
+            environment.sky = other;
+            background.sky = other;
+            cameraFrame.addEffect(sky);
+            cameraFrame.update();
+            const lit = environment.sky;
+            expect(lit).to.not.equal(other);
+            expect(background.sky).to.equal(lit);
+
+            background.sky = other;
+            sky.atlasSize = 256;
+            cameraFrame.update();
+            expect(environment.sky).to.equal(lit);
+            expect(lit.envLighting).to.equal(sky._envAtlas);
+            expect(lit.envLighting.width).to.equal(256);
+            expect(background.sky).to.equal(other);
+
+            sky.destroy();
+            expect(environment.sky).to.equal(null);
+            expect(background.sky).to.equal(other);
         });
     });
 
@@ -650,7 +677,7 @@ describe('DynamicSkyEffect', function () {
 
         it('generates the lighting to an atlas of its own, shown at once the first time', function () {
             frame(0.1);
-            expect(app.scene.envAtlas).to.equal(sky._envAtlas);
+            expect(app.scene.environment.sky.envLighting).to.equal(sky._envAtlas);
             expect(sky._atlasLatest).to.not.equal(null);
             expect(sky._atlasPrevious).to.not.equal(null);
             expect(sky._atlasLatest).to.not.equal(sky._envAtlas);
@@ -726,7 +753,7 @@ describe('DynamicSkyEffect', function () {
             expect(sky._atlasLatest).to.equal(null);
             expect(sky._atlasPrevious).to.equal(null);
             expect(sky._envAtlasTarget).to.equal(null);
-            expect(app.scene.envAtlas).to.equal(sky._envAtlas);
+            expect(app.scene.environment.sky.envLighting).to.equal(sky._envAtlas);
         });
     });
 

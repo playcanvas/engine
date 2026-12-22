@@ -22,6 +22,7 @@ import { BatchManager } from '../../src/scene/batching/batch-manager.js';
 import { Mesh } from '../../src/scene/mesh.js';
 import { Render } from '../../src/scene/render.js';
 import { Scene } from '../../src/scene/scene.js';
+import { ImageSky } from '../../src/scene/sky/image-sky.js';
 import { createApp } from '../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../jsdom.mjs';
 
@@ -234,24 +235,53 @@ describe('AppBase', function () {
             asset.once('change', resolve);
         });
 
-        it('loads the faces once the scene displays the skybox at mip level 0', async function () {
+        it('loads the faces once the background draws the skybox sharp', async function () {
             const { scene } = app;
-            scene.skyboxMip = 2;
+            scene.background.setBlurLevel(2);
             const asset = createSkyboxAsset();
             app.setSkybox(asset);
             await loaded(asset);
+            app.render();
             expect(asset.loadFaces).to.not.equal(true);
+            expect(scene.environment.sky).to.equal(scene.background.sky);
+            expect(scene.environment.sky.envLighting).to.not.equal(null);
+            expect(scene.environment.sky.skyCubemap).to.equal(null);
             expect(scene.skybox).to.equal(null);
             expect(scene.envAtlas).to.not.equal(null);
 
             const facesLoaded = changed(asset);
-            scene.skyboxMip = 0;
+            scene.background.blur = 0;
+            app.render();
             expect(asset.loadFaces).to.equal(true);
             await facesLoaded;
-            expect(scene.skybox.cubemap).to.equal(true);
+            expect(scene.background.sky.skyCubemap.cubemap).to.equal(true);
+            expect(scene.skybox).to.equal(scene.background.sky.skyCubemap);
+
+            app.setSkybox(null);
+            expect(scene.environment.sky).to.equal(null);
+            expect(scene.background.sky).to.equal(null);
         });
 
-        it('loads the faces when the scene changes to mip level 0 after the load chose its textures', async function () {
+        it('does not load the faces while the background draws another sky', async function () {
+            const { scene } = app;
+            scene.background.setBlurLevel(2);
+            const asset = createSkyboxAsset();
+            app.setSkybox(asset);
+            await loaded(asset);
+
+            const sky = new ImageSky();
+            scene.background.sky = sky;
+            scene.background.blur = 0;
+            app.render();
+            expect(asset.loadFaces).to.not.equal(true);
+
+            // nor does removing the asset remove the other sky
+            app.setSkybox(null);
+            expect(scene.environment.sky).to.equal(null);
+            expect(scene.background.sky).to.equal(sky);
+        });
+
+        it('loads the faces when the background becomes sharp after the load chose its textures', async function () {
             const { scene } = app;
 
             // the images load later, so that the mip level changes while the asset loads
@@ -275,6 +305,7 @@ describe('AppBase', function () {
             expect(requested).to.have.lengthOf(1);
             expect(asset.loading).to.equal(true);
             scene.skyboxMip = 0;
+            app.render();
 
             await loaded(asset);
             expect(asset.loadFaces).to.equal(true);
@@ -283,7 +314,7 @@ describe('AppBase', function () {
             expect(requested).to.have.lengthOf(7);
         });
 
-        it('stops following the mip level of the scene once the skybox is removed', async function () {
+        it('stops following the blur of the background once the skybox is removed', async function () {
             const { scene } = app;
             scene.skyboxMip = 2;
             const asset = createSkyboxAsset();
@@ -292,6 +323,7 @@ describe('AppBase', function () {
 
             app.setSkybox(null);
             scene.skyboxMip = 0;
+            app.render();
             expect(asset.loadFaces).to.not.equal(true);
         });
     });
