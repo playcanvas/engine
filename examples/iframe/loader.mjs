@@ -179,7 +179,7 @@ class ExampleLoader {
          */
         const unorderedFiles = {};
         await Promise.all(this._fileNames.map(async (name) => {
-            unorderedFiles[name] = await fetchFile(`../iframe/${this._name}.${name}${suffix}`);
+            unorderedFiles[name] = await fetchFile(name, `../iframe/${this._name}.${name}${suffix}`);
         }));
         this._clearFiles();
         for (const name of Object.keys(unorderedFiles).sort()) {

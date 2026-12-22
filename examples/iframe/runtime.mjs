@@ -19,13 +19,29 @@ export function getQueryParams(url) {
         new URLSearchParams(parsed.hash.slice(hash + 1)));
 }
 
+/** @type {Map<string, { url: string, path: string, offset: number, source: string }>} */
+const moduleSources = new Map();
+
 /**
+ * @param {string} name - The local file name.
  * @param {string} url - The URL of the file.
  * @returns {Promise<string>} - The contents of the file.
  */
-export async function fetchFile(url) {
+export async function fetchFile(name, url) {
     const res = await fetch(url);
-    return res.text();
+    const source = await res.text();
+    const path = res.headers.get('X-Example-Source');
+    if (path) {
+        moduleSources.set(name, {
+            url: res.url,
+            path,
+            offset: Number(res.headers.get('X-Example-Line-Offset')),
+            source
+        });
+    } else {
+        moduleSources.delete(name);
+    }
+    return source;
 }
 
 /**
@@ -177,11 +193,43 @@ const resolveImport = (name, specifier) => {
 };
 
 /**
+ * Encodes a non-negative source map line delta as Base64 VLQ.
+ *
+ * @param {number} offset - Number of lines removed from the start of the module.
+ * @returns {string} Encoded delta.
+ */
+const encodeLineOffset = (offset) => {
+    const digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    let value = offset << 1;
+    let result = '';
+    do {
+        const digit = value & 31;
+        value >>>= 5;
+        result += digits[value ? digit | 32 : digit];
+    } while (value);
+    return result;
+};
+
+/**
  * @param {string} name - The name of the local file.
  * @param {string} source - The module source.
  * @returns {string} The module URL.
  */
 const createBlobModule = (name, source) => {
+    // Keep the generated URL unique across examples. Only map unedited dev server modules to disk.
+    const original = moduleSources.get(name);
+    if (original && original.source === files[name]) {
+        // Import rewriting preserves lines. Map the first line past the stripped config,
+        // then advance one source line per generated line (AACA).
+        const map = {
+            version: 3,
+            sources: [original.path],
+            names: [],
+            mappings: `AA${encodeLineOffset(original.offset)}A${';AACA'.repeat(source.split('\n').length - 1)}`
+        };
+        source += `\n//# sourceURL=${original.url}`;
+        source += `\n//# sourceMappingURL=data:application/json;base64,${btoa(JSON.stringify(map))}`;
+    }
     const blob = new Blob([source], { type: MODULE_TYPE });
     const url = URL.createObjectURL(blob);
     moduleUrls.set(name, url);
