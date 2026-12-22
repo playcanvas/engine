@@ -38,9 +38,9 @@ class GSplatSortBinWeights {
      * Creates a new GSplatSortBinWeights instance.
      *
      * All instance state is assigned here rather than via class field declarations.
-     * This class is stringified into a Worker blob; with esbuild targeting es2020,
-     * class fields are transpiled into __publicField() helper calls whose helper
-     * isn't present in the worker scope, causing ReferenceError on construction.
+     * This class is stringified into a Worker blob; an application's bundler can
+     * transpile class fields into calls to a helper that isn't present in the worker
+     * scope, causing ReferenceError on construction.
      */
     constructor() {
         const numBins = GSplatSortBinWeights.NUM_BINS;

@@ -63,10 +63,15 @@ const FFLATE = 'fflate';
 const TARGET = 'es2020';
 const FFLATE_EXPORTS = ['zipSync', 'strToU8'];
 const BUNDLE_SECTION_COMMENT = /^\/\/ (?:\.\.\/)?(?:src|node_modules|modules)\/.*\n/gm;
+
+// Class fields are newer than the target, but every browser with WebGL 2 supports them. Lowering them
+// adds each field in a shared helper, as `obj[key] = value`, and V8 keeps objects with many such
+// fields, like entities, in its slow dictionary mode.
 const CLASS_FIELD_SUPPORT = {
     'class-field': true,
     'class-static-field': true
 };
+
 const PRUNABLE_IMPORTS = new Set([
     'Debug',
     'DebugGraphics',
@@ -188,7 +193,6 @@ const getBundledOptions = ({
     const file = `${prefix}${isUMD ? '.js' : '.mjs'}`;
     const outfile = `${dir}/${file}`;
     const banner = getBanner(BANNER[buildType]);
-    const preserveClassFields = moduleFormat === 'esm' && buildType === 'rel';
 
     return {
         entryPoints: [input],
@@ -198,7 +202,7 @@ const getBundledOptions = ({
         globalName: isUMD ? 'pc' : undefined,
         target: TARGET,
         metafile,
-        ...(preserveClassFields ? { supported: CLASS_FIELD_SUPPORT } : {}),
+        supported: CLASS_FIELD_SUPPORT,
         sourcemap: sourcemaps,
         minifyWhitespace: isMin,
         minifySyntax: isMin,
@@ -416,7 +420,6 @@ const getUnbundledContext = ({
         outDir: path.resolve(`${dir}/${prefix}`),
         sourcemaps,
         compact: shouldCompactIndent({ buildType, sourcemaps }),
-        preserveClassFields: buildType === 'rel',
         isDebug,
         jscc,
         strip: !isDebug ? createStripTransform(STRIP_FUNCTIONS) : null
@@ -443,7 +446,7 @@ const transformFile = async (file, ctx) => {
         loader: 'js',
         target: TARGET,
         format: 'esm',
-        ...(ctx.preserveClassFields ? { supported: CLASS_FIELD_SUPPORT } : {}),
+        supported: CLASS_FIELD_SUPPORT,
         sourcemap: ctx.sourcemaps,
         sourcefile: path.relative(rootDir, file),
         legalComments: 'none'
