@@ -3,6 +3,7 @@ import { LAYERID_WORLD, WORKBUFFER_UPDATE_AUTO } from '../../../scene/constants.
 import { Asset } from '../../asset/asset.js';
 import { AssetReference } from '../../asset/asset-reference.js';
 import { Component } from '../component.js';
+import { LayerMembership } from '../layer-membership.js';
 import { Debug } from '../../../core/debug.js';
 import { GSplatPlacement } from '../../../scene/gsplat-unified/gsplat-placement.js';
 import { PickerId } from '../../../scene/picker-id.js';
@@ -10,9 +11,9 @@ import { PickerId } from '../../../scene/picker-id.js';
 /**
  * @import { BoundingBox } from '../../../core/shape/bounding-box.js'
  * @import { Entity } from '../../entity.js'
- * @import { EventHandle } from '../../../core/event-handle.js'
  * @import { GSplatComponentSystem } from './system.js'
  * @import { GSplatResourceBase } from '../../../scene/gsplat/gsplat-resource-base.js'
+ * @import { Layer } from '../../../scene/layer.js'
  * @import { ScopeId } from '../../../platform/graphics/scope-id.js'
  * @import { StorageBuffer } from '../../../platform/graphics/storage-buffer.js'
  * @import { Texture } from '../../../platform/graphics/texture.js'
@@ -131,11 +132,8 @@ class GSplatComponent extends Component {
      */
     _resource = null;
 
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayersChanged = null;
+    /** @private */
+    _layerMembership = new LayerMembership(this);
 
     /** @private */
     _castShadows = false;
@@ -629,32 +627,34 @@ class GSplatComponent extends Component {
 
     /** @private */
     addToLayers() {
+        this._layerMembership.add();
+    }
 
+    removeFromLayers() {
+        this._layerMembership.remove();
+    }
+
+    /**
+     * @param {Layer} layer - The layer to add the splats to.
+     * @ignore
+     */
+    _addToLayer(layer) {
         if (this._placement && !this._hidden) {
-            const layers = this.system.app.scene.layers;
-            for (let i = 0; i < this._layers.length; i++) {
-                const layer = layers.getLayerById(this._layers[i]);
-                if (layer) {
-                    layer.addGSplatPlacement(this._placement);
-                    if (this._castShadows) {
-                        layer.addGSplatShadowCaster(this._placement);
-                    }
-                }
+            layer.addGSplatPlacement(this._placement);
+            if (this._castShadows) {
+                layer.addGSplatShadowCaster(this._placement);
             }
         }
     }
 
-    removeFromLayers() {
-
+    /**
+     * @param {Layer} layer - The layer to remove the splats from.
+     * @ignore
+     */
+    _removeFromLayer(layer) {
         if (this._placement) {
-            const layers = this.system.app.scene.layers;
-            for (let i = 0; i < this._layers.length; i++) {
-                const layer = layers.getLayerById(this._layers[i]);
-                if (layer) {
-                    layer.removeGSplatPlacement(this._placement);
-                    layer.removeGSplatShadowCaster(this._placement);
-                }
-            }
+            layer.removeGSplatPlacement(this._placement);
+            layer.removeGSplatShadowCaster(this._placement);
         }
     }
 
@@ -689,13 +689,8 @@ class GSplatComponent extends Component {
         this.entity.off('inserthierarchy', this.onInsertChild, this);
     }
 
-    onLayersChanged(oldComp, newComp) {
-        this.addToLayers();
-    }
-
     onEnable() {
-        const scene = this.system.app.scene;
-        this._evtLayersChanged = scene.on('set:layers', this.onLayersChanged, this);
+        this._layerMembership.follow();
 
         if (this._placement) {
             this.addToLayers();
@@ -707,9 +702,7 @@ class GSplatComponent extends Component {
     }
 
     onDisable() {
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = null;
-
+        this._layerMembership.unfollow();
         this.removeFromLayers();
     }
 

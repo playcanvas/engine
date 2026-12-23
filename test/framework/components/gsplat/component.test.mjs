@@ -156,6 +156,22 @@ describe('GSplatComponent', function () {
             expect(layer.gsplatPlacements).to.include(placement);
         });
 
+        it('stays hidden when the layer composition changes', function () {
+            const { e, layer, placement } = createPlacedComponent();
+            e.gsplat.castShadows = true;
+
+            e.gsplat.hide();
+            app.scene.layers.remove(layer);
+            app.scene.layers.push(layer);
+            app.scene.fire('set:layers', app.scene.layers, app.scene.layers);
+            expect(layer.gsplatPlacements).to.not.include(placement);
+            expect(layer.gsplatShadowCasters).to.not.include(placement);
+
+            e.gsplat.show();
+            expect(layer.gsplatPlacements).to.include(placement);
+            expect(layer.gsplatShadowCasters).to.include(placement);
+        });
+
         it('does not cast shadows when castShadows is enabled while hidden', function () {
             const { e, layer, placement } = createPlacedComponent();
 

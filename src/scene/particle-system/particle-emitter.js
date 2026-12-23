@@ -394,7 +394,6 @@ class ParticleEmitter {
 
         this.beenReset = false;
 
-        this._layer = null;
 
         this.rebuild();
     }

@@ -2,12 +2,12 @@ import { expect } from 'chai';
 
 import {
     ESM_TARGETS, UMD_TARGETS,
-    createAppFrom, loadEsm, loadUmdCjs, loadUmdGlobal, setupDom, teardownDom
+    createAppFrom, loadEsm, loadUmdCjs, loadUmdGlobal, mutableExports, setupDom, teardownDom
 } from './helpers.mjs';
 
 // guards the #8836 regression: `pc.app` must stay a live binding on the umd namespace, so that
-// reading the global `pc.app` reflects the app created later. Object.assign in the umd footer
-// froze it to its load-time null; Object.defineProperties (#8837) preserves the getter.
+// reading the global `pc.app` reflects the app created later. A plain property would keep its
+// load-time null.
 describe('build / live bindings (pc.app)', function () {
     this.timeout(30000);
 
@@ -60,7 +60,6 @@ describe('build / overridable exports (#8839)', function () {
         UMD_TARGETS.forEach((t) => {
             it(t.name, function () {
                 const { pc, dom } = loadUmdGlobal(t.path);
-                expect(Object.getOwnPropertyDescriptor(pc, 'createScript').set, 'export has a setter').to.be.a('function');
                 const stub = function stub() {};
                 pc.createScript = stub;
                 expect(pc.createScript, 'override takes effect').to.equal(stub);
@@ -77,7 +76,6 @@ describe('build / overridable exports (#8839)', function () {
         UMD_TARGETS.forEach((t) => {
             it(t.name, function () {
                 const pc = loadUmdCjs(t.path);
-                expect(Object.getOwnPropertyDescriptor(pc, 'createScript').set, 'export has a setter').to.be.a('function');
                 const stub = function stub() {};
                 pc.createScript = stub;
                 expect(pc.createScript, 'override takes effect').to.equal(stub);
@@ -87,21 +85,46 @@ describe('build / overridable exports (#8839)', function () {
 });
 
 // the spot-checks above prove the two real-world break cases (#8836 `app`, #8839 `createScript`)
-// end to end; this generalizes the underlying invariant to the whole surface: every umd export
-// must be a live (get) and overridable (set) accessor, so a regression hitting any export — not
-// just those two — is caught.
-describe('build / all umd exports are live + overridable', function () {
+// end to end; this generalizes them to the whole surface. Every umd export must be overridable, and
+// only the exports that the engine reassigns after it has loaded may be accessors, because about
+// 1,400 of them take almost half of the load time (#10451).
+describe('build / all umd exports', function () {
     this.timeout(30000);
 
+    let mutable;
+
+    before(function () {
+        mutable = mutableExports();
+        expect(mutable, 'mutable exports of the source').to.include('app');
+    });
+
     UMD_TARGETS.forEach((t) => {
-        it(t.name, function () {
+        it(`${t.name} has accessors for the mutable exports only`, function () {
             const { pc, dom } = loadUmdGlobal(t.path);
-            const broken = Object.keys(pc).filter((k) => {
-                const d = Object.getOwnPropertyDescriptor(pc, k);
-                return typeof d.get !== 'function' || typeof d.set !== 'function';
-            });
-            expect(broken, `exports not live+overridable: ${broken.slice(0, 5).join(', ')}`).to.be.empty;
+            const descriptors = Object.entries(Object.getOwnPropertyDescriptors(pc));
+            const accessors = descriptors.filter(([, d]) => d.get).map(([k]) => k);
+            expect(accessors).to.have.members(mutable.filter(k => k in pc));
             dom.window.close();
+        });
+
+        it(`${t.name} is overridable`, function () {
+            const { pc, dom } = loadUmdGlobal(t.path);
+            const stub = {};
+            const keys = Object.keys(pc);
+            keys.forEach((k) => {
+                pc[k] = stub;
+            });
+            expect(keys.filter(k => pc[k] !== stub), 'exports not overridable').to.be.empty;
+            expect(Object.keys(pc), 'overrides stay enumerable').to.deep.equal(keys);
+            dom.window.close();
+        });
+    });
+
+    it('commonjs exports are marked as an ES module', function () {
+        UMD_TARGETS.forEach((t) => {
+            const pc = loadUmdCjs(t.path);
+            expect(pc.__esModule, t.name).to.equal(true);
+            expect(Object.keys(pc), t.name).to.not.include('__esModule');
         });
     });
 });

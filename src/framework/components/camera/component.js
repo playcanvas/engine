@@ -4,14 +4,13 @@ import { LAYERID_DEPTH, SHADER_FORWARD } from '../../../scene/constants.js';
 import { Camera } from '../../../scene/camera.js';
 import { ShaderPass } from '../../../scene/shader-pass.js';
 import { Component } from '../component.js';
+import { LayerMembership } from '../layer-membership.js';
 
 /**
  * @import { CameraComponentSystem } from './system.js'
  * @import { Color } from '../../../core/math/color.js'
  * @import { Entity } from '../../entity.js'
- * @import { EventHandle } from '../../../core/event-handle.js'
  * @import { Frustum } from '../../../core/shape/frustum.js'
- * @import { LayerComposition } from '../../../scene/composition/layer-composition.js'
  * @import { Layer } from '../../../scene/layer.js'
  * @import { Mat4 } from '../../../core/math/mat4.js'
  * @import { Plane } from '../../../core/shape/plane.js'
@@ -112,23 +111,8 @@ class CameraComponent extends Component {
      */
     _camera;
 
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayersChanged = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerAdded = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerRemoved = null;
+    /** @private */
+    _layerMembership = new LayerMembership(this);
 
     /**
      * Create a new CameraComponent instance.
@@ -870,23 +854,13 @@ class CameraComponent extends Component {
      * @type {number[]}
      */
     set layers(newValue) {
-        const oldLayers = this._camera.layers;
-        const scene = this.system.app.scene;
-
-        // Remove from old layers
-        oldLayers.forEach((layerId) => {
-            const layer = scene.layers.getLayerById(layerId);
-            layer?.removeCamera(this);
-        });
+        this._layerMembership.remove();
 
         this._camera.layers = newValue;
 
         // Only add to new layers if enabled
         if (this.enabled && this.entity.enabled) {
-            newValue.forEach((layerId) => {
-                const layer = scene.layers.getLayerById(layerId);
-                layer?.addCamera(this);
-            });
+            this._layerMembership.add();
         }
 
         this.fire('set:layers');
@@ -1502,100 +1476,35 @@ class CameraComponent extends Component {
         this._camera._viewProjMatDirty = true;
     }
 
-    /** @private */
-    addCameraToLayers() {
-        const layers = this.layers;
-        for (let i = 0; i < layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(layers[i]);
-            if (layer) {
-                layer.addCamera(this);
-            }
-        }
-    }
-
-    /** @private */
-    removeCameraFromLayers() {
-        const layers = this.layers;
-        for (let i = 0; i < layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(layers[i]);
-            if (layer) {
-                layer.removeCamera(this);
-            }
-        }
-    }
-
-    /**
-     * @param {LayerComposition} oldComp - Old layer composition.
-     * @param {LayerComposition} newComp - New layer composition.
-     * @private
-     */
-    onLayersChanged(oldComp, newComp) {
-        this.addCameraToLayers();
-
-        // store the new handles, so that onDisable can unsubscribe from the current composition
-        this._evtLayerAdded?.off();
-        this._evtLayerAdded = newComp.on('add', this.onLayerAdded, this);
-        this._evtLayerRemoved?.off();
-        this._evtLayerRemoved = newComp.on('remove', this.onLayerRemoved, this);
-    }
-
     /**
      * @param {Layer} layer - The layer to add the camera to.
-     * @private
+     * @ignore
      */
-    onLayerAdded(layer) {
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
+    _addToLayer(layer) {
         layer.addCamera(this);
     }
 
     /**
      * @param {Layer} layer - The layer to remove the camera from.
-     * @private
+     * @ignore
      */
-    onLayerRemoved(layer) {
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
+    _removeFromLayer(layer) {
         layer.removeCamera(this);
     }
 
     onEnable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
         this.system.addCamera(this);
 
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = scene.on('set:layers', this.onLayersChanged, this);
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = layers.on('add', this.onLayerAdded, this);
-
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = layers.on('remove', this.onLayerRemoved, this);
-        }
+        this._layerMembership.follow();
 
         if (this.enabled && this.entity.enabled) {
-            this.addCameraToLayers();
+            this._layerMembership.add();
         }
     }
 
     onDisable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
-        this.removeCameraFromLayers();
-
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = null;
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = null;
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = null;
-        }
+        this._layerMembership.remove();
+        this._layerMembership.unfollow();
 
         this.system.removeCamera(this);
     }

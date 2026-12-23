@@ -131,29 +131,23 @@ class ElementRenderable {
     }
 
     /**
-     * Adds the mesh instances to the layers of a new layer composition. The layers of the old one
-     * keep them, as with the other components.
+     * Adds the mesh instances to one of the element's layers, if they are in the others.
+     *
+     * @param {Layer} layer - A layer that joined the layer composition.
      */
-    onLayersChanged() {
+    addToLayer(layer) {
         if (this._inLayers) {
-            this._addToLayers(this._element.layers, this.meshInstances);
-        }
-    }
-
-    /**
-     * @param {Layer} layer - A layer added to the layer composition.
-     */
-    onLayerAdded(layer) {
-        if (this._inLayers && this._element.layers.indexOf(layer.id) >= 0) {
             layer.addMeshInstances(this.meshInstances);
         }
     }
 
     /**
-     * @param {Layer} layer - A layer removed from the layer composition.
+     * Removes the mesh instances from one of the element's layers, if they are in the others.
+     *
+     * @param {Layer} layer - A layer that left the layer composition.
      */
-    onLayerRemoved(layer) {
-        if (this._inLayers && this._element.layers.indexOf(layer.id) >= 0) {
+    removeFromLayer(layer) {
+        if (this._inLayers) {
             layer.removeMeshInstances(this.meshInstances);
         }
     }
