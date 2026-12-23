@@ -64,9 +64,9 @@ class GSplatCompressedResource extends GSplatResourceBase {
 
         // Initialize packed texture data
         const packedTexture = this.streams.getTexture('packedTexture');
-        const packedData = packedTexture.lock();
+        const packedData = this.streams.createTextureData(packedTexture);
         packedData.set(vertexData);
-        packedTexture.unlock();
+        packedTexture.write(packedData);
 
         // Initialize SH texture data if present
         if (shBands > 0) {
@@ -74,17 +74,17 @@ class GSplatCompressedResource extends GSplatResourceBase {
             const shTexture1 = this.streams.getTexture('shTexture1');
             const shTexture2 = this.streams.getTexture('shTexture2');
 
-            const sh0Data = shTexture0.lock();
+            const sh0Data = this.streams.createTextureData(shTexture0);
             sh0Data.set(new Uint32Array(gsplatData.shData0.buffer));
-            shTexture0.unlock();
+            shTexture0.write(sh0Data);
 
-            const sh1Data = shTexture1.lock();
+            const sh1Data = this.streams.createTextureData(shTexture1);
             sh1Data.set(new Uint32Array(gsplatData.shData1.buffer));
-            shTexture1.unlock();
+            shTexture1.write(sh1Data);
 
-            const sh2Data = shTexture2.lock();
+            const sh2Data = this.streams.createTextureData(shTexture2);
             sh2Data.set(new Uint32Array(gsplatData.shData2.buffer));
-            shTexture2.unlock();
+            shTexture2.write(sh2Data);
         }
 
         // Initialize chunk texture (uses different size - managed separately)
@@ -93,7 +93,7 @@ class GSplatCompressedResource extends GSplatResourceBase {
         const chunkTexture = this.streams.createTexture('chunkTexture', PIXELFORMAT_RGBA32F, chunkTextureSize);
         this.streams.textures.set('chunkTexture', chunkTexture);
 
-        const chunkTextureData = chunkTexture.lock();
+        const chunkTextureData = this.streams.createTextureData(chunkTexture);
         strideCopy(chunkTextureData, 20, chunkData, chunkSize, numChunks);
 
         if (chunkSize === 12) {
@@ -105,7 +105,7 @@ class GSplatCompressedResource extends GSplatResourceBase {
             }
         }
 
-        chunkTexture.unlock();
+        chunkTexture.write(chunkTextureData);
     }
 
     destroy() {
