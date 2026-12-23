@@ -108,7 +108,7 @@ const texture = new Texture(app.graphicsDevice, {
 });
 
 // Initialize it with data
-texture.write(new Uint8Array(textureData.buffer));
+texture.write(textureData);
 
 // Create main camera, which renders the world
 const camera = new Entity();

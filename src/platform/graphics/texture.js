@@ -1696,7 +1696,7 @@ class Texture {
      * @param {number} [options.face] - If the texture is a cubemap, the face. Defaults to 0.
      * @param {number} [options.layer] - If the texture is a 2D array texture, the array layer.
      * Defaults to 0.
-     * @returns {Uint8Array|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement|null} The
+     * @returns {Uint8Array|Uint8ClampedArray|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement|null} The
      * source, or null when the CPU copy does not hold it.
      * @example
      * // the image a texture asset was loaded from
@@ -1861,7 +1861,7 @@ class Texture {
      * typed arrays, in regions aligned to their blocks. Depth and stencil formats, and
      * multisampled textures, cannot be written.
      *
-     * @param {Uint8Array|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement} source - The
+     * @param {Uint8Array|Uint8ClampedArray|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement} source - The
      * pixel data, or the browser source, to write.
      * @param {object} [options] - Object for passing optional arguments.
      * @param {number} [options.mipLevel] - The mip level to write. When not specified, mip level 0
