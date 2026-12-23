@@ -59,9 +59,7 @@ const OUT_PREFIX = {
 };
 
 const EXTERNALS = ['node:worker_threads', 'url'];
-const FFLATE = 'fflate';
 const TARGET = 'es2020';
-const FFLATE_EXPORTS = ['zipSync', 'strToU8'];
 const BUNDLE_SECTION_COMMENT = /^\/\/ (?:\.\.\/)?(?:src|node_modules|modules)\/.*\n/gm;
 
 // The UMD builds are bundled as ESM, so they end with an export clause and then the UMD footer
@@ -387,7 +385,7 @@ const collectImports = (source, file) => {
 
     for (const node of ast.body) {
         const name = node.source?.value;
-        if (!name || name === FFLATE) {
+        if (!name) {
             continue;
         }
 
@@ -398,39 +396,6 @@ const collectImports = (source, file) => {
     }
 
     return imports.sort();
-};
-
-const rewriteFflate = (source, file, input) => {
-    if (!source.includes(`from '${FFLATE}'`) && !source.includes(`from "${FFLATE}"`)) {
-        return source;
-    }
-
-    const root = path.dirname(path.resolve(input));
-    const rel = path.relative(path.dirname(file), root).split(path.sep).join('/');
-    const modulePath = path.posix.join(rel, '..', 'modules', FFLATE, 'esm', 'browser.js');
-
-    return source.replace(/from ['"]fflate['"]/g, `from '${modulePath}'`);
-};
-
-const writeFflate = async (outDir) => {
-    const dest = path.join(outDir, 'modules', FFLATE, 'esm', 'browser.js');
-
-    await fs.promises.mkdir(path.dirname(dest), { recursive: true });
-    await esbuild.build({
-        stdin: {
-            contents: /* js */ `export { ${FFLATE_EXPORTS.join(', ')} } from '${FFLATE}';`,
-            resolveDir: rootDir,
-            sourcefile: `${FFLATE}.js`
-        },
-        bundle: true,
-        write: true,
-        outfile: dest,
-        format: 'esm',
-        target: TARGET,
-        minify: true,
-        legalComments: 'none',
-        logLevel: 'silent'
-    });
 };
 
 const getUnbundledContext = ({
@@ -469,7 +434,6 @@ const transformFile = async (file, ctx) => {
     }, file);
     source = pruneUnusedImports(source);
     const imports = collectImports(source, file);
-    source = rewriteFflate(source, file, ctx.input);
 
     const result = await esbuild.transform(source, {
         loader: 'js',
@@ -576,7 +540,6 @@ const buildUnbundled = async ({
 
     await cleanOutDir(ctx.outDir, buildType === 'rel');
     await writeGraph(graph, sourcemaps);
-    await writeFflate(ctx.outDir);
 };
 
 const watchUnbundled = async (options, startLog, log) => {
@@ -594,7 +557,6 @@ const watchUnbundled = async (options, startLog, log) => {
         graph = await buildGraph(ctx);
         await cleanOutDir(ctx.outDir, options.buildType === 'rel');
         await writeGraph(graph, ctx.sourcemaps);
-        await writeFflate(ctx.outDir);
     };
 
     const update = async (file) => {
