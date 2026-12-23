@@ -6,7 +6,8 @@ import {
     RENDERTARGET_ORIGIN_BOTTOM,
     TEXTUREPROJECTION_OCTAHEDRAL, TEXTUREPROJECTION_CUBE,
     SEMANTIC_POSITION,
-    MIPMAPFILTER_NONE
+    MIPMAPFILTER_NONE,
+    PIXELFORMAT_RGBA32F
 } from '../../platform/graphics/constants.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { DeviceCache } from '../../platform/graphics/device-cache.js';
@@ -33,59 +34,8 @@ const getProjectionName = (projection) => {
     }
 };
 
-// pack a 32bit floating point value into RGBA8
-const packFloat32ToRGBA8 = (value, array, offset) => {
-    if (value <= 0) {
-        array[offset + 0] = 0;
-        array[offset + 1] = 0;
-        array[offset + 2] = 0;
-        array[offset + 3] = 0;
-    } else if (value >= 1.0) {
-        array[offset + 0] = 255;
-        array[offset + 1] = 0;
-        array[offset + 2] = 0;
-        array[offset + 3] = 0;
-    } else {
-        let encX = (1 * value) % 1;
-        let encY = (255 * value) % 1;
-        let encZ = (65025 * value) % 1;
-        const encW = (16581375.0 * value) % 1;
-
-        encX -= encY / 255;
-        encY -= encZ / 255;
-        encZ -= encW / 255;
-
-        array[offset + 0] = Math.min(255, Math.floor(encX * 256));
-        array[offset + 1] = Math.min(255, Math.floor(encY * 256));
-        array[offset + 2] = Math.min(255, Math.floor(encZ * 256));
-        array[offset + 3] = Math.min(255, Math.floor(encW * 256));
-    }
-};
-
-// pack samples into texture-ready format
-const packSamples = (samples) => {
-    const numSamples = samples.length;
-
-    const w = Math.min(numSamples, 512);
-    const h = Math.ceil(numSamples / w);
-    const data = new Uint8Array(w * h * 4);
-
-    // normalize float data and pack into rgba8
-    let off = 0;
-    for (let i = 0; i < numSamples; i += 4) {
-        packFloat32ToRGBA8(samples[i + 0] * 0.5 + 0.5, data, off + 0);
-        packFloat32ToRGBA8(samples[i + 1] * 0.5 + 0.5, data, off + 4);
-        packFloat32ToRGBA8(samples[i + 2] * 0.5 + 0.5, data, off + 8);
-        packFloat32ToRGBA8(samples[i + 3] / 8, data, off + 12);
-        off += 16;
-    }
-
-    return {
-        width: w,
-        height: h,
-        data: data
-    };
-};
+// width of the textures storing the samples, one sample per texel
+const SAMPLES_TEX_WIDTH = 512;
 
 // generate a vector on the hemisphere with constant distribution.
 // function kept because it's useful for debugging
@@ -257,7 +207,8 @@ const getRequiredSamplesGGX = (numSamples, specularPower) => {
     return (table && table[specularPower]) || numSamples;
 };
 
-// generate precomputed GGX samples
+// generate precomputed GGX samples. Fewer than numSamples are returned when requiredSamplesGGX has
+// no entry for the parameters, as the invalid ones are left out
 const generateGGXSamples = (numSamples, specularPower, sourceTotalPixels) => {
     const pixelsPerSample = sourceTotalPixels / numSamples;
     const roughness = 1 - Math.log2(specularPower) / 11.0;
@@ -282,24 +233,24 @@ const generateGGXSamples = (numSamples, specularPower, sourceTotalPixels) => {
         }
     }
 
-    while (result.length < numSamples * 4) {
-        result.push(0, 0, 0, 0);
-    }
-
     return result;
 };
 
-// pack float samples data into an rgba8 texture
+// create a texture storing the samples. It is only read by texel, without filtering, which is
+// supported for float textures on all devices
 const createSamplesTex = (device, name, samples) => {
-    const packedSamples = packSamples(samples);
+    const height = Math.ceil(samples.length / 4 / SAMPLES_TEX_WIDTH);
+    const data = new Float32Array(SAMPLES_TEX_WIDTH * height * 4);
+    data.set(samples);
     return new Texture(device, {
         name: name,
-        width: packedSamples.width,
-        height: packedSamples.height,
+        width: SAMPLES_TEX_WIDTH,
+        height: height,
+        format: PIXELFORMAT_RGBA32F,
         mipmaps: false,
         minFilter: FILTER_NEAREST,
         magFilter: FILTER_NEAREST,
-        levels: [packedSamples.data]
+        levels: [data]
     });
 };
 
@@ -337,33 +288,36 @@ const samplesCache = new SimpleCache(false);
 // cache, storing samples stored in textures, those are per device
 const deviceCache = new DeviceCache();
 
-const getCachedTexture = (device, key, getSamplesFnc) => {
+// returns the texture storing the samples, and their count
+const getCachedSamples = (device, key, getSamplesFnc) => {
     const cache = deviceCache.get(device, () => {
         return new SimpleCache();
     });
 
-    return cache.get(key, () => {
-        return createSamplesTex(device, key, samplesCache.get(key, getSamplesFnc));
-    });
+    const samples = samplesCache.get(key, getSamplesFnc);
+    return {
+        texture: cache.get(key, () => createSamplesTex(device, key, samples)),
+        count: samples.length / 4
+    };
 };
 
-const generateLambertSamplesTex = (device, numSamples, sourceTotalPixels) => {
+const getLambertSamples = (device, numSamples, sourceTotalPixels) => {
     const key = `lambert-samples-${numSamples}-${sourceTotalPixels}`;
-    return getCachedTexture(device, key, () => {
+    return getCachedSamples(device, key, () => {
         return generateLambertSamples(numSamples, sourceTotalPixels);
     });
 };
 
-const generatePhongSamplesTex = (device, numSamples, specularPower) => {
+const getPhongSamples = (device, numSamples, specularPower) => {
     const key = `phong-samples-${numSamples}-${specularPower}`;
-    return getCachedTexture(device, key, () => {
+    return getCachedSamples(device, key, () => {
         return generatePhongSamples(numSamples, specularPower);
     });
 };
 
-const generateGGXSamplesTex = (device, numSamples, specularPower, sourceTotalPixels) => {
+const getGGXSamples = (device, numSamples, specularPower, sourceTotalPixels) => {
     const key = `ggx-samples-${numSamples}-${specularPower}-${sourceTotalPixels}`;
-    return getCachedTexture(device, key, () => {
+    return getCachedSamples(device, key, () => {
         return generateGGXSamples(numSamples, specularPower, sourceTotalPixels);
     });
 };
@@ -422,15 +376,18 @@ function reprojectTexture(source, target, options = {}) {
     const targetFunc = `getDirection${getProjectionName(target.projection)}`;
     const numSamples = options.hasOwnProperty('numSamples') ? options.numSamples : 1024;
 
-    // generate unique shader key
-    const shaderKey = `ReprojectShader:${processFunc}_${decodeFunc}_${encodeFunc}_${sourceFunc}_${targetFunc}_${numSamples}`;
+    // generate unique shader key. The number of samples is a uniform when filtering
+    const shaderKey = `ReprojectShader:${processFunc}_${decodeFunc}_${encodeFunc}_${sourceFunc}_${targetFunc}${prefilterSamples ? '' : `_${numSamples}`}`;
 
     const device = source.device;
 
     let shader = getProgramLibrary(device).getCachedShader(shaderKey);
     if (!shader) {
         const defines = new Map();
-        if (prefilterSamples) defines.set('USE_SAMPLES_TEX', '');
+        if (prefilterSamples) {
+            defines.set('USE_SAMPLES_TEX', '');
+            defines.set('{SAMPLES_TEX_WIDTH}', SAMPLES_TEX_WIDTH);
+        }
         if (source.cubemap) defines.set('CUBEMAP_SOURCE', '');
         defines.set('{PROCESS_FUNC}', processFunc);
         defines.set('{DECODE_FUNC}', decodeFunc);
@@ -482,12 +439,12 @@ function reprojectTexture(source, target, options = {}) {
     if (prefilterSamples) {
         // set or generate the pre-calculated samples data
         const sourceTotalPixels = source.width * source.height * (source.cubemap ? 6 : 1);
-        const samplesTex =
-            (distribution === 'ggx') ? generateGGXSamplesTex(device, numSamples, specularPower, sourceTotalPixels) :
-                ((distribution === 'lambert') ? generateLambertSamplesTex(device, numSamples, sourceTotalPixels) :
-                    generatePhongSamplesTex(device, numSamples, specularPower));
-        device.scope.resolve('samplesTex').setValue(samplesTex);
-        device.scope.resolve('samplesTexInverseSize').setValue([1.0 / samplesTex.width, 1.0 / samplesTex.height]);
+        const samples =
+            (distribution === 'ggx') ? getGGXSamples(device, numSamples, specularPower, sourceTotalPixels) :
+                ((distribution === 'lambert') ? getLambertSamples(device, numSamples, sourceTotalPixels) :
+                    getPhongSamples(device, numSamples, specularPower));
+        device.scope.resolve('samplesTex').setValue(samples.texture);
+        device.scope.resolve('samplesCount').setValue(samples.count);
     }
 
     // the faces are rendered without generating the mipmaps, which are generated once after them,

@@ -6,9 +6,12 @@
 // SOURCE_FUNC - must be one of sampleCubemap, sampleEquirect, sampleOctahedral
 // TARGET_FUNC - must be one of getDirectionCubemap, getDirectionEquirect, getDirectionOctahedral
 //
-// When filtering:
+// When resampling:
 // NUM_SAMPLES - number of samples
 // NUM_SAMPLES_SQRT - sqrt of number of samples
+//
+// When filtering:
+// SAMPLES_TEX_WIDTH - width of the texture storing the samples
 export default /* wgsl */`
 
 varying vUv0: vec2f;
@@ -22,10 +25,9 @@ varying vUv0: vec2f;
 #endif
 
 #ifdef USE_SAMPLES_TEX
-    // samples
-    var samplesTex: texture_2d<f32>;
-    var samplesTexSampler : sampler;
-    uniform samplesTexInverseSize: vec2f;
+    // samples, one per texel - xyz: direction around the +z axis, w: mip level of the source
+    var samplesTex: texture_2d<uff>;
+    uniform samplesCount: i32;
 #endif
 
 // params:
@@ -222,21 +224,9 @@ fn reproject(uv: vec2f) -> vec4f {
     }
 }
 
-const unpackFloat: vec4f = vec4f(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0);
-
 #ifdef USE_SAMPLES_TEX
-    fn unpackSample(i: i32, L: ptr<function, vec3f>, mipLevel: ptr<function, f32>) {
-        var u = (f32(i * 4) + 0.5) * uniform.samplesTexInverseSize.x;
-        var v = (floor(u) + 0.5) * uniform.samplesTexInverseSize.y;
-
-        var raw: vec4f;
-        raw.x = dot(textureSample(samplesTex, samplesTexSampler, vec2f(u, v)), unpackFloat); u += uniform.samplesTexInverseSize.x;
-        raw.y = dot(textureSample(samplesTex, samplesTexSampler, vec2f(u, v)), unpackFloat); u += uniform.samplesTexInverseSize.x;
-        raw.z = dot(textureSample(samplesTex, samplesTexSampler, vec2f(u, v)), unpackFloat); u += uniform.samplesTexInverseSize.x;
-        raw.w = dot(textureSample(samplesTex, samplesTexSampler, vec2f(u, v)), unpackFloat);
-
-        *L = raw.xyz * 2.0 - 1.0;
-        *mipLevel = raw.w * 8.0;
+    fn getSample(i: i32) -> vec4f {
+        return textureLoad(samplesTex, vec2i(i % {SAMPLES_TEX_WIDTH}, i / {SAMPLES_TEX_WIDTH}), 0);
     }
 
     // convolve an environment given pre-generated samples
@@ -244,15 +234,12 @@ const unpackFloat: vec4f = vec4f(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375
         // construct vector space given target direction
         let vecSpace = matrixFromVectorSlow({TARGET_FUNC}(uv));
 
-        var L: vec3f;
-        var mipLevel: f32;
-
         var result = vec3f(0.0);
         var totalWeight = 0.0;
-        for (var i = 0; i < {NUM_SAMPLES}; i += 1) {
-            unpackSample(i, &L, &mipLevel);
-            result += {DECODE_FUNC}({SOURCE_FUNC}DirLod(vecSpace * L, mipLevel)) * L.z;
-            totalWeight += L.z;
+        for (var i = 0; i < uniform.samplesCount; i += 1) {
+            let samp = getSample(i);
+            result += {DECODE_FUNC}({SOURCE_FUNC}DirLod(vecSpace * samp.xyz, samp.w)) * samp.z;
+            totalWeight += samp.z;
         }
 
         return {ENCODE_FUNC}(result / totalWeight);
@@ -263,16 +250,13 @@ const unpackFloat: vec4f = vec4f(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375
         // construct vector space given target direction
         let vecSpace = matrixFromVectorSlow({TARGET_FUNC}(uv));
 
-        var L: vec3f;
-        var mipLevel: f32;
-
         var result = vec3f(0.0);
-        for (var i = 0; i < {NUM_SAMPLES}; i += 1) {
-            unpackSample(i, &L, &mipLevel);
-            result += {DECODE_FUNC}({SOURCE_FUNC}DirLod(vecSpace * L, mipLevel));
+        for (var i = 0; i < uniform.samplesCount; i += 1) {
+            let samp = getSample(i);
+            result += {DECODE_FUNC}({SOURCE_FUNC}DirLod(vecSpace * samp.xyz, samp.w));
         }
 
-        return {ENCODE_FUNC}(result / f32({NUM_SAMPLES}));
+        return {ENCODE_FUNC}(result / f32(uniform.samplesCount));
     }
 #endif
 
