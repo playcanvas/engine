@@ -104,7 +104,7 @@ app.scene.environment.rotation.setFromEulerAngles(0, 70, 0);
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.5;
 app.scene.background.rotation.setFromEulerAngles(0, 70, 0);
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 const leftEntity = assets.model.resource.instantiateRenderEntity();
 leftEntity.setLocalEulerAngles(0, 0, 0);

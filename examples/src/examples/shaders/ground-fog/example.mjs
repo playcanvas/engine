@@ -119,7 +119,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
 app.scene.background.sky = sky;
 app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
-app.scene.background.setBlurLevel(3);
+app.scene.background.blur = 0.6;
 
 // Disable skydome rendering
 const skyLayer = app.scene.layers.getLayerById(LAYERID_SKYBOX);

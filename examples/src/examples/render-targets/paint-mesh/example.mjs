@@ -103,7 +103,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 1;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 1;
-app.scene.background.setBlurLevel(2);
+app.scene.background.blur = 0.4;
 
 /**
  * Helper function to create high polygon version of a sphere and sets up an entity to allow it to be added to the scene

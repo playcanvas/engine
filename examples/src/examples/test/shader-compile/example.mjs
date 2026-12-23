@@ -173,7 +173,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.7;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.7;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // Create ground plane
 createPrimitive('plane', new Vec3(0, 0, 0), new Vec3(20, 20, 20), assets);

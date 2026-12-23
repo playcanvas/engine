@@ -123,7 +123,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.7;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.7;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // the baked views: 16 directions around the statue, at 4 elevations above the ground
 const azimuthCount = 16;

@@ -106,7 +106,7 @@ app.start();
 const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // Instantiate the test model. The lights of a glb are imported disabled, so enable the
 // directional light of the model, which shines towards the camera

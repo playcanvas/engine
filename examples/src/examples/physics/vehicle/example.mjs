@@ -108,7 +108,7 @@ app.start();
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(2);
+app.scene.background.blur = 0.4;
 app.scene.exposure = 0.6;
 
 // Creates a simple glossy material, optionally glowing

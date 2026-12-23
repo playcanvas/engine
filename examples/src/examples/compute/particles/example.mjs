@@ -99,7 +99,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.2;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.2;
-app.scene.background.setBlurLevel(2);
+app.scene.background.blur = 0.4;
 
 // Create camera entity
 const cameraEntity = new Entity('camera');

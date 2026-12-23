@@ -108,7 +108,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.35;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.35;
-app.scene.background.setBlurLevel(2);
+app.scene.background.blur = 0.4;
 app.scene.exposure = 0.9;
 
 const terrainSize = 200;

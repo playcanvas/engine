@@ -151,7 +151,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 1.2;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 1.2;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 app.scene.exposure = 1.1;
 
 // a soft haze which fades the far ground into the sky

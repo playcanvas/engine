@@ -109,7 +109,7 @@ data.set('renderer', GSPLAT_RENDERER_AUTO);
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(2);
+app.scene.background.blur = 0.4;
 
 // Create a splat entity and place it in the world
 const logoEntity1 = new Entity();

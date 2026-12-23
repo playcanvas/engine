@@ -94,7 +94,7 @@ app.scene.exposure = 2;
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(2);
+app.scene.background.blur = 0.4;
 
 // Create an Entity with a camera component
 const cameraEntity = new Entity();
