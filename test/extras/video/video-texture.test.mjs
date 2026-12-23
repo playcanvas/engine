@@ -5,6 +5,7 @@ import {
     ADDRESS_CLAMP_TO_EDGE, ADDRESS_REPEAT, FILTER_LINEAR, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8
 } from '../../../src/platform/graphics/constants.js';
 import { GraphicsDevice } from '../../../src/platform/graphics/graphics-device.js';
+import { Texture } from '../../../src/platform/graphics/texture.js';
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -141,9 +142,20 @@ describe('VideoTexture', function () {
     it('writes the current frame of a video which already has one when created', function () {
         const { video, load } = createVideo();
         load(64, 32);
-        const videoTexture = new VideoTexture(device, video);
-        expect([videoTexture.texture.width, videoTexture.texture.height]).to.deep.equal([64, 32]);
-        videoTexture.destroy();
+
+        // the frame is written in the constructor, before the texture can record it, so the writes
+        // of all textures are recorded instead
+        const writes = [];
+        const write = Texture.prototype.write;
+        Texture.prototype.write = source => writes.push(source);
+        try {
+            const videoTexture = new VideoTexture(device, video);
+            expect([videoTexture.texture.width, videoTexture.texture.height]).to.deep.equal([64, 32]);
+            expect(writes).to.deep.equal([video]);
+            videoTexture.destroy();
+        } finally {
+            Texture.prototype.write = write;
+        }
     });
 
     it('stops updating and destroys the texture when destroyed, leaving the video alone', function () {
