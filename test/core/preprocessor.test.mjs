@@ -435,4 +435,112 @@ describe('Preprocessor', function () {
     it('returns false for EDGE3 (#if 5 > 3 is unsupported, must not parse "5" as truthy)', function () {
         expect(Preprocessor.run(srcData, includes).includes('EDGE3')).to.equal(false);
     });
+
+    // Includes and blocks spanning each other
+    const words = (source, includes) => Preprocessor.run(source, new Map(includes), { stripDefines: true }).split(/\s+/).filter(Boolean).join(' ');
+
+    it('processes an include ending with a directive without a new line', function () {
+        expect(words('#include "a"\nafter\n#endif\nend', [['a', 'before\n#ifdef MISSING']])).to.equal('before end');
+        expect(words('#define B\n#ifdef B\n#include "a"\nafter', [['a', 'inside\n#endif']])).to.equal('inside after');
+        expect(words('#include "a"\n#ifdef C\nyes\n#endif', [['a', '#define C']])).to.equal('yes');
+    });
+
+    it('keeps the rest of the line of an include', function () {
+        expect(words('one #include "a" three\nfour', [['a', 'two']])).to.equal('one two three four');
+    });
+
+    it('processes nested includes, and returns to the line after each', function () {
+        const includes = [['a', 'a1\n#include "b"\na2\n'], ['b', 'b1\n#include "c"\nb2'], ['c', 'c1']];
+        expect(words('start\n#include "a"\nmiddle\n#include "b"\nend', includes)).to.equal('start a1 b1 c1 b2 a2 middle b1 c1 b2 end');
+    });
+
+    it('processes a repeated include ending with a directive without a new line', function () {
+        expect(words('#define COUNT 2\n#include "a, COUNT"\nend', [['a', '#ifdef COUNT\nx{i}\n#endif']])).to.equal('x0 x1 end');
+    });
+
+    it('ignores the directives of a removed block', function () {
+        const source = `
+            #ifdef MISSING
+                #define INNER
+                #include "unknown"
+                #ifndef MISSING
+                    a
+                #else
+                    b
+                #endif
+            #elif !defined(INNER)
+                c
+                #if defined(MISSING)
+                    d
+                #elif 1
+                    e
+                #else
+                    f
+                #endif
+            #else
+                g
+            #endif
+        `;
+        expect(words(source)).to.equal('c e');
+    });
+
+    it('ignores mistakes inside of a removed block', function () {
+        expect(words('#ifdef MISSING\n#if A + B\n#endif\n#include a\n#define\n#endif\nend')).to.equal('end');
+    });
+
+    it('removes all branches of the blocks inside of a removed block', function () {
+        const source = `
+            #ifdef MISSING
+                #if 1
+                    a
+                #elif 1
+                    b
+                #else
+                    c
+                #endif
+                d
+            #else
+                e
+            #endif
+            f
+        `;
+        expect(words(source)).to.equal('e f');
+    });
+
+    it('processes an include with carriage returns', function () {
+        const include = '#define A 2\r\n#if A == 2\r\nx[A]\r\n#else\r\ny\r\n#endif\r\nz\r\n';
+        expect(words('#include "a"\nend', [['a', include]])).to.equal('x[2] z end');
+    });
+
+    it('processes a directive on the last line', function () {
+        expect(words('#ifdef A\na\n#else\nb\n#endif')).to.equal('b');
+        expect(words('a\n#define B')).to.equal('a');
+    });
+
+    it('fails on a condition on the last line', function () {
+        const { error } = console;
+        console.error = () => {};
+        expect(Preprocessor.run('text\n#ifdef A')).to.equal(null);
+        expect(Preprocessor.run('text\n#if')).to.equal(null);
+        console.error = error;
+    });
+
+    it('fails on an include without a name', function () {
+        const { error } = console;
+        console.error = () => {};
+        expect(Preprocessor.run('text\n#include a\n#include "b"\n', new Map([['b', 'text']]))).to.equal(null);
+        console.error = error;
+    });
+
+    it('leaves the uses of # it does not handle', function () {
+        expect(Preprocessor.run('#version 300 es\n#define A\n#pragma B\n#ifdef A\n#line 1\n#endif\n')).to.equal('#version 300 es\n#define A\n#pragma B\n#line 1\n');
+    });
+
+    it('is not affected by an earlier source it failed to process', function () {
+        const { error } = console;
+        console.error = () => {};
+        expect(Preprocessor.run('#include "missing"\n#define B\n#define C\n')).to.equal(null);
+        console.error = error;
+        expect(words('#ifdef A\nremoved\n#endif\nkept')).to.equal('kept');
+    });
 });
