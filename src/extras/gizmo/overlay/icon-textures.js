@@ -41,7 +41,7 @@ const getIconTextures = device => deviceCache.get(device, () => {
                 const canvas = document.createElement('canvas');
                 canvas.width = canvas.height = size;
                 canvas.getContext('2d')?.drawImage(image, 0, 0, size, size);
-                texture.setSource(canvas);
+                texture.write(canvas);
             }
         };
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 24 24" fill="none" stroke="white" stroke-width="1.6">${content}</svg>`;

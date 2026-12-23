@@ -246,7 +246,9 @@ const sampleAnimations = (entity, tracks, layout) => {
 };
 
 /**
- * Resizes and encodes the base color texture of the character as a jpeg.
+ * Resizes and encodes the base color texture of the character as a jpeg, from the image its CPU
+ * copy holds. A texture without one, such as an asset texture loaded with `keepCpuCopy: false`,
+ * gives no image, and the bake has no albedo.
  *
  * @param {GltfResource} container - The glTF resource.
  * @param {number} maxSize - The largest size the texture is resized to.
@@ -257,7 +259,7 @@ const sampleAnimations = (entity, tracks, layout) => {
 const encodeAlbedo = async (container, maxSize, quality) => {
 
     const texture = /** @type {any} */ (container.materials?.[0]?.resource)?.diffuseMap;
-    const source = texture?.getSource();
+    const source = texture?.getCpuLevel(0);
     if (!source) {
         return null;
     }

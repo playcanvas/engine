@@ -96,7 +96,7 @@ class ImgParser extends TextureParser {
             ...textureOptions
         });
 
-        texture.setSource(image);
+        texture.write(image);
         return texture;
     }
 

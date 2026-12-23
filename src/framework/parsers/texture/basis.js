@@ -63,7 +63,6 @@ class BasisParser extends TextureParser {
 
             ...textureOptions
         });
-        texture.upload();
 
         return texture;
     }
