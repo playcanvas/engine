@@ -133,7 +133,7 @@ wire.color = Color.YELLOW;
 const sky = new ImageSky({ envLighting: assets.envatlas.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(3);
+app.scene.background.blur = 0.6;
 app.scene.exposure = 1.5;
 
 // Add a custom varying stream: written once per splat by the vertex stage customization

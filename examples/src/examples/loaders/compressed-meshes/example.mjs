@@ -134,7 +134,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.4;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.4;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 app.scene.exposure = 1;
 
 const light = new Entity('light');

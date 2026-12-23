@@ -123,7 +123,7 @@ app.start();
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // Get existing layers
 const immediateLayer = app.scene.layers.getLayerByName('Immediate');

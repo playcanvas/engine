@@ -211,7 +211,7 @@ app.root.addChild(spotLight);
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // Handle HUD changes - update the debug mode for the top and right cameras
 data.on('*:set', (/** @type {string} */ path, value) => {

@@ -103,7 +103,7 @@ app.root.addChild(camera);
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // Spin the meshes
 app.on('update', (dt) => {

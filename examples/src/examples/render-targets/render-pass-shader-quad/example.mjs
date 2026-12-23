@@ -219,7 +219,7 @@ data.set('settings', {
 const sky = new ImageSky({ envLighting: assets.studio.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(2);
+app.scene.background.blur = 0.4;
 
 // ------ The canvas the trails are painted into ------
 

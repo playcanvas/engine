@@ -98,7 +98,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.4;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.4;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // Create a directional light
 const light = new Entity();

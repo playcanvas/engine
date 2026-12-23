@@ -173,7 +173,7 @@ app.root.addChild(camera);
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 app.scene.exposure = 1.5;
 
 // a link element, created in the html part of the examples.

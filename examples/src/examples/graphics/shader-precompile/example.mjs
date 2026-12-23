@@ -147,7 +147,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.6;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.6;
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 // A value unique to this run, compiled into every shader of the materials, so that the browser and
 // the graphics driver cannot reuse the shaders they compiled on a previous run, which would hide

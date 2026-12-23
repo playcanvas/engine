@@ -111,7 +111,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.1;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.1;
-app.scene.background.setBlurLevel(3);
+app.scene.background.blur = 0.6;
 
 // Adjust default clustered lighting parameters to handle many lights
 const lighting = app.scene.lighting;

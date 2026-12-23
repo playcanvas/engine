@@ -106,7 +106,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.6;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.6;
-app.scene.background.setBlurLevel(3);
+app.scene.background.blur = 0.6;
 
 // If skydome cubemap is disabled using HUD, a constant ambient color is used instead
 app.scene.ambientLight = new Color(0.1, 0.3, 0.4);

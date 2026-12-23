@@ -123,7 +123,7 @@ app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.15;
 app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
-app.scene.background.setBlurLevel(3);
+app.scene.background.blur = 0.6;
 
 // The local lights of the volumetric fog sample the shadow atlas of the clustered lighting, which
 // is enabled by default. A larger atlas gives the shadows of the beams more detail.

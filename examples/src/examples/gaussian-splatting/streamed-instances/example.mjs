@@ -178,7 +178,7 @@ app.start();
 const sky = new ImageSky({ envLighting: assets.envatlas.resource });
 app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
-app.scene.background.setBlurLevel(3);
+app.scene.background.blur = 0.6;
 app.scene.exposure = 1.5;
 
 // Add custom splatId stream to work buffer format (R32U)

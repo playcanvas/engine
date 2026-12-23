@@ -120,7 +120,7 @@ app.scene.environment.sky = sky;
 app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
 app.scene.background.sky = sky;
 app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
-app.scene.background.setBlurLevel(3);
+app.scene.background.blur = 0.6;
 
 // the terrain
 const terrain = assets.terrain.resource.instantiateRenderEntity();

@@ -259,7 +259,7 @@ app.scene.environment.rotation.setFromEulerAngles(0, 70, 0);
 app.scene.background.sky = sky;
 app.scene.background.intensity = 1.5;
 app.scene.background.rotation.setFromEulerAngles(0, 70, 0);
-app.scene.background.setBlurLevel(1);
+app.scene.background.blur = 0.2;
 
 window.addEventListener(
     'touchstart',
