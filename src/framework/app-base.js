@@ -409,7 +409,7 @@ class AppBase extends EventHandler {
      *
      * @type {{ options: { frustumCulling?: boolean }, started: boolean, total: number, done: number,
      * startTime: number, stats: PrecompileStats|null, promise: Promise<PrecompileStats>|null,
-     * resolve: Function|null, deviceLost: EventHandle|null }|null}
+     * resolve: Function|null, reject: Function|null, deviceLost: EventHandle|null }|null}
      * @private
      */
     _precompile = null;
@@ -1284,7 +1284,8 @@ class AppBase extends EventHandler {
      * far, from 0 to 1, in the frames in which it changed. On WebGL2, this requires the
      * `KHR_parallel_shader_compile` extension, without which it reports 1 right away.
      * - `precompile:end` with the statistics of the precompile, right before the frame which
-     * renders with everything compiled.
+     * renders with everything compiled. It does not fire when the precompile fails, so handle the
+     * rejection of the returned promise as well to remove the display.
      *
      * @param {object} [options] - The options.
      * @param {boolean} [options.frustumCulling] - True to prepare only the mesh instances visible
@@ -1292,7 +1293,8 @@ class AppBase extends EventHandler {
      * @returns {Promise<PrecompileStats>} A promise resolved once the shaders and the render
      * pipelines have compiled, before the frame which renders with them, with the statistics of
      * the precompile. If the application is destroyed first, it resolves on its destruction, with
-     * the statistics collected until then.
+     * the statistics collected until then. If preparing the frame throws, it is rejected with the
+     * error, `precompile:end` does not fire, and the application renders as usual.
      * @example
      * app.on('precompile:progress', (progress) => {
      *     loadingBar.style.width = `${progress * 100}%`;
@@ -1313,10 +1315,12 @@ class AppBase extends EventHandler {
                 stats: null,
                 promise: null,
                 resolve: null,
+                reject: null,
                 deviceLost: null
             };
-            state.promise = new Promise((resolve) => {
+            state.promise = new Promise((resolve, reject) => {
                 state.resolve = resolve;
+                state.reject = reject;
             });
 
             // a lost device abandons what it was compiling, so the compilation starts again for the
@@ -1350,7 +1354,9 @@ class AppBase extends EventHandler {
             const pipelineCount = device.renderPipeline?.asyncCount ?? 0;
 
             const frameStart = now();
-            this.precompileScene(state.options);
+            if (!this._precompileScene(state)) {
+                return false;
+            }
 
             state.stats = {
                 shaders: device.shaders.length - shaderCount,
@@ -1381,15 +1387,20 @@ class AppBase extends EventHandler {
                 // is drawn once more, into render targets of the precompile, right before it renders
                 if (device.precompileNeedsWarmup) {
                     device.precompileWarmup = true;
-                    this.precompileScene(state.options);
+                    const prepared = this._precompileScene(state);
                     device.precompileWarmup = false;
+                    if (!prepared) {
+                        return false;
+                    }
                 }
 
                 this._precompile = null;
                 state.deviceLost.off();
                 state.stats.time = now() - state.startTime;
-                this.fire('precompile:end', state.stats);
+
+                // resolved before the event, as a handler which throws would leave it pending
                 state.resolve(state.stats);
+                this.fire('precompile:end', state.stats);
 
                 // this frame renders, with everything compiled
                 return false;
@@ -1400,6 +1411,32 @@ class AppBase extends EventHandler {
         // lines of a frame are dropped after it renders, and so they are by a frame rendering nothing
         this.scene.immediate.onPostRender();
         return true;
+    }
+
+    /**
+     * Runs {@link AppBase#precompileScene} for a requested precompile. An error it throws ends the
+     * precompile and rejects its promise, as nothing would settle it otherwise.
+     *
+     * @param {object} state - The state of the precompile.
+     * @returns {boolean} False when the precompile has failed.
+     * @private
+     */
+    _precompileScene(state) {
+        try {
+            this.precompileScene(state.options);
+            return true;
+        } catch (error) {
+            const device = this.graphicsDevice;
+
+            // _precompilePass does not tell, as WebGL does not set it for the passes of the warm-up
+            if (device.insideRenderPass) {
+                device.endPrecompilePass();
+            }
+            this._precompile = null;
+            state.deviceLost.off();
+            state.reject(error);
+            return false;
+        }
     }
 
     /**
@@ -1433,11 +1470,13 @@ class AppBase extends EventHandler {
             return frustumCulling;
         });
 
-        renderer.cull(layerComposition, true);
-
-        cameras?.forEach((camera, i) => {
-            camera.frustumCulling = culling[i];
-        });
+        try {
+            renderer.cull(layerComposition, true);
+        } finally {
+            cameras?.forEach((camera, i) => {
+                camera.frustumCulling = culling[i];
+            });
+        }
 
         this.frameGraph.precompile();
     }

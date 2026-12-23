@@ -294,7 +294,7 @@ These apply to hot paths (see section 6), where per-frame garbage causes collect
 
 ### 19. When Making Changes
 
-- **Lint your changes**: Run `npm run lint`
+- **Lint your changes**: Run `npm run lint`. It does not cover `examples/`, see section 20 for the checks of changed examples
 - **Update documentation**: Modify JSDoc comments when changing APIs
 - **Consider performance**: This is a real-time engine; see section 6 for hot paths
 - **Check both WebGL and WebGPU**: Changes may affect both backends
@@ -306,6 +306,13 @@ These apply to hot paths (see section 6), where per-frame garbage causes collect
 - Include descriptive comments
 - Keep examples simple and focused on one feature
 - Commit PNG and JPEG files losslessly optimized: run `npm run optimize:images` in `examples/` before committing them, as CI fails on an added or changed image that would shrink (`npm run check:images`). Scripts that generate PNGs write them with `encodePng` from `examples/utils/image-optimizer.mjs`
+- New examples need their thumbnails: generate them with `npm run build` then `npm run build:thumbnails` in `examples/`, which only generates the missing ones
+- Before opening a PR that changes examples, run the checks of the CI "Build Examples Browser" job in `examples/`, as the root `npm run lint` does not cover them:
+  - `npm run fmt` - Prettier check, fix reported files with `npx prettier --write <file>`
+  - `npm run lint`
+  - `npm run check:thumbnails`
+  - `npm run check:images -- --base <base-branch>`
+  - `npm run typecheck`, after `npm run build:types` in the root, which type checks the JSDoc types of the example code against the engine types
 
 ### 21. When Authoring Scripts
 

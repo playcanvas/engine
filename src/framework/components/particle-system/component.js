@@ -5,11 +5,13 @@ import { Mesh } from '../../../scene/mesh.js';
 import { ParticleEmitter } from '../../../scene/particle-system/particle-emitter.js';
 import { Asset } from '../../asset/asset.js';
 import { Component } from '../component.js';
+import { LayerMembership } from '../layer-membership.js';
 
 /**
  * @import { CurveSet } from '../../../core/math/curve-set.js'
  * @import { Curve } from '../../../core/math/curve.js'
  * @import { EventHandle } from '../../../core/event-handle.js'
+ * @import { Layer } from '../../../scene/layer.js'
  * @import { Texture } from '../../../platform/graphics/texture.js'
  */
 
@@ -153,23 +155,8 @@ class ParticleSystemComponent extends Component {
     /** @private */
     _paused = false;
 
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayersChanged = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerAdded = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerRemoved = null;
+    /** @private */
+    _layerMembership = new LayerMembership(this);
 
     /**
      * @type {EventHandle|null}
@@ -1796,20 +1783,10 @@ class ParticleSystemComponent extends Component {
      * @type {number[]}
      */
     set layers(arg) {
-        const oldLayers = this._layers;
+        this._layerMembership.remove();
         this._layers = arg;
-
-        if (!this.emitter) return;
-        for (let i = 0; i < oldLayers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(oldLayers[i]);
-            if (!layer) continue;
-            layer.removeMeshInstances([this.emitter.meshInstance]);
-        }
-        if (!this.enabled || !this.entity.enabled) return;
-        for (let i = 0; i < arg.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(arg[i]);
-            if (!layer) continue;
-            layer.addMeshInstances([this.emitter.meshInstance]);
+        if (this.enabled && this.entity.enabled) {
+            this._layerMembership.add();
         }
     }
 
@@ -1897,47 +1874,24 @@ class ParticleSystemComponent extends Component {
         }
     }
 
-    addMeshInstanceToLayers() {
-        if (!this.emitter) return;
-        for (let i = 0; i < this._layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-            if (!layer) continue;
+    /**
+     * @param {Layer} layer - The layer to add the mesh instance to.
+     * @ignore
+     */
+    _addToLayer(layer) {
+        if (this.emitter) {
             layer.addMeshInstances([this.emitter.meshInstance]);
-            this.emitter._layer = layer;
         }
     }
 
-    removeMeshInstanceFromLayers() {
-        if (!this.emitter) return;
-        for (let i = 0; i < this._layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-            if (!layer) continue;
+    /**
+     * @param {Layer} layer - The layer to remove the mesh instance from.
+     * @ignore
+     */
+    _removeFromLayer(layer) {
+        if (this.emitter) {
             layer.removeMeshInstances([this.emitter.meshInstance]);
         }
-    }
-
-    onLayersChanged(oldComp, newComp) {
-        this.addMeshInstanceToLayers();
-
-        // store the new handles, so that onDisable can unsubscribe from the current composition
-        this._evtLayerAdded?.off();
-        this._evtLayerAdded = newComp.on('add', this.onLayerAdded, this);
-        this._evtLayerRemoved?.off();
-        this._evtLayerRemoved = newComp.on('remove', this.onLayerRemoved, this);
-    }
-
-    onLayerAdded(layer) {
-        if (!this.emitter) return;
-        const index = this._layers.indexOf(layer.id);
-        if (index < 0) return;
-        layer.addMeshInstances([this.emitter.meshInstance]);
-    }
-
-    onLayerRemoved(layer) {
-        if (!this.emitter) return;
-        const index = this._layers.indexOf(layer.id);
-        if (index < 0) return;
-        layer.removeMeshInstances([this.emitter.meshInstance]);
     }
 
     _bindColorMapAsset(asset) {
@@ -2138,9 +2092,6 @@ class ParticleSystemComponent extends Component {
     }
 
     onEnable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
         // load any assets that haven't been loaded yet
         for (let i = 0, len = ASSET_PROPERTIES.length; i < len; i++) {
             let asset = this[`_${ASSET_PROPERTIES[i]}`];
@@ -2249,15 +2200,10 @@ class ParticleSystemComponent extends Component {
         }
 
         if (this.emitter.colorMap) {
-            this.addMeshInstanceToLayers();
+            this._layerMembership.add();
         }
 
-        this._evtLayersChanged = scene.on('set:layers', this.onLayersChanged, this);
-
-        if (layers) {
-            this._evtLayerAdded = layers.on('add', this.onLayerAdded, this);
-            this._evtLayerRemoved = layers.on('remove', this.onLayerRemoved, this);
-        }
+        this._layerMembership.follow();
 
         if (this.enabled && this.entity.enabled && this._depthSoftening) {
             this._requestDepth();
@@ -2265,21 +2211,10 @@ class ParticleSystemComponent extends Component {
     }
 
     onDisable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = null;
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = null;
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = null;
-        }
+        this._layerMembership.unfollow();
 
         if (this.emitter) {
-            this.removeMeshInstanceFromLayers();
+            this._layerMembership.remove();
             if (this._depthSoftening) this._releaseDepth();
 
             // clear camera as it isn't updated while disabled and we don't want to hold

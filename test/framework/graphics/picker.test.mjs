@@ -2,8 +2,77 @@ import { expect } from 'chai';
 
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
+import { Entity } from '../../../src/framework/entity.js';
 import { Picker } from '../../../src/framework/graphics/picker.js';
-import { PROJECTION_ORTHOGRAPHIC } from '../../../src/scene/constants.js';
+import { PROJECTION_ORTHOGRAPHIC, PROJECTION_PERSPECTIVE } from '../../../src/scene/constants.js';
+import { createApp } from '../../app.mjs';
+import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
+
+describe('Picker depth convention', function () {
+    let app;
+    let camera;
+    let picker;
+
+    beforeEach(function () {
+        jsdomSetup();
+        app = createApp();
+        camera = new Entity('camera', app);
+        camera.addComponent('camera', { farClip: 100 });
+        camera.setLocalPosition(0, 0, 5);
+        app.root.addChild(camera);
+        picker = new Picker(app, 16, 16, true);
+    });
+
+    afterEach(function () {
+        picker?.destroy();
+        app?.destroy();
+        jsdomTeardown();
+    });
+
+    it('uses the active depth convention each time the picker is prepared', function () {
+        // Also exercise the pass contract on the null device used by the regular test suite.
+        for (const [supported, requested] of [[true, true], [true, false], [false, true]]) {
+            app.graphicsDevice.supportsReverseZ = supported;
+            camera.camera.reverseZ = requested;
+            picker.prepare(camera.camera, app.scene);
+            expect(picker.renderPass.reverseZ).to.equal(supported && requested);
+        }
+    });
+
+    [['perspective', PROJECTION_PERSPECTIVE], ['orthographic', PROJECTION_ORTHOGRAPHIC]].forEach(([name, projection]) => {
+        it(`picks the front surface and its linear depth for ${name} cameras`, async function () {
+            if (!app.graphicsDevice.isWebGPU || !process.env.PC_WEBGPU_BACKEND || process.env.PC_WEBGPU_BACKEND === 'null') {
+                this.skip(); // Pixel readback requires a backend which actually rasterizes.
+            }
+
+            app.resizeCanvas(16, 16);
+            camera.camera.projection = projection;
+            camera.camera.orthoHeight = 2;
+            for (const [name, z, size] of [['near', 2, 1], ['far', -3, 4]]) {
+                const box = new Entity(name, app);
+                box.addComponent('render', { type: 'box' });
+                box.setLocalPosition(0, 0, z);
+                box.setLocalScale(size, size, size);
+                app.root.addChild(box);
+            }
+
+            const pick = async (reverseZ) => {
+                camera.camera.reverseZ = reverseZ;
+                app.render();
+                picker.prepare(camera.camera, app.scene);
+
+                const meshes = await picker.getSelectionAsync(8, 8);
+                expect(meshes.map(mesh => mesh.node.name)).to.deep.equal(['near']);
+                const point = await picker.getWorldPointAsync(8, 8);
+                expect(point.z).to.be.closeTo(2.5, 1e-3);
+            };
+
+            await pick(false);
+            await pick(true);
+            await pick(false);
+        });
+    });
+});
 
 describe('Picker readback coordinates', function () {
 

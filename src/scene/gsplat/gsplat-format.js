@@ -580,7 +580,7 @@ class GSplatFormat {
      * - `dataColor` (RGBA16F): color.rgba as half floats
      * - `dataCenter` (RGBA32F): center.xyz as floats (w unused)
      * - `dataScale` (RGBA16F): scale.xyz as half floats (w unused)
-     * - `dataRotation` (RGBA16F): rotation.xyzw as half floats (w stored directly, not derived)
+     * - `dataRotation` (RGBA16F): rotation.wxyz as half floats (w stored directly, not derived)
      *
      * @param {GraphicsDevice} device - The graphics device.
      * @returns {GSplatFormat} The default format.

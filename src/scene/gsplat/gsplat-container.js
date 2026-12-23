@@ -42,20 +42,18 @@ import { GSplatResourceBase } from './gsplat-resource-base.js';
  * const format = new GSplatFormat(device, [
  *     { name: 'data', format: PIXELFORMAT_RGBA32F }
  * ], {
- *     // Shader code to read splat attributes from the texture
+ *     // Shader functions reading the splat attributes, the rotation is a (w, x, y, z) quaternion
  *     readGLSL: `
- *         vec4 d = loadData();
- *         splatCenter = d.xyz;
- *         splatColor = vec4(1.0);
- *         splatScale = vec3(d.w);
- *         splatRotation = vec4(0, 0, 0, 1);
+ *         vec3 getCenter() { return loadData().xyz; }
+ *         vec4 getColor() { return vec4(1.0); }
+ *         vec3 getScale() { return vec3(loadData().w); }
+ *         vec4 getRotation() { return vec4(1.0, 0.0, 0.0, 0.0); }
  *     `,
  *     readWGSL: `
- *         let d = loadData();
- *         splatCenter = d.xyz;
- *         splatColor = vec4f(1.0);
- *         splatScale = vec3f(d.w);
- *         splatRotation = vec4f(0, 0, 0, 1);
+ *         fn getCenter() -> vec3f { return loadData().xyz; }
+ *         fn getColor() -> vec4f { return vec4f(1.0); }
+ *         fn getScale() -> vec3f { return vec3f(loadData().w); }
+ *         fn getRotation() -> vec4f { return vec4f(1.0, 0.0, 0.0, 0.0); }
  *     `
  * });
  *

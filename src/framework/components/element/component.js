@@ -6,6 +6,7 @@ import { Vec4 } from '../../../core/math/vec4.js';
 import { LAYERID_UI } from '../../../scene/constants.js';
 import { BatchGroup } from '../../../scene/batching/batch-group.js';
 import { Component } from '../component.js';
+import { LayerMembership } from '../layer-membership.js';
 import { ELEMENTTYPE_GROUP, ELEMENTTYPE_IMAGE, ELEMENTTYPE_TEXT, FITMODE_STRETCH } from './constants.js';
 import { overrideTransform, restoreTransform } from './element-transform.js';
 import { ImageElement } from './image-element.js';
@@ -19,8 +20,8 @@ import { TextElement } from './text-element.js';
  * @import { ElementComponentSystem } from './system.js'
  * @import { ElementRenderable } from './element-renderable.js'
  * @import { Entity } from '../../entity.js'
- * @import { EventHandle } from '../../../core/event-handle.js'
  * @import { Font } from '../../../framework/font/font.js'
+ * @import { Layer } from '../../../scene/layer.js'
  * @import { Material } from '../../../scene/materials/material.js'
  * @import { Sprite } from '../../../scene/sprite.js'
  * @import { Texture } from '../../../platform/graphics/texture.js'
@@ -293,23 +294,8 @@ class ElementComponent extends Component {
      */
     static EVENT_SELECTMOVE = 'selectmove';
 
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayersChanged = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerAdded = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerRemoved = null;
+    /** @private */
+    _layerMembership = new LayerMembership(this);
 
     /**
      * Create a new ElementComponent instance.
@@ -2279,28 +2265,23 @@ class ElementComponent extends Component {
         return p;
     }
 
-    onLayersChanged(oldComp, newComp) {
-        this._renderable?.onLayersChanged();
-
-        // store the new handles, so that onDisable can unsubscribe from the current composition
-        this._evtLayerAdded?.off();
-        this._evtLayerAdded = newComp.on('add', this.onLayerAdded, this);
-        this._evtLayerRemoved?.off();
-        this._evtLayerRemoved = newComp.on('remove', this.onLayerRemoved, this);
+    /**
+     * @param {Layer} layer - The layer to add the element to.
+     * @ignore
+     */
+    _addToLayer(layer) {
+        this._renderable?.addToLayer(layer);
     }
 
-    onLayerAdded(layer) {
-        this._renderable?.onLayerAdded(layer);
-    }
-
-    onLayerRemoved(layer) {
-        this._renderable?.onLayerRemoved(layer);
+    /**
+     * @param {Layer} layer - The layer to remove the element from.
+     * @ignore
+     */
+    _removeFromLayer(layer) {
+        this._renderable?.removeFromLayer(layer);
     }
 
     onEnable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
         if (this._image) {
             this._image.onEnable();
         }
@@ -2315,12 +2296,7 @@ class ElementComponent extends Component {
             this.system.app.elementInput.addElement(this);
         }
 
-        this._evtLayersChanged = scene.on('set:layers', this.onLayersChanged, this);
-
-        if (layers) {
-            this._evtLayerAdded = layers.on('add', this.onLayerAdded, this);
-            this._evtLayerRemoved = layers.on('remove', this.onLayerRemoved, this);
-        }
+        this._layerMembership.follow();
 
         if (this._batchGroupId >= 0) {
             this.system.app.batcher?.insert(BatchGroup.ELEMENT, this.batchGroupId, this.entity);
@@ -2330,18 +2306,7 @@ class ElementComponent extends Component {
     }
 
     onDisable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = null;
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = null;
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = null;
-        }
+        this._layerMembership.unfollow();
 
         if (this._image) this._image.onDisable();
         if (this._text) this._text.onDisable();

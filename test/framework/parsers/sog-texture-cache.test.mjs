@@ -1,8 +1,8 @@
 import { expect } from 'chai';
-import { strToU8, zipSync } from 'fflate';
 import { restore, stub } from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
+import { createZipArchive } from '../../../src/core/zip-archive.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { SogTextureCache } from '../../../src/framework/parsers/sog-texture-cache.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -29,6 +29,12 @@ const makeMeta = (palette, shNCodebook = codebook(0)) => ({
 });
 
 const destroyed = texture => texture.device === null;
+
+// a SOG bundle with the meta, and with placeholders for the textures it embeds
+const createBundle = (meta, textures = []) => createZipArchive([
+    { filename: 'meta.json', data: new TextEncoder().encode(JSON.stringify(meta)) },
+    ...textures.map(name => ({ filename: `${name}.webp`, data: new Uint8Array(4) }))
+]);
 
 describe('SogTextureCache', function () {
     let app;
@@ -409,11 +415,7 @@ describe('SogTextureCache', function () {
         it('share a palette between a SOG bundle and a meta.json', async function () {
             // the bundle embeds its own textures and points at the palette by its absolute url
             const bundleMeta = makeMeta(PALETTE_URL);
-            const embedded = { 'meta.json': strToU8(JSON.stringify(bundleMeta)) };
-            ['means_l', 'means_u', 'quats', 'scales', 'sh0', 'shN_labels'].forEach((name) => {
-                embedded[`${name}.webp`] = new Uint8Array(4);
-            });
-            const archive = zipSync(embedded, { level: 0 });
+            const archive = createBundle(bundleMeta, ['means_l', 'means_u', 'quats', 'scales', 'sh0', 'shN_labels']);
             const bundleUrl = `${SPLATS}c.sog`;
             const bundle = new Asset(bundleUrl, 'gsplat', { url: bundleUrl, contents: archive.buffer });
             app.assets.add(bundle);
@@ -435,7 +437,7 @@ describe('SogTextureCache', function () {
             delete malformed.means;
             metas.set(META_B, malformed);
 
-            const archive = zipSync({ 'meta.json': strToU8(JSON.stringify(malformed)) }, { level: 0 });
+            const archive = createBundle(malformed);
             const bundleUrl = `${SPLATS}c.sog`;
             const bundle = new Asset(bundleUrl, 'gsplat', { url: bundleUrl, contents: archive.buffer });
             app.assets.add(bundle);

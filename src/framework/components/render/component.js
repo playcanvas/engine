@@ -10,11 +10,13 @@ import { SkinInstanceCache } from '../../../scene/skin-instance-cache.js';
 import { Asset } from '../../asset/asset.js';
 import { AssetReference } from '../../asset/asset-reference.js';
 import { Component } from '../component.js';
+import { LayerMembership } from '../layer-membership.js';
 
 /**
  * @import { BoundingBox } from '../../../core/shape/bounding-box.js'
  * @import { Entity } from '../../entity.js'
  * @import { EventHandle } from '../../../core/event-handle.js'
+ * @import { Layer } from '../../../scene/layer.js'
  * @import { Material } from '../../../scene/materials/material.js'
  * @import { Plane } from '../../../core/shape/plane.js'
  * @import { RenderComponentSystem } from './system.js'
@@ -159,22 +161,12 @@ class RenderComponent extends Component {
     _rootBone = null;
 
     /**
-     * @type {EventHandle|null}
+     * Calls addToLayers when the layer composition is replaced, as the Editor overrides that method
+     * on the instances its gizmos use.
+     *
      * @private
      */
-    _evtLayersChanged = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerAdded = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerRemoved = null;
+    _layerMembership = new LayerMembership(this, () => this.addToLayers());
 
     /**
      * @type {EventHandle|null}
@@ -670,18 +662,8 @@ class RenderComponent extends Component {
      * @type {number[]}
      */
     set layers(value) {
-        const layers = this.system.app.scene.layers;
-        let layer;
-
-        if (this._meshInstances) {
-            // remove all mesh instances from old layers
-            for (let i = 0; i < this._layers.length; i++) {
-                layer = layers.getLayerById(this._layers[i]);
-                if (layer) {
-                    layer.removeMeshInstances(this._meshInstances);
-                }
-            }
-        }
+        // remove all mesh instances from old layers
+        this._layerMembership.remove();
 
         // set the layer list
         this._layers.length = 0;
@@ -690,14 +672,8 @@ class RenderComponent extends Component {
         }
 
         // don't add into layers until we're enabled
-        if (!this.enabled || !this.entity.enabled || !this._meshInstances) return;
-
-        // add all mesh instances to new layers
-        for (let i = 0; i < this._layers.length; i++) {
-            layer = layers.getLayerById(this._layers[i]);
-            if (layer) {
-                layer.addMeshInstances(this._meshInstances);
-            }
+        if (this.enabled && this.entity.enabled) {
+            this._layerMembership.add();
         }
     }
 
@@ -973,24 +949,30 @@ class RenderComponent extends Component {
 
     /** @private */
     addToLayers() {
-        const layers = this.system.app.scene.layers;
-        for (let i = 0; i < this._layers.length; i++) {
-            const layer = layers.getLayerById(this._layers[i]);
-            if (layer) {
-                layer.addMeshInstances(this._meshInstances);
-            }
-        }
+        this._layerMembership.add();
     }
 
     removeFromLayers() {
-        if (this._meshInstances && this._meshInstances.length) {
-            const layers = this.system.app.scene.layers;
-            for (let i = 0; i < this._layers.length; i++) {
-                const layer = layers.getLayerById(this._layers[i]);
-                if (layer) {
-                    layer.removeMeshInstances(this._meshInstances);
-                }
-            }
+        this._layerMembership.remove();
+    }
+
+    /**
+     * @param {Layer} layer - The layer to add the mesh instances to.
+     * @ignore
+     */
+    _addToLayer(layer) {
+        if (this._meshInstances) {
+            layer.addMeshInstances(this._meshInstances);
+        }
+    }
+
+    /**
+     * @param {Layer} layer - The layer to remove the mesh instances from.
+     * @ignore
+     */
+    _removeFromLayer(layer) {
+        if (this._meshInstances) {
+            layer.removeMeshInstances(this._meshInstances);
         }
     }
 
@@ -1029,43 +1011,14 @@ class RenderComponent extends Component {
         this.entity.off('inserthierarchy', this.onInsertChild, this);
     }
 
-    onLayersChanged(oldComp, newComp) {
-        this.addToLayers();
-
-        // store the new handles, so that onDisable can unsubscribe from the current composition
-        this._evtLayerAdded?.off();
-        this._evtLayerAdded = newComp.on('add', this.onLayerAdded, this);
-        this._evtLayerRemoved?.off();
-        this._evtLayerRemoved = newComp.on('remove', this.onLayerRemoved, this);
-    }
-
-    onLayerAdded(layer) {
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
-        layer.addMeshInstances(this._meshInstances);
-    }
-
-    onLayerRemoved(layer) {
-        const index = this.layers.indexOf(layer.id);
-        if (index < 0) return;
-        layer.removeMeshInstances(this._meshInstances);
-    }
-
     onEnable() {
         const app = this.system.app;
-        const scene = app.scene;
-        const layers = scene.layers;
 
         if (this._rootBone) {
             this._cloneSkinInstances();
         }
 
-        this._evtLayersChanged = scene.on('set:layers', this.onLayersChanged, this);
-
-        if (layers) {
-            this._evtLayerAdded = layers.on('add', this.onLayerAdded, this);
-            this._evtLayerRemoved = layers.on('remove', this.onLayerRemoved, this);
-        }
+        this._layerMembership.follow();
 
         const isAsset = (this._type === 'asset');
         if (this._meshInstances && this._meshInstances.length) {
@@ -1088,21 +1041,11 @@ class RenderComponent extends Component {
 
     onDisable() {
         const app = this.system.app;
-        const scene = app.scene;
-        const layers = scene.layers;
 
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = null;
+        this._layerMembership.unfollow();
 
         if (this._rootBone) {
             this._clearSkinInstances();
-        }
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = null;
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = null;
         }
 
         if (this._batchGroupId >= 0) {

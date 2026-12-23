@@ -31,12 +31,13 @@ const depthClamp = `
     }
 `;
 
+// the clip depth of WebGPU is 0..w, not -w..w
 const depthClampWGSL = `
     let f: f32 = output.position.z / output.position.w;
     if (f > 1.0) {
         output.position.z = output.position.w;
-    } else if (f < -1.0) {
-        output.position.z = -output.position.w;
+    } else if (f < 0.0) {
+        output.position.z = 0.0;
     }
 `;
 

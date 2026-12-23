@@ -4,13 +4,14 @@ import { LAYERID_WORLD, MASK_AFFECT_LIGHTMAPPED, MASK_AFFECT_DYNAMIC, MASK_BAKE 
 import { Light, lightTypes } from '../../../scene/light.js';
 import { Asset } from '../../asset/asset.js';
 import { Component } from '../component.js';
+import { LayerMembership } from '../layer-membership.js';
 
 /**
  * @import { BoundingBox } from '../../../core/shape/bounding-box.js'
  * @import { Color } from '../../../core/math/color.js'
- * @import { EventHandle } from '../../../core/event-handle.js'
  * @import { LightComponentSystem } from './system.js'
  * @import { Entity } from '../../entity.js'
+ * @import { Layer } from '../../../scene/layer.js'
  * @import { Texture } from '../../../platform/graphics/texture.js'
  * @import { Vec2 } from '../../../core/math/vec2.js'
  */
@@ -142,23 +143,8 @@ class LightComponent extends Component {
      */
     _light;
 
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayersChanged = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerAdded = null;
-
-    /**
-     * @type {EventHandle|null}
-     * @private
-     */
-    _evtLayerRemoved = null;
+    /** @private */
+    _layerMembership = new LayerMembership(this);
 
     /**
      * @type {Asset|null}
@@ -295,7 +281,7 @@ class LightComponent extends Component {
         // Remove from layers first so clustered-light bookkeeping uses the OLD type. Layer#removeLight
         // gates _clusteredLightsSet.delete on `light.type !== DIRECTIONAL`, so changing the type
         // before the removal would leak the entry (e.g. spot -> directional).
-        this.removeLightFromLayers();
+        this._layerMembership.remove();
 
         this._type = value;
         this._light.type = lightTypes[value];
@@ -1257,21 +1243,10 @@ class LightComponent extends Component {
      * @type {number[]}
      */
     set layers(value) {
-        const oldValue = this._layers;
-        for (let i = 0; i < oldValue.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(oldValue[i]);
-            if (!layer) continue;
-            layer.removeLight(this);
-            this._light.removeLayer(layer);
-        }
+        this._layerMembership.remove();
         this._layers = value;
-        for (let i = 0; i < value.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(value[i]);
-            if (!layer) continue;
-            if (this.enabled && this.entity.enabled) {
-                layer.addLight(this);
-                this._light.addLayer(layer);
-            }
+        if (this.enabled && this.entity.enabled) {
+            this._layerMembership.add();
         }
     }
 
@@ -1389,52 +1364,22 @@ class LightComponent extends Component {
         return this._light.penumbraFalloff;
     }
 
-    addLightToLayers() {
-        for (let i = 0; i < this._layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-            if (layer) {
-                layer.addLight(this);
-                this._light.addLayer(layer);
-            }
-        }
+    /**
+     * @param {Layer} layer - The layer to add the light to.
+     * @ignore
+     */
+    _addToLayer(layer) {
+        layer.addLight(this);
+        this._light.addLayer(layer);
     }
 
-    removeLightFromLayers() {
-        for (let i = 0; i < this._layers.length; i++) {
-            const layer = this.system.app.scene.layers.getLayerById(this._layers[i]);
-            if (layer) {
-                layer.removeLight(this);
-                this._light.removeLayer(layer);
-            }
-        }
-    }
-
-    onLayersChanged(oldComp, newComp) {
-        if (this.enabled && this.entity.enabled) {
-            this.addLightToLayers();
-        }
-
-        // store the new handles, so that onDisable can unsubscribe from the current composition
-        this._evtLayerAdded?.off();
-        this._evtLayerAdded = newComp.on('add', this.onLayerAdded, this);
-        this._evtLayerRemoved?.off();
-        this._evtLayerRemoved = newComp.on('remove', this.onLayerRemoved, this);
-    }
-
-    onLayerAdded(layer) {
-        const index = this._layers.indexOf(layer.id);
-        if (index >= 0 && this.enabled && this.entity.enabled) {
-            layer.addLight(this);
-            this._light.addLayer(layer);
-        }
-    }
-
-    onLayerRemoved(layer) {
-        const index = this._layers.indexOf(layer.id);
-        if (index >= 0) {
-            layer.removeLight(this);
-            this._light.removeLayer(layer);
-        }
+    /**
+     * @param {Layer} layer - The layer to remove the light from.
+     * @ignore
+     */
+    _removeFromLayer(layer) {
+        layer.removeLight(this);
+        this._light.removeLayer(layer);
     }
 
     refreshProperties() {
@@ -1506,24 +1451,12 @@ class LightComponent extends Component {
     }
 
     onEnable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
         this._light.enabled = true;
 
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = scene.on('set:layers', this.onLayersChanged, this);
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = layers.on('add', this.onLayerAdded, this);
-
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = layers.on('remove', this.onLayerRemoved, this);
-        }
+        this._layerMembership.follow();
 
         if (this.enabled && this.entity.enabled) {
-            this.addLightToLayers();
+            this._layerMembership.add();
         }
 
         if (this._cookieAsset && !this.cookie) {
@@ -1532,22 +1465,10 @@ class LightComponent extends Component {
     }
 
     onDisable() {
-        const scene = this.system.app.scene;
-        const layers = scene.layers;
-
         this._light.enabled = false;
 
-        this._evtLayersChanged?.off();
-        this._evtLayersChanged = null;
-
-        if (layers) {
-            this._evtLayerAdded?.off();
-            this._evtLayerAdded = null;
-            this._evtLayerRemoved?.off();
-            this._evtLayerRemoved = null;
-        }
-
-        this.removeLightFromLayers();
+        this._layerMembership.unfollow();
+        this._layerMembership.remove();
     }
 
     onBeforeRemove() {

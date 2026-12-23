@@ -59,14 +59,24 @@ const OUT_PREFIX = {
 };
 
 const EXTERNALS = ['node:worker_threads', 'url'];
-const FFLATE = 'fflate';
 const TARGET = 'es2020';
-const FFLATE_EXPORTS = ['zipSync', 'strToU8'];
 const BUNDLE_SECTION_COMMENT = /^\/\/ (?:\.\.\/)?(?:src|node_modules|modules)\/.*\n/gm;
+
+// The UMD builds are bundled as ESM, so they end with an export clause and then the UMD footer
+const UMD_FOOTER = '}));';
+const UMD_EXPORT_CLAUSE = /\bexport ?\{([^{}]*)\};?(?=\s*\}\)\);)/;
+
+// Exports that the engine reassigns after it has loaded. The bundle tests check this list.
+const LIVE_EXPORTS = new Set(['app']);
+
+// Class fields are newer than the target, but every browser with WebGL 2 supports them. Lowering them
+// adds each field in a shared helper, as `obj[key] = value`, and V8 keeps objects with many such
+// fields, like entities, in its slow dictionary mode.
 const CLASS_FIELD_SUPPORT = {
     'class-field': true,
     'class-static-field': true
 };
+
 const PRUNABLE_IMPORTS = new Set([
     'Debug',
     'DebugGraphics',
@@ -115,33 +125,55 @@ const getImportMetaUrl = (file) => {
 const getUmdBanner = (banner) => {
     return /* js */ `${banner}
 (function (global, factory) {
-\ttypeof exports === 'object' && typeof module !== 'undefined' ? factory(exports) :
-\ttypeof define === 'function' && define.amd ? define(['exports'], factory) :
-\t(global = typeof globalThis !== 'undefined' ? globalThis : global || self, factory(global.pc = {}));
-})(this, (function (exports) { 'use strict';
+\ttypeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory() :
+\ttypeof define === 'function' && define.amd ? define(factory) :
+\t(global = typeof globalThis !== 'undefined' ? globalThis : global || self, global.pc = factory());
+})(this, (function () { 'use strict';
 \tvar _documentCurrentScript = typeof document !== 'undefined' ? document.currentScript : null;`;
 };
 
-const getUmdFooter = () => {
-    // Bridge the bundled namespace onto the UMD `exports` object. Each export getter is wrapped in
-    // an accessor that:
-    //   - delegates reads to the live binding, so mutable exports (e.g. `app`, which is null until
-    //     an application is created) update on the UMD namespace. A plain `Object.assign` would
-    //     snapshot each getter to its load-time value, leaving `pc.app` permanently null
-    //     (see https://github.com/playcanvas/engine/issues/8836).
-    //   - keeps the property writable, so consumers can still override members of `pc` (e.g. the
-    //     Editor's classic-script worker reassigns `pc.createScript`). The getter-only descriptor
-    //     copy introduced in #8837 breaks such overrides
-    //     (see https://github.com/playcanvas/engine/pull/8837).
-    return /* js */ `for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(pc))) {
-\tObject.defineProperty(exports, key, descriptor.get ? {
-\t\tget: descriptor.get,
-\t\tset: (value) => Object.defineProperty(exports, key, { value, writable: true, enumerable: descriptor.enumerable, configurable: true }),
-\t\tenumerable: descriptor.enumerable,
-\t\tconfigurable: true
-\t} : descriptor);
-}
-}));`;
+// An accessor that reads the live binding, until it is set. It then becomes a plain property, so
+// that live exports can be overridden like any other.
+const getLiveExport = (name, local) => {
+    return /* js */ `get ${name}() { return ${local}; },
+\tset ${name}(value) {
+\t\tconst descriptor = { value, writable: true, enumerable: true, configurable: true };
+\t\tObject.defineProperty(this, '${name}', descriptor);
+\t}`;
+};
+
+/**
+ * Replaces the export clause of a UMD bundle with a return of the `pc` namespace. Exports are plain
+ * writable properties, so that they load and read fast, and consumers can override them (e.g. the
+ * Editor's classic-script worker reassigns `pc.createScript`). Only live exports have an accessor.
+ * Without it, `pc.app` would stay null, its value while the engine loads
+ * (see https://github.com/playcanvas/engine/issues/8836).
+ *
+ * @param {string} code - The bundled code.
+ * @param {boolean} minify - Whether to leave out whitespace.
+ * @returns {string} The code with the namespace returned from the UMD factory.
+ */
+const returnUmdExports = (code, minify) => {
+    const clause = code.match(UMD_EXPORT_CLAUSE);
+    if (!clause) {
+        throw new Error('UMD bundle has no export clause');
+    }
+
+    const properties = clause[1].split(',').map(item => item.trim()).filter(Boolean).map((item) => {
+        const [local, name = local] = item.split(' as ');
+        if (LIVE_EXPORTS.has(name)) {
+            return getLiveExport(name, local);
+        }
+        return local === name ? name : `${name}:${minify ? '' : ' '}${local}`;
+    });
+    const [open, separator, close] = minify ? ['{', ',', '}'] : ['{\n\t', ',\n\t', '\n}'];
+    const namespace = `${open}${properties.join(separator)}${close}`;
+
+    // bundlers and transpilers check __esModule when an ES module imports a CommonJS one
+    const statement = `return Object.defineProperty(${namespace}, '__esModule', { value: true });`;
+    const end = clause.index + clause[0].length;
+
+    return `${code.slice(0, clause.index)}${statement}${code.slice(end)}`;
 };
 
 const getPlugins = ({
@@ -188,17 +220,15 @@ const getBundledOptions = ({
     const file = `${prefix}${isUMD ? '.js' : '.mjs'}`;
     const outfile = `${dir}/${file}`;
     const banner = getBanner(BANNER[buildType]);
-    const preserveClassFields = moduleFormat === 'esm' && buildType === 'rel';
 
     return {
         entryPoints: [input],
         bundle: true,
         outfile,
-        format: isUMD ? 'iife' : 'esm',
-        globalName: isUMD ? 'pc' : undefined,
+        format: 'esm',
         target: TARGET,
         metafile,
-        ...(preserveClassFields ? { supported: CLASS_FIELD_SUPPORT } : {}),
+        supported: CLASS_FIELD_SUPPORT,
         sourcemap: sourcemaps,
         minifyWhitespace: isMin,
         minifySyntax: isMin,
@@ -212,7 +242,7 @@ const getBundledOptions = ({
             js: isUMD ? getUmdBanner(banner) : banner
         },
         footer: isUMD ? {
-            js: getUmdFooter()
+            js: UMD_FOOTER
         } : undefined,
         plugins: getPlugins({
             input,
@@ -225,20 +255,31 @@ const getBundledOptions = ({
     };
 };
 
+const finishBundle = async (file, options) => {
+    const isUMD = options.moduleFormat === 'umd';
+    const stripSections = !options.sourcemaps && !isUMD && options.buildType !== 'dbg';
+    const compact = shouldCompactIndent(options);
+    if (!isUMD && !stripSections && !compact) {
+        return;
+    }
+
+    let code = await fs.promises.readFile(file, 'utf8');
+    if (stripSections) {
+        code = code.replace(BUNDLE_SECTION_COMMENT, '');
+    }
+    if (compact) {
+        code = compactIndent(code);
+    }
+    if (isUMD) {
+        code = returnUmdExports(code, options.buildType === 'min');
+    }
+    await fs.promises.writeFile(file, code);
+};
+
 const buildBundled = async (options) => {
     const opts = getBundledOptions(options);
     const result = await esbuild.build(opts);
-    const stripSections = !options.sourcemaps && options.moduleFormat === 'esm' && options.buildType !== 'dbg';
-    if (stripSections || shouldCompactIndent(options)) {
-        let code = await fs.promises.readFile(opts.outfile, 'utf8');
-        if (stripSections) {
-            code = code.replace(BUNDLE_SECTION_COMMENT, '');
-        }
-        if (shouldCompactIndent(options)) {
-            code = compactIndent(code);
-        }
-        await fs.promises.writeFile(opts.outfile, code);
-    }
+    await finishBundle(opts.outfile, options);
     if (!options.sourcemaps) {
         await fs.promises.rm(`${opts.outfile}.map`, { force: true });
     }
@@ -269,18 +310,8 @@ const watchBundled = async (options, startLog, log) => {
                         startLog(input, output);
                     });
                     build.onEnd(async (result) => {
-                        const stripSections = !options.sourcemaps &&
-                            options.moduleFormat === 'esm' &&
-                            options.buildType !== 'dbg';
-                        if (!result.errors.length && (stripSections || shouldCompactIndent(options))) {
-                            let code = await fs.promises.readFile(output, 'utf8');
-                            if (stripSections) {
-                                code = code.replace(BUNDLE_SECTION_COMMENT, '');
-                            }
-                            if (shouldCompactIndent(options)) {
-                                code = compactIndent(code);
-                            }
-                            await fs.promises.writeFile(output, code);
+                        if (!result.errors.length) {
+                            await finishBundle(output, options);
                         }
                         log(output, performance.now() - start, result.errors.length);
                         if (!result.errors.length) {
@@ -354,7 +385,7 @@ const collectImports = (source, file) => {
 
     for (const node of ast.body) {
         const name = node.source?.value;
-        if (!name || name === FFLATE) {
+        if (!name) {
             continue;
         }
 
@@ -365,39 +396,6 @@ const collectImports = (source, file) => {
     }
 
     return imports.sort();
-};
-
-const rewriteFflate = (source, file, input) => {
-    if (!source.includes(`from '${FFLATE}'`) && !source.includes(`from "${FFLATE}"`)) {
-        return source;
-    }
-
-    const root = path.dirname(path.resolve(input));
-    const rel = path.relative(path.dirname(file), root).split(path.sep).join('/');
-    const modulePath = path.posix.join(rel, '..', 'modules', FFLATE, 'esm', 'browser.js');
-
-    return source.replace(/from ['"]fflate['"]/g, `from '${modulePath}'`);
-};
-
-const writeFflate = async (outDir) => {
-    const dest = path.join(outDir, 'modules', FFLATE, 'esm', 'browser.js');
-
-    await fs.promises.mkdir(path.dirname(dest), { recursive: true });
-    await esbuild.build({
-        stdin: {
-            contents: /* js */ `export { ${FFLATE_EXPORTS.join(', ')} } from '${FFLATE}';`,
-            resolveDir: rootDir,
-            sourcefile: `${FFLATE}.js`
-        },
-        bundle: true,
-        write: true,
-        outfile: dest,
-        format: 'esm',
-        target: TARGET,
-        minify: true,
-        legalComments: 'none',
-        logLevel: 'silent'
-    });
 };
 
 const getUnbundledContext = ({
@@ -416,7 +414,6 @@ const getUnbundledContext = ({
         outDir: path.resolve(`${dir}/${prefix}`),
         sourcemaps,
         compact: shouldCompactIndent({ buildType, sourcemaps }),
-        preserveClassFields: buildType === 'rel',
         isDebug,
         jscc,
         strip: !isDebug ? createStripTransform(STRIP_FUNCTIONS) : null
@@ -437,13 +434,12 @@ const transformFile = async (file, ctx) => {
     }, file);
     source = pruneUnusedImports(source);
     const imports = collectImports(source, file);
-    source = rewriteFflate(source, file, ctx.input);
 
     const result = await esbuild.transform(source, {
         loader: 'js',
         target: TARGET,
         format: 'esm',
-        ...(ctx.preserveClassFields ? { supported: CLASS_FIELD_SUPPORT } : {}),
+        supported: CLASS_FIELD_SUPPORT,
         sourcemap: ctx.sourcemaps,
         sourcefile: path.relative(rootDir, file),
         legalComments: 'none'
@@ -544,7 +540,6 @@ const buildUnbundled = async ({
 
     await cleanOutDir(ctx.outDir, buildType === 'rel');
     await writeGraph(graph, sourcemaps);
-    await writeFflate(ctx.outDir);
 };
 
 const watchUnbundled = async (options, startLog, log) => {
@@ -562,7 +557,6 @@ const watchUnbundled = async (options, startLog, log) => {
         graph = await buildGraph(ctx);
         await cleanOutDir(ctx.outDir, options.buildType === 'rel');
         await writeGraph(graph, ctx.sourcemaps);
-        await writeFflate(ctx.outDir);
     };
 
     const update = async (file) => {

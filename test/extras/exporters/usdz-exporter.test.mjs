@@ -1,9 +1,9 @@
 import { expect } from 'chai';
-import { strFromU8, unzipSync } from 'fflate';
 
 import { Mat3 } from '../../../src/core/math/mat3.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
+import { parseZipArchive } from '../../../src/core/zip-archive.js';
 import { UsdzExporter } from '../../../src/extras/exporters/usdz-exporter.js';
 import { Entity } from '../../../src/framework/entity.js';
 import {
@@ -86,11 +86,18 @@ describe('UsdzExporter', function () {
         return entity;
     };
 
+    // exports the entity and returns the files of the archive
+    const exportFiles = async (entity) => {
+        const usdz = new Uint8Array(await new UsdzExporter().build(entity));
+        return parseZipArchive(usdz.buffer);
+    };
+
     // exports the entity and returns the Xforms of the root file by name, with their mesh points
     // and normals moved to world space
     const exportScene = async (entity) => {
-        const files = unzipSync(new Uint8Array(await new UsdzExporter().build(entity)));
-        const root = strFromU8(files['root.usda']);
+        const files = await exportFiles(entity);
+        const readText = name => new TextDecoder().decode(files.find(file => file.filename === name).data);
+        const root = readText('root.usda');
 
         const xforms = {};
         for (const xform of root.split('def Xform ').slice(1)) {
@@ -98,7 +105,7 @@ describe('UsdzExporter', function () {
             const fileName = /@\.\/(\S+)@</.exec(xform)[1];
             const transform = new Mat4().set(numbers(/xformOp:transform = (.*)/.exec(xform)[1]));
             const normalMatrix = new Mat3().invertMat4(transform).transpose();
-            const mesh = strFromU8(files[fileName]);
+            const mesh = readText(fileName);
             const points = toVec3s(numbers(/point3f\[\] points = \[(.*)\]/.exec(mesh)[1]));
             const normals = toVec3s(numbers(/normal3f\[\] normals = \[(.*)\]/.exec(mesh)[1]));
             xforms[name] = {
@@ -110,6 +117,20 @@ describe('UsdzExporter', function () {
         }
         return xforms;
     };
+
+    it('stores the files uncompressed and aligned to 64 bytes, the root file first', async function () {
+        addRender(app.root, 'Body', createMesh());
+
+        const files = await exportFiles(app.root);
+
+        expect(files).to.have.lengthOf(2);
+        expect(files[0].filename).to.equal('root.usda');
+        files.forEach(({ filename, compression, data }) => {
+            expect(compression, filename).to.equal('none');
+            expect(data.length, filename).to.be.above(0);
+            expect(data.byteOffset % 64, filename).to.equal(0);
+        });
+    });
 
     it('places a skinned mesh by its bones, not by the node it is on', async function () {
         // an FBX style rig: the armature turns and shrinks the mesh node, and the inverse bind
