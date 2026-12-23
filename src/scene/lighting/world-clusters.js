@@ -216,8 +216,9 @@ class WorldClusters {
             // otherwise 16 bits are needed
             const use16BitIndex = this.maxLights > 255;
 
-            // cluster data and number of lights per cell
-            this.clusters = use16BitIndex ? new Uint16Array(totalPixels) : new Uint8ClampedArray(totalPixels);
+            // cluster data, the size of the texture, and number of lights per cell
+            const texels = width * height;
+            this.clusters = use16BitIndex ? new Uint16Array(texels) : new Uint8ClampedArray(texels);
             this.counts = new Int32Array(numCells);
 
             this.releaseClusterTexture();
@@ -228,8 +229,7 @@ class WorldClusters {
 
     uploadTextures() {
 
-        this.clusterTexture.lock().set(this.clusters);
-        this.clusterTexture.unlock();
+        this.clusterTexture.write(this.clusters);
 
         this.lightsBuffer.uploadTextures();
     }

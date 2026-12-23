@@ -165,8 +165,7 @@ class LightsBuffer {
 
     uploadTextures() {
 
-        this.lightsTexture.lock().set(this.lightsFloat);
-        this.lightsTexture.unlock();
+        this.lightsTexture.write(this.lightsFloat);
     }
 
     updateUniforms() {

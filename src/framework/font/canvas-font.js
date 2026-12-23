@@ -22,6 +22,9 @@ class Atlas {
         this.canvas.width = width;
         this.canvas.height = height;
 
+        // the pixels written to the texture by upload()
+        this.pixels = new Uint8Array(width * height * 4);
+
         // filled from the pixels of the canvas by upload()
         this.texture = new Texture(device, {
             name: name,
@@ -61,7 +64,7 @@ class Atlas {
     upload(color) {
         const { width, height } = this.canvas;
         const src = this.ctx.getImageData(0, 0, width, height).data;
-        const dst = this.texture.lock();
+        const dst = this.pixels;
         const r = math.clamp(Math.round(255 * color.r), 0, 255);
         const g = math.clamp(Math.round(255 * color.g), 0, 255);
         const b = math.clamp(Math.round(255 * color.b), 0, 255);
@@ -111,7 +114,7 @@ class Atlas {
             }
         }
 
-        this.texture.unlock();
+        this.texture.write(dst);
     }
 }
 

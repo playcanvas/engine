@@ -1,7 +1,7 @@
 import { Debug } from '../core/debug.js';
 import { math } from '../core/math/math.js';
 import { Mat4 } from '../core/math/mat4.js';
-import { FILTER_NEAREST, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ } from '../platform/graphics/constants.js';
+import { FILTER_NEAREST, PIXELFORMAT_RGBA32F } from '../platform/graphics/constants.js';
 import { Texture } from '../platform/graphics/texture.js';
 
 /**
@@ -75,8 +75,7 @@ class SkinInstance {
             name: 'skin'
         });
 
-        this.matrixPalette = this.boneTexture.lock({ mode: TEXTURELOCK_READ });
-        this.boneTexture.unlock();
+        this.matrixPalette = new Float32Array(width * height * 4);
     }
 
     destroy() {
@@ -137,7 +136,7 @@ class SkinInstance {
     }
 
     uploadBones(device) {
-        this.boneTexture.upload();
+        this.boneTexture.write(this.matrixPalette);
     }
 
     _updateMatrices(rootNode, skinUpdateIndex) {

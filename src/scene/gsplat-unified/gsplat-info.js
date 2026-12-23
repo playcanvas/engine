@@ -451,10 +451,10 @@ class GSplatInfo {
         // Create the sub-draw data texture
         this.subDrawTexture = Texture.createDataTexture2D(this.device, 'subDrawData', texWidth, texHeight, PIXELFORMAT_RGBA32U);
 
-        // Upload sub-draw data
-        const texData = this.subDrawTexture.lock();
+        // Upload sub-draw data, padded to the size of the texture
+        const texData = new Uint32Array(texWidth * texHeight * 4);
         texData.set(subDrawData.subarray(0, subDrawCount * 4));
-        this.subDrawTexture.unlock();
+        this.subDrawTexture.write(texData);
     }
 
     update() {

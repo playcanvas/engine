@@ -125,7 +125,6 @@ class FontHandler extends ResourceHandler {
                     return;
                 }
 
-                texture.upload();
                 textures[index] = texture;
                 numLoaded++;
                 if (numLoaded === numTextures) {
