@@ -12,7 +12,6 @@
 // license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 
 import {
-    ADDRESS_CLAMP_TO_EDGE,
     AppBase,
     AppOptions,
     Asset,
@@ -22,7 +21,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FILTER_LINEAR,
     LIGHTFALLOFF_LINEAR,
     Mouse,
     NullGraphicsDevice,
@@ -31,7 +29,6 @@ import {
     SHADOW_PCF3_32F,
     StandardMaterial,
     TONEMAP_NEUTRAL,
-    Texture,
     TouchDevice,
     Vec2,
     Vec3,
@@ -41,7 +38,8 @@ import {
     featureLights,
     featureRender,
     featureScripts,
-    featureTextureAssets
+    featureTextureAssets,
+    VideoTexture
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -137,18 +135,8 @@ const sphereScale = SPHERE_RADIUS / SPHERE_MODEL_RADIUS;
 sphere.setLocalScale(sphereScale, sphereScale, sphereScale);
 app.root.addChild(sphere);
 
-// A video texture used as an optional cookie of the spot lights, uploaded every frame so that the
-// pattern inside the shafts animates
-const videoCookie = new Texture(app.graphicsDevice, {
-    name: 'videoCookie',
-    format: PIXELFORMAT_RGBA8,
-    mipmaps: false,
-    minFilter: FILTER_LINEAR,
-    magFilter: FILTER_LINEAR,
-    addressU: ADDRESS_CLAMP_TO_EDGE,
-    addressV: ADDRESS_CLAMP_TO_EDGE
-});
-
+// A video used as an optional cookie of the spot lights, so that the pattern inside the shafts
+// animates
 /** @type {HTMLVideoElement} */
 const video = document.createElement('video');
 video.loop = true;
@@ -164,18 +152,19 @@ video.setAttribute(
 );
 video.src = './assets/video/SampleVideo_1280x720_1mb.mp4';
 document.body.append(video);
-const onCanPlay = () => videoCookie.setSource(video);
-video.addEventListener('canplaythrough', onCanPlay);
 video.load();
+
+// the cookie is written with each new frame of the video, and sampled as linear data, so it uses a
+// linear format instead of the sRGB default
+const videoTexture = new VideoTexture(app.graphicsDevice, video, { name: 'videoCookie', format: PIXELFORMAT_RGBA8 });
+const videoCookie = videoTexture.texture;
 
 // autoplay of a muted video is still blocked in some browsers, so start it explicitly and ignore
 // the rejection when even that is not allowed - the cookie then stays on the first frame
 video.play().catch(() => {});
 
-// Clean up the video when the app is destroyed, so a late 'canplaythrough' does not call setSource
-// on an already torn-down graphics device
 app.on('destroy', () => {
-    video.removeEventListener('canplaythrough', onCanPlay);
+    videoTexture.destroy();
     video.pause();
     video.remove();
 });
@@ -327,7 +316,4 @@ app.on('update', (/** @type {number} */ dt) => {
         // spot lights shine down their negative Z axis, the axis lookAt aims
         spot.lookAt(Vec3.ZERO, Vec3.RIGHT);
     });
-
-    // upload the latest video frame to the cookie texture shared by the spot lights
-    videoCookie.upload();
 });

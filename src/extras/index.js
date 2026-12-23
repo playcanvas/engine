@@ -42,6 +42,9 @@ export { setupVatMaterial } from './vat/vat-material.js';
 export { VatRenderer } from './vat/vat-renderer.js';
 export { VatResource } from './vat/vat-resource.js';
 
+// VIDEO
+export { VideoTexture } from './video/video-texture.js';
+
 // EXPORTERS
 export { UsdzExporter } from './exporters/usdz-exporter.js';
 export { GltfExporter } from './exporters/gltf-exporter.js';

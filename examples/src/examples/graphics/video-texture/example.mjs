@@ -3,8 +3,8 @@
 // One video texture shown on two surfaces. The video wall is a grid of glowing tiles, each mapping
 // its own part of the video, which flip in waves. The rounded cube in front of it shows the whole
 // video on each of its faces. A rectangular area light in front of the wall takes the average color
-// of each frame, read from the smallest mip level of the texture, and lights the floor with it. A
-// new frame is uploaded only when the video has one.
+// of each frame, read from the smallest mip level of the texture, and lights the floor with it. The
+// VideoTexture writes a new frame to its texture only when the video has one.
 //
 // @credit
 // title: Big Buck Bunny
@@ -13,7 +13,6 @@
 // license: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
 
 import {
-    ADDRESS_CLAMP_TO_EDGE,
     AppBase,
     AppOptions,
     BoxGeometry,
@@ -22,7 +21,6 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
-    FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
     FOG_LINEAR,
     LIGHTFALLOFF_INVERSESQUARED,
@@ -31,15 +29,14 @@ import {
     MeshInstance,
     Mouse,
     NullGraphicsDevice,
-    PIXELFORMAT_SRGBA8,
     RESOLUTION_AUTO,
     RoundedBoxGeometry,
     StandardMaterial,
     TONEMAP_NEUTRAL,
-    Texture,
     TouchDevice,
     Vec2,
     Vec3,
+    VideoTexture,
     createGraphicsDevice,
     featureAreaLights,
     featureGltfAssets,
@@ -124,36 +121,16 @@ data.set('settings', {
     wallLight: true
 });
 
-// The texture the video frames are uploaded to, the size of the video. A video holds sRGB colors,
-// so the texture uses the sRGB format, which the GPU converts to linear when sampling it. The
-// mipmaps keep the video smooth on the distant and tilted surfaces, and their smallest level is the
-// average color of the frame.
-const videoTexture = new Texture(device, {
+// The texture showing the video, written by the VideoTexture with each new frame of the video. It
+// uses the sRGB format, as a video holds sRGB colors. The mipmaps keep the video smooth on the
+// distant and tilted surfaces, and their smallest level is the average color of the frame.
+const videoTexture = new VideoTexture(device, video, {
     name: 'Video',
-    width: video.videoWidth,
-    height: video.videoHeight,
-    format: PIXELFORMAT_SRGBA8,
     mipmaps: true,
     minFilter: FILTER_LINEAR_MIPMAP_LINEAR,
-    magFilter: FILTER_LINEAR,
-    addressU: ADDRESS_CLAMP_TO_EDGE,
-    addressV: ADDRESS_CLAMP_TO_EDGE,
     anisotropy: 8
 });
-videoTexture.setSource(video);
-
-// The video plays at its own frame rate, which is usually lower than the frame rate of the app.
-// Where the browser reports each new frame of the video, a frame is uploaded only when there is a
-// new one, otherwise every frame of the app.
-const frameCallbacks = 'requestVideoFrameCallback' in video;
-let newFrame = false;
-if (frameCallbacks) {
-    const onVideoFrame = () => {
-        newFrame = true;
-        video.requestVideoFrameCallback(onVideoFrame);
-    };
-    video.requestVideoFrameCallback(onVideoFrame);
-}
+app.on('destroy', () => videoTexture.destroy());
 
 // ----- The scene -----
 
@@ -203,7 +180,7 @@ app.root.addChild(floor);
 const videoMaterial = new StandardMaterial();
 videoMaterial.diffuse = Color.BLACK;
 videoMaterial.emissive = Color.WHITE;
-videoMaterial.emissiveMap = videoTexture;
+videoMaterial.emissiveMap = videoTexture.texture;
 videoMaterial.emissiveIntensity = 1.6;
 videoMaterial.update();
 
@@ -352,7 +329,8 @@ let reading = false;
  */
 const readAverageColor = () => {
     reading = true;
-    videoTexture.read({ width: 1, height: 1, mipLevel: videoTexture.numLevels - 1, frequent: true }).then(
+    const texture = videoTexture.texture;
+    texture.read({ width: 1, height: 1, mipLevel: texture.numLevels - 1, frequent: true }).then(
         (pixels) => {
             averageColor.set(pixels[0] / 255, pixels[1] / 255, pixels[2] / 255);
             reading = false;
@@ -399,14 +377,9 @@ app.on('update', (/** @type {number} */ dt) => {
     cube.setLocalPosition(0, 1.3 + Math.sin(time * 0.8) * 0.08, 0);
     cube.setLocalEulerAngles(20 + Math.sin(time * 0.3) * 15, time * 20, 30);
 
-    // upload the new frame of the video to the texture
-    if (newFrame || !frameCallbacks) {
-        newFrame = false;
-        videoTexture.upload();
-
-        if (!reading) {
-            readAverageColor();
-        }
+    // read the average color of the video, the next time the previous read completed
+    if (!reading) {
+        readAverageColor();
     }
 
     // the wall light changes color smoothly, as the video frames change

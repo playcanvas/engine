@@ -1001,6 +1001,15 @@ describe('Texture', function () {
 
     describe('#resize', function () {
 
+        it('gives a texture created at 1x1 with mipmaps its mip levels when resized', function () {
+            const texture = new Texture(device, { width: 1, height: 1, format: PIXELFORMAT_RGBA8, mipmaps: true });
+            expect(texture.mipmaps).to.be.false;
+            texture.resize(64, 32);
+            expect(texture.mipmaps).to.be.true;
+            expect(texture.numLevels).to.equal(7);
+            texture.destroy();
+        });
+
         it('changes the size, and the number of mip levels', function () {
             const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 16, height: 16 });
             expect(texture.numLevels).to.equal(5);

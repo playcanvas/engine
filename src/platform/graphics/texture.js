@@ -310,6 +310,16 @@ class Texture {
     /** @protected */
     _numLevelsRequested;
 
+    /**
+     * Whether mipmaps are requested for the texture, by the mipmaps option or property. A texture
+     * has them when its size gives it more than one mip level, see {@link Texture#mipmaps}, so a
+     * texture created at 1x1 gets them once it is resized.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _mipmapsRequested = true;
+
     /** @protected */
     _mipmapFilter = MIPMAPFILTER_BOX;
 
@@ -516,7 +526,7 @@ class Texture {
             }
         }
 
-        this._mipmaps = (options.mipmaps ?? true) && this._samples === 1;
+        this._mipmapsRequested = (options.mipmaps ?? true) && this._samples === 1;
         this._mipmapFilter = options.mipmapFilter ?? MIPMAPFILTER_BOX;
         this._numLevelsRequested = options.numLevels;
         if (options.numLevels !== undefined) {
@@ -780,7 +790,7 @@ class Texture {
 
     _updateNumLevels() {
 
-        const maxLevels = this.mipmaps ? TextureUtils.calcMipLevelsCount(this.width, this.height, this._volume ? this._depth : 1) : 1;
+        const maxLevels = this._mipmapsRequested ? TextureUtils.calcMipLevelsCount(this.width, this.height, this._volume ? this._depth : 1) : 1;
         const requestedLevels = this._numLevelsRequested;
         if (requestedLevels !== undefined && requestedLevels > maxLevels) {
             Debug.warn('Texture#numLevels: requested mip level count is greater than the maximum possible, will be clamped to', maxLevels, this);
@@ -1026,14 +1036,14 @@ class Texture {
      * @type {boolean}
      */
     set mipmaps(v) {
-        if (this._mipmaps !== v) {
+        if (this._mipmapsRequested !== v) {
 
             if (isIntegerPixelFormat(this._format)) {
                 Debug.warn('Texture#mipmaps: mipmap property cannot be changed on an integer texture, will remain false', this);
             } else {
                 const oldNumLevels = this._numLevels;
 
-                this._mipmaps = v;
+                this._mipmapsRequested = v;
                 this._updateNumLevels();
 
                 // the storage of a texture holds its mip levels, so changing their count requires
