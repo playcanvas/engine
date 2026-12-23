@@ -97,6 +97,10 @@ class RenderPassPicker extends RenderPass {
         this._pickMeshInstances.clear();
 
         const { camera, scene, layers, renderer } = this;
+
+        // Match the depth convention of the camera projection. The render pass
+        // converts the far-plane clear and the depth comparison together.
+        this.reverseZ = camera.camera.reverseZActive;
         const srcLayers = scene.layers.layerList;
 
         const gsplatDirector = renderer.gsplatDirector;
