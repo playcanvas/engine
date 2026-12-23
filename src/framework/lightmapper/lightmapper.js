@@ -238,7 +238,7 @@ class Lightmapper {
         if (this.scene.clusteredLightingEnabled) {
 
             // create light params, and base most parameters on the lighting params of the scene
-            const lightingParams = new LightingParams(device.supportsAreaLights, device.maxTextureSize, () => {});
+            const lightingParams = new LightingParams(device.maxTextureSize, () => {});
             this.lightingParams = lightingParams;
 
             const srcParams = this.scene.lighting;

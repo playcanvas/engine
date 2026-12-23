@@ -356,7 +356,7 @@ class Scene extends EventHandler {
         // set by featureLocalShadows, which brings the shader chunks of the shadows of omni and
         // spot lights. Without it, lit shaders evaluate no clustered shadows
         this._localShadowsEnabled = false;
-        this._lightingParams = new LightingParams(this.device.supportsAreaLights, this.device.maxTextureSize, () => {
+        this._lightingParams = new LightingParams(this.device.maxTextureSize, () => {
             this.updateShaders = true;
         });
 

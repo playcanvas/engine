@@ -603,7 +603,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         this.fragmentUniformsCount = limits.maxUniformBufferBindingSize / 16;
         this.vertexUniformsCount = limits.maxUniformBufferBindingSize / 16;
         this.usesMeshBindGroups = true;
-        this.supportsAreaLights = true;
         this.supportsGpuParticles = true;
         this.supportsCompute = true;
         this.supportsIndirectDraw = true;

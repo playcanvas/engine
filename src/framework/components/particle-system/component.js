@@ -90,11 +90,9 @@ let depthLayer;
  * The ParticleSystemComponent enables an {@link Entity} to simulate particles and produce a
  * renderable particle mesh on either CPU or GPU. GPU simulation is generally much faster than
  * its CPU counterpart, because it avoids slow CPU-GPU synchronization and takes advantage of
- * many GPU cores. However, it requires client support for reasonable uniform counts, reading
- * from multiple textures in a vertex shader and the OES_texture_float extension, including
- * rendering into float textures. Most mobile devices fail to satisfy these requirements, so it's
- * not recommended to simulate thousands of particles on them. The GPU version also can't sort
- * particles, so enabling sorting forces CPU mode too.
+ * many GPU cores. It is used by default, apart from some mobile devices with known GPU issues on
+ * WebGL, which simulate particles on the CPU. The GPU version can't sort particles, so enabling
+ * sorting forces CPU mode too.
  *
  * Particle rotation is specified by a single angle parameter: default billboard particles rotate
  * around the camera-facing axis, while mesh particles rotate around two different view-independent

@@ -59,8 +59,7 @@ class LightingParams {
      *
      * @ignore
      */
-    constructor(supportsAreaLights, maxTextureSize, dirtyLightsFnc) {
-        this._supportsAreaLights = supportsAreaLights;
+    constructor(maxTextureSize, dirtyLightsFnc) {
         this._maxTextureSize = maxTextureSize;
         this._dirtyLightsFnc = dirtyLightsFnc;
     }
@@ -239,15 +238,11 @@ class LightingParams {
      * @type {boolean}
      */
     set areaLightsEnabled(value) {
+        if (this._areaLightsEnabled !== value) {
+            this._areaLightsEnabled = value;
 
-        // ignore if not supported
-        if (this._supportsAreaLights) {
-            if (this._areaLightsEnabled !== value) {
-                this._areaLightsEnabled = value;
-
-                // lit shaders need to be rebuilt
-                this._dirtyLightsFnc();
-            }
+            // lit shaders need to be rebuilt
+            this._dirtyLightsFnc();
         }
     }
 
