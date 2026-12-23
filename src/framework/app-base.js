@@ -1284,7 +1284,8 @@ class AppBase extends EventHandler {
      * far, from 0 to 1, in the frames in which it changed. On WebGL2, this requires the
      * `KHR_parallel_shader_compile` extension, without which it reports 1 right away.
      * - `precompile:end` with the statistics of the precompile, right before the frame which
-     * renders with everything compiled.
+     * renders with everything compiled. It does not fire when the precompile fails, so handle the
+     * rejection of the returned promise as well to remove the display.
      *
      * @param {object} [options] - The options.
      * @param {boolean} [options.frustumCulling] - True to prepare only the mesh instances visible
@@ -1396,8 +1397,10 @@ class AppBase extends EventHandler {
                 this._precompile = null;
                 state.deviceLost.off();
                 state.stats.time = now() - state.startTime;
-                this.fire('precompile:end', state.stats);
+
+                // resolved before the event, as a handler which throws would leave it pending
                 state.resolve(state.stats);
+                this.fire('precompile:end', state.stats);
 
                 // this frame renders, with everything compiled
                 return false;
@@ -1424,7 +1427,9 @@ class AppBase extends EventHandler {
             return true;
         } catch (error) {
             const device = this.graphicsDevice;
-            if (device._precompilePass) {
+
+            // _precompilePass does not tell, as WebGL does not set it for the passes of the warm-up
+            if (device.insideRenderPass) {
                 device.endPrecompilePass();
             }
             this._precompile = null;

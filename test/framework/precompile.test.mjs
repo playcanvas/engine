@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { restore, stub } from 'sinon';
+import { restore, spy, stub } from 'sinon';
 
 import { Entity } from '../../src/framework/entity.js';
 import { createApp } from '../app.mjs';
@@ -68,5 +68,37 @@ describe('AppBase#precompile', function () {
         const promise = app.precompile();
         expect(promise).to.not.equal(failed);
         expect(app._precompileFrame()).to.equal(true);
+    });
+
+    it('ends the precompile pass when the warm-up throws inside of it', async function () {
+        const device = app.graphicsDevice;
+        device.precompileNeedsWarmup = true;
+
+        const promise = app.precompile();
+        expect(app._precompileFrame()).to.equal(true);
+
+        // a pass of the warm-up is not flagged as a precompile pass on WebGL
+        stub(app.frameGraph, 'precompile').callsFake(() => {
+            device.insideRenderPass = true;
+            throw new Error('warm-up');
+        });
+        const endPass = spy(device, 'endPrecompilePass');
+        expect(app._precompileFrame()).to.equal(false);
+
+        expect((await rejection(promise)).message).to.equal('warm-up');
+        expect(endPass.calledOnce).to.equal(true);
+        expect(device.precompileWarmup).to.equal(false);
+    });
+
+    it('resolves when a precompile:end handler throws', async function () {
+        app.once('precompile:end', () => {
+            throw new Error('end');
+        });
+
+        const promise = app.precompile();
+        app._precompileFrame();
+        expect(() => app._precompileFrame()).to.throw('end');
+
+        expect(await promise).to.have.property('shaders');
     });
 });
