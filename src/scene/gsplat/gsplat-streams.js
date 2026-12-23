@@ -1,4 +1,5 @@
 import { Vec2 } from '../../core/math/vec2.js';
+import { getPixelFormatArrayType } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { TextureUtils } from '../../platform/graphics/texture-utils.js';
 
@@ -195,6 +196,18 @@ class GSplatStreams {
      */
     createTexture(name, format, size, data) {
         return Texture.createDataTexture2D(this.device, name, size.x, size.y, format, data ? [data] : undefined);
+    }
+
+    /**
+     * Creates a typed array holding all texels of a texture, of the type of its format, to be filled
+     * and written to it.
+     *
+     * @param {Texture} texture - The texture.
+     * @returns {Uint8Array|Uint16Array|Uint32Array|Float32Array} The typed array.
+     */
+    createTextureData(texture) {
+        const byteSize = TextureUtils.calcLevelGpuSize(texture.width, texture.height, 1, texture.format);
+        return new (getPixelFormatArrayType(texture.format))(new ArrayBuffer(byteSize));
     }
 }
 

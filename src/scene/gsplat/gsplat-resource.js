@@ -116,7 +116,7 @@ class GSplatResource extends GSplatResourceBase {
             return;
         }
         const float2Half = FloatPacking.float2Half;
-        const data = texture.lock();
+        const data = this.streams.createTextureData(texture);
 
         const cr = gsplatData.getProp('f_dc_0');
         const cg = gsplatData.getProp('f_dc_1');
@@ -150,7 +150,7 @@ class GSplatResource extends GSplatResourceBase {
             }
         }
 
-        texture.unlock();
+        texture.write(data);
     }
 
     /**
@@ -167,9 +167,9 @@ class GSplatResource extends GSplatResourceBase {
             return;
         }
 
-        const dataA = transformA.lock();
+        const dataA = this.streams.createTextureData(transformA);
         const dataAFloat32 = new Float32Array(dataA.buffer);
-        const dataB = transformB.lock();
+        const dataB = this.streams.createTextureData(transformB);
 
         const p = new Vec3();
         const r = new Quat();
@@ -195,8 +195,8 @@ class GSplatResource extends GSplatResourceBase {
             dataB[i * 4 + 3] = float2Half(r.z);
         }
 
-        transformA.unlock();
-        transformB.unlock();
+        transformA.write(dataA);
+        transformB.write(dataB);
     }
 
     /**
@@ -212,13 +212,13 @@ class GSplatResource extends GSplatResourceBase {
         const sh20to23Texture = this.streams.getTexture('splatSH_20to23');
         const sh24Texture = this.streams.getTexture('splatSH_24');
 
-        const sh1to3Data = sh1to3Texture.lock();
-        const sh4to7Data = sh4to7Texture?.lock();
-        const sh8to11Data = sh8to11Texture?.lock();
-        const sh12to15Data = sh12to15Texture?.lock();
-        const sh16to19Data = sh16to19Texture?.lock();
-        const sh20to23Data = sh20to23Texture?.lock();
-        const sh24Data = sh24Texture?.lock();
+        const sh1to3Data = this.streams.createTextureData(sh1to3Texture);
+        const sh4to7Data = sh4to7Texture && this.streams.createTextureData(sh4to7Texture);
+        const sh8to11Data = sh8to11Texture && this.streams.createTextureData(sh8to11Texture);
+        const sh12to15Data = sh12to15Texture && this.streams.createTextureData(sh12to15Texture);
+        const sh16to19Data = sh16to19Texture && this.streams.createTextureData(sh16to19Texture);
+        const sh20to23Data = sh20to23Texture && this.streams.createTextureData(sh20to23Texture);
+        const sh24Data = sh24Texture && this.streams.createTextureData(sh24Texture);
 
         const numCoeffs = {
             1: 3,
@@ -307,13 +307,13 @@ class GSplatResource extends GSplatResourceBase {
             }
         }
 
-        sh1to3Texture.unlock();
-        sh4to7Texture?.unlock();
-        sh8to11Texture?.unlock();
-        sh12to15Texture?.unlock();
-        sh16to19Texture?.unlock();
-        sh20to23Texture?.unlock();
-        sh24Texture?.unlock();
+        sh1to3Texture.write(sh1to3Data);
+        sh4to7Texture?.write(sh4to7Data);
+        sh8to11Texture?.write(sh8to11Data);
+        sh12to15Texture?.write(sh12to15Data);
+        sh16to19Texture?.write(sh16to19Data);
+        sh20to23Texture?.write(sh20to23Data);
+        sh24Texture?.write(sh24Data);
     }
 }
 
