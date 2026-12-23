@@ -536,6 +536,12 @@ class RenderPassForward extends RenderPass {
         // not fired, as nothing renders
         const { device, layerComposition, layerRenderSteps } = this;
         device.startPrecompilePass(this.renderTarget);
+
+        // the depth convention the pass renders with, which before sets in a rendered frame, as the
+        // render pipelines depend on it
+        this.reverseZ = this.cameraComponent.camera.reverseZActive;
+        device.setReverseZ(this.reverseZ);
+
         for (let i = 0; i < layerRenderSteps.length; i++) {
             const step = layerRenderSteps[i];
             if (layerComposition.isEnabled(step.layer, step.transparent)) {
