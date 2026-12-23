@@ -64,8 +64,7 @@ const createEffectResources = (device) => {
         format: PIXELFORMAT_SRGBA8,
         mipmaps: false
     });
-    white.lock().fill(255);
-    white.unlock();
+    white.write(new Uint8Array(4 * 4 * 4).fill(255));
 
     const chip = Mesh.fromGeometry(device, new BoxGeometry({ halfExtents: new Vec3(0.5, 0.35, 0.45) }));
     const quad = Mesh.fromGeometry(device, new PlaneGeometry({ halfExtents: new Vec2(0.5, 0.5) }));

@@ -99,8 +99,8 @@ const splatFormat = GSplatFormat.createSimpleFormat(device);
 const container = new GSplatContainer(device, SPLAT_COUNT, splatFormat);
 const centerTex = container.getTexture('dataCenter');
 const colorTex = container.getTexture('dataColor');
-const centerData = centerTex.lock();
-const colorData = colorTex.lock();
+const centerData = new Float32Array(centerTex.width * centerTex.height * 4);
+const colorData = new Uint16Array(colorTex.width * colorTex.height * 4);
 const lightDir = new Vec3(0.5, 0.8, 0.3).normalize();
 const n = new Vec3();
 for (let i = 0; i < SPLAT_COUNT; i++) {
@@ -121,8 +121,8 @@ for (let i = 0; i < SPLAT_COUNT; i++) {
     colorData[i * 4 + 3] = FloatPacking.float2Half(1);
     container.centers.set([n.x * 0.5, n.y * 0.5, n.z * 0.5], i * 3);
 }
-centerTex.unlock();
-colorTex.unlock();
+centerTex.write(centerData);
+colorTex.write(colorData);
 container.aabb = new BoundingBox(Vec3.ZERO, new Vec3(0.5 + SPLAT_SIZE, 0.5 + SPLAT_SIZE, 0.5 + SPLAT_SIZE));
 container.update(SPLAT_COUNT);
 

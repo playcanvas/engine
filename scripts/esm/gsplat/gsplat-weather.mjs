@@ -355,7 +355,8 @@ class GSplatWeather extends Script {
 
         this._container = new GSplatContainer(device, maxSplats, this._format);
 
-        const texData = this._container.getTexture('data').lock();
+        const dataTex = this._container.getTexture('data');
+        const texData = new Uint8Array(dataTex.width * dataTex.height * 4);
         const centers = this._container.centers;
         let idx = 0;
         for (let x = 0; x < gridX; x++) {
@@ -373,7 +374,7 @@ class GSplatWeather extends Script {
                 }
             }
         }
-        this._container.getTexture('data').unlock();
+        dataTex.write(texData);
 
         const halfExtX = halfX * cs;
         const halfExtY = halfY * cs;

@@ -179,11 +179,13 @@ const generateNormals = (sourceDesc, indices) => {
 // given a texture, clone it
 // NOTE: CPU-side texture data will be shared but GPU memory will be duplicated
 const cloneTexture = (texture) => {
-    // shallow copy the levels structure, sharing the data of each level
+    // the levels of the texture, sharing the data of each level, of each face or layer
+    const layers = texture.cubemap ? 6 : texture.arrayLength;
     const levels = [];
-    for (let mip = 0; mip < texture.cpuLevelCount; ++mip) {
-        const level = texture.getCpuLevel(mip);
-        levels.push(texture.cubemap ? level.slice() : level);
+    for (let mipLevel = 0; mipLevel < texture.cpuLevelCount; ++mipLevel) {
+        levels.push(layers ?
+            Array.from({ length: layers }, (v, layer) => texture.getSource({ mipLevel, face: layer, layer })) :
+            texture.getSource({ mipLevel }));
     }
 
     // duplicate the texture: its properties are the options of the copy, the levels its data

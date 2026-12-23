@@ -58,7 +58,7 @@ describe('GSplatResource opacity_linear', function () {
         return new GSplatData([{ name: 'vertex', count: 2, properties }]);
     };
     const alphas = (resource) => {
-        const levels = resource.streams.getTexture('splatColor').getCpuLevel(0);
+        const levels = resource.streams.getTexture('splatColor').getSource();
         return [levels[3], levels[7]];
     };
 

@@ -356,8 +356,7 @@ class GSplatTrees extends Script {
 
         // sphere texture (one texel per sphere)
         this._sphereTex = this._makeDataTexture(this._sphereTex, Math.max(1, count), 1, 'TreeSpheres');
-        const sphereData = this._sphereTex.lock();
-        sphereData.fill(0);
+        const sphereData = new Float32Array(this._sphereTex.width * 4);
         for (let i = 0; i < count; i++) {
             const s = spheres[i];
             sphereData[i * 4] = s.center.x;
@@ -365,7 +364,7 @@ class GSplatTrees extends Script {
             sphereData[i * 4 + 2] = s.center.z;
             sphereData[i * 4 + 3] = s.radius;
         }
-        this._sphereTex.unlock();
+        this._sphereTex.write(sphereData);
 
         // XZ bounds of all sphere footprints
         let minX = Infinity;
@@ -408,8 +407,7 @@ class GSplatTrees extends Script {
 
         // flatten into a grid texture (start, count per cell) and an index list texture
         this._gridTex = this._makeDataTexture(this._gridTex, dim, dim, 'TreeGrid');
-        const gridData = this._gridTex.lock();
-        gridData.fill(0);
+        const gridData = new Float32Array(dim * dim * 4);
         const list = [];
         for (let c = 0; c < dim * dim; c++) {
             gridData[c * 4] = list.length;
@@ -418,15 +416,14 @@ class GSplatTrees extends Script {
                 list.push(si);
             }
         }
-        this._gridTex.unlock();
+        this._gridTex.write(gridData);
 
         this._listTex = this._makeDataTexture(this._listTex, Math.max(1, list.length), 1, 'TreeList');
-        const listData = this._listTex.lock();
-        listData.fill(0);
+        const listData = new Float32Array(this._listTex.width * 4);
         for (let i = 0; i < list.length; i++) {
             listData[i * 4] = list[i];
         }
-        this._listTex.unlock();
+        this._listTex.write(listData);
 
         // upload to the copy shader (component uniforms) and force a re-bake
         gsplat.setParameter('uSphereTex', this._sphereTex);

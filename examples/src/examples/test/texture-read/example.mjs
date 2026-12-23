@@ -172,12 +172,8 @@ async function testFormat(formatInfo) {
         const expectedData = generateTestData(TEX_WIDTH, TEX_HEIGHT, channels, arrayType);
         const dataLength = TEX_WIDTH * TEX_HEIGHT * channels;
 
-        // Lock, write data, unlock (which uploads)
-        const lockedData = texture.lock();
-        for (let i = 0; i < dataLength; i++) {
-            lockedData[i] = expectedData[i];
-        }
-        texture.unlock();
+        // Write the data to the texture, which uploads it
+        texture.write(expectedData);
 
         // Read back from GPU
         const readData = await texture.read({ immediate: true });

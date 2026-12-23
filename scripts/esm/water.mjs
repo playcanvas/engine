@@ -1534,8 +1534,7 @@ class Water extends Script {
             height: 1,
             format: PIXELFORMAT_RGBA8
         });
-        this._fallbackNormalMap.lock().set([128, 128, 255, 255]);
-        this._fallbackNormalMap.unlock();
+        this._fallbackNormalMap.write(new Uint8Array([128, 128, 255, 255]));
 
         // update the rendering state after all script updates, when the main camera is final
         const evtUpdate = this.app.on('update', dt => this._frameUpdate(dt));

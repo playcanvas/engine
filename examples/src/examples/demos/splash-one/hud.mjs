@@ -90,7 +90,6 @@ const createShape = (device, name, size, coverage) => {
         addressV: ADDRESS_CLAMP_TO_EDGE,
         levels: [pixels]
     });
-    texture.upload();
     return texture;
 };
 

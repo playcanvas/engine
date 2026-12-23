@@ -238,7 +238,7 @@ const stripes = new Texture(device, {
     height: 64,
     format: PIXELFORMAT_SRGBA8
 });
-const pixels = stripes.lock();
+const pixels = new Uint8Array(64 * 64 * 4);
 for (let y = 0; y < 64; y++) {
     for (let x = 0; x < 64; x++) {
         const value = ((x + y) >> 3) & 1 ? 255 : 120;
@@ -247,7 +247,7 @@ for (let y = 0; y < 64; y++) {
         pixels[i + 3] = 255;
     }
 }
-stripes.unlock();
+stripes.write(pixels);
 
 // Particles shoot upwards with a random sideways spread ...
 const localVelocityCurve = new CurveSet([

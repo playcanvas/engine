@@ -112,7 +112,7 @@ const texture = new Texture(device, {
     minFilter: FILTER_LINEAR,
     magFilter: FILTER_LINEAR
 });
-texture.setSource(artwork);
+texture.write(artwork);
 const atlas = new TextureAtlas();
 atlas.texture = texture;
 atlas.frames = {

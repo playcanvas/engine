@@ -369,11 +369,11 @@ class GSplatLines extends Script {
             this.entity.gsplat.resource = this._container;
         }
 
-        // Lock textures for writing
+        // Fill the texture data (RGBA32F centers, RGBA16F colors)
         const centerTex = this._container.getTexture('dataCenter');
         const colorTex = this._container.getTexture('dataColor');
-        const centerData = centerTex.lock();
-        const colorData = colorTex.lock();
+        const centerData = new Float32Array(centerTex.width * centerTex.height * 4);
+        const colorData = new Uint16Array(colorTex.width * colorTex.height * 4);
         const centers = this._container.centers;
 
         // Track bounding box min/max
@@ -433,9 +433,9 @@ class GSplatLines extends Script {
             }
         }
 
-        // Unlock textures
-        centerTex.unlock();
-        colorTex.unlock();
+        // Write textures
+        centerTex.write(centerData);
+        colorTex.write(colorData);
 
         // Build bounding box from min/max, expanded by max thickness
         const aabb = this._tempBox;

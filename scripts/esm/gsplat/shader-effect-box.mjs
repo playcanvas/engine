@@ -163,6 +163,13 @@ class GSplatBoxShaderEffect extends GSplatShaderEffect {
      */
     _lutTexture = null;
 
+    /**
+     * LUT data written to the LUT texture (256x1 RGBA16U, half-floats)
+     * @type {Uint16Array}
+     * @private
+     */
+    _lutData = new Uint16Array(256 * 4);
+
     // Reusable arrays for uniform updates
     _aabbMinArray = [0, 0, 0];
 
@@ -271,8 +278,7 @@ class GSplatBoxShaderEffect extends GSplatShaderEffect {
     generateLUT() {
         if (!this._lutTexture) return;
 
-        // Lock texture to get typed array (Uint16Array for RGBA16U)
-        const data = this._lutTexture.lock();
+        const data = this._lutData;
 
         // Calculate common values once
         const dirLen = this.direction.length();
@@ -285,7 +291,7 @@ class GSplatBoxShaderEffect extends GSplatShaderEffect {
                 data[idx + 2] = FloatPacking.float2Half(1.0); // B
                 data[idx + 3] = FloatPacking.float2Half(1.0); // A (scale)
             }
-            this._lutTexture.unlock();
+            this._lutTexture.write(data);
             return;
         }
 
@@ -355,8 +361,8 @@ class GSplatBoxShaderEffect extends GSplatShaderEffect {
             data[idx + 3] = FloatPacking.float2Half(scale);
         }
 
-        // Unlock to upload to GPU
-        this._lutTexture.unlock();
+        // Upload to GPU
+        this._lutTexture.write(data);
     }
 
     getShaderGLSL() {

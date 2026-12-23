@@ -256,7 +256,7 @@ const frameTexture = new Texture(device, {
     addressU: ADDRESS_CLAMP_TO_EDGE,
     addressV: ADDRESS_CLAMP_TO_EDGE
 });
-frameTexture.setSource(frameArt);
+frameTexture.write(frameArt);
 const atlas = new TextureAtlas();
 atlas.texture = frameTexture;
 atlas.frames = {
@@ -522,7 +522,7 @@ const starTexture = new Texture(device, {
     minFilter: FILTER_LINEAR,
     magFilter: FILTER_LINEAR
 });
-starTexture.setSource(starArt);
+starTexture.write(starArt);
 
 const rectMask = element(masks.panel, 'Rectangle mask', { width: 105, height: 105, mask: true }, -78, 4);
 const squares = element(rectMask, 'Squares', { type: ELEMENTTYPE_GROUP, width: 160, height: 160 }, 0, 0);

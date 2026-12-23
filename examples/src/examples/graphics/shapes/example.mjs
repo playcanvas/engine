@@ -136,7 +136,7 @@ const uvTexture = new Texture(device, {
     mipmaps: true,
     anisotropy: 8
 });
-uvTexture.setSource(gridCanvas);
+uvTexture.write(gridCanvas);
 
 data.set('settings', {
     texture: false,

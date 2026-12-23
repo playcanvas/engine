@@ -21,7 +21,7 @@ describe('CanvasFont', function () {
     });
 
     // the pixels written to the first atlas texture of a font, kept by its CPU copy
-    const readAtlas = font => font.textures[0].getCpuLevel(0);
+    const readAtlas = font => font.textures[0].getSource();
 
     // the canvas rounds the color of a partly covered pixel when it removes its premultiplication,
     // so colors are compared to within a level

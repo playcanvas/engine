@@ -166,7 +166,7 @@ class CubemapHandler extends ResourceHandler {
                 const faceLevels = [];
                 for (mip = 0; mip < faceTextures[0].cpuLevelCount; ++mip) {
                     faceLevels.push(faceTextures.map((faceTexture) => {  // eslint-disable-line no-loop-func
-                        return faceTexture.getCpuLevel(mip);
+                        return faceTexture.getSource({ mipLevel: mip });
                     }));
                 }
 

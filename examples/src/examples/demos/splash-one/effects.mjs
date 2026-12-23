@@ -781,7 +781,6 @@ const createAtlas = (device) => {
         magFilter: FILTER_LINEAR,
         levels: [pixels]
     });
-    texture.upload();
     return texture;
 };
 

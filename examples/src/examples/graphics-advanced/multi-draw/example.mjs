@@ -120,7 +120,7 @@ const patchesZ = 40;
 const patchSegments = 32; // segments per side for each patch (increased detail)
 
 // Heightmap buffer
-const img = assets.height.resource.getSource();
+const img = /** @type {HTMLImageElement|ImageBitmap} */ (assets.height.resource.getSource());
 const bufferWidth = img.width;
 const bufferHeight = img.height;
 const canvas2d = document.createElement('canvas');

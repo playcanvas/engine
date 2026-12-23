@@ -600,7 +600,7 @@ class Texture {
      *
      * The copy holds the last write of each whole mip level of each face or layer, typed arrays
      * and browser sources by reference, so it doubles the memory a texture with typed array data
-     * uses. A browser source such as a canvas or a video is written back with its current content.
+     * uses. {@link Texture#getSource} returns them. A browser source such as a canvas or a video is written back with its current content.
      * When the texture is created again, mip level 0 is written back as a write without a mip
      * level, which generates the mipmaps if the texture generates them (see
      * {@link Texture#write}), and the other written mip levels are written over them.
@@ -1665,8 +1665,8 @@ class Texture {
     }
 
     /**
-     * The number of mip levels the CPU data of the texture has entries for. Engine code reads the
-     * CPU data through this and {@link Texture#getCpuLevel}, not the storage behind them.
+     * The number of mip levels the CPU data of the texture has entries for, read through
+     * {@link Texture#getSource}.
      *
      * @type {number}
      * @ignore
@@ -1680,42 +1680,54 @@ class Texture {
     }
 
     /**
-     * Returns the CPU data of a mip level, in the form of the `levels` option of the constructor:
-     * the data of a 2D or volume texture, or an array of the data of each face of a cubemap or each
-     * layer of an array texture. Entries without data are null.
+     * Gets the source last written to a whole mip level of a face, layer or texture: the image,
+     * image bitmap, canvas or other browser source, or the typed array of pixel data, passed to
+     * {@link Texture#write}, to the `levels` option of the constructor, or by the asset loader.
+     * It is returned by reference, so do not modify a returned typed array, use
+     * {@link Texture#write} to change the texture. A canvas or a video holds its current content.
      *
-     * @param {number} mipLevel - The mip level.
-     * @returns {TextureLevel} The CPU data of the mip level.
-     * @ignore
+     * The source comes from the CPU copy of the texture (see {@link Texture#keepCpuCopy}), so this
+     * returns null for a texture without the copy, and for a mip level the copy does not hold: one
+     * last written only in part (a region, or one depth slice of a volume texture), one generated
+     * (mipmaps), or one rendered to.
+     *
+     * @param {object} [options] - Object for passing optional arguments.
+     * @param {number} [options.mipLevel] - The mip level. Defaults to 0.
+     * @param {number} [options.face] - If the texture is a cubemap, the face. Defaults to 0.
+     * @param {number} [options.layer] - If the texture is a 2D array texture, the array layer.
+     * Defaults to 0.
+     * @returns {Uint8Array|Uint8ClampedArray|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement|null} The
+     * source, or null when the CPU copy does not hold it.
+     * @example
+     * // the image a texture asset was loaded from
+     * const image = asset.resource.getSource();
+     * @example
+     * // the pixels written to mip level 2 of face 3 of a cubemap
+     * const pixels = cubemap.getSource({ mipLevel: 2, face: 3 });
      */
-    getCpuLevel(mipLevel) {
-        const cpuData = this._cpuData;
-        if (!cpuData) {
-            return null;
-        }
-        if (this._cubemap || this.array) {
-            const layers = this._cubemap ? 6 : this._arrayLength;
-            const level = [];
-            for (let layer = 0; layer < layers; layer++) {
-                level.push(cpuData.get(cpuKey(mipLevel, layer))?.data ?? null);
-            }
-            return level.some(Boolean) ? level : null;
-        }
-        return cpuData.get(cpuKey(mipLevel, 0))?.data ?? null;
-    }
+    getSource(options = {}) {
 
-    /**
-     * Get the pixel data of the texture. If this is a cubemap then an array of 6 images will be
-     * returned otherwise a single image.
-     *
-     * @param {number} [mipLevel] - A non-negative integer specifying the image level of detail.
-     * Defaults to 0, which represents the base image source. A level value of N, that is greater
-     * than 0, represents the image source for the Nth mipmap reduction level.
-     * @returns {HTMLImageElement} The source image of this texture. Can be null if source not
-     * assigned for specific image level.
-     */
-    getSource(mipLevel = 0) {
-        return this._sources?.[mipLevel] ?? this.getCpuLevel(mipLevel);
+        // the deprecated form getSource(mipLevel), returning the source set by setSource, or the
+        // data of each face of a cubemap or each layer of an array texture as an array
+        if (typeof options === 'number') {
+            Debug.deprecated('Texture#getSource(mipLevel) is deprecated. Use Texture#getSource(options), passing the mip level, and the face of a cubemap or the layer of an array texture, as options.');
+            const mip = options;
+            if (this._sources?.[mip]) {
+                return /** @type {any} */ (this._sources[mip]);
+            }
+            if (!this._cubemap && !this.array) {
+                return this._cpuData?.get(cpuKey(mip, 0))?.data ?? null;
+            }
+            const level = [];
+            for (let layer = 0; layer < this._layerCount; layer++) {
+                level.push(this._cpuData?.get(cpuKey(mip, layer))?.data ?? null);
+            }
+            return /** @type {any} */ (level.some(Boolean) ? level : null);
+        }
+
+        const mipLevel = options.mipLevel ?? 0;
+        const layer = this._cubemap ? (options.face ?? 0) : (this.array ? (options.layer ?? 0) : 0);
+        return this._cpuData?.get(cpuKey(mipLevel, layer))?.data ?? null;
     }
 
     /**
@@ -1849,7 +1861,7 @@ class Texture {
      * typed arrays, in regions aligned to their blocks. Depth and stencil formats, and
      * multisampled textures, cannot be written.
      *
-     * @param {Uint8Array|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement} source - The
+     * @param {Uint8Array|Uint8ClampedArray|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement} source - The
      * pixel data, or the browser source, to write.
      * @param {object} [options] - Object for passing optional arguments.
      * @param {number} [options.mipLevel] - The mip level to write. When not specified, mip level 0

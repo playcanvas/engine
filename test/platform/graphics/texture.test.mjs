@@ -264,7 +264,7 @@ describe('Texture', function () {
             const level = new Uint8Array(4 * 4 * 4);
             const texture = createTexture({ levels: [level] });
             expect(texture.keepCpuCopy).to.be.true;
-            expect(texture.getCpuLevel(0)).to.equal(level);
+            expect(texture.getSource()).to.equal(level);
             texture.destroy();
         });
 
@@ -272,23 +272,23 @@ describe('Texture', function () {
             const texture = createTexture();
             const level = new Uint8Array(4 * 4 * 4);
             texture.write(level);
-            expect(texture.getCpuLevel(0)).to.equal(level);
+            expect(texture.getSource()).to.equal(level);
 
             texture.write(new Uint8Array(2 * 2 * 4).fill(7), { x: 1, y: 1, width: 2, height: 2 });
-            expect(texture.getCpuLevel(0)).to.equal(null);
+            expect(texture.getSource()).to.equal(null);
             expect(level[5]).to.equal(0);
             texture.destroy();
         });
 
         it('keeps nothing when created without a copy, or when the copy is dropped', function () {
             const texture = createTexture({ keepCpuCopy: false, levels: [new Uint8Array(4 * 4 * 4)] });
-            expect(texture.getCpuLevel(0)).to.equal(null);
+            expect(texture.getSource()).to.equal(null);
 
             const kept = createTexture({ levels: [new Uint8Array(4 * 4 * 4)] });
             kept.keepCpuCopy = false;
-            expect(kept.getCpuLevel(0)).to.equal(null);
+            expect(kept.getSource()).to.equal(null);
             kept.write(new Uint8Array(4 * 4 * 4));
-            expect(kept.getCpuLevel(0)).to.equal(null);
+            expect(kept.getSource()).to.equal(null);
 
             texture.destroy();
             kept.destroy();
@@ -303,7 +303,7 @@ describe('Texture', function () {
             device.isContextLost = isContextLost;
 
             expect(texture.writes).to.have.lengthOf(0);
-            expect(texture.getCpuLevel(0)).to.equal(level);
+            expect(texture.getSource()).to.equal(level);
 
             texture.restoreContent();
             expect(texture.writes).to.have.lengthOf(1);
@@ -316,8 +316,8 @@ describe('Texture', function () {
             const volume = createTexture({ volume: true, depth: 2 });
             volume.write(new Uint8Array(4 * 4 * 2 * 4));
             volume.write(new Uint8Array(4 * 4 * 4), { slice: 1 });
-            expect(texture.getCpuLevel(0)).to.equal(null);
-            expect(volume.getCpuLevel(0)).to.equal(null);
+            expect(texture.getSource()).to.equal(null);
+            expect(volume.getSource()).to.equal(null);
 
             texture.writes.length = 0;
             texture.restoreContent();
@@ -400,8 +400,8 @@ describe('Texture', function () {
             const levels = [0, 1, 2].map(mipLevel => new Array(6).fill(0).map(() => face(4 >> mipLevel)));
             const texture = createTexture({ cubemap: true, mipmaps: true, levels });
             texture.write(face(4), { face: 2 });
-            expect(texture.getCpuLevel(1)[2]).to.equal(null);
-            expect(texture.getCpuLevel(1)[3]).to.equal(levels[1][3]);
+            expect(texture.getSource({ mipLevel: 1, face: 2 })).to.equal(null);
+            expect(texture.getSource({ mipLevel: 1, face: 3 })).to.equal(levels[1][3]);
             texture.destroy();
         });
 
@@ -518,7 +518,7 @@ describe('Texture', function () {
                     const data = texture.lock({ level, face });
                     expect(data.length).to.equal((8 >> level) * (8 >> level) * 4);
                     texture.unlock();
-                    expect(texture.getCpuLevel(level)[face]).to.equal(data);
+                    expect(texture.getSource({ mipLevel: level, face: face })).to.equal(data);
                 }
             }
 
@@ -690,6 +690,71 @@ describe('Texture', function () {
             expect(calls[0][4].immediate).to.be.true;
             expect(warnings.some(m => m.includes('Texture#read(x, y, width, height, options) is deprecated'))).to.be.true;
             texture.destroy();
+        });
+    });
+
+    describe('#getSource', function () {
+
+        let warnings;
+        let originalWarn;
+
+        beforeEach(function () {
+            warnings = [];
+            originalWarn = console.warn;
+            console.warn = (...args) => {
+                warnings.push(args.join(' '));
+            };
+        });
+
+        afterEach(function () {
+            console.warn = originalWarn;
+        });
+
+        const createTexture = options => new Texture(device, { format: PIXELFORMAT_RGBA8, width: 4, height: 4, mipmaps: false, ...options });
+        const pixels = size => new Uint8Array(size * size * 4);
+
+        it('returns the data last written to mip level 0 by default', function () {
+            const level = pixels(4);
+            const texture = createTexture({ levels: [level] });
+            expect(texture.getSource()).to.equal(level);
+            const written = pixels(4);
+            texture.write(written);
+            expect(texture.getSource()).to.equal(written);
+            expect(texture.getSource({ mipLevel: 0 })).to.equal(written);
+            texture.destroy();
+        });
+
+        it('returns the data of a mip level of a cubemap face or an array layer', function () {
+            const levels = [0, 1].map(mipLevel => new Array(6).fill(0).map(() => pixels(4 >> mipLevel)));
+            const cubemap = createTexture({ cubemap: true, mipmaps: true, levels });
+            expect(cubemap.getSource({ mipLevel: 1, face: 4 })).to.equal(levels[1][4]);
+            expect(cubemap.getSource({ face: 2 })).to.equal(levels[0][2]);
+            const layer = pixels(4);
+            const array = createTexture({ arrayLength: 3 });
+            array.write(layer, { layer: 2 });
+            expect(array.getSource({ layer: 2 })).to.equal(layer);
+            expect(array.getSource({ layer: 1 })).to.equal(null);
+            cubemap.destroy();
+            array.destroy();
+        });
+
+        it('returns null when the CPU copy does not hold the data', function () {
+            const noCopy = createTexture({ keepCpuCopy: false, levels: [pixels(4)] });
+            const region = createTexture({ levels: [pixels(4)] });
+            region.write(pixels(2), { x: 1, y: 1, width: 2, height: 2 });
+            const generated = createTexture({ mipmaps: true, levels: [pixels(4)] });
+            expect(noCopy.getSource()).to.equal(null);
+            expect(region.getSource()).to.equal(null);
+            expect(generated.getSource({ mipLevel: 1 })).to.equal(null);
+            [noCopy, region, generated].forEach(t => t.destroy());
+        });
+
+        it('accepts the deprecated mip level form, returning the faces of a cubemap, and reports it', function () {
+            const levels = [new Array(6).fill(0).map(() => pixels(4))];
+            const cubemap = createTexture({ cubemap: true, levels });
+            expect(cubemap.getSource(0)).to.deep.equal(levels[0]);
+            expect(warnings.some(m => m.includes('Texture#getSource(mipLevel) is deprecated'))).to.be.true;
+            cubemap.destroy();
         });
     });
 
@@ -918,7 +983,7 @@ describe('Texture', function () {
             const levels = [16 * 8, 8 * 4, 4 * 2, 2, 1].map(size => new Uint8Array(size * 4));
             const texture = createTexture({ levels });
             texture.generateMipmaps({ baseMipLevel: 1, mipLevelCount: 2 });
-            expect([0, 1, 2, 3, 4].map(level => texture.getCpuLevel(level) !== null)).to.deep.equal([true, true, false, false, true]);
+            expect([0, 1, 2, 3, 4].map(level => texture.getSource({ mipLevel: level }) !== null)).to.deep.equal([true, true, false, false, true]);
             texture.destroy();
         });
 

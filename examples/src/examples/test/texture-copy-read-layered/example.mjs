@@ -152,9 +152,7 @@ const textureOptions = {
  * @returns {Texture} The texture.
  */
 const createTexture = (options) => {
-    const texture = new Texture(device, { ...textureOptions, ...options });
-    texture.upload();
-    return texture;
+    return new Texture(device, { ...textureOptions, ...options });
 };
 
 const results = [];
