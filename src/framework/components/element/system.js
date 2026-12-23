@@ -84,14 +84,7 @@ class ElementComponentSystem extends ComponentSystem {
             format: PIXELFORMAT_SRGBA8,
             name: 'element-system'
         });
-        const pixels = this._defaultTexture.lock();
-        const pixelData = new Uint8Array(4);
-        pixelData[0] = 255.0;
-        pixelData[1] = 255.0;
-        pixelData[2] = 255.0;
-        pixelData[3] = 255.0;
-        pixels.set(pixelData);
-        this._defaultTexture.unlock();
+        this._defaultTexture.write(new Uint8Array([255, 255, 255, 255]));
 
         // image element materials created on demand by getImageElementMaterial()
         this.defaultImageMaterial = null;

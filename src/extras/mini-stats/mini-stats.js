@@ -658,6 +658,9 @@ class MiniStats {
             addressU: ADDRESS_REPEAT,
             addressV: ADDRESS_REPEAT
         });
+
+        // the pixels of the graphs, written to the texture after each update
+        this.textureData = new Uint8Array(4);
         for (const graph of this.graphs) {
             graph.texture = this.texture;
             if (!graph.headerOnly) this.allocateRow(graph);
@@ -760,14 +763,14 @@ class MiniStats {
                 }
             }
         }
-        const data = this._showGraphs ? this.texture.lock() : null;
+        const data = this._showGraphs ? this.textureData : null;
         for (let i = 0; i < this.graphs.length; i++) {
             const graph = this.graphs[i];
             if (graph.countOnly && (!this._resourcesEnabled || !this._detailed)) continue;
             const changed = graph.update(ms, data);
             if (changed & (this._showPeak ? 3 : 1)) this._geometryDirty = true;
         }
-        if (data) this.texture.unlock();
+        if (data) this.texture.write(data);
     }
 
     /** @private */
@@ -902,14 +905,14 @@ class MiniStats {
         if (width > this.texture.width || height > this.texture.height) {
             const oldWidth = this.texture.width;
             const oldHeight = this.texture.height;
-            const oldData = this.texture.lock();
-            this.texture.unlock();
+            const oldData = this.textureData;
             this.texture.resize(Math.max(width, oldWidth), Math.max(height, oldHeight));
-            const data = this.texture.lock();
+            const data = new Uint8Array(this.texture.width * this.texture.height * 4);
             for (let row = 0; row < oldHeight; row++) {
                 data.set(oldData.subarray(row * oldWidth * 4, (row + 1) * oldWidth * 4), row * this.texture.width * 4);
             }
-            this.texture.unlock();
+            this.textureData = data;
+            this.texture.write(data);
             this._geometryDirty = true;
         }
     }

@@ -4,9 +4,11 @@ import { Vec3 } from '../../core/math/vec3.js';
 import { BoundingBox } from '../../core/shape/bounding-box.js';
 import {
     ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, FILTER_NEAREST, PIXELFORMAT_RG16F, PIXELFORMAT_RGBA16F,
-    PIXELFORMAT_RGBA8, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL
+    PIXELFORMAT_RGBA8, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL,
+    getPixelFormatArrayType
 } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
+import { TextureUtils } from '../../platform/graphics/texture-utils.js';
 import { ShaderChunks } from '../../scene/shader-lib/shader-chunks.js';
 import { probeVolumeChunkGLSL, probeVolumeChunkWGSL } from './probe-volume-chunks.js';
 
@@ -25,6 +27,11 @@ const HEADER_SIZE = 56;
 const FLAG_VALIDITY = 1;
 const FLAG_OFFSETS = 2;
 const FLAG_VISIBILITY = 4;
+
+// a typed array for all texels of mip level 0 of a texture, filled and written to it
+const createTexels = texture => new (getPixelFormatArrayType(texture.format))(
+    new ArrayBuffer(TextureUtils.calcLevelGpuSize(texture.width, texture.height, texture.volume ? texture.depth : 1, texture.format))
+);
 
 const SQRT3 = Math.sqrt(3);
 
@@ -1024,7 +1031,7 @@ class ProbeVolume {
         const [nx, ny, nz] = this._resolution;
         const probeCount = this.probeCount;
 
-        const texels = texture.lock();
+        const texels = createTexels(texture);
         for (let probe = 0; probe < probeCount; probe++) {
             const ix = probe % nx;
             const iy = Math.floor(probe / nx) % ny;
@@ -1050,7 +1057,7 @@ class ProbeVolume {
                 }
             }
         }
-        texture.unlock();
+        texture.write(texels);
     }
 
     /**
@@ -1073,7 +1080,7 @@ class ProbeVolume {
         const cellSize = this.getCellSize(new Vec3());
         const cell = [cellSize.x, cellSize.y, cellSize.z];
 
-        const texels = texture.lock();
+        const texels = createTexels(texture);
         for (let z = 0; z < nz; z++) {
             for (let y = 0; y < ny; y++) {
                 for (let x = 0; x < nx; x++) {
@@ -1092,7 +1099,7 @@ class ProbeVolume {
                 }
             }
         }
-        texture.unlock();
+        texture.write(texels);
     }
 
     /**
@@ -1126,7 +1133,7 @@ class ProbeVolume {
             addressV: ADDRESS_CLAMP_TO_EDGE
         });
 
-        const texels = this._visibilityTexture.lock();
+        const texels = createTexels(this._visibilityTexture);
         if (data) {
             for (let probe = 0; probe < probeCount; probe++) {
                 const x0 = (probe % tilesPerRow) * tile;
@@ -1155,7 +1162,7 @@ class ProbeVolume {
                 }
             }
         }
-        this._visibilityTexture.unlock();
+        this._visibilityTexture.write(texels);
     }
 
     /**

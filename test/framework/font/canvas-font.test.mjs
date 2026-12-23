@@ -2,7 +2,6 @@ import { expect } from 'chai';
 
 import { Color } from '../../../src/core/math/color.js';
 import { CanvasFont } from '../../../src/framework/font/canvas-font.js';
-import { TEXTURELOCK_READ } from '../../../src/platform/graphics/constants.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -21,13 +20,8 @@ describe('CanvasFont', function () {
         jsdomTeardown();
     });
 
-    // the pixels of the first atlas texture of a font
-    const readAtlas = (font) => {
-        const texture = font.textures[0];
-        const pixels = texture.lock({ mode: TEXTURELOCK_READ });
-        texture.unlock();
-        return pixels;
-    };
+    // the pixels written to the first atlas texture of a font, kept by its CPU copy
+    const readAtlas = font => font.textures[0].getCpuLevel(0);
 
     // the canvas rounds the color of a partly covered pixel when it removes its premultiplication,
     // so colors are compared to within a level

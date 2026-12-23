@@ -91,6 +91,13 @@ class GSplatWorkBufferRenderPass extends RenderPass {
      */
     _partialData = [];
 
+    /**
+     * The sub-draw data written to _subDrawTexture, of its size.
+     *
+     * @type {Uint32Array}
+     */
+    _subDrawData = new Uint32Array(4);
+
     constructor(device, workBuffer, colorOnly = false) {
         super(device);
         this.workBuffer = workBuffer;
@@ -127,9 +134,10 @@ class GSplatWorkBufferRenderPass extends RenderPass {
             if (this._subDrawTexture.width * this._subDrawTexture.height < requiredCapacity) {
                 TextureUtils.calcTextureSize(requiredCapacity, _tmpSize);
                 this._subDrawTexture.resize(_tmpSize.x, _tmpSize.y);
+                this._subDrawData = new Uint32Array(_tmpSize.x * _tmpSize.y * 4);
             }
 
-            const texData = /** @type {Uint32Array} */ (this._subDrawTexture.lock());
+            const texData = this._subDrawData;
             let writeOffset = 0;
 
             for (let i = 0; i < splats.length; i++) {
@@ -168,7 +176,7 @@ class GSplatWorkBufferRenderPass extends RenderPass {
                 }
             }
 
-            this._subDrawTexture.unlock();
+            this._subDrawTexture.write(texData);
 
         } else {
 

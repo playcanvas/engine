@@ -162,8 +162,7 @@ const createSmaaLookupTextures = (device) => {
 
     const fill = (texture, data) => {
         if (texture.device) {
-            texture.lock().set(data);
-            texture.unlock();
+            texture.write(data);
         }
     };
 

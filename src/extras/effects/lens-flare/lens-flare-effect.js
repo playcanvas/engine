@@ -369,8 +369,7 @@ class LensFlareEffect extends CameraFrameEffect {
             });
             this._elementsTexture = texture;
         }
-        texture.lock().set(data);
-        texture.unlock();
+        texture.write(data);
 
         this._elementCount = count;
     }

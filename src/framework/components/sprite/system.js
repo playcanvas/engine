@@ -118,9 +118,7 @@ class SpriteComponentSystem extends ComponentSystem {
                 format: PIXELFORMAT_SRGBA8,
                 name: 'sprite'
             });
-            const pixels = new Uint8Array(texture.lock());
-            pixels[0] = pixels[1] = pixels[2] = pixels[3] = 255;
-            texture.unlock();
+            texture.write(new Uint8Array([255, 255, 255, 255]));
 
             const material = new StandardMaterial();
             // Sprite color is per-instance data, independent of the shared material uniforms.

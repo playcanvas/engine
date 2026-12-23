@@ -18,8 +18,7 @@ const createTexture = (device, namePrefix, size, data) => {
         mipmaps: false
     });
 
-    texture.lock().set(data);
-    texture.unlock();
+    texture.write(data);
 
     return texture;
 };

@@ -480,7 +480,7 @@ describe('MiniStats', function () {
             stats.postRender();
             const data = stats.render2d.data;
             const upload = spy(stats.render2d.buffer, 'setData');
-            const unlock = spy(stats.texture, 'unlock');
+            const write = spy(stats.texture, 'write');
             const measure = spy(stats.wordAtlas, 'measure');
             const add = spy(stats.drawLayer, 'addMeshInstances');
             for (let i = 0; i < 10; i++) {
@@ -489,18 +489,18 @@ describe('MiniStats', function () {
             }
             expect(stats.render2d.data).to.equal(data);
             expect(upload.callCount).to.equal(0);
-            expect(unlock.callCount).to.equal(0);
+            expect(write.callCount).to.equal(0);
             expect(measure.callCount).to.equal(0);
             expect(add.called).to.be.false;
             expect(stats.drawLayer.meshInstances).to.deep.equal([stats.render2d.meshInstance]);
             add.restore();
             upload.restore();
-            unlock.restore();
+            write.restore();
             measure.restore();
         }
     });
 
-    it('updates all histories with one texture unlock and preserves text geometry between refreshes', function () {
+    it('updates all histories with one texture write and preserves text geometry between refreshes', function () {
         stats = new MiniStats(app);
         stats.activeSizeIndex = 2;
         stats.postRender();
@@ -508,14 +508,14 @@ describe('MiniStats', function () {
         stats.update(0);
         stats.postRender();
         const data = stats.render2d.data;
-        const unlock = spy(stats.texture, 'unlock');
+        const write = spy(stats.texture, 'write');
         const measure = spy(stats.wordAtlas, 'measure');
         const upload = spy(stats.render2d.buffer, 'setData');
         for (let i = 0; i < 10; i++) {
             stats.update(16);
             stats.postRender();
         }
-        expect(unlock.callCount).to.equal(10);
+        expect(write.callCount).to.equal(10);
         expect(upload.callCount).to.equal(10);
         expect(measure.callCount).to.equal(0);
         expect(stats.render2d.data).to.equal(data);
@@ -529,14 +529,13 @@ describe('MiniStats', function () {
         stats.update(16);
         const graph = stats.graphs.find(graph => !graph.headerOnly);
         const offset = graph.yOffset * stats.texture.width * 4;
-        const before = stats.texture.lock().slice(offset, offset + 4);
-        stats.texture.unlock();
+        const before = stats.textureData.slice(offset, offset + 4);
         const oldHeight = stats.texture.height;
         for (let i = 0; i < 20; i++) app.stats.gpu.set(`Pass.${i}`, 1);
         stats.postRender();
         expect(stats.texture.height).to.be.greaterThan(oldHeight);
-        expect(stats.texture.lock().slice(offset, offset + 4)).to.deep.equal(before);
-        stats.texture.unlock();
+        expect(stats.textureData.slice(offset, offset + 4)).to.deep.equal(before);
+        expect(stats.textureData).to.have.lengthOf(stats.texture.width * stats.texture.height * 4);
         stats.update(16);
         expect(stats.gpuPassGraphs.get('Pass.0').timer.timings[0]).to.equal(1);
     });
@@ -556,8 +555,7 @@ describe('MiniStats', function () {
         stats.postRender();
         expect(stats.gpuPassGraphs.get('New pass').yOffset).to.equal(oldRow);
         stats.update(16);
-        const row = stats.texture.lock().slice(oldRow * stats.texture.width * 4, (oldRow + 1) * stats.texture.width * 4);
-        stats.texture.unlock();
+        const row = stats.textureData.slice(oldRow * stats.texture.width * 4, (oldRow + 1) * stats.texture.width * 4);
         expect(row[3]).to.equal(170);
         expect(row.subarray(4).every(value => value === 0)).to.be.true;
         stats.activeSizeIndex = 0;

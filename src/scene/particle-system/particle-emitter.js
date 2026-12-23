@@ -22,7 +22,8 @@ import {
     requiresManualGamma,
     PIXELFORMAT_SRGBA8,
     SEMANTIC_POSITION,
-    isIntegerPixelFormat
+    isIntegerPixelFormat,
+    getPixelFormatArrayType
 } from '../../platform/graphics/constants.js';
 import { BufferUtils } from '../../platform/graphics/buffer-utils.js';
 import { DeviceCache } from '../../platform/graphics/device-cache.js';
@@ -73,7 +74,8 @@ function _createTexture(device, width, height, pixelData, format = PIXELFORMAT_R
         name: 'ParticleSystemTexture'
     });
 
-    const pixels = texture.lock();
+    // a copy the texture keeps, as the data of the emitter changes after the texture is created
+    const pixels = new (getPixelFormatArrayType(format))(width * height * 4);
 
     if (format === PIXELFORMAT_RGBA8 || format === PIXELFORMAT_SRGBA8) {
         const temp = new Uint8Array(pixelData.length);
@@ -88,8 +90,7 @@ function _createTexture(device, width, height, pixelData, format = PIXELFORMAT_R
     }
 
     pixels.set(pixelData);
-
-    texture.unlock();
+    texture.write(pixels);
 
     return texture;
 }
