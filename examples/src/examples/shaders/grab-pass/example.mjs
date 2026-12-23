@@ -20,13 +20,16 @@ import {
     Entity,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LAYERID_DEPTH,
     MIPMAPFILTER_BOX,
     MIPMAPFILTER_GAUSSIAN,
+    Mat4,
     Mesh,
     MeshInstance,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     RESOLUTION_AUTO,
     RoundedBoxGeometry,
     SEMANTIC_NORMAL,
@@ -41,7 +44,6 @@ import {
     Vec3,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -83,14 +85,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -112,15 +107,22 @@ await new Promise((resolve) => {
 
 app.start();
 
-// The street the scene stands in, a full resolution skybox projected onto a dome with a flat
-// ground, and the environment lighting generated from the same HDRI
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
-app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
-
-app.scene.sky.type = SKYTYPE_DOME;
-app.scene.sky.node.setLocalScale(new Vec3(200, 200, 200));
-app.scene.sky.center = new Vec3(0, 0.05, 0);
+// The street the scene stands in, a full resolution cubemap and the environment lighting generated
+// from the same HDRI
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 0.7;
+
+// Project the sky onto a dome with a flat ground, captured from 10 units above it
+const halfExtents = new Vec3(100, 55, 100);
+const { background } = app.scene;
+background.projection = SKYTYPE_DOME;
+background.projectionBox = new OrientedBox(new Mat4().setTranslate(0, halfExtents.y, 0), halfExtents);
+background.center = new Vec3(0, 10 / halfExtents.y - 1, 0);
 
 // The sun casts soft shadows of the shapes, onto a shadow catcher on the ground
 const sun = new Entity('Sun');

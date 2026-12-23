@@ -33,13 +33,13 @@ import {
     GSPLAT_DEBUG_NONE,
     GSPLAT_RENDERER_RASTER_CPU_SORT,
     GSPLAT_RENDERER_RASTER_GPU_SORT,
+    ImageSky,
     Keyboard,
     MiniStats,
     Mouse,
     NullGraphicsDevice,
     Quat,
     RESOLUTION_AUTO,
-    SKYTYPE_INFINITE,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec3,
@@ -47,7 +47,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -85,8 +84,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -212,12 +210,11 @@ reveal.waveTint.set(5, 0, 0); // red highlight edge
 let revealStarted = false;
 
 // --- infinite HDRI backdrop (partly-cloudy sky), backdrop only ---
-// Reproject the equirect HDRI into a skybox cubemap. We do NOT build an env-atlas / set
-// scene.envAtlas — the splats are pre-lit, so the sky contributes no lighting, just a backdrop.
+// Reproject the equirect HDRI into a sky cubemap. We do NOT build environment lighting or set
+// scene.environment.sky — the splats are pre-lit, so the sky contributes no lighting, just a backdrop.
 // Generated up front but revealed together with the scene (on frame:ready), so it doesn't pop
 // in before the splats.
-const skyboxCubemap = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
-app.scene.sky.type = SKYTYPE_INFINITE;
+const sky = new ImageSky({ skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 }) });
 
 // Start with the 4 lowest (coarsest) LODs for a fast initial display that still gets some
 // nearby detail, then open up to the full range once the first frame's data is ready.
@@ -236,7 +233,7 @@ const onFrameReady = (
         gs.lodRangeMin = 0;
         gs.lodRangeMax = worstLod;
         // Reveal the backdrop and sweep the splats in, together, now that the scene is ready
-        app.scene.skybox = skyboxCubemap;
+        app.scene.background.sky = sky;
         revealStarted = true;
         reveal.effectTime = 0;
     }

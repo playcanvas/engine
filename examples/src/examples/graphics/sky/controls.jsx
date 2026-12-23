@@ -65,10 +65,10 @@ export function Controls({ observer }) {
                         precision={0}
                     />
                 </LabelGroup>
-                <LabelGroup text='Scale'>
+                <LabelGroup text='Size'>
                     <VectorInput
                         binding={new BindingTwoWay()}
-                        link={{ observer, path: 'data.skybox.scale' }}
+                        link={{ observer, path: 'data.skybox.size' }}
                         value={[1, 1, 1]}
                         precision={1}
                     />
@@ -81,13 +81,13 @@ export function Controls({ observer }) {
                         precision={1}
                     />
                 </LabelGroup>
-                <LabelGroup text='Tripod Y'>
+                <LabelGroup text='Tripod Height'>
                     <SliderInput
                         binding={new BindingTwoWay()}
-                        link={{ observer, path: 'data.skybox.tripodY' }}
+                        link={{ observer, path: 'data.skybox.tripodHeight' }}
                         min={0}
-                        max={1}
-                        precision={2}
+                        max={50}
+                        precision={1}
                     />
                 </LabelGroup>
             </Panel>

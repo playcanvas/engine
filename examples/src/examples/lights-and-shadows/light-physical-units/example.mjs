@@ -21,6 +21,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FOG_EXP2,
     Gizmo,
+    ImageSky,
     Keyboard,
     LIGHTFALLOFF_INVERSESQUARED,
     LIGHTSHAPE_RECT,
@@ -36,9 +37,7 @@ import {
     Vec3,
     createGraphicsDevice,
     featureAreaLights,
-    featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -81,9 +80,7 @@ createOptions.features = [
     featureLights,
     featureAreaLights,
     featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
+    featureRender
 ];
 
 const app = new AppBase(canvas);
@@ -106,10 +103,8 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Dark gallery look: the environment only provides soft ambient light, the skybox itself is hidden
+// Dark gallery look: the environment only provides soft ambient light, and is not drawn
 const backgroundColor = new Color(0.02, 0.022, 0.03);
-app.scene.skyboxMip = 1;
-app.scene.layers.getLayerByName('Skybox').enabled = false;
 app.scene.ambientLight.set(0.5, 0.55, 0.7);
 app.scene.ambientLuminance = 4000;
 
@@ -194,9 +189,9 @@ data.set('script', {
 });
 
 app.scene.physicalUnits = data.get('script.scene.physicalUnits');
-app.scene.envAtlas = assets.helipad.resource;
-
-app.scene.skyboxLuminance = data.get('script.sky.luminance');
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.luminance = data.get('script.sky.luminance');
 
 const directionalLight = new Entity();
 directionalLight.addComponent('light', {
@@ -314,7 +309,7 @@ data.on('*:set', (/** @type {string} */ path, value) => {
     if (path === 'script.sun.luminance') {
         directionalLight.light.luminance = value;
     } else if (path === 'script.sky.luminance') {
-        app.scene.skyboxLuminance = value;
+        app.scene.environment.luminance = value;
     } else if (path === 'script.spot.luminance') {
         spotLight.light.luminance = value;
     } else if (path === 'script.spot.aperture') {
@@ -341,11 +336,7 @@ data.on('*:set', (/** @type {string} */ path, value) => {
     } else if (path === 'script.scene.physicalUnits') {
         app.scene.physicalUnits = value;
     } else if (path === 'script.scene.sky') {
-        if (value) {
-            app.scene.envAtlas = assets.helipad.resource;
-        } else {
-            app.scene.setSkybox(null);
-        }
+        app.scene.environment.sky = value ? sky : null;
     }
 });
 

@@ -21,8 +21,11 @@ import {
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
+    Mat4,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     RESOLUTION_AUTO,
     SHADOW_PCF5_16F,
     SKYTYPE_DOME,
@@ -34,7 +37,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -74,8 +76,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -103,16 +104,21 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Setup projected skydome from HDR: a cubemap for the skybox, and the lighting
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
-app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
-
-// Set exposure and projected dome
+// Setup the sky from the HDR texture: a cubemap to draw, and the lighting
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 0.4;
-app.scene.sky.type = SKYTYPE_DOME;
-app.scene.sky.node.setLocalScale(new Vec3(50, 50, 50));
-app.scene.sky.node.setLocalPosition(Vec3.ZERO);
-app.scene.sky.center = new Vec3(0, 0.05, 0);
+
+// Project the sky onto a dome standing on the ground, captured from 2.5 units above it
+const halfExtents = new Vec3(25, 13.75, 25);
+const { background } = app.scene;
+background.projection = SKYTYPE_DOME;
+background.projectionBox = new OrientedBox(new Mat4().setTranslate(0, halfExtents.y, 0), halfExtents);
+background.center = new Vec3(0, 2.5 / halfExtents.y - 1, 0);
 
 data.on('renderer:set', () => {
     app.scene.gsplat.renderer = data.get('renderer');

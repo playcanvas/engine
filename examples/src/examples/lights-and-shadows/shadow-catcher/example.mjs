@@ -19,9 +19,12 @@ import {
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     GAMMA_SRGB,
+    ImageSky,
     LAYERID_DEPTH,
+    Mat4,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     RESOLUTION_AUTO,
     SHADOW_PCSS_32F,
     SKYTYPE_DOME,
@@ -33,7 +36,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -74,8 +76,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -137,18 +138,25 @@ cameraEntity.script.create(CameraControls, {
 });
 app.root.addChild(cameraEntity);
 
-// Apply the hdri texture: a high resolution cubemap for the skybox, and the lighting, which would
-// also be used as a low resolution skybox without the cubemap
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri_street.resource);
-app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri_street.resource });
+// Setup the sky from the hdri texture: a high resolution cubemap to draw, and the lighting, which
+// would also be drawn, in a low resolution, without the cubemap
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri_street.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.hdri_street.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 0.4;
-app.scene.sky.type = SKYTYPE_DOME;
-app.scene.sky.node.setLocalScale(new Vec3(200, 200, 200));
-app.scene.sky.node.setLocalPosition(Vec3.ZERO);
-app.scene.sky.center = new Vec3(0, 0.05, 0);
+
+// Project the sky onto a dome standing on the ground, captured from 10 units above it
+const halfExtents = new Vec3(100, 55, 100);
+const { background } = app.scene;
+background.projection = SKYTYPE_DOME;
+background.projectionBox = new OrientedBox(new Mat4().setTranslate(0, halfExtents.y, 0), halfExtents);
+background.center = new Vec3(0, 10 / halfExtents.y - 1, 0);
 
 // Enable depth writing for the sky, for DOF to work on it
-app.scene.sky.depthWrite = true;
+background.depthWrite = true;
 
 // Create two directional lights which cast shadows
 const light1 = new Entity('Light1');

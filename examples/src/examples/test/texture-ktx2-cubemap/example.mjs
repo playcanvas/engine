@@ -17,6 +17,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mesh,
     MeshInstance,
     Mouse,
@@ -32,7 +33,6 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets
@@ -72,7 +72,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [featureTextureAssets, featureScripts, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -91,14 +91,15 @@ await new Promise((resolve) => {
     });
 });
 
-app.scene.skybox = assets.cubemap.resource;
-app.scene.skyboxMip = 0;
+// the cubemap is drawn behind the sphere, and reflected by it
+app.scene.background.sky = new ImageSky({ skyCubemap: assets.cubemap.resource });
 
 const material = new StandardMaterial();
 material.useMetalness = true;
 material.metalness = 1;
 material.roughness = 0.1;
 material.diffuse = new Color(0.8, 0.8, 0.8);
+material.cubeMap = assets.cubemap.resource;
 material.update();
 
 const mesh = Mesh.fromGeometry(

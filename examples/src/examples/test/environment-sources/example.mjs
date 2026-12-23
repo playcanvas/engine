@@ -1,10 +1,11 @@
 // @config
 //
 // Environment lighting sources test. Engine rules: the scene atlas and cubemap combine (atlas = rough
-// reflections + ambient, cubemap = sharp mirror term); a material environment texture replaces the scene
-// environment for every role, priority atlas + cubemap > atlas > cubemap > sphere map, and roles it does
-// not cover fall back to constant ambient; useSkybox allows the scene environment when the material has
-// none; ambient follows the atlas unless SH is set; refraction reuses reflections.
+// reflections + ambient, cubemap = sharp mirror term), and a scene cubemap alone is only drawn; a
+// material environment texture replaces the scene environment for every role, priority atlas + cubemap >
+// atlas > cubemap > sphere map, and roles it does not cover fall back to constant ambient; useSkybox
+// allows the scene environment when the material has none; ambient follows the atlas unless SH is set;
+// refraction reuses reflections.
 // Reference sphere: scene env (wide street, an HDR). Test spheres: material env from the controls (empty room; its
 // atlas, cubemap, sphere map and SH come from one HDR and should match). The green neighbor probe draws
 // before the test spheres: green on them means a leaked texture. The overlay attributes each role.
@@ -32,11 +33,11 @@ import {
     LAYERID_SKYBOX,
     LAYERID_UI,
     LAYERID_WORLD,
+    ImageSky,
     Layer,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
-    Quat,
     REFLECTIONSRC_CUBEMAP,
     REFLECTIONSRC_NONE,
     REFLECTIONSRC_SKY,
@@ -54,7 +55,6 @@ import {
     featureBackground,
     featureCubemapAssets,
     featureFontAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -86,8 +86,7 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureCubemapAssets,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -377,7 +376,7 @@ document.body.appendChild(overlay);
 data.set('data', {
     scene: {
         env: 'atlas+cubemap',
-        mip: 0,
+        blurLevel: 0,
         intensity: 1,
         rotation: 0,
         ambient: 0.2
@@ -400,7 +399,9 @@ data.set('data', {
 const hasAtlas = (env) => env === 'atlas' || env === 'atlas+cubemap';
 const hasCubemap = (env) => env === 'cubemap' || env === 'atlas+cubemap';
 
-const skyboxRotation = new Quat();
+const sky = new ImageSky();
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 const projectionBox = new BoundingBox(new Vec3(0, 0, 0), new Vec3(6, 4, 8));
 
 /**
@@ -410,11 +411,13 @@ const applyState = () => {
     const scene = data.get('data.scene');
     const mat = data.get('data.material');
 
-    app.scene.envAtlas = hasAtlas(scene.env) ? sceneAtlas : null;
-    app.scene.skybox = hasCubemap(scene.env) ? sceneCubemap : null;
-    app.scene.skyboxMip = scene.mip;
-    app.scene.skyboxIntensity = scene.intensity;
-    app.scene.skyboxRotation = skyboxRotation.setFromEulerAngles(0, scene.rotation, 0);
+    sky.envLighting = hasAtlas(scene.env) ? sceneAtlas : null;
+    sky.skyCubemap = hasCubemap(scene.env) ? sceneCubemap : null;
+    app.scene.environment.intensity = scene.intensity;
+    app.scene.environment.rotation.setFromEulerAngles(0, scene.rotation, 0);
+    app.scene.background.intensity = scene.intensity;
+    app.scene.background.rotation.setFromEulerAngles(0, scene.rotation, 0);
+    app.scene.background.setBlurLevel(scene.blurLevel);
     app.scene.ambientLight.set(scene.ambient, scene.ambient, scene.ambient);
 
     for (const material of [testMaterial, matteMaterial]) {
@@ -476,13 +479,12 @@ const describeSources = () => {
     ];
     const reflectionScene = [
         {
-            text: 'atlas+skybox',
+            text: 'atlas+cubemap',
             available: sceneUsable && sceneAtlasOn && sceneCubemapOn,
             source: REFLECTIONSRC_SKY,
             blurred: true
         },
         { text: 'atlas', available: sceneUsable && sceneAtlasOn, source: REFLECTIONSRC_SKY, blurred: true },
-        { text: 'skybox', available: sceneUsable && sceneCubemapOn, source: REFLECTIONSRC_CUBEMAP, blurred: false },
         { text: 'none', available: true, source: REFLECTIONSRC_NONE, blurred: false }
     ];
     const reflection = pick([...reflectionMaterial, ...reflectionScene]);
@@ -502,17 +504,17 @@ const describeSources = () => {
     ];
     const refraction = pick(refractionItems);
 
-    // the drawn sky prefers the cubemap at mip 0 and the atlas otherwise
+    // the drawn sky prefers the cubemap without blur and the atlas otherwise
     const backgroundItems =
-        scene.mip > 0
+        scene.blurLevel > 0
             ? [
-                  { text: `atlas mip ${scene.mip}`, available: sceneAtlasOn },
-                  { text: 'skybox cubemap', available: sceneCubemapOn },
+                  { text: `atlas level ${scene.blurLevel}`, available: sceneAtlasOn },
+                  { text: 'cubemap', available: sceneCubemapOn },
                   { text: 'clear color', available: true }
               ]
             : [
-                  { text: 'skybox cubemap', available: sceneCubemapOn },
-                  { text: 'atlas mip 0', available: sceneAtlasOn },
+                  { text: 'cubemap', available: sceneCubemapOn },
+                  { text: 'atlas level 0', available: sceneAtlasOn },
                   { text: 'clear color', available: true }
               ];
     pick(backgroundItems);
@@ -534,7 +536,10 @@ const describeSources = () => {
     if (!mat.useSkybox && !materialReflections) {
         notes.push('useSkybox off: the scene environment is ignored by this material');
     }
-    if (materialEnv && mat.useSkybox && (sceneAtlasOn || sceneCubemapOn)) {
+    if (sceneCubemapOn && !sceneAtlasOn) {
+        notes.push('the scene has only a cubemap: it is drawn, but does not light or reflect');
+    }
+    if (materialEnv && mat.useSkybox && sceneAtlasOn) {
         notes.push('the scene environment is present but overridden by the material');
     }
 
@@ -592,7 +597,7 @@ app.on('update', () => {
         `             scene:    ${chain(sources.reflectionScene)}\n` +
         `AMBIENT      ${chain(sources.ambientItems)}\n` +
         `REFRACTION   ${chain(sources.refractionItems)}\n` +
-        `BACKGROUND   ${chain(sources.backgroundItems)}   (skyboxMip ${data.get('data.scene.mip')}, sky mesh only)\n` +
+        `BACKGROUND   ${chain(sources.backgroundItems)}   (blur level ${data.get('data.scene.blurLevel')}, sky mesh only)\n` +
         `${notes}  ${escapeHtml(check)}\n\n` +
         `<b>COMPILED SHADER</b> (${compiles}x): ${escapeHtml(shaderInfo)}\n` +
         `  publishes: ${escapeHtml(published || '(no textures)')}\n` +

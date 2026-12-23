@@ -21,6 +21,7 @@ import {
     GSPLATDATA_COMPACT,
     GSPLATDATA_LARGE,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RG11B10F,
@@ -35,7 +36,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -161,8 +161,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -275,18 +274,18 @@ cameraFrame.rendering.renderFormats = [PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F,
 cameraFrame.rendering.samples = 1;
 cameraFrame.grading.enabled = true;
 
-// Setup skydome toggle function. The skybox and its lighting are created the first time it is on
-let skydome = null;
+// Setup sky toggle function. The sky and its lighting are created the first time it is on
+let sky = null;
 const applySkydome = () => {
     const enabled = data.get('data.skydome');
     if (enabled) {
-        skydome ??= {
-            skybox: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource),
-            envAtlas: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource })
-        };
+        sky ??= new ImageSky({
+            envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource }),
+            skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource)
+        });
     }
-    app.scene.skybox = enabled ? skydome.skybox : null;
-    app.scene.envAtlas = enabled ? skydome.envAtlas : null;
+    app.scene.environment.sky = enabled ? sky : null;
+    app.scene.background.sky = enabled ? sky : null;
 };
 
 // Initialize data values

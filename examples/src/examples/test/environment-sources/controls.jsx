@@ -14,7 +14,8 @@ import {
  */
 
 // Short option texts: the select is narrow. The overlay explains what each choice feeds.
-// Scene atlas and cubemap combine (atlas = rough reflections + ambient, cubemap = mirror term).
+// Scene atlas and cubemap combine (atlas = rough reflections + ambient, cubemap = mirror term), and
+// a cubemap alone is only drawn.
 const sceneEnvOptions = [
     { v: 'none', t: 'none' },
     { v: 'atlas', t: 'atlas' },
@@ -59,13 +60,13 @@ export function Controls({ observer }) {
                 <LabelGroup text='Environment'>
                     {select('data.scene.env', sceneEnvOptions)}
                 </LabelGroup>
-                <LabelGroup text='Skybox mip (background only)'>
-                    {slider('data.scene.mip', 0, 6, 0)}
+                <LabelGroup text='Blur level (background only)'>
+                    {slider('data.scene.blurLevel', 0, 5, 0)}
                 </LabelGroup>
-                <LabelGroup text='Skybox intensity (scene env only)'>
+                <LabelGroup text='Intensity (scene env only)'>
                     {slider('data.scene.intensity', 0, 3, 2)}
                 </LabelGroup>
-                <LabelGroup text='Skybox rotation (scene env only)'>
+                <LabelGroup text='Rotation (scene env only)'>
                     {slider('data.scene.rotation', 0, 360, 0)}
                 </LabelGroup>
                 <LabelGroup text='Ambient light (constant)'>

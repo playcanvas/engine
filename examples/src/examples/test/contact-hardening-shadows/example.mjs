@@ -18,6 +18,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     LIGHTFALLOFF_INVERSESQUARED,
     LIGHTSHAPE_RECT,
@@ -38,7 +39,6 @@ import {
     featureBackground,
     featureDirectionalShadows,
     featureGltfAssets,
-    featureLegacySky,
     featureLightsBasic,
     featureLocalShadows,
     featureRender,
@@ -99,8 +99,7 @@ createOptions.features = [
     featureAreaLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -123,12 +122,15 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.skyboxMip = 1;
 app.scene.ambientLight.set(0, 0, 0);
 app.scene.ambientLuminance = 0;
-app.scene.setSkybox(assets.helipad.resources);
 
-app.scene.skyboxIntensity = 0.1;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.1;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.1;
+app.scene.background.blur = 0.2;
 
 const planeMaterial = new StandardMaterial();
 planeMaterial.roughness = 1;
@@ -179,8 +181,6 @@ occluder.anim.assignAnimation('Idle', assets.asset.resource.animations[0].resour
 occluder.anim.baseLayer.weight = 1.0;
 occluder.anim.speed = 0.1;
 // const animLayer = occluder.anim.addLayer('Idle', 1.0, )
-
-app.scene.envAtlas = assets.helipad.resource;
 
 const areaLight = new Entity();
 areaLight.addComponent('light', {

@@ -8,6 +8,7 @@ import {
     Entity,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     Mouse,
@@ -27,7 +28,6 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
-    featureLegacySky,
     featurePhysicsAmmo,
     featureRender,
     featureScripts,
@@ -105,8 +105,7 @@ createOptions.features = [
     featureSound,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -184,12 +183,16 @@ for (const node of terrace.find((node) => node.name.startsWith('collider-'))) {
     entity.addComponent('rigidbody', { type: 'static' });
 }
 
-// The sky, the sea and the hills around the Terrace are a panorama, shown as the skybox. What you
+// The sky, the sea and the hills around the Terrace are a panorama, drawn as the background. What you
 // hold in VR, your controllers or hands, is lit by an environment captured on the Terrace.
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.sky.resource);
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({
+    envLighting: assets.envAtlas.resource,
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.sky.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
-// the panorama is only needed to make the skybox, so its memory is freed
+// the panorama is only needed to make the cubemap, so its memory is freed
 assets.sky.unload();
 
 // ----- You -----
