@@ -10,7 +10,7 @@ import {
 import { XRSPACE_LOCALFLOOR, XRTYPE_VR } from '../../../src/framework/xr/constants.js';
 import { createGraphicsDevice } from '../../device.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
-import { FakeXRSystem } from '../xr/fake-webxr.mjs';
+import { createController, createFrame, FakeXRSystem } from '../xr/fake-webxr.mjs';
 
 describe('ElementInput', function () {
     let app;
@@ -173,6 +173,25 @@ describe('ElementInput', function () {
 
             // once per session, rather than once more for every session before it
             expect(onXrEnd.callCount).to.equal(3);
+        });
+
+        it('sets the elementEntity of an input source to the entity it points at', async function () {
+            xr.inputSources = [createController()];
+
+            const camera = app.root.findByName('camera');
+            await new Promise((resolve) => {
+                app.xr.start(camera.camera, XRTYPE_VR, XRSPACE_LOCALFLOOR, { callback: resolve });
+            });
+
+            // the controller is in front of the camera, over the screen-space element
+            const [inputSource] = app.xr.input.inputSources;
+            inputSource.update(createFrame({ x: 0, y: 0, z: -1 }));
+            app.xr.fire('update');
+            expect(inputSource.elementEntity).to.equal(element.entity);
+
+            element.useInput = false;
+            app.xr.fire('update');
+            expect(inputSource.elementEntity).to.be.null;
         });
     });
 
