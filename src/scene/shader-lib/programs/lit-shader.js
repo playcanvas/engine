@@ -16,7 +16,7 @@ import {
     lightTypeNames, lightShapeNames, spriteRenderModeNames, blendNames, lightFalloffNames,
     cubemaProjectionNames, specularOcclusionNames, reflectionSrcNames, ambientSrcNames,
     ditherNames, DITHER_NONE,
-    REFLECTIONSRC_NONE
+    AMBIENTSRC_SKY, REFLECTIONSRC_NONE
 } from '../../constants.js';
 import { ChunkUtils } from '../chunk-utils.js';
 import { ShaderPass } from '../../shader-pass.js';
@@ -166,6 +166,7 @@ class LitShader {
             options.useRefraction ||
             options.useSpecular ||
             options.ambientSH ||
+            options.ambientSource === AMBIENTSRC_SKY ||
             options.useHeights ||
             options.enableGGXSpecular ||
             (options.clusteredLightingEnabled && !this.shadowPass) ||

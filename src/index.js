@@ -218,8 +218,11 @@ export { ShaderChunks } from './scene/shader-lib/shader-chunks.js';
 
 // SCENE / SKY
 export { Background } from './scene/sky/background.js';
+export { ConstantSky } from './scene/sky/constant-sky.js';
 export { Environment } from './scene/sky/environment.js';
+export { HemisphereSky } from './scene/sky/hemisphere-sky.js';
 export { ImageSky } from './scene/sky/image-sky.js';
+export { ShSky } from './scene/sky/sh-sky.js';
 export { Sky } from './scene/sky/sky.js';
 
 // SCENE / SPLAT
