@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { PIXELFORMAT_ETC1, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_ETC2_RGB, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { WebglTexture } from '../../../src/platform/graphics/webgl/webgl-texture.js';
@@ -198,14 +198,14 @@ describe('WebglTexture storage', function () {
         ]);
     });
 
-    it('keeps mutable storage for a format which can only be written whole', function () {
-        device.extCompressedTextureETC1 = { COMPRESSED_RGB_ETC1_WEBGL: 'ETC1' };
-        const { impl } = createTexture({ format: PIXELFORMAT_ETC1 });
-        expect(names()).to.deep.equal(['createTexture', 'compressedTexImage2D']);
+    it('allocates fixed-size storage of compressed formats, and updates it', function () {
+        device.extCompressedTextureETC = { COMPRESSED_RGB8_ETC2: 'ETC2' };
+        const { impl } = createTexture({ format: PIXELFORMAT_ETC2_RGB });
+        expect(names()).to.deep.equal(['createTexture', 'texStorage2D']);
 
         calls.length = 0;
         impl.writeData(device, new Uint8Array(8), { mipLevel: 0, layer: 0, x: 0, y: 0, z: 0, width: 4, height: 4, depth: 1 });
-        expect(names()).to.deep.equal(['compressedTexImage2D']);
+        expect(names()).to.deep.equal(['compressedTexSubImage2D']);
     });
 
     it('switches to mutable storage once, for a video written whole to mip level 0', function () {

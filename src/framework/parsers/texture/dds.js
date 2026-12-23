@@ -3,8 +3,7 @@ import { Debug } from '../../../core/debug.js';
 import {
     ADDRESS_CLAMP_TO_EDGE, ADDRESS_REPEAT,
     PIXELFORMAT_DXT1, PIXELFORMAT_DXT5,
-    PIXELFORMAT_ETC1,
-    PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1,
+    PIXELFORMAT_ETC2_RGB,
     PIXELFORMAT_RGBA8,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F,
     TEXHINT_ASSET
@@ -57,15 +56,8 @@ class DdsParser extends TextureParser {
 
         // non standard
         const FCC_ETC1 = 826496069;
-        const FCC_PVRTC_2BPP_RGB_1 = 825438800;
-        const FCC_PVRTC_2BPP_RGBA_1 = 825504336;
-        const FCC_PVRTC_4BPP_RGB_1 = 825439312;
-        const FCC_PVRTC_4BPP_RGBA_1 = 825504848;
 
         let compressed = false;
-        let etc1 = false;
-        let pvrtc2 = false;
-        let pvrtc4 = false;
         let format = null;
         let componentSize = 1;
 
@@ -85,17 +77,9 @@ class DdsParser extends TextureParser {
                 format = PIXELFORMAT_RGBA32F;
                 componentSize = 4;
             } else if (fcc === FCC_ETC1) {
-                format = PIXELFORMAT_ETC1;
+                // ETC1 data is valid ETC2 data
+                format = PIXELFORMAT_ETC2_RGB;
                 compressed = true;
-                etc1 = true;
-            } else if (fcc === FCC_PVRTC_2BPP_RGB_1 || fcc === FCC_PVRTC_2BPP_RGBA_1) {
-                format = fcc === FCC_PVRTC_2BPP_RGB_1 ? PIXELFORMAT_PVRTC_2BPP_RGB_1 : PIXELFORMAT_PVRTC_2BPP_RGBA_1;
-                compressed = true;
-                pvrtc2 = true;
-            } else if (fcc === FCC_PVRTC_4BPP_RGB_1 || fcc === FCC_PVRTC_4BPP_RGBA_1) {
-                format = fcc === FCC_PVRTC_4BPP_RGB_1 ? PIXELFORMAT_PVRTC_4BPP_RGB_1 : PIXELFORMAT_PVRTC_4BPP_RGBA_1;
-                compressed = true;
-                pvrtc4 = true;
             }
         } else {
             if (bpp === 32) {
@@ -120,27 +104,19 @@ class DdsParser extends TextureParser {
         let offset = 128;
         const faces = isCubemap ? 6 : 1;
         let mipSize;
-        const DXT_BLOCK_WIDTH = 4;
-        const DXT_BLOCK_HEIGHT = 4;
-        const blockSize = fcc === FCC_DXT1 ? 8 : 16;
+        const BLOCK_WIDTH = 4;
+        const BLOCK_HEIGHT = 4;
+        const blockSize = fcc === FCC_DXT1 || fcc === FCC_ETC1 ? 8 : 16;
         let numBlocksAcross, numBlocksDown, numBlocks;
         for (let face = 0; face < faces; face++) {
             let mipWidth = width;
             let mipHeight = height;
             for (let i = 0; i < mips; i++) {
                 if (compressed) {
-                    if (etc1) {
-                        mipSize = Math.floor((mipWidth + 3) / 4) * Math.floor((mipHeight + 3) / 4) * 8;
-                    } else if (pvrtc2) {
-                        mipSize = Math.max(mipWidth, 16) * Math.max(mipHeight, 8) / 4;
-                    } else if (pvrtc4) {
-                        mipSize = Math.max(mipWidth, 8) * Math.max(mipHeight, 8) / 2;
-                    } else {
-                        numBlocksAcross = Math.floor((mipWidth + DXT_BLOCK_WIDTH - 1) / DXT_BLOCK_WIDTH);
-                        numBlocksDown = Math.floor((mipHeight + DXT_BLOCK_HEIGHT - 1) / DXT_BLOCK_HEIGHT);
-                        numBlocks = numBlocksAcross * numBlocksDown;
-                        mipSize = numBlocks * blockSize;
-                    }
+                    numBlocksAcross = Math.floor((mipWidth + BLOCK_WIDTH - 1) / BLOCK_WIDTH);
+                    numBlocksDown = Math.floor((mipHeight + BLOCK_HEIGHT - 1) / BLOCK_HEIGHT);
+                    numBlocks = numBlocksAcross * numBlocksDown;
+                    mipSize = numBlocks * blockSize;
                 } else {
                     mipSize = mipWidth * mipHeight * 4;
                 }

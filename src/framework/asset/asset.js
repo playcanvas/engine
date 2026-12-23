@@ -35,14 +35,13 @@ import { http } from '../../platform/net/http.js';
 let assetIdCounter = -1;
 
 const VARIANT_SUPPORT = {
-    pvr: 'extCompressedTexturePVRTC',
     dxt: 'extCompressedTextureS3TC',
     etc2: 'extCompressedTextureETC',
-    etc1: 'extCompressedTextureETC1',
+    etc1: 'extCompressedTextureETC', // ETC1 data is valid ETC2 data
     basis: 'canvas' // dummy, basis is always supported
 };
 
-const VARIANT_DEFAULT_PRIORITY = ['pvr', 'dxt', 'etc2', 'etc1', 'basis'];
+const VARIANT_DEFAULT_PRIORITY = ['dxt', 'etc2', 'etc1', 'basis'];
 
 /**
  * The resource each asset type loads, keyed by the `type` string passed to the {@link Asset}

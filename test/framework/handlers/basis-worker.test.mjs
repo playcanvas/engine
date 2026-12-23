@@ -2,7 +2,7 @@ import { expect } from 'chai';
 
 import { BasisWorker } from '../../../src/framework/handlers/basis-worker.js';
 import {
-    PIXELFORMAT_DXT1, PIXELFORMAT_DXT5, PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_RGBA8
+    PIXELFORMAT_ASTC_4x4, PIXELFORMAT_DXT1, PIXELFORMAT_DXT5, PIXELFORMAT_ETC2_RGB, PIXELFORMAT_ETC2_RGBA, PIXELFORMAT_RGBA8
 } from '../../../src/platform/graphics/constants.js';
 
 const TRANSCODER_RGBA32 = 13;
@@ -66,12 +66,12 @@ describe('BasisWorker', function () {
                 key: 'key',
                 url: 'a.basis',
                 data: new ArrayBuffer(4),
-                options: { deviceDetails: { formats, webgpu: false }, isGGGR: !!options.isGGGR }
+                options: { deviceDetails: { formats, webgpu: false } }
             }
         });
         const { err, data } = messages.pop();
         expect(err).to.equal(undefined);
-        return { format: data.format, texels: new Uint8Array(data.levels[0]), unswizzled: data.unswizzledGGGR };
+        return { format: data.format, texels: new Uint8Array(data.levels[0]) };
     };
 
     beforeEach(async function () {
@@ -83,7 +83,7 @@ describe('BasisWorker', function () {
         };
         BasisWorker();
         self.onmessage({
-            data: { type: 'init', config: { rgbPriority: ['dxt', 'pvr'], rgbaPriority: ['dxt', 'pvr'] } }
+            data: { type: 'init', config: { rgbPriority: ['pvr', 'atc', 'dxt', 'astc'], rgbaPriority: ['pvr', 'atc', 'dxt', 'astc'] } }
         });
         await new Promise((resolve) => {
             setTimeout(resolve);
@@ -97,7 +97,9 @@ describe('BasisWorker', function () {
     it('transcodes to a compressed format the device supports', function () {
         expect(transcode({}, { dxt: true }).format).to.equal(PIXELFORMAT_DXT1);
         expect(transcode({ hasAlpha: true }, { dxt: true }).format).to.equal(PIXELFORMAT_DXT5);
-        expect(transcode({ width: 8, height: 8 }, { pvr: true }).format).to.equal(PIXELFORMAT_PVRTC_4BPP_RGB_1);
+        expect(transcode({}, { etc2: true }).format).to.equal(PIXELFORMAT_ETC2_RGB);
+        expect(transcode({ hasAlpha: true }, { etc2: true }).format).to.equal(PIXELFORMAT_ETC2_RGBA);
+        expect(transcode({}, { astc: true }).format).to.equal(PIXELFORMAT_ASTC_4x4);
     });
 
     [false, true].forEach((hasAlpha) => {
@@ -115,16 +117,5 @@ describe('BasisWorker', function () {
             expect(format).to.equal(PIXELFORMAT_RGBA8);
             expect(texels.length).to.equal(5 * 4 * 4);
         });
-    });
-
-    it('unswizzles a GGGR normal map to RGBA8 on PVR devices', function () {
-        // the red channel of the normal is in alpha, the green one in the others, and blue is derived
-        const { format, texels, unswizzled } = transcode({
-            hasAlpha: true, width: 8, height: 8, isGGGR: true, texel: [128, 128, 128, 255]
-        }, { pvr: true });
-        expect(unswizzled).to.equal(true);
-        expect(format).to.equal(PIXELFORMAT_RGBA8);
-        expect(texels.length).to.equal(8 * 8 * 4);
-        expect([...texels.slice(0, 4)]).to.deep.equal([255, 128, 127, 255]);
     });
 });

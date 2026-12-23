@@ -434,10 +434,10 @@ class WasmModule {
      * worker idle for a short time between jobs.
      * @param {string[]} [config.rgbPriority] - For the Basis transcoder, the compressed texture
      * formats, in priority order, for textures without alpha. The supported formats are 'astc',
-     * 'atc', 'dxt', 'etc1', 'etc2' and 'pvr'.
+     * 'dxt' and 'etc2'.
      * @param {string[]} [config.rgbaPriority] - For the Basis transcoder, the compressed texture
-     * formats, in priority order, for textures with alpha. The supported formats are 'astc', 'atc',
-     * 'dxt', 'etc1', 'etc2' and 'pvr'.
+     * formats, in priority order, for textures with alpha. The supported formats are 'astc', 'dxt'
+     * and 'etc2'.
      * @param {string} [config.url] - For the meshoptimizer decoder, the URL of the decoder module
      * (`meshopt_decoder.mjs`), which is imported. A relative URL resolves against the page.
      * Decoding files using `KHR_meshopt_compression` needs meshoptimizer 1.0 or later.

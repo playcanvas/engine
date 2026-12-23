@@ -20,8 +20,6 @@ const allExtensions = [
     'WEBGL_blend_func_extended',
     'WEBGL_compressed_texture_astc',
     'WEBGL_compressed_texture_etc',
-    'WEBGL_compressed_texture_etc1',
-    'WEBGL_compressed_texture_pvrtc',
     'WEBGL_compressed_texture_s3tc',
     'WEBGL_compressed_texture_s3tc_srgb',
     'WEBGL_debug_renderer_info',
@@ -185,8 +183,6 @@ describe('WebglGraphicsDevice bare device type', function () {
         expect(bare.extCompressedTextureS3TC_SRGB).to.be.null;
         expect(bare.extCompressedTextureASTC).to.be.null;
         expect(bare.extCompressedTextureETC).to.be.null;
-        expect(bare.extCompressedTextureETC1).to.be.null;
-        expect(bare.extCompressedTexturePVRTC).to.be.null;
         expect(bare.extTextureCompressionBPTC).to.be.null;
     });
 

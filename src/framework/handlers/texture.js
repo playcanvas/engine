@@ -70,8 +70,7 @@ const isHdrFile = (asset) => {
  * unless its per-load texture options override them.
  *
  * A few files decide these themselves, and are only known once loaded: a KTX file storing an sRGB
- * format when the asset data does not specify srgb, a basis normal map which the transcoder
- * unswizzles, and a DXT5 normal map.
+ * format when the asset data does not specify srgb, and a DXT5 normal map.
  *
  * @param {Asset} asset - The texture asset.
  * @returns {{srgb: boolean, type: string}} Whether the texture is sRGB, and its type.
@@ -271,11 +270,6 @@ class TextureHandler extends ResourceHandler {
                 height: 4,
                 format: PIXELFORMAT_RGBA8
             });
-        } else {
-            // if the basis transcoder unswizzled a GGGR texture, remove the flag from the asset
-            if (data.unswizzledGGGR) {
-                asset.file.variants.basis.opt &= ~8;
-            }
         }
 
         return texture;
