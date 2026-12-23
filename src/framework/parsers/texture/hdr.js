@@ -58,8 +58,6 @@ class HdrParser extends TextureParser {
             mipmaps: false
         });
 
-        texture.upload();
-
         return texture;
     }
 

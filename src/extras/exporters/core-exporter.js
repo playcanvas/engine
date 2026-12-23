@@ -76,7 +76,7 @@ class CoreExporter {
      */
     textureToCanvas(texture, options = {}) {
 
-        const image = texture.getSource();
+        const image = texture.getCpuLevel(0);
 
         if ((typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement) ||
             (typeof HTMLCanvasElement !== 'undefined' && image instanceof HTMLCanvasElement) ||

@@ -126,8 +126,6 @@ class KtxParser extends TextureParser {
             ...textureOptions
         });
 
-        texture.upload();
-
         return texture;
     }
 

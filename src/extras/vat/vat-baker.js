@@ -257,7 +257,7 @@ const sampleAnimations = (entity, tracks, layout) => {
 const encodeAlbedo = async (container, maxSize, quality) => {
 
     const texture = /** @type {any} */ (container.materials?.[0]?.resource)?.diffuseMap;
-    const source = texture?.getSource();
+    const source = texture?.getCpuLevel(0);
     if (!source) {
         return null;
     }
