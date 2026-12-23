@@ -6,9 +6,12 @@
 // SOURCE_FUNC - must be one of sampleCubemap, sampleEquirect, sampleOctahedral
 // TARGET_FUNC - must be one of getDirectionCubemap, getDirectionEquirect, getDirectionOctahedral
 //
-// When filtering:
+// When resampling:
 // NUM_SAMPLES - number of samples
 // NUM_SAMPLES_SQRT - sqrt of number of samples
+//
+// When filtering:
+// SAMPLES_TEX_WIDTH - width of the texture storing the samples
 export default /* glsl */`
 
 varying vec2 vUv0;
@@ -21,9 +24,9 @@ varying vec2 vUv0;
 #endif
 
 #ifdef USE_SAMPLES_TEX
-    // samples
-    uniform sampler2D samplesTex;
-    uniform vec2 samplesTexInverseSize;
+    // samples, one per texel - xyz: direction around the +z axis, w: mip level of the source
+    uniform highp sampler2D samplesTex;
+    uniform int samplesCount;
 #endif
 
 // params:
@@ -222,21 +225,9 @@ vec4 reproject() {
     }
 }
 
-vec4 unpackFloat = vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0);
-
 #ifdef USE_SAMPLES_TEX
-    void unpackSample(int i, out vec3 L, out float mipLevel) {
-        float u = (float(i * 4) + 0.5) * samplesTexInverseSize.x;
-        float v = (floor(u) + 0.5) * samplesTexInverseSize.y;
-
-        vec4 raw;
-        raw.x = dot(texture2D(samplesTex, vec2(u, v)), unpackFloat); u += samplesTexInverseSize.x;
-        raw.y = dot(texture2D(samplesTex, vec2(u, v)), unpackFloat); u += samplesTexInverseSize.x;
-        raw.z = dot(texture2D(samplesTex, vec2(u, v)), unpackFloat); u += samplesTexInverseSize.x;
-        raw.w = dot(texture2D(samplesTex, vec2(u, v)), unpackFloat);
-
-        L.xyz = raw.xyz * 2.0 - 1.0;
-        mipLevel = raw.w * 8.0;
+    vec4 getSample(int i) {
+        return texelFetch(samplesTex, ivec2(i % {SAMPLES_TEX_WIDTH}, i / {SAMPLES_TEX_WIDTH}), 0);
     }
 
     // convolve an environment given pre-generated samples
@@ -244,15 +235,12 @@ vec4 unpackFloat = vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0);
         // construct vector space given target direction
         mat3 vecSpace = matrixFromVectorSlow({TARGET_FUNC}());
 
-        vec3 L;
-        float mipLevel;
-
         vec3 result = vec3(0.0);
         float totalWeight = 0.0;
-        for (int i = 0; i < {NUM_SAMPLES}; ++i) {
-            unpackSample(i, L, mipLevel);
-            result += {DECODE_FUNC}({SOURCE_FUNC}(vecSpace * L, mipLevel)) * L.z;
-            totalWeight += L.z;
+        for (int i = 0; i < samplesCount; ++i) {
+            vec4 samp = getSample(i);
+            result += {DECODE_FUNC}({SOURCE_FUNC}(vecSpace * samp.xyz, samp.w)) * samp.z;
+            totalWeight += samp.z;
         }
 
         return {ENCODE_FUNC}(result / totalWeight);
@@ -263,17 +251,13 @@ vec4 unpackFloat = vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0);
         // construct vector space given target direction
         mat3 vecSpace = matrixFromVectorSlow({TARGET_FUNC}());
 
-        vec3 L;
-        float mipLevel;
-
         vec3 result = vec3(0.0);
-        float totalWeight = 0.0;
-        for (int i = 0; i < {NUM_SAMPLES}; ++i) {
-            unpackSample(i, L, mipLevel);
-            result += {DECODE_FUNC}({SOURCE_FUNC}(vecSpace * L, mipLevel));
+        for (int i = 0; i < samplesCount; ++i) {
+            vec4 samp = getSample(i);
+            result += {DECODE_FUNC}({SOURCE_FUNC}(vecSpace * samp.xyz, samp.w));
         }
 
-        return {ENCODE_FUNC}(result / float({NUM_SAMPLES}));
+        return {ENCODE_FUNC}(result / float(samplesCount));
     }
 #endif
 
