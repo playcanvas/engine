@@ -10,7 +10,7 @@ import { BoundingBox } from '../../../src/core/shape/bounding-box.js';
 import { JsonStandardMaterialParser } from '../../../src/framework/parsers/material/json-standard-material.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
 import {
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, CUBEPROJ_NONE, DETAILMODE_MUL, DITHER_NONE,
+    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, CUBEPROJ_NONE, DETAILMODE_MUL, DITHER_NONE,
     REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY, SHADER_FORWARD,
     SPECOCC_AO
 } from '../../../src/scene/constants.js';
@@ -1155,17 +1155,21 @@ describe('StandardMaterial', function () {
         it('uses the scene environment only when the material has none, lit by its sky', function () {
             const material = new StandardMaterial();
             let lit = resolve(material);
-            expect(lit.useSceneEnv).to.equal(true);
+            expect(lit.useSceneReflections).to.equal(true);
+            expect(lit.useSceneAmbient).to.equal(true);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.environmentSky).to.equal(environmentSky);
+            expect(lit.reflectionSky).to.equal(environmentSky);
+            expect(lit.ambientSky).to.equal(environmentSky);
 
             material.useSkybox = false;
             lit = resolve(material);
-            expect(lit.useSceneEnv).to.equal(false);
+            expect(lit.useSceneReflections).to.equal(false);
+            expect(lit.useSceneAmbient).to.equal(false);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-            expect(lit.environmentSky).to.equal(null);
+            expect(lit.reflectionSky).to.equal(null);
+            expect(lit.ambientSky).to.equal(null);
         });
 
         it('reflects the scene skybox alone without an environment atlas, not through the sky', function () {
@@ -1174,8 +1178,10 @@ describe('StandardMaterial', function () {
             const lit = resolve(new StandardMaterial());
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_CUBEMAP);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-            expect(lit.environmentSky).to.equal(null);
-            expect(lit.useSceneEnv).to.equal(true);
+            expect(lit.reflectionSky).to.equal(null);
+            expect(lit.ambientSky).to.equal(null);
+            expect(lit.useSceneReflections).to.equal(true);
+            expect(lit.useSceneAmbient).to.equal(false);
             scene.envAtlas = atlas;
         });
 
@@ -1191,32 +1197,42 @@ describe('StandardMaterial', function () {
             expect(standard.generateKey(resolveOptions(material))).to.equal(key);
         });
 
-        it('rotates the scene environment only, without depending on the rotation', function () {
+        it('applies the scene environment to spherical harmonics when it is reflected', function () {
             const material = new StandardMaterial();
-            expect(resolve(material).useCubeMapRotation).to.equal(true);
+            material.ambientSH = new Float32Array(27);
+            let lit = resolve(material);
+            expect(lit.ambientSource).to.equal(AMBIENTSRC_AMBIENTSH);
+            expect(lit.ambientSky).to.equal(null);
+            expect(lit.reflectionSky).to.equal(environmentSky);
+            expect(lit.useSceneAmbient).to.equal(true);
 
             material.cubeMap = envTexture('materialCubemap');
-            expect(resolve(material).useCubeMapRotation).to.equal(false);
+            lit = resolve(material);
+            expect(lit.ambientSource).to.equal(AMBIENTSRC_AMBIENTSH);
+            expect(lit.useSceneAmbient).to.equal(false);
+            expect(lit.useSceneReflections).to.equal(false);
         });
 
         it('switches every role to the material when it has an environment texture', function () {
             const material = new StandardMaterial();
             material.cubeMap = envTexture('materialCubemap');
             let lit = resolve(material);
-            expect(lit.useSceneEnv).to.equal(false);
+            expect(lit.useSceneReflections).to.equal(false);
+            expect(lit.useSceneAmbient).to.equal(false);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_CUBEMAP);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-            expect(lit.skyboxIntensity).to.equal(false);
 
             // an atlas lights the material through its own sky, with the cubemap reflected sharp
             material.envAtlas = envTexture('materialAtlas');
             lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.useSceneEnv).to.equal(false);
-            expect(lit.environmentSky).to.equal(material._getEnvironmentSky());
-            expect(lit.environmentSky).to.not.equal(environmentSky);
-            expect(lit.environmentSky.skyCubemap).to.equal(material.cubeMap);
+            expect(lit.useSceneReflections).to.equal(false);
+            expect(lit.useSceneAmbient).to.equal(false);
+            expect(lit.reflectionSky).to.equal(material._getEnvironmentSky());
+            expect(lit.ambientSky).to.equal(lit.reflectionSky);
+            expect(lit.reflectionSky).to.not.equal(environmentSky);
+            expect(lit.reflectionSky.skyCubemap).to.equal(material.cubeMap);
         });
 
         it('includes the shader of the sky of the material in the shader key', function () {
@@ -1258,17 +1274,18 @@ describe('StandardMaterial', function () {
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.reflectionEncoding).to.equal('linear');
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.environmentSky).to.equal(environmentSky);
-            expect(lit.useSceneEnv).to.equal(true);
-            expect(lit.skyboxIntensity).to.equal(true);
+            expect(lit.ambientSky).to.equal(environmentSky);
+            expect(lit.reflectionSky).to.equal(null);
+            expect(lit.useSceneAmbient).to.equal(true);
+            expect(lit.useSceneReflections).to.equal(false);
 
             // or the environment of the material
             material.envAtlas = envTexture('materialAtlas');
             lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.environmentSky).to.equal(material._getEnvironmentSky());
-            expect(lit.useSceneEnv).to.equal(false);
+            expect(lit.ambientSky).to.equal(material._getEnvironmentSky());
+            expect(lit.useSceneAmbient).to.equal(false);
 
             // or none at all
             material.envAtlas = null;
@@ -1276,7 +1293,7 @@ describe('StandardMaterial', function () {
             lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-            expect(lit.useSceneEnv).to.equal(false);
+            expect(lit.useSceneAmbient).to.equal(false);
             expect(lit.useSpecular).to.equal(true);
         });
 
@@ -1293,11 +1310,14 @@ describe('StandardMaterial', function () {
         });
 
         it('includes the environment ownership in the shader key', function () {
-            const options = new StandardMaterialOptions();
-            const materialKey = standard.generateKey(options);
-
-            options.litOptions.useSceneEnv = true;
-            expect(standard.generateKey(options)).to.not.equal(materialKey);
+            // of the reflections and of the ambient light, each on its own
+            const keys = [[false, false], [true, false], [false, true], [true, true]].map(([reflections, ambient]) => {
+                const options = new StandardMaterialOptions();
+                options.litOptions.useSceneReflections = reflections;
+                options.litOptions.useSceneAmbient = ambient;
+                return standard.generateKey(options);
+            });
+            expect(new Set(keys).size).to.equal(4);
         });
     });
 

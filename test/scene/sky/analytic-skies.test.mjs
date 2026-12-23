@@ -123,12 +123,12 @@ describe('Analytic skies', function () {
                 for (const options of [standardOptions(), litMaterialOptions()]) {
                     expect(options.ambientSource).to.equal(AMBIENTSRC_SKY);
                     expect(options.reflectionSource).to.equal(reflections ? REFLECTIONSRC_SKY : REFLECTIONSRC_NONE);
-                    expect(options.environmentSky).to.equal(app.scene.environment.sky);
+                    expect(options.ambientSky).to.equal(app.scene.environment.sky);
+                    expect(options.reflectionSky).to.equal(reflections ? app.scene.environment.sky : null);
 
                     // with the brightness and the rotation of the scene environment
-                    expect(options.skyboxIntensity).to.equal(true);
-                    expect(options.useCubeMapRotation).to.equal(true);
-                    expect(options.useSceneEnv).to.equal(true);
+                    expect(options.useSceneAmbient).to.equal(true);
+                    expect(options.useSceneReflections).to.equal(reflections);
 
                     // the box projects the reflections only
                     expect(options.useEnvironmentBox).to.equal(reflections);
@@ -140,7 +140,10 @@ describe('Analytic skies', function () {
                 for (const options of [standardOptions(optOut), litMaterialOptions(optOut)]) {
                     expect(options.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
                     expect(options.reflectionSource).to.equal(REFLECTIONSRC_NONE);
-                    expect(options.environmentSky).to.equal(null);
+                    expect(options.ambientSky).to.equal(null);
+                    expect(options.reflectionSky).to.equal(null);
+                    expect(options.useSceneAmbient).to.equal(false);
+                    expect(options.useSceneReflections).to.equal(false);
                 }
             });
 

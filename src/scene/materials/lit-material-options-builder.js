@@ -147,16 +147,15 @@ class LitMaterialOptionsBuilder {
             litOptions.ambientSource = AMBIENTSRC_CONSTANT;
         }
 
-        const litBySky = litOptions.reflectionSource === REFLECTIONSRC_SKY || litOptions.ambientSource === AMBIENTSRC_SKY;
-        litOptions.environmentSky = litBySky ? environmentSky : null;
-
         // the environment of a lit material is always the one of the scene, whose values the renderer
-        // sets. A sky can provide the ambient light alone
-        const hasReflections = litOptions.reflectionSource !== REFLECTIONSRC_NONE;
-        const useSceneEnv = hasReflections || litBySky;
-        litOptions.skyboxIntensity = useSceneEnv;
-        litOptions.useCubeMapRotation = useSceneEnv;
-        litOptions.useSceneEnv = useSceneEnv;
+        // sets. A sky can provide the ambient light alone. The spherical harmonics of the material
+        // follow the scene environment when it is reflected
+        const { reflectionSource, ambientSource } = litOptions;
+        const hasReflections = reflectionSource !== REFLECTIONSRC_NONE;
+        litOptions.useSceneReflections = hasReflections;
+        litOptions.useSceneAmbient = ambientSource === AMBIENTSRC_SKY || (ambientSource === AMBIENTSRC_AMBIENTSH && hasReflections);
+        litOptions.reflectionSky = reflectionSource === REFLECTIONSRC_SKY ? environmentSky : null;
+        litOptions.ambientSky = ambientSource === AMBIENTSRC_SKY ? environmentSky : null;
         litOptions.useEnvironmentBox = hasReflections && scene.environment.projection === SKYTYPE_BOX;
     }
 

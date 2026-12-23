@@ -11,7 +11,7 @@ fn addAmbient(worldNormal: vec3f) {
 
     #ifdef LIT_AMBIENT_SOURCE == AMBIENTSH
 
-        let n: vec3f = cubeMapRotate(worldNormal);
+        let n: vec3f = ambientRotate(worldNormal);
         let color: vec3f =
             uniform.ambientSH[0] +
             uniform.ambientSH[1] * n.x +
@@ -23,14 +23,15 @@ fn addAmbient(worldNormal: vec3f) {
             uniform.ambientSH[7] * (3.0 * n.z * n.z - 1.0) +
             uniform.ambientSH[8] * (n.x * n.x - n.y * n.y);
 
-        ambient = processEnvironment(max(color, vec3f(0.0)));
+        ambient = processAmbient(max(color, vec3f(0.0)));
 
     #endif
 
     #if LIT_AMBIENT_SOURCE == SKY
 
-        // the ambient light of the sky lighting the material
-        ambient = processEnvironment(skyAmbient(normalize(cubeMapRotate(worldNormal)), litArgs_worldPosition));
+        // the ambient light of the sky providing it, whose skyAmbient is renamed when another sky
+        // provides the reflections
+        ambient = processAmbient({skyAmbient}(normalize(ambientRotate(worldNormal)), litArgs_worldPosition));
 
     #endif
 

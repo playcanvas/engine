@@ -1,7 +1,7 @@
 export default /* wgsl */`
 uniform material_reflectivity: f32;
 
-// the reflections of the sky lighting the material
+// the reflections of the sky providing them
 fn calcReflection(reflDir: vec3f, roughness: f32) -> vec3f {
     return processEnvironment(skyReflection(cubeMapProject(reflDir), roughness, litArgs_worldPosition));
 }

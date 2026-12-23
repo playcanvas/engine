@@ -281,11 +281,14 @@ class StandardMaterialOptionsBuilder {
         // ambient, refraction); the scene environment is used only when the material has none.
         const useSceneEnv = stdMat.useSkybox && !stdMat.envAtlas && !stdMat.cubeMap && !stdMat.sphereMap;
 
-        // the sky lighting the material: its own, made of its environment atlas, or the sky of the
-        // scene environment, one sky lighting a material
+        // the skies which can light the material: its own, made of its environment atlas, and the sky
+        // of the scene environment
         const materialSky = stdMat._getEnvironmentSky();
         const sceneSky = scene.environment.sky;
-        let usingSceneEnv = false;
+        let useSceneReflections = false;
+        let useSceneAmbient = false;
+        let reflectionSky = null;
+        let ambientSky = null;
 
         // source of environment reflections is as follows, a planar reflection replacing only the
         // reflections, while the environment still provides the ambient lighting:
@@ -296,6 +299,7 @@ class StandardMaterialOptionsBuilder {
             // the reflections of the sky of the material
             options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
             options.litOptions.reflectionEncoding = null;
+            reflectionSky = materialSky;
         } else if (stdMat.cubeMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
             options.litOptions.reflectionEncoding = stdMat.cubeMap.encoding;
@@ -306,11 +310,12 @@ class StandardMaterialOptionsBuilder {
             // the reflections of the sky of the scene environment
             options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
             options.litOptions.reflectionEncoding = null;
-            usingSceneEnv = true;
+            reflectionSky = sceneSky;
+            useSceneReflections = true;
         } else if (useSceneEnv && sceneSky?.reflectedCubemap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
             options.litOptions.reflectionEncoding = sceneSky.reflectedCubemap.encoding;
-            usingSceneEnv = true;
+            useSceneReflections = true;
         } else {
             options.litOptions.reflectionSource = REFLECTIONSRC_NONE;
             options.litOptions.reflectionEncoding = null;
@@ -318,37 +323,36 @@ class StandardMaterialOptionsBuilder {
 
         // source of environment ambient is as follows:
         if (stdMat.ambientSH) {
+            // which follows the scene environment when it is reflected
             options.litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
+            useSceneAmbient = useSceneReflections;
         } else if (materialSky) {
             // the ambient light of the sky of the material
             options.litOptions.ambientSource = AMBIENTSRC_SKY;
+            ambientSky = materialSky;
         } else if (useSceneEnv && sceneSky?.providesAmbient) {
             // the ambient light of the sky of the scene environment, also when a planar reflection
             // replaces the reflections
             options.litOptions.ambientSource = AMBIENTSRC_SKY;
-            usingSceneEnv = true;
+            ambientSky = sceneSky;
+            useSceneAmbient = true;
         } else {
             options.litOptions.ambientSource = AMBIENTSRC_CONSTANT;
         }
 
-        // the rotation of the scene environment applies to it alone, not to the environment textures
-        // of the material, and is always applied, so a rotation of the sky does not rebuild shaders
-        options.litOptions.skyboxIntensity = usingSceneEnv;
-        options.litOptions.useCubeMapRotation = usingSceneEnv;
+        options.litOptions.reflectionSky = reflectionSky;
+        options.litOptions.ambientSky = ambientSky;
 
-        // the environment chunks sample either the scene or the material textures, which use different uniforms
-        options.litOptions.useSceneEnv = usingSceneEnv;
+        // the intensity and the rotation of the scene environment apply to the lighting it provides,
+        // not to the environment textures of the material, and are always applied, so changing them
+        // does not rebuild shaders
+        options.litOptions.useSceneReflections = useSceneReflections;
+        options.litOptions.useSceneAmbient = useSceneAmbient;
 
         // the reflections of the scene environment are projected onto its box, unless the material
         // has a projection of its own
-        const reflectionSource = options.litOptions.reflectionSource;
-        const reflectsSceneEnv = usingSceneEnv && reflectionSource !== REFLECTIONSRC_NONE && reflectionSource !== REFLECTIONSRC_PLANAR;
-        options.litOptions.useEnvironmentBox = reflectsSceneEnv &&
+        options.litOptions.useEnvironmentBox = useSceneReflections &&
             stdMat.cubeMapProjection === CUBEPROJ_NONE && scene.environment.projection === SKYTYPE_BOX;
-
-        // the sky providing the reflections or the ambient light, which useSceneEnv tells apart
-        const litBySky = options.litOptions.reflectionSource === REFLECTIONSRC_SKY || options.litOptions.ambientSource === AMBIENTSRC_SKY;
-        options.litOptions.environmentSky = litBySky ? (materialSky ?? sceneSky) : null;
     }
 
     _updateLightOptions(options, scene, stdMat, objDefs, lightList) {

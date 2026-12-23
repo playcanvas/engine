@@ -59,7 +59,7 @@ const chunkVersions = {
 
     // text
     msdfPS: '2.20',
-    ambientPS: '2.23'
+    ambientPS: '3.0'
 };
 
 // removed
