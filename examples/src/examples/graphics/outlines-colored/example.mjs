@@ -18,6 +18,7 @@ import {
     DepthState,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     OutlineRenderer,
@@ -34,7 +35,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -85,8 +85,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -110,8 +109,10 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 2.5;
 
 // Get the instance of the laboratory

@@ -8,12 +8,12 @@ import {
     ELEMENTTYPE_TEXT,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LAYERID_SKYBOX,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     TEXTURETYPE_RGBP,
     TouchDevice,
@@ -28,7 +28,6 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureSound,
@@ -95,8 +94,7 @@ createOptions.features = [
     featureSound,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -144,8 +142,11 @@ studio.setPosition(0, 0, 0.6);
 studio.setEulerAngles(0, 180, 0);
 app.root.addChild(studio);
 
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 180, 0);
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, 180, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, 180, 0);
 
 // ----- The chair -----
 

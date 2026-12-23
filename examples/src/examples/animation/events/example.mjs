@@ -10,6 +10,7 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -22,7 +23,6 @@ import {
     featureAnim,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -63,8 +63,7 @@ createOptions.features = [
     featureAnim,
     featureLights,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -87,9 +86,13 @@ await new Promise((resolve) => {
 
 // Setup skydome
 app.scene.exposure = 2;
-app.scene.skyboxMip = 2;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxIntensity = 0.4; // make it darker
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+// make it darker
+app.scene.environment.intensity = 0.4;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.4;
+app.scene.background.setBlurLevel(2);
 
 // Create an Entity with a camera component
 const cameraEntity = new Entity();

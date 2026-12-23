@@ -21,6 +21,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
@@ -33,7 +34,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -76,8 +76,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -99,7 +98,9 @@ await new Promise((resolve) => {
 app.start();
 
 // IBL is required to see the dielectric F0 changes that the extension controls
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 10;
 
 const testEntity = assets.model.resource.instantiateRenderEntity();

@@ -18,6 +18,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
+    ImageSky,
     Keyboard,
     LAYERID_DEPTH,
     LAYERID_IMMEDIATE,
@@ -41,7 +42,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -97,8 +97,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -121,7 +120,9 @@ app.start();
 // a studio: the environment lights the scene, and the floor fades into a dark backdrop. Fog takes
 // an sRGB color, while the camera clears its linear HDR target with the color as given
 const backdrop = new Color(0.2, 0.21, 0.24);
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.fog.type = FOG_LINEAR;
 app.scene.fog.color = backdrop;
 app.scene.fog.start = 9;

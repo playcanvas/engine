@@ -15,6 +15,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LAYERID_IMMEDIATE,
     LAYERID_UI,
     LAYERID_WORLD,
@@ -36,7 +37,6 @@ import {
     Vec3,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -75,14 +75,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -108,8 +101,11 @@ app.start();
 
 // The studio environment gives the objects their reflections and a little ambient light. The camera
 // does not render the skybox layer, so the background is the clear color.
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 0.2;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.2;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.2;
 
 // ----- The objects -----
 

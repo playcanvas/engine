@@ -21,10 +21,10 @@ import {
     FOG_LINEAR,
     GAMMA_NONE,
     GAMMA_SRGB,
+    ImageSky,
     LitMaterial,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     SHADOW_PCF3_32F,
     SPECOCC_AO,
@@ -37,7 +37,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureParticles,
     featureRender,
@@ -87,8 +86,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -112,9 +110,11 @@ app.on('destroy', () => {
 });
 
 // Setup skydome
-app.scene.skyboxMip = 0;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, -70, 0);
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
 
 // STANDARD MATERIAL ----------
 

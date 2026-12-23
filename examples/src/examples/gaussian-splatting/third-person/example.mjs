@@ -25,6 +25,7 @@ import {
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
     GamePads,
+    ImageSky,
     KEY_Q,
     Keyboard,
     LAYERID_SKYBOX,
@@ -41,7 +42,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featurePhysicsAmmo,
     featureRender,
@@ -109,8 +109,7 @@ createOptions.features = [
     featurePhysicsAmmo,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -156,8 +155,11 @@ app.start();
 // by it as a soft ambient). Disable the visible Skybox layer so the actual
 // skydome geometry is never drawn - the camera's clear color remains the
 // visible background.
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 0.5;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.5;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.5;
 app.scene.layers.getLayerById(LAYERID_SKYBOX).enabled = false;
 
 // Register the renderer handler before setting the initial value, so the initial

@@ -15,6 +15,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FOG_EXP2,
     Geometry,
+    ImageSky,
     LAYERID_UI,
     LAYERID_WORLD,
     LIGHTFALLOFF_INVERSESQUARED,
@@ -35,8 +36,6 @@ import {
     Vec3,
     createGraphicsDevice,
     featureAreaLights,
-    featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -63,15 +62,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureAreaLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureAreaLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -104,10 +95,10 @@ app.start();
 // A dark studio. The floor fades into the backdrop with the distance, so there is no horizon.
 const BACKGROUND = '#263034';
 
-// The environment lights the scene and gives the materials their reflections. The cameras do not
-// render the skybox layer, so it is not visible.
-app.scene.envAtlas = envAtlas.resource;
-app.scene.skyboxIntensity = 0.25;
+// The environment lights the scene and gives the materials their reflections. It is not drawn, as the
+// scene has no background.
+app.scene.environment.sky = new ImageSky({ envLighting: envAtlas.resource });
+app.scene.environment.intensity = 0.25;
 
 app.scene.fog.type = FOG_EXP2;
 app.scene.fog.color = new Color().fromString(BACKGROUND);

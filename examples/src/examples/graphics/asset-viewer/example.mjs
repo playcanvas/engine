@@ -35,11 +35,11 @@ import {
     ELEMENTTYPE_TEXT,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     LAYERID_DEPTH,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     StandardMaterial,
     TEXTURETYPE_RGBP,
@@ -51,7 +51,6 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -103,8 +102,7 @@ createOptions.features = [
     featureUi,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -254,10 +252,14 @@ directionalLight.addComponent('light', {
 directionalLight.setEulerAngles(-45, 180, 0);
 app.root.addChild(directionalLight);
 
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 70, 0);
-app.scene.skyboxIntensity = 1.5;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 1.5;
+app.scene.environment.rotation.setFromEulerAngles(0, 70, 0);
+app.scene.background.sky = sky;
+app.scene.background.intensity = 1.5;
+app.scene.background.rotation.setFromEulerAngles(0, 70, 0);
+app.scene.background.setBlurLevel(1);
 
 window.addEventListener(
     'touchstart',

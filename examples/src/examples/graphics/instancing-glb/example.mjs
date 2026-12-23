@@ -12,6 +12,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -24,7 +25,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -66,8 +66,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -119,8 +118,10 @@ camera.script.create(CameraControls, {
 app.root.addChild(camera);
 
 // Set skybox
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(1);
 
 // Create an entity with a light component
 const light = new Entity();

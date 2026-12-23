@@ -15,6 +15,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
     Mesh,
     MeshInstance,
     Mouse,
@@ -32,7 +33,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -68,8 +68,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -114,8 +113,10 @@ data.set('settings', {
 });
 
 // skydome
-app.scene.skyboxMip = 2;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 
 // gsplat renderer selection
 data.on('renderer:set', () => {

@@ -12,10 +12,10 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -25,7 +25,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -68,8 +67,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -93,9 +91,13 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 70, 0);
-app.scene.skyboxIntensity = 1.5;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 1.5;
+app.scene.environment.rotation.setFromEulerAngles(0, 70, 0);
+app.scene.background.sky = sky;
+app.scene.background.intensity = 1.5;
+app.scene.background.rotation.setFromEulerAngles(0, 70, 0);
 
 const leftEntity = assets.model.resource.instantiateRenderEntity();
 leftEntity.setLocalEulerAngles(0, 90, 0);

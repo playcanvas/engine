@@ -10,6 +10,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     StandardMaterial,
@@ -19,7 +20,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -59,8 +59,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -81,9 +80,12 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.skyboxMip = 1;
-app.scene.skyboxIntensity = 0.4;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.4;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.4;
+app.scene.background.setBlurLevel(1);
 
 const light = new Entity();
 light.addComponent('light', {

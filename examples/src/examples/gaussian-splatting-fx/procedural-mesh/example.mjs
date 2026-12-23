@@ -20,9 +20,9 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     TEXTURETYPE_RGBP,
     TouchDevice,
@@ -32,7 +32,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets
@@ -81,8 +80,7 @@ createOptions.features = [
     featureGsplat,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -116,9 +114,12 @@ data.on('renderer:set', () => {
 data.set('renderer', GSPLAT_RENDERER_AUTO);
 
 // Setup skydome
-app.scene.skyboxMip = 3;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, -70, 0);
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.setBlurLevel(3);
 
 // Instantiate the terrain and add to scene
 /** @type {Entity} */

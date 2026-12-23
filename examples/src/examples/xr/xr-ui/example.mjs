@@ -11,6 +11,7 @@ import {
     ElementInput,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     KEY_ESCAPE,
     Keyboard,
     LAYERID_SKYBOX,
@@ -44,7 +45,6 @@ import {
     featureBackground,
     featureFontAssets,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -115,8 +115,7 @@ createOptions.features = [
     featureXr,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -162,7 +161,9 @@ studio.findComponents('render').forEach((/** @type {RenderComponent} */ render) 
     render.castShadows = false;
 });
 app.root.addChild(studio);
-app.scene.envAtlas = assets.envAtlas.resource;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
 // The height of the top of the table in the middle of the Studio
 const TABLE_TOP = 1.05;

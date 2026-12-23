@@ -33,6 +33,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FOG_LINEAR,
+    ImageSky,
     Keyboard,
     MiniStats,
     Mouse,
@@ -49,7 +50,6 @@ import {
     featureAnim,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -110,8 +110,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -147,9 +146,12 @@ const createRandom = (seed) => {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 };
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxMip = 1;
-app.scene.skyboxIntensity = 1.2;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 1.2;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 1.2;
+app.scene.background.setBlurLevel(1);
 app.scene.exposure = 1.1;
 
 // a soft haze which fades the far ground into the sky

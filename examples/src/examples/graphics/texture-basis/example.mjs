@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
@@ -21,7 +22,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -67,14 +67,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureGltfAssets,
-    featureLights,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureLights, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -97,9 +90,12 @@ await new Promise((resolve) => {
 app.start();
 
 // Set skybox
-app.scene.skyboxMip = 1;
-app.scene.skyboxIntensity = 1.4;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 1.4;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 1.4;
+app.scene.background.setBlurLevel(1);
 
 // Create directional light
 const light = new Entity();

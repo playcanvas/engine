@@ -18,6 +18,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     Geometry,
+    ImageSky,
     Mat4,
     Mesh,
     MeshInstance,
@@ -34,7 +35,6 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureRender,
     featureTextureAssets
 } from 'playcanvas';
@@ -63,7 +63,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [featureTextureAssets, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -87,9 +87,11 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 0.3;
-app.scene.envAtlas = assets.helipad.resource;
 app.scene.ambientLight = new Color(0.1, 0.1, 0.1);
 
 // Camera

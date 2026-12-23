@@ -10,6 +10,7 @@ import {
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
+    ImageSky,
     Layer,
     Mesh,
     MeshInstance,
@@ -27,7 +28,6 @@ import {
     Vec3,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -65,14 +65,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -97,9 +90,12 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 0; // use top mipmap level of cubemap (full resolution)
-app.scene.skyboxIntensity = 2; // make it brighter
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+// make it brighter
+app.scene.environment.intensity = 2;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 2;
 
 /**
  * helper function to create high polygon version of a sphere and sets up an entity to allow it to be added to the scene

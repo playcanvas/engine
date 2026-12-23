@@ -18,6 +18,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Layer,
     Mouse,
     NullGraphicsDevice,
@@ -32,7 +33,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -89,8 +89,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -130,8 +129,9 @@ const LIGHT_LAYERS = [worldLayer.id, floorLayer.id];
 
 // The sky, at the full resolution of its environment atlas, shows through the windows and the
 // skylight of the room
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 0;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 0.6;
 
 // The box projection uses the inside of the room, the cubemap was rendered from its center

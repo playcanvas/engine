@@ -23,6 +23,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
     MiniStats,
     Mouse,
     NullGraphicsDevice,
@@ -37,7 +38,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -74,8 +74,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -110,8 +109,10 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.skyboxMip = 2;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 
 // Add room model
 const roomEntity = assets.apartment.resource.instantiateRenderEntity({

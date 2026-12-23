@@ -16,13 +16,13 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LAYERID_SKYBOX,
     Mesh,
     MeshInstance,
     Mouse,
     NullGraphicsDevice,
     PlaneGeometry,
-    Quat,
     RESOLUTION_AUTO,
     SEMANTIC_POSITION,
     SEMANTIC_TEXCOORD0,
@@ -37,7 +37,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -85,8 +84,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -116,9 +114,12 @@ data.set('data', {
 });
 
 // Setup skydome
-app.scene.skyboxMip = 3;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, -70, 0);
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.setBlurLevel(3);
 
 // Disable skydome rendering
 const skyLayer = app.scene.layers.getLayerById(LAYERID_SKYBOX);

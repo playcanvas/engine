@@ -17,6 +17,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
     SEMANTIC_ATTR12,
@@ -31,7 +32,6 @@ import {
     featureAnim,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureTextureAssets
 } from 'playcanvas';
@@ -71,14 +71,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureGltfAssets,
-    featureAnim,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureAnim, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -112,8 +105,10 @@ const applyMaterial = (entity, materials) => {
 };
 
 // Setup skydome
-app.scene.skyboxMip = 2;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 
 // Create an Entity with a camera component
 const camera = new Entity();

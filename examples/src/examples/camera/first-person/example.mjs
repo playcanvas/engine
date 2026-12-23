@@ -18,10 +18,10 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     GamePads,
+    ImageSky,
     Keyboard,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES2,
@@ -31,7 +31,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featurePhysicsAmmo,
     featureRender,
@@ -89,8 +88,7 @@ createOptions.features = [
     featurePhysicsAmmo,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -114,11 +112,14 @@ await new Promise((resolve) => {
 app.start();
 
 // Skybox
-app.scene.skyboxMip = 0;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, 10, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, 10, 0);
+// extra brightness for the clipped sun in the skybox to make it bloom more
+app.scene.background.highlightMultiplier = 50;
 app.scene.exposure = 0.4;
-app.scene.skyboxHighlightMultiplier = 50; // extra brightness for the clipped sun in the skybox to make it bloom more
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 10, 0);
 
 // Gravity (increase for more realistic jumping)
 app.systems.rigidbody?.gravity.set(0, -18, 0);

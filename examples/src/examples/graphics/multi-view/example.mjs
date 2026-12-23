@@ -15,6 +15,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Layer,
     Mouse,
     NullGraphicsDevice,
@@ -31,7 +32,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -84,8 +84,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -209,8 +208,10 @@ app.root.addChild(spotLight);
 
 // Set the skybox, and the environment lighting, from the helipad environment atlas: a prefiltered
 // texture in the RGBP encoding
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(1);
 
 // Handle HUD changes - update the debug mode for the top and right cameras
 data.on('*:set', (/** @type {string} */ path, value) => {

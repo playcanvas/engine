@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     KEY_A,
     KEY_D,
     KEY_DOWN,
@@ -27,7 +28,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureModel,
     featurePhysicsAmmo,
@@ -81,8 +81,7 @@ createOptions.features = [
     featurePhysicsAmmo,
     featureScripts,
     featureModel,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -106,9 +105,11 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 0.6;
-app.scene.envAtlas = assets.helipad.resource;
 
 // Creates a simple glossy material, optionally glowing
 const createMaterial = (hex, { metalness = 0, roughness = 0.4, emissive = 0 } = {}) => {

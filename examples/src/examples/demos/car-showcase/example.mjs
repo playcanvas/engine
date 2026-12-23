@@ -23,6 +23,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LAYERID_UI,
     LAYERID_WORLD,
     LIGHTFALLOFF_INVERSESQUARED,
@@ -42,9 +43,7 @@ import {
     WasmModule,
     createGraphicsDevice,
     featureAreaLights,
-    featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -87,9 +86,7 @@ createOptions.features = [
     featureLights,
     featureAreaLights,
     featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
+    featureRender
 ];
 
 const app = new AppBase(canvas);
@@ -145,9 +142,9 @@ const findMaterial = (asset, name) =>
 
 // ----- The showroom -----
 
-// The environment lights the car and gives everything its reflections. The cameras do not render
-// the skybox layer, the room surrounds them.
-app.scene.envAtlas = assets.envAtlas.resource;
+// The environment lights the car and gives everything its reflections. There is no background, as the
+// room surrounds the cameras.
+app.scene.environment.sky = new ImageSky({ envLighting: assets.envAtlas.resource });
 
 // The lights of the studio are brighter than they were baked and rendered, in the lighting of the
 // room as well as in the environment lighting the car
@@ -156,7 +153,7 @@ const STUDIO_BRIGHTNESS = 1.3;
 // The room is lit by its lightmaps, the environment lights mostly the car, brighter still so the car
 // stands out of the dark room
 const ENV_INTENSITY = 2 * STUDIO_BRIGHTNESS;
-app.scene.skyboxIntensity = ENV_INTENSITY;
+app.scene.environment.intensity = ENV_INTENSITY;
 
 // The reflections are projected onto the box of the room, from the center of which the environment
 // was rendered, so the reflections of its lights are where the lights are
@@ -1128,7 +1125,7 @@ app.on('update', (/** @type {number} */ dt) => {
             material.emissiveIntensity = intensity * studioLevel;
             material.update();
         });
-        app.scene.skyboxIntensity = ENV_INTENSITY * studioLevel;
+        app.scene.environment.intensity = ENV_INTENSITY * studioLevel;
 
         // the beams show more in the dark room
         cameraFrame.volumetricFog.localIntensity = math.lerp(BEAMS_LIT, BEAMS_DARK, (1 - studioLevel) / 0.9);

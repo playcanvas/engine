@@ -18,6 +18,7 @@ import {
     FILLMODE_FILL_WINDOW,
     FUNC_EQUAL,
     FUNC_NOTEQUAL,
+    ImageSky,
     Layer,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -30,7 +31,6 @@ import {
     createScript,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -75,8 +75,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -101,9 +100,12 @@ app.start();
 
 // Set the skybox, and the environment lighting, from the helipad environment atlas: a prefiltered
 // texture in the RGBP encoding
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
-app.scene.skyboxIntensity = 0.7;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.7;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.7;
+app.scene.background.setBlurLevel(1);
 
 ////////////////////////////////
 // Script to rotate the scene //

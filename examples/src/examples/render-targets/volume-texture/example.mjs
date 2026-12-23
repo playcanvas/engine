@@ -21,13 +21,13 @@ import {
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
     FILTER_LINEAR_MIPMAP_LINEAR,
+    ImageSky,
     Mat4,
     Mesh,
     MeshInstance,
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
-    Quat,
     RESOLUTION_AUTO,
     RenderTarget,
     SEMANTIC_POSITION,
@@ -43,7 +43,6 @@ import {
     drawQuadWithShader,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets
@@ -85,14 +84,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [
-    featureTextureAssets,
-    featureGltfAssets,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -123,9 +115,12 @@ data.set('settings', {
 });
 
 // image based lighting only, no lights
-app.scene.skyboxMip = 3;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, -70, 0);
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.sky = sky;
+app.scene.background.rotation.setFromEulerAngles(0, -70, 0);
+app.scene.background.setBlurLevel(3);
 
 // the terrain
 const terrain = assets.terrain.resource.instantiateRenderEntity();

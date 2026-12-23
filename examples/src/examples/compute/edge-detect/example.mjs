@@ -23,6 +23,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     FILTER_LINEAR,
+    ImageSky,
     Layer,
     MiniStats,
     NullGraphicsDevice,
@@ -39,7 +40,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -90,8 +90,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -144,8 +143,10 @@ app.start();
 const miniStats = new MiniStats(app, MiniStats.getDefaultOptions(['compute']));
 
 // Set up environment lighting
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxMip = 1;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(1);
 
 // Create a directional light
 const light = new Entity('light');

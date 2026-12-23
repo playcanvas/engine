@@ -20,6 +20,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
@@ -32,8 +33,6 @@ import {
     Vec2,
     Vec3,
     createGraphicsDevice,
-    featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -71,14 +70,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -102,8 +94,8 @@ app.start();
 
 // the room is closed, so the environment is only there to fill the shadows with some ambient light
 const envIntensity = 0.1;
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxIntensity = envIntensity;
+app.scene.environment.sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.intensity = envIntensity;
 app.scene.exposure = 1;
 
 /**
@@ -300,5 +292,5 @@ app.on('update', () => {
     // both setters ignore a value they already hold, so these need no change tracking
     spot.enabled = data.get('data.spot');
     omni.enabled = data.get('data.omni');
-    app.scene.skyboxIntensity = data.get('data.env');
+    app.scene.environment.intensity = data.get('data.env');
 });

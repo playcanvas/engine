@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -22,7 +23,6 @@ import {
     WorldClustersDebug,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -65,14 +65,7 @@ createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
 
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -113,9 +106,12 @@ data.set('settings', {
 });
 
 // Setup skydome as ambient light
-app.scene.skyboxMip = 3;
-app.scene.skyboxIntensity = 0.1;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.1;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.1;
+app.scene.background.setBlurLevel(3);
 
 // Adjust default clustered lighting parameters to handle many lights
 const lighting = app.scene.lighting;

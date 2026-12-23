@@ -19,6 +19,7 @@ import {
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
     Gizmo,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -33,7 +34,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -70,8 +70,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -107,8 +106,10 @@ app.start();
 // Renderer for the tree edit handles, colored per handle as they are drawn
 const wire = new WireRenderer(app);
 
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxMip = 1;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(1);
 app.scene.exposure = 1.5;
 
 // streamed LOD settings (matching the World example)

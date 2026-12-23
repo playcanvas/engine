@@ -16,6 +16,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
@@ -28,7 +29,6 @@ import {
     featureBackground,
     featureCubemapAssets,
     featureGltfAssets,
-    featureLegacySky,
     featureLightmapper,
     featureLights,
     featureRender,
@@ -77,8 +77,7 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureCubemapAssets,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -102,9 +101,12 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup skydome - this is the main source of ambient light
-app.scene.skyboxMip = 3;
-app.scene.skyboxIntensity = 0.6;
-app.scene.envAtlas = assets.helipad.resource;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.6;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.6;
+app.scene.background.setBlurLevel(3);
 
 // If skydome cubemap is disabled using HUD, a constant ambient color is used instead
 app.scene.ambientLight = new Color(0.1, 0.3, 0.4);
@@ -226,7 +228,8 @@ data.on('*:set', (/** @type {string} */ path, value) => {
     if (pathArray[1] === 'ambient') {
         if (pathArray[2] === 'cubemap') {
             // Enable / disable cubemap
-            app.scene.envAtlas = value ? assets.helipad.resource : null;
+            app.scene.environment.sky = value ? sky : null;
+            app.scene.background.sky = value ? sky : null;
         } else if (pathArray[2] === 'hemisphere') {
             // Switch between smaller upper hemisphere and full sphere
             app.scene.ambientBakeSpherePart = value ? 0.4 : 1;

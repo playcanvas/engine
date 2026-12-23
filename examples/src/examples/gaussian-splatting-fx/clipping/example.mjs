@@ -21,6 +21,7 @@ import {
     Entity,
     FILLMODE_FILL_WINDOW,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
     Keyboard,
     Mat4,
     Mouse,
@@ -36,7 +37,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -78,8 +78,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -131,8 +130,10 @@ const wire = new WireRenderer(app);
 wire.color = Color.YELLOW;
 
 // Setup skydome
-app.scene.envAtlas = assets.envatlas.resource;
-app.scene.skyboxMip = 3;
+const sky = new ImageSky({ envLighting: assets.envatlas.resource });
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.setBlurLevel(3);
 app.scene.exposure = 1.5;
 
 // Add a custom varying stream: written once per splat by the vertex stage customization

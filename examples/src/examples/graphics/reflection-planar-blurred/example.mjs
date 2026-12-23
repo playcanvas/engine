@@ -7,6 +7,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LAYERID_DEPTH,
     Layer,
     NullGraphicsDevice,
@@ -18,7 +19,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureRender,
     featureScripts,
     featureTextureAssets
@@ -52,14 +52,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [
-    featureTextureAssets,
-    featureGltfAssets,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureGltfAssets, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -82,8 +75,11 @@ await new Promise((resolve) => {
 app.start();
 
 // Set up environment atlas for lighting
-app.scene.envAtlas = assets.envatlas.resource;
-app.scene.skyboxIntensity = 2;
+const sky = new ImageSky({ envLighting: assets.envatlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 2;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 2;
 
 // Get existing layers
 const worldLayer = app.scene.layers.getLayerByName('World');

@@ -9,6 +9,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Layer,
     Mat4,
     Mesh,
@@ -28,7 +29,6 @@ import {
     WireRenderer,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureTextureAssets
@@ -71,7 +71,7 @@ device.maxPixelRatio = Math.min(window.devicePixelRatio, 2);
 const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 
-createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground, featureLegacySky];
+createOptions.features = [featureTextureAssets, featureLights, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -98,9 +98,12 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.envAtlas = assets.helipad.resource;
-app.scene.skyboxIntensity = 1;
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.helipad.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 1;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 1;
+app.scene.background.setBlurLevel(2);
 
 /**
  * Helper function to create high polygon version of a sphere and sets up an entity to allow it to be added to the scene

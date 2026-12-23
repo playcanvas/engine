@@ -20,6 +20,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Mesh,
     MeshInstance,
     NullGraphicsDevice,
@@ -35,7 +36,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -80,8 +80,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -104,9 +103,12 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.envAtlas = assets.envAtlas.resource;
-app.scene.skyboxIntensity = 0.35;
-app.scene.skyboxMip = 2;
+const sky = new ImageSky({ envLighting: assets.envAtlas.resource });
+app.scene.environment.sky = sky;
+app.scene.environment.intensity = 0.35;
+app.scene.background.sky = sky;
+app.scene.background.intensity = 0.35;
+app.scene.background.setBlurLevel(2);
 app.scene.exposure = 0.9;
 
 const terrainSize = 200;
