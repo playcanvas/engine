@@ -1164,10 +1164,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
         const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
-        // GLSL ES 3.00 requires highp support in both vertex and fragment shaders
-        this.precision = 'highp';
-        this.maxPrecision = 'highp';
-
         // Query parameter values from the WebGL context
         this.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
         this.maxCubeMapSize = gl.getParameter(gl.MAX_CUBE_MAP_TEXTURE_SIZE);

@@ -592,8 +592,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         const limits = this.wgpu?.limits;
         this.limits = limits;
 
-        this.precision = 'highp';
-        this.maxPrecision = 'highp';
         this.maxSamples = 4;
         this.maxTextures = limits.maxSampledTexturesPerShaderStage;
         this.maxTextureSize = limits.maxTextureDimension2D;

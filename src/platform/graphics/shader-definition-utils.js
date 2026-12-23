@@ -16,6 +16,18 @@ import {
 // the version directive of a GLSL shader
 const glslVersion = '#version 300 es\n';
 
+// the default precision of a GLSL shader. GLSL ES 3.00 requires highp support in both vertex and
+// fragment shaders
+const glslPrecision = `
+            precision highp float;
+            precision highp int;
+            precision highp usampler2D;
+            precision highp isampler2D;
+            precision highp sampler2DShadow;
+            precision highp samplerCubeShadow;
+            precision highp sampler2DArray;
+        `;
+
 const _attrib2Semantic = {
     vertex_position: SEMANTIC_POSITION,
     vertex_normal: SEMANTIC_NORMAL,
@@ -189,7 +201,7 @@ class ShaderDefinitionUtils {
             vertCode = `${glslVersion +
                 getDefines(vertexHeader, true, options) +
                 vertexDefinesCode +
-                ShaderDefinitionUtils.precisionCode(device)}
+                glslPrecision}
                 ${shared}
                 ${ShaderDefinitionUtils.getShaderNameCode(name)}
                 ${options.vertexCode}`;
@@ -201,7 +213,7 @@ class ShaderDefinitionUtils {
                 glslVersion +
                 getDefines(fragmentHeader, false, options) +
                 fragmentDefinesCode +
-                ShaderDefinitionUtils.precisionCode(device)}
+                glslPrecision}
                 ${shared}
                 ${ShaderDefinitionUtils.getShaderNameCode(name)}
                 ${options.fragmentCode}`;
@@ -297,36 +309,6 @@ class ShaderDefinitionUtils {
     // SpectorJS integration
     static getShaderNameCode(name) {
         return `#define SHADER_NAME ${name}\n`;
-    }
-
-    static precisionCode(device, forcePrecision) {
-
-        if (forcePrecision && forcePrecision !== 'highp' && forcePrecision !== 'mediump' && forcePrecision !== 'lowp') {
-            forcePrecision = null;
-        }
-
-        if (forcePrecision) {
-            if (forcePrecision === 'highp' && device.maxPrecision !== 'highp') {
-                forcePrecision = 'mediump';
-            }
-            if (forcePrecision === 'mediump' && device.maxPrecision === 'lowp') {
-                forcePrecision = 'lowp';
-            }
-        }
-
-        const precision = forcePrecision ? forcePrecision : device.precision;
-
-        const code = `
-            precision ${precision} float;
-            precision ${precision} int;
-            precision ${precision} usampler2D;
-            precision ${precision} isampler2D;
-            precision ${precision} sampler2DShadow;
-            precision ${precision} samplerCubeShadow;
-            precision ${precision} sampler2DArray;
-        `;
-
-        return code;
     }
 
     /**
