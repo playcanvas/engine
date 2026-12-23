@@ -96,7 +96,6 @@ class NullGraphicsDevice extends GraphicsDevice {
         this.maxPixelRatio = 1;
         this.maxAnisotropy = 16;
         this.usesMeshBindGroups = false;
-        this.supportsAreaLights = true;
         this.supportsGpuParticles = false;
         this.textureFloatRenderable = true;
         this.textureHalfFloatRenderable = true;

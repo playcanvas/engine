@@ -8,7 +8,7 @@ describe('LightingParams', function () {
 
     describe('area light shapes', function () {
 
-        const create = (dirtyLightsFnc = () => {}) => new LightingParams(true, 4096, dirtyLightsFnc);
+        const create = (dirtyLightsFnc = () => {}) => new LightingParams(4096, dirtyLightsFnc);
 
         it('supports all area light shapes by default', function () {
             const params = create();
