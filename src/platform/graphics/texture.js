@@ -614,7 +614,9 @@ class Texture {
      * - The content rendered to the texture, or copied to it by {@link Texture#copy}.
      *
      * Setting this to false drops the copy, and the owner of the texture writes all of its content
-     * again when it is created again.
+     * again when it is created again. The exporters, such as {@link GltfExporter} and
+     * {@link UsdzExporter}, read the images of the textures they export from the copy, so a
+     * texture without it is exported without its image.
      *
      * @type {boolean}
      */
