@@ -385,7 +385,11 @@ const collectImports = (source, file) => {
 
     for (const node of ast.body) {
         const name = node.source?.value;
-        if (name?.startsWith('.')) {
+        if (!name) {
+            continue;
+        }
+
+        if (name.startsWith('.')) {
             const resolved = path.resolve(path.dirname(file), name);
             imports.push(path.extname(resolved) ? resolved : `${resolved}.js`);
         }
