@@ -87,8 +87,6 @@ class NullGraphicsDevice extends GraphicsDevice {
     initDeviceCaps() {
 
         this.disableParticleSystem = true;
-        this.precision = 'highp';
-        this.maxPrecision = 'highp';
         this.maxSamples = 4;
         this.maxTextures = 16;
         this.maxTextureSize = 4096;

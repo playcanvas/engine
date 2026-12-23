@@ -260,15 +260,6 @@ class GraphicsDevice extends EventHandler {
     maxColorAttachments = 1;
 
     /**
-     * The highest shader precision supported by this graphics device. Can be 'highp', 'mediump' or
-     * 'lowp'.
-     *
-     * @type {string}
-     * @readonly
-     */
-    precision;
-
-    /**
      * The number of hardware anti-aliasing samples used by the frame buffer.
      *
      * @readonly
@@ -1394,6 +1385,15 @@ class GraphicsDevice extends EventHandler {
      */
     get extStandardDerivatives() {
         Debug.removed('GraphicsDevice#extStandardDerivatives is removed, as it is always true.');
+        return undefined;
+    }
+
+    /**
+     * @deprecated Always returns 'highp'.
+     * @ignore
+     */
+    get precision() {
+        Debug.removed('GraphicsDevice#precision is removed, as it is always \'highp\'. Use highp in the shader code instead.');
         return undefined;
     }
     // #endif
