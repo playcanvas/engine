@@ -64,11 +64,11 @@ class CoreExporter {
     }
 
     /**
-     * Converts a texture to a canvas, from the image its CPU copy holds. A texture without one, or
-     * whose copy holds typed array data, gives no canvas.
+     * Converts a texture to a canvas: directly from the image its CPU copy holds, or otherwise, for
+     * a texture without a CPU copy, or whose copy holds typed array data or a compressed format, by
+     * rendering the texture to a render target and reading its pixels back.
      *
-     * TODO: embed the original file of an asset texture, or read the texture back, see the texture
-     * data API (#10119).
+     * TODO: embed the original file of an asset texture, see the texture data API (#10119).
      *
      * @param {Texture} texture - The source texture to be converted.
      * @param {object} options - Object for passing optional arguments.
