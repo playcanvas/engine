@@ -31,7 +31,7 @@ describe('PlaceholderTextures', function () {
     const one = name => [{ name }];
 
     // the texel of a placeholder, in the range 0..1
-    const texel = texture => Array.from(texture.getCpuLevel(0)).map(c => c / 255);
+    const texel = texture => Array.from(texture.getSource()).map(c => c / 255);
 
     // the exact sRGB transfer, as the GPU and the decode functions of the shader chunks apply it
     const srgbToLinear = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -124,7 +124,7 @@ describe('PlaceholderTextures', function () {
             expect(roughness.format).to.equal(PIXELFORMAT_SRGBA8);
 
             // stored gamma encoded, sampled as the linear placeholder stores it
-            expect(Array.from(roughness.getCpuLevel(0))).to.eql([188, 188, 188, 255]);
+            expect(Array.from(roughness.getSource())).to.eql([188, 188, 188, 255]);
             for (const c of sampled(roughness)) {
                 expect(c).to.be.closeTo(128 / 255, 0.005);
             }
@@ -139,7 +139,7 @@ describe('PlaceholderTextures', function () {
         it('samples the color of the default texel in the maps decoding a color', function () {
             // the hardware decodes the color the shader decodes from the texel of a linear texture
             const diffuse = placeholders.get(one('diffuseMap'), true, TEXTURETYPE_DEFAULT);
-            expect(Array.from(diffuse.getCpuLevel(0))).to.eql([128, 128, 128, 255]);
+            expect(Array.from(diffuse.getSource())).to.eql([128, 128, 128, 255]);
             for (const c of sampled(diffuse)) {
                 expect(c).to.be.closeTo(srgbToLinear(128 / 255), 0.005);
             }
@@ -160,7 +160,7 @@ describe('PlaceholderTextures', function () {
 
     describe('a texture referenced by several parameters', function () {
 
-        const texelOf = maps => Array.from(placeholders.get(maps, false, TEXTURETYPE_DEFAULT).getCpuLevel(0));
+        const texelOf = maps => Array.from(placeholders.get(maps, false, TEXTURETYPE_DEFAULT).getSource());
 
         it('shows the color of each parameter in the channel it samples', function () {
             // a texture packing occlusion, roughness and metalness into its channels

@@ -132,7 +132,8 @@ const maxSplats = gridSize ** 3;
 const container = new GSplatContainer(device, maxSplats, format);
 
 // Fill data texture (RGBA8: RGB=normalized position 0-1, A=brightness 0-1)
-const textureData = container.getTexture('data').lock();
+const dataTexture = container.getTexture('data');
+const textureData = new Uint8Array(dataTexture.width * dataTexture.height * 4);
 // Fill centers array for sorting (Float32Array with xyz per splat)
 const centers = container.centers;
 
@@ -176,7 +177,7 @@ for (let x = 0; x < gridSize; x++) {
     }
 }
 
-container.getTexture('data').unlock();
+dataTexture.write(textureData);
 
 // Set bounding box for culling
 const halfSize = (gridSize / 2) * 0.5;

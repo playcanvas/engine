@@ -183,12 +183,12 @@ const createFallbackTexture = () => {
 // Start with fallback texture, then switch to HTML source once the paint record is ready
 const fallbackCanvas = createFallbackTexture();
 if (fallbackCanvas) {
-    htmlTexture.setSource(fallbackCanvas);
+    htmlTexture.write(fallbackCanvas);
 }
 
 const onPaintUpload = () => {
     if (!app.graphicsDevice) return;
-    htmlTexture.upload();
+    htmlTexture.write(/** @type {any} */ (htmlElement));
 };
 
 app.on('destroy', () => {
@@ -199,19 +199,10 @@ app.on('destroy', () => {
 });
 
 if (device.supportsHtmlTextures) {
-    // The browser must paint the HTML element before it can be uploaded.
-    // Wait for the 'paint' event, then set the HTML element as the texture source.
-    canvas.addEventListener(
-        'paint',
-        () => {
-            htmlTexture.setSource(/** @type {any} */ (htmlElement));
-        },
-        { once: true }
-    );
-    canvas.requestPaint();
-
-    // Re-upload the texture whenever the browser repaints the HTML children
+    // The browser must paint the HTML element before it can be written to the texture.
+    // Write the HTML element to the texture whenever the browser repaints the HTML children.
     canvas.addEventListener('paint', onPaintUpload);
+    canvas.requestPaint();
 } else {
     console.warn('HTML textures are not supported - using canvas fallback');
 }

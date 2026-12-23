@@ -371,8 +371,7 @@ app.on('update', (dt) => {
             textures.push(texture);
 
             // Ensure texture is uploaded (actual VRAM is allocated)
-            texture.lock();
-            texture.unlock();
+            texture.write(new Uint8Array(64 * 64 * 4));
 
             if (!app.graphicsDevice.isWebGPU) {
                 // @ts-ignore engine-tsd

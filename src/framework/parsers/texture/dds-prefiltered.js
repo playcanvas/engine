@@ -82,7 +82,7 @@ const renderAtlasFromData = (source, type, atlas) => {
             width: source.width >> i,
             height: source.height >> i,
             format: source.format,
-            levels: [source.getCpuLevel(i)],
+            levels: [[0, 1, 2, 3, 4, 5].map(face => source.getSource({ mipLevel: i, face }))],
             addressU: ADDRESS_CLAMP_TO_EDGE,
             addressV: ADDRESS_CLAMP_TO_EDGE,
             // generate mipmaps on the top level only

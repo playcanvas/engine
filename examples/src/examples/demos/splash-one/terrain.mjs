@@ -1406,7 +1406,6 @@ const createNoiseTexture = (device, seed) => {
         anisotropy: 8,
         levels: [pixels]
     });
-    texture.upload();
     return texture;
 };
 
@@ -1508,7 +1507,6 @@ const createWaveTexture = (device, seed) => {
         anisotropy: 8,
         levels: [pixels]
     });
-    texture.upload();
     return texture;
 };
 

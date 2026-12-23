@@ -105,7 +105,7 @@ const createTexture = (name, draw, srgb) => {
         addressV: ADDRESS_REPEAT,
         srgb
     });
-    texture.setSource(source);
+    texture.write(source);
     return texture;
 };
 

@@ -110,8 +110,10 @@ const spacing = 1.4;
 const height = 1.5;
 
 const container = new GSplatContainer(device, angles.length, format);
-const centerData = container.getTexture('dataCenter').lock();
-const colorData = container.getTexture('dataColor').lock();
+const centerTexture = container.getTexture('dataCenter');
+const colorTexture = container.getTexture('dataColor');
+const centerData = new Float32Array(centerTexture.width * centerTexture.height * 4);
+const colorData = new Float32Array(colorTexture.width * colorTexture.height * 4);
 const centers = container.centers;
 
 angles.forEach((angle, i) => {
@@ -121,8 +123,8 @@ angles.forEach((angle, i) => {
     centers.set([x, height, 0], i * 3);
 });
 
-container.getTexture('dataCenter').unlock();
-container.getTexture('dataColor').unlock();
+centerTexture.write(centerData);
+colorTexture.write(colorData);
 container.aabb = new BoundingBox(new Vec3(0, height, 0), new Vec3(5, 1, 1));
 
 const splat = new Entity('needles');

@@ -177,7 +177,7 @@ const imageTexture = new Texture(device, {
     format: PIXELFORMAT_SRGBA8,
     mipmaps: false
 });
-imageTexture.setSource(source);
+imageTexture.write(source);
 
 // Draw each texture on every frame its preview should be visible.
 const textures = new TextureRenderer(app);

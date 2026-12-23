@@ -206,7 +206,7 @@ const createCanvasMaterial = (source) => {
         addressU: ADDRESS_CLAMP_TO_EDGE,
         addressV: ADDRESS_CLAMP_TO_EDGE
     });
-    texture.setSource(source);
+    texture.write(source);
 
     const material = new StandardMaterial();
     material.useLighting = false;
@@ -506,7 +506,7 @@ function drawLabels() {
     ctx.font = `600 64px ${FONT}`;
     ctx.fillText(showJoints ? 'Show hands' : 'Show joints', 256, 58);
     ctx.fillText('Clear', 768, 58);
-    labelsMaterial.texture.upload();
+    labelsMaterial.texture.write(labels.canvas);
 }
 drawLabels();
 
@@ -657,7 +657,7 @@ const drawPanel = () => {
     ctx.font = `28px ${FONT}`;
     wrapText(ctx, status, 56, y + 24, 912, 40);
 
-    panelMaterial.texture.upload();
+    panelMaterial.texture.write(panel.canvas);
 };
 
 /**

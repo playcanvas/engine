@@ -196,6 +196,7 @@ const colorTexture = new Texture(device, {
     addressU: ADDRESS_CLAMP_TO_EDGE,
     addressV: ADDRESS_CLAMP_TO_EDGE
 });
+const colorData = new Float32Array(GRID_SIZE * GRID_SIZE * 4);
 
 // Pre-compute random base hues for each component (0 to 1)
 const baseHues = new Float32Array(GRID_SIZE * GRID_SIZE);
@@ -326,7 +327,6 @@ app.on('update', (dt) => {
     currentTime += dt;
 
     // Animate color texture using HSL hue rotation for saturated colors
-    const colorData = colorTexture.lock();
     const hueShift = currentTime * 0.1; // Rotate hue over time
     for (let i = 0; i < GRID_SIZE * GRID_SIZE; i++) {
         const hue = (baseHues[i] + hueShift) % 1.0;
@@ -335,7 +335,7 @@ app.on('update', (dt) => {
         colorData[i * 4 + 1] = rgb[1] * 2.0;
         colorData[i * 4 + 2] = rgb[2] * 2.0;
     }
-    colorTexture.unlock();
+    colorTexture.write(colorData);
 
     // stats
     data.set('data.stats.gsplats', app.stats.frame.gsplats.toLocaleString());

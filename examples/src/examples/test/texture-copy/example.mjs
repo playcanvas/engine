@@ -112,14 +112,17 @@ function createTexture(name, size, mipmaps) {
  * @param {number[]} rgba - The color, 4 values 0-255.
  */
 function fillLevel(texture, level, rgba) {
-    const data = texture.lock({ level });
+    const width = Math.max(1, texture.width >> level);
+    const height = Math.max(1, texture.height >> level);
+    const data = new Uint8Array(width * height * 4);
     for (let i = 0; i < data.length; i += 4) {
         data[i] = rgba[0];
         data[i + 1] = rgba[1];
         data[i + 2] = rgba[2];
         data[i + 3] = rgba[3];
     }
-    texture.unlock();
+    // mip level 0 is written without a mip level, which generates the mipmaps from it
+    texture.write(data, level > 0 ? { mipLevel: level } : {});
 }
 
 /**
@@ -130,7 +133,7 @@ function fillLevel(texture, level, rgba) {
  * @param {number[][]} colors - Four RGBA colors for TL, TR, BL, BR quadrants.
  */
 function fillQuadrants(texture, size, colors) {
-    const data = texture.lock({ level: 0 });
+    const data = new Uint8Array(size * size * 4);
     const half = size / 2;
     for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
@@ -142,7 +145,7 @@ function fillQuadrants(texture, size, colors) {
             data[o + 3] = colors[q][3];
         }
     }
-    texture.unlock();
+    texture.write(data);
 }
 
 // Create a 2D screen for displaying the textures
@@ -274,7 +277,6 @@ const YELLOW = [230, 220, 40, 255];
     const size = 64;
     const src = createTexture('quads-src', size, false);
     fillQuadrants(src, size, [RED, GREEN, BLUE, YELLOW]);
-    src.upload();
     const dst = createTexture('quads-dst', size, false);
     const expected = await src.read({ width: size, height: size, immediate: true });
     await runRow('procedural, full copy', src, dst, {}, expected, size, size);
@@ -287,7 +289,6 @@ const YELLOW = [230, 220, 40, 255];
     const size = 64;
     const src = createTexture('mips-src', size, true);
     fillQuadrants(src, size, [RED, GREEN, BLUE, YELLOW]);
-    src.upload();
     const mip1Size = size >> 1;
     const dst = createTexture('mips-dst', mip1Size, false);
     const expected = await src.read({ width: mip1Size, height: mip1Size, mipLevel: 1, immediate: true });
@@ -299,11 +300,9 @@ const YELLOW = [230, 220, 40, 255];
     const size = 64;
     const src = createTexture('subrect-src', size, false);
     fillQuadrants(src, size, [RED, GREEN, BLUE, YELLOW]);
-    src.upload();
     const dst = createTexture('subrect-dst', size, false);
     // pre-fill dest with a flat background so the copied region is visible
     fillLevel(dst, 0, [60, 60, 60, 255]);
-    dst.upload();
     const half = size / 2;
     // Build expected: gray background with the source's top-left (RED) quadrant placed at (32,32)
     const expected = new Uint8Array(size * size * 4);

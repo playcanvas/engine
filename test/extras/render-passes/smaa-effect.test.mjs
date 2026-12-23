@@ -76,8 +76,8 @@ describe('SmaaEffect', function () {
         it('fills the lookup textures of the effect once decoded', async function () {
             await smaa._lookupReady;
             const { area, search } = await getSmaaLookupData();
-            expect(Array.from(smaa._areaTexture.getCpuLevel(0))).to.deep.equal(Array.from(area));
-            expect(Array.from(smaa._searchTexture.getCpuLevel(0))).to.deep.equal(Array.from(search));
+            expect(Array.from(smaa._areaTexture.getSource())).to.deep.equal(Array.from(area));
+            expect(Array.from(smaa._searchTexture.getSource())).to.deep.equal(Array.from(search));
         });
 
         it('leaves the lookup textures of an effect destroyed before they are decoded alone', async function () {

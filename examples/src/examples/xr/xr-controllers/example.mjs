@@ -183,7 +183,7 @@ const readoutTexture = new Texture(device, {
     addressU: ADDRESS_CLAMP_TO_EDGE,
     addressV: ADDRESS_CLAMP_TO_EDGE
 });
-readoutTexture.setSource(readoutCanvas);
+readoutTexture.write(readoutCanvas);
 
 // the panel shows the canvas as it is, unlit, and see-through where the canvas is
 const readoutMaterial = new StandardMaterial();
@@ -475,7 +475,7 @@ const drawReadout = () => {
     drawColumn('Left', active ? sourceIn('left') : undefined, COLUMN_X[0]);
     drawColumn('Right', active ? sourceIn('right') : undefined, COLUMN_X[1]);
 
-    readoutTexture.upload();
+    readoutTexture.write(readoutCanvas);
 };
 
 // The readout is drawn again only when something on it changes: these are the values it shows

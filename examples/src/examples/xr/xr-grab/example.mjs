@@ -229,7 +229,7 @@ const createCanvasMaterial = (source) => {
         addressU: ADDRESS_CLAMP_TO_EDGE,
         addressV: ADDRESS_CLAMP_TO_EDGE
     });
-    texture.setSource(source);
+    texture.write(source);
 
     const material = new StandardMaterial();
     material.useLighting = false;
@@ -629,7 +629,7 @@ label.ctx.textBaseline = 'middle';
 label.ctx.fillStyle = '#26272b';
 label.ctx.font = `600 64px ${FONT}`;
 label.ctx.fillText('Reset', 256, 58);
-labelMaterial.texture.upload();
+labelMaterial.texture.write(label.canvas);
 
 // ----- Grabbing -----
 
@@ -1429,7 +1429,7 @@ const wrapText = (ctx, text, x, y, width, lineHeight) => {
     ]) {
         y = wrapText(ctx, text, 56, y, 912, 44) + 16;
     }
-    panelMaterial.texture.upload();
+    panelMaterial.texture.write(panel.canvas);
 }
 
 // ----- Each frame -----

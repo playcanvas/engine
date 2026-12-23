@@ -342,15 +342,14 @@ updatePanel();
 // When HTML-in-Canvas is available, the HTML panel is appended as a child of
 // the canvas and captured into a GPU texture (texElementSubImage2D on WebGL,
 // drawElementImageToTexture on WebGPU). The browser fires a "paint" event
-// whenever the panel's visual content changes; we respond by re-uploading the
-// texture. The first paint uses setSource() to bind the element, subsequent
-// paints just call upload().
+// whenever the panel's visual content changes; we respond by writing the
+// element to the texture again.
 /** @type {Texture|null} */
 let panelTexture = null;
 
 const onPaintUpload = () => {
     if (!app.graphicsDevice || !panelTexture) return;
-    panelTexture.upload();
+    panelTexture.write(/** @type {any} */ (htmlPanel));
 };
 
 app.on('destroy', () => {
@@ -371,15 +370,8 @@ if (supportsHtmlInCanvas) {
         name: 'panelTexture'
     });
 
-    canvas.addEventListener(
-        'paint',
-        () => {
-            panelTexture.setSource(/** @type {any} */ (htmlPanel));
-        },
-        { once: true }
-    );
-    canvas.requestPaint();
     canvas.addEventListener('paint', onPaintUpload);
+    canvas.requestPaint();
 } else {
     document.body.appendChild(htmlPanel);
 }

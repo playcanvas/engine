@@ -110,7 +110,7 @@ const atlas = new Texture(device, {
     addressU: ADDRESS_REPEAT,
     addressV: ADDRESS_REPEAT
 });
-atlas.setSource(atlasCanvas);
+atlas.write(atlasCanvas);
 
 /**
  * Creates a box mesh whose UV set N maps every face onto atlas cell N.

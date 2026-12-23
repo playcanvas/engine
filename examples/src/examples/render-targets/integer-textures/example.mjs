@@ -203,7 +203,7 @@ const outputShader = ShaderUtils.createShader(device, {
 const resetData = () => {
     // Loop through the pixels in the texture
     // and initialize them to either AIR, SAND or WALL
-    const sourceTextureData = sourceTexture.lock();
+    const sourceTextureData = new Uint8Array(sourceTexture.width * sourceTexture.height);
     for (let x = 0; x < sourceTexture.width; x++) {
         for (let y = 0; y < sourceTexture.height; y++) {
             const i = y * sourceTexture.width + x;
@@ -234,7 +234,7 @@ const resetData = () => {
             }
         }
     }
-    sourceTexture.unlock();
+    sourceTexture.write(sourceTextureData);
 };
 
 resetData();

@@ -361,7 +361,7 @@ class GSplatSpzResource extends GSplatResourceBase {
         // pack position + scale + rotation
         const { positions, scales, rotations, colors, alphas } = gsplatData;
         const packedTexture = this.streams.getTexture('packedTexture');
-        const packedData = packedTexture.lock();
+        const packedData = new Uint32Array(packedTexture.width * packedTexture.height * 4);
         for (let i = 0; i < numSplats; i++) {
             const p = i * 9;
             const s = i * 3;
@@ -371,18 +371,18 @@ class GSplatSpzResource extends GSplatResourceBase {
             packedData[i * 4 + 2] = positions[p + 6] | (positions[p + 7] << 8) | (positions[p + 8] << 16) | (scales[s + 2] << 24);
             packedData[i * 4 + 3] = rotations[r + 0] | (rotations[r + 1] << 8) | (rotations[r + 2] << 16) | (rotations[r + 3] << 24);
         }
-        packedTexture.unlock();
+        packedTexture.write(packedData);
 
         // color + alpha
         const colorTexture = this.streams.getTexture('colorTexture');
-        const colorData = colorTexture.lock();
+        const colorData = new Uint8Array(colorTexture.width * colorTexture.height * 4);
         for (let i = 0; i < numSplats; i++) {
             colorData[i * 4 + 0] = colors[i * 3 + 0];
             colorData[i * 4 + 1] = colors[i * 3 + 1];
             colorData[i * 4 + 2] = colors[i * 3 + 2];
             colorData[i * 4 + 3] = alphas[i];
         }
-        colorTexture.unlock();
+        colorTexture.write(colorData);
 
         // spherical harmonics - pack the quantized bytes 4 to a word, 16 to a texture. Note that
         // the source data can store more coefficients than the engine supports (SH degree 4), in
@@ -393,7 +393,7 @@ class GSplatSpzResource extends GSplatResourceBase {
             const usedBytes = SH_DIM_FOR_DEGREE[shBands] * 3;
             for (let t = 0; t < numShTextures; t++) {
                 const shTexture = this.streams.getTexture(`shTexture${t}`);
-                const shData = shTexture.lock();
+                const shData = new Uint32Array(shTexture.width * shTexture.height * 4);
                 for (let i = 0; i < numSplats; i++) {
                     const src = i * srcStride + t * 16;
                     for (let w = 0; w < 4; w++) {
@@ -405,7 +405,7 @@ class GSplatSpzResource extends GSplatResourceBase {
                         shData[i * 4 + w] = word;
                     }
                 }
-                shTexture.unlock();
+                shTexture.write(shData);
             }
         }
     }

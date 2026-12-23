@@ -166,7 +166,7 @@ const texture = new Texture(device, {
     addressU: ADDRESS_CLAMP_TO_EDGE,
     addressV: ADDRESS_CLAMP_TO_EDGE
 });
-texture.setSource(atlasCanvas);
+texture.write(atlasCanvas);
 const atlas = new TextureAtlas();
 atlas.texture = texture;
 /** @type {Record<string, { rect: Vec4, pivot: Vec2, border: Vec4 }>} */

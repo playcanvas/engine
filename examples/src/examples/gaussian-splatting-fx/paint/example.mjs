@@ -241,9 +241,7 @@ const createPaintableSplat = (name, asset, position, rotation, scale) => {
 
     // Zero-initialize the customColor texture (alpha=0 means not modified)
     const customColorTexture = gsplatComponent.getInstanceTexture('customColor');
-    const texData = customColorTexture.lock();
-    texData.fill(0);
-    customColorTexture.unlock();
+    customColorTexture.write(new Uint8Array(customColorTexture.width * customColorTexture.height * 4));
 
     // Use alpha blending: new color replaces old based on intensity (alpha)
 

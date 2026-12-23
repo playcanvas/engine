@@ -641,7 +641,7 @@ class GSplatGlyphRainShaderEffect extends GSplatShaderEffect {
         this._atlasKey = key;
         this._glyphCount = Math.max(glyphs.length, 1);
 
-        // a new canvas each time, as setting the same source again does not upload it
+        // draw the glyphs into a canvas of 8x8 cells
         const cellSize = 64;
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = cellSize * 8;
@@ -671,7 +671,7 @@ class GSplatGlyphRainShaderEffect extends GSplatShaderEffect {
             addressU: ADDRESS_CLAMP_TO_EDGE,
             addressV: ADDRESS_CLAMP_TO_EDGE
         });
-        this._atlas.setSource(canvas);
+        this._atlas.write(canvas);
     }
 
     updateEffect(effectTime, dt) {

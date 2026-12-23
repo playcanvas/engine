@@ -247,15 +247,13 @@ const setupEditableProcessors = (gsplatComponent) => {
     const visibleTexture = gsplatComponent.getInstanceTexture('splatVisible');
     const visibleData = new Uint8Array(visibleTexture.width * visibleTexture.height);
     visibleData.fill(255);
-    visibleTexture.lock().set(visibleData);
-    visibleTexture.unlock();
+    visibleTexture.write(visibleData);
 
     // Initialize splatSelection: none selected (0)
     const selectionTexture = gsplatComponent.getInstanceTexture('splatSelection');
     const selectionData = new Uint8Array(selectionTexture.width * selectionTexture.height);
     selectionData.fill(0);
-    selectionTexture.lock().set(selectionData);
-    selectionTexture.unlock();
+    selectionTexture.write(selectionData);
 
     // Create processors
     const selectionProc = new GSplatProcessor(
@@ -367,12 +365,12 @@ const createClonedSplat = (selectedData, aabbCenter) => {
         });
 
         // Fill remapping texture on CPU
-        const remapData = remapTexture.lock();
+        const remapData = new Uint32Array(dstTextureSize * dstTextureSize);
         remapData.fill(0xffffffff); // Mark all as "skip"
         for (let i = 0; i < mapping.srcIndices.length; i++) {
             remapData[mapping.destStartOffset + i] = mapping.srcIndices[i];
         }
-        remapTexture.unlock();
+        remapTexture.write(remapData);
 
         // Create processor to copy data from source to destination
         const copyProc = new GSplatProcessor(
@@ -633,8 +631,7 @@ const clearSelection = () => {
         if (selectionTexture) {
             const selectionData = new Uint8Array(selectionTexture.width * selectionTexture.height);
             selectionData.fill(0);
-            selectionTexture.lock().set(selectionData);
-            selectionTexture.unlock();
+            selectionTexture.write(selectionData);
             editable.component.workBufferUpdate = WORKBUFFER_UPDATE_ONCE;
         }
     }

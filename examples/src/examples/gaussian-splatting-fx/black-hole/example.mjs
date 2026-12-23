@@ -226,9 +226,12 @@ const createScene = (scale) => {
     const total = sources * 2 + Math.ceil(sources / 3);
 
     const container = new GSplatContainer(device, total, format);
-    const src = /** @type {Float32Array} */ (container.getTexture('bhSource').lock());
-    const look = /** @type {Float32Array} */ (container.getTexture('bhLook').lock());
-    const color = /** @type {Uint8Array} */ (container.getTexture('bhColor').lock());
+    const srcTexture = container.getTexture('bhSource');
+    const lookTexture = container.getTexture('bhLook');
+    const colorTexture = container.getTexture('bhColor');
+    const src = new Float32Array(srcTexture.width * srcTexture.height * 4);
+    const look = new Float32Array(lookTexture.width * lookTexture.height * 4);
+    const color = new Uint8Array(colorTexture.width * colorTexture.height * 4);
     const centers = container.centers;
 
     let n = 0;
@@ -325,9 +328,9 @@ const createScene = (scale) => {
         add(Math.hypot(x, zz) * dist, Math.atan2(zz, x), y * dist, KIND_NEBULA, 40 + rnd() * 90, 0.5 + rnd(), 0, c);
     }
 
-    container.getTexture('bhSource').unlock();
-    container.getTexture('bhLook').unlock();
-    container.getTexture('bhColor').unlock();
+    srcTexture.write(src);
+    lookTexture.write(look);
+    colorTexture.write(color);
     container.aabb = new BoundingBox(new Vec3(), new Vec3(2500, 2500, 2500));
     container.update(n);
     return container;
