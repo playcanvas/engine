@@ -52,6 +52,7 @@ class MeshLine {
 
         const mesh = Mesh.fromGeometry(app.graphicsDevice, new CylinderGeometry());
         const meshInstance = new MeshInstance(mesh, this._material);
+        meshInstance.cull = false;
 
         this.entity.addComponent('render', {
             meshInstances: [meshInstance],
