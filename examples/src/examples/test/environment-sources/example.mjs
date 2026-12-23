@@ -316,7 +316,7 @@ testMaterial.onUpdateShader = (options) => {
         shaderInfo =
             `reflection=${reflectionNames[lit.reflectionSource]} [${lit.reflectionEncoding ?? '-'}], ` +
             `ambient=${ambientNames[lit.ambientSource]} , ` +
-            `intensity ${lit.skyboxIntensity ? 'yes' : 'no'}, rotation ${lit.useCubeMapRotation ? 'yes' : 'no'}`;
+            `scene environment: reflection ${lit.useSceneReflections ? 'yes' : 'no'}, ambient ${lit.useSceneAmbient ? 'yes' : 'no'}`;
     }
     return options;
 };

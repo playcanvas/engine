@@ -237,26 +237,17 @@ class LitShaderOptions {
      */
     ambientSource = 'constant';
 
-    // TODO: add a test for if non skybox cubemaps have rotation (when this is supported) - for now
-    // assume no non-skybox cubemap rotation
+    /**
+     * If the reflections come from the scene environment, with its intensity and rotation, instead
+     * of the environment of the material.
+     */
+    useSceneReflections = false;
 
     /**
-     * Skybox intensity factor.
+     * If the ambient light comes from the scene environment, with its intensity and rotation,
+     * instead of the environment of the material.
      */
-    skyboxIntensity = 1.0;
-
-    /**
-     * If the rotation of the scene environment is applied, which is whenever the environment
-     * lighting comes from the scene.
-     */
-    useCubeMapRotation = false;
-
-    /**
-     * If the environment chunks sample the scene environment, published by the renderer as
-     * `scene_envAtlas` and `scene_skybox`, instead of the textures owned by the material
-     * (`texture_envAtlas`, `texture_cubeMap`).
-     */
-    useSceneEnv = false;
+    useSceneAmbient = false;
 
     /**
      * If the reflections of the scene environment are projected onto {@link Environment#projectionBox}.
@@ -264,14 +255,22 @@ class LitShaderOptions {
     useEnvironmentBox = false;
 
     /**
-     * The sky lighting the material, when its reflections or its ambient light come from a sky,
-     * see REFLECTIONSRC_SKY and AMBIENTSRC_SKY: the sky of the scene environment with
-     * {@link useSceneEnv}, otherwise the own sky of the material. Its shader key is part of the key
-     * of the options.
+     * The sky providing the reflections, with REFLECTIONSRC_SKY: the sky of the scene environment
+     * with {@link useSceneReflections}, otherwise the own sky of the material. Its shader key is
+     * part of the key of the options.
      *
      * @type {Sky|null}
      */
-    environmentSky = null;
+    reflectionSky = null;
+
+    /**
+     * The sky providing the ambient light, with AMBIENTSRC_SKY: the sky of the scene environment
+     * with {@link useSceneAmbient}, otherwise the own sky of the material. Its shader key is part
+     * of the key of the options.
+     *
+     * @type {Sky|null}
+     */
+    ambientSky = null;
 
     lightMapWithoutAmbient = false;
 

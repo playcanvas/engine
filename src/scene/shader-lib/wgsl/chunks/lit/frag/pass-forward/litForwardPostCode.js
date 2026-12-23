@@ -12,6 +12,11 @@ export default /* wgsl */`
     #include "environmentSkyPS"
 #endif
 
+// the sky providing the ambient light, when it is not the one providing the reflections
+#ifdef LIT_AMBIENT_SKY
+    #include "ambientSkyPS"
+#endif
+
 // ----- specular or reflections (also needed by refraction, which uses specularity) -----
 #if defined(LIT_SPECULAR_OR_REFLECTION) || defined(LIT_REFRACTION)
     #ifdef LIT_METALNESS

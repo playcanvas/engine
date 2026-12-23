@@ -64,6 +64,11 @@ class Sky {
     // functions read, each named with the `{SKY}` prefix, which the user of the sky defines, so a
     // sky can be included in several shaders under different names. The sky sets their values just
     // before they are read, through {@link setParameters} with the same prefix.
+    //
+    // A shader can include two skies, one providing the ambient light and the other the reflections.
+    // The functions above are then renamed in one of them, so they are declared by the chunk itself,
+    // not by a chunk it includes. Anything else it declares, and the defines it uses, need names no
+    // other sky has.
 
     /**
      * Whether the sky can be drawn, which it cannot without its content, such as its textures.

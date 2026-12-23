@@ -29,6 +29,7 @@ import { FEATURE_AREA_LIGHTS, FEATURE_LIGHTS, FEATURE_LOCAL_SHADOWS, hasFeature 
 /**
  * @import { GraphicsDevice } from '../../../platform/graphics/graphics-device.js'
  * @import { LitShaderOptions } from './lit-shader-options.js'
+ * @import { Sky } from '../../sky/sky.js'
  */
 
 const builtinAttributes = {
@@ -553,12 +554,12 @@ class LitShader {
         this.fDefineSet(options.enableGGXSpecular, 'LIT_GGX_SPECULAR');
         this.fDefineSet(options.useAnisotropy, 'LIT_ANISOTROPY');
         this.fDefineSet(options.useSpecularityFactor, 'LIT_SPECULARITY_FACTOR');
-        this.fDefineSet(options.useCubeMapRotation, 'CUBEMAP_ROTATION');
+        this.fDefineSet(options.useSceneReflections, 'LIT_SCENE_REFLECTIONS');
+        this.fDefineSet(options.useSceneAmbient, 'LIT_SCENE_AMBIENT');
         this.fDefineSet(options.occludeSpecularFloat, 'LIT_OCCLUDE_SPECULAR_FLOAT');
         this.fDefineSet(options.separateAmbient, 'LIT_SEPARATE_AMBIENT');
         this.fDefineSet(options.lightMapEnabled, 'LIT_LIGHTMAP');
         this.fDefineSet(options.dirLightMapEnabled, 'LIT_DIR_LIGHTMAP');
-        this.fDefineSet(options.skyboxIntensity > 0, 'LIT_SKYBOX_INTENSITY');
         this.fDefineSet(options.clusteredLightingShadowsEnabled, 'LIT_CLUSTERED_SHADOWS');
         this.fDefineSet(options.clusteredLightingAreaLightsEnabled, 'LIT_CLUSTERED_AREA_LIGHTS');
         this.fDefineSet(hasTBN, 'LIT_TBN');
@@ -592,22 +593,58 @@ class LitShader {
         this.fDefineSet(true, '{reflectionDecode}', ChunkUtils.decodeFunc(options.reflectionEncoding));
 
         // a cubemap reflected alone is owned by the scene or by the material, under different uniform names
-        this.fDefineSet(true, '{LIT_ENV_CUBEMAP}', options.useSceneEnv ? 'scene_skybox' : 'texture_cubeMap');
+        this.fDefineSet(true, '{LIT_ENV_CUBEMAP}', options.useSceneReflections ? 'scene_skybox' : 'texture_cubeMap');
 
-        // the sky lighting the material, whose chunk provides the ambient light and reflections lit
-        // by it: the sky of the scene environment, with its textures under the names the renderer
-        // sets, or the own sky of the material, with its textures set by the material
-        const environmentSky = options.environmentSky;
-        if (environmentSky) {
-            this.chunks.set('environmentSkyPS', environmentSky.getChunk(this.device, this.shaderLanguage) ?? '');
-            environmentSky.defines.forEach((value, name) => this.fDefineSet(true, name, value));
-            this.fDefineSet(true, 'LIT_ENVIRONMENT_SKY');
-            this.fDefineSet(true, 'SKY_LIGHTING');
-            this.fDefineSet(true, '{SKY}', options.useSceneEnv ? ENVIRONMENT_SKY_PREFIX : MATERIAL_SKY_PREFIX);
-        }
+        this._setupSkies();
 
         // lighting defines
         this._setupLightingDefines(hasAreaLights, options.clusteredLightingEnabled);
+    }
+
+    /**
+     * Adds the chunks of the skies providing the reflections and the ambient light: the sky of the
+     * scene environment, with its values under the names the renderer sets, the own sky of the
+     * material, with its values set by the material, or one for each.
+     */
+    _setupSkies() {
+        const { reflectionSky, ambientSky, useSceneReflections, useSceneAmbient } = this.options;
+        const sky = reflectionSky ?? ambientSky;
+        if (!sky) {
+            return;
+        }
+
+        const useScene = reflectionSky ? useSceneReflections : useSceneAmbient;
+        this.chunks.set('environmentSkyPS', this._addSky(sky));
+        this.fDefineSet(true, 'LIT_ENVIRONMENT_SKY');
+        this.fDefineSet(true, 'SKY_LIGHTING');
+        this.fDefineSet(true, '{SKY}', useScene ? ENVIRONMENT_SKY_PREFIX : MATERIAL_SKY_PREFIX);
+        this.fDefineSet(true, '{skyAmbient}', 'skyAmbient');
+
+        // each environment has one sky, so these are two skies when they are of two environments. Every
+        // sky defines the same functions, so those of the second one are renamed, and its prefix is
+        // replaced here, as a define has one value in the whole shader
+        if (reflectionSky && ambientSky && useSceneReflections !== useSceneAmbient) {
+            const prefix = useSceneAmbient ? ENVIRONMENT_SKY_PREFIX : MATERIAL_SKY_PREFIX;
+            this.chunks.set('ambientSkyPS', this._addSky(ambientSky)
+            .replaceAll('{SKY}', prefix)
+            .replace(/\bsky(Radiance|Ambient|Reflection)\b/g, `${prefix}Sky$1`));
+            this.fDefineSet(true, 'LIT_AMBIENT_SKY');
+            this.fDefineSet(true, '{skyAmbient}', `${prefix}SkyAmbient`);
+        }
+    }
+
+    /**
+     * Adds the defines of a sky, and returns its chunk.
+     *
+     * @param {Sky} sky - The sky.
+     * @returns {string} The chunk.
+     */
+    _addSky(sky) {
+        sky.defines.forEach((value, name) => {
+            Debug.assert(!this.fDefines.has(name) || this.fDefines.get(name) === value, `Two skies lighting a material need different values of the shader define [${name}].`, sky);
+            this.fDefineSet(true, name, value);
+        });
+        return sky.getChunk(this.device, this.shaderLanguage) ?? '';
     }
 
     preparePrepassPass() {
