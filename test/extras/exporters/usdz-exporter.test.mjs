@@ -4,6 +4,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { Mat3 } from '../../../src/core/math/mat3.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
+import { parseZipArchive } from '../../../src/core/zip-archive.js';
 import { UsdzExporter } from '../../../src/extras/exporters/usdz-exporter.js';
 import { Entity } from '../../../src/framework/entity.js';
 import {
@@ -110,6 +111,21 @@ describe('UsdzExporter', function () {
         }
         return xforms;
     };
+
+    it('stores the files uncompressed and aligned to 64 bytes, the root file first', async function () {
+        addRender(app.root, 'Body', createMesh());
+
+        const usdz = new Uint8Array(await new UsdzExporter().build(app.root));
+        const files = parseZipArchive(usdz.buffer);
+
+        expect(files).to.have.lengthOf(2);
+        expect(files[0].filename).to.equal('root.usda');
+        files.forEach(({ filename, compression, data }) => {
+            expect(compression, filename).to.equal('none');
+            expect(data.length, filename).to.be.above(0);
+            expect(data.byteOffset % 64, filename).to.equal(0);
+        });
+    });
 
     it('places a skinned mesh by its bones, not by the node it is on', async function () {
         // an FBX style rig: the armature turns and shrinks the mesh node, and the inverse bind

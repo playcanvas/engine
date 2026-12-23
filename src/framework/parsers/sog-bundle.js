@@ -1,4 +1,5 @@
 import { Debug } from '../../core/debug.js';
+import { parseZipArchive } from '../../core/zip-archive.js';
 import { getFetchCredentials } from '../../platform/net/http.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { GSplatResource } from '../../scene/gsplat/gsplat-resource.js';
@@ -13,89 +14,6 @@ import { checkSharedSogPalette, getSogTextureCache } from './sog-texture-cache.j
  * @import { Asset } from '../asset/asset.js'
  * @import { ResourceHandlerCallback } from '../handlers/handler.js'
  */
-
-/**
- * Parse an ArrayBuffer containing a zip archive.
- *
- * @param {ArrayBuffer} data - the file data
- * @returns {Array<{filename: string, compression: 'none' | 'deflate' | 'unknown', data: Uint8Array}>} the extracted files
- */
-const parseZipArchive = (data) => {
-    const dataView = new DataView(data);
-    const u16 = offset => dataView.getUint16(offset, true);
-    const u32 = offset => dataView.getUint32(offset, true);
-
-    // read the end of central directory record
-    const extractEocd = (offset) => {
-        return {
-            magic: u32(offset),
-            numFiles: u16(offset + 8),
-            cdSizeBytes: u32(offset + 12),
-            cdOffsetBytes: u32(offset + 16)
-        };
-    };
-
-    const extractCdr = (offset) => {
-        const filenameLength = u16(offset + 28);
-        const extraFieldLength = u16(offset + 30);
-        const fileCommentLength = u16(offset + 32);
-        return {
-            magic: u32(offset),
-            compressionMethod: u16(offset + 10),
-            compressedSizeBytes: u32(offset + 20),
-            uncompressedSizeBytes: u32(offset + 24),
-            lfhOffsetBytes: u32(offset + 42),
-            filename: new TextDecoder().decode(new Uint8Array(data, offset + 46, filenameLength)),
-            recordSizeBytes: 46 + filenameLength + extraFieldLength + fileCommentLength
-        };
-    };
-
-    // read a local file header
-    const extractLfh = (offset) => {
-        const filenameLength = u16(offset + 26);
-        const extraLength = u16(offset + 28);
-        return {
-            magic: u32(offset),
-            offsetBytes: offset + 30 + filenameLength + extraLength
-        };
-    };
-
-    // read the end of central directory record
-    const eocd = extractEocd(dataView.byteLength - 22);
-
-    if (eocd.magic !== 0x06054b50) {
-        throw new Error('Invalid zip file: EOCDR not found');
-    }
-
-    if (eocd.cdOffsetBytes === 0xffffffff || eocd.cdSizeBytes === 0xffffffff) {
-        throw new Error('Invalid zip file: Zip64 not supported');
-    }
-
-    // step over central directory records
-    const result = [];
-    let offset = eocd.cdOffsetBytes;
-    for (let i = 0; i < eocd.numFiles; i++) {
-        const cdr = extractCdr(offset);
-        if (cdr.magic !== 0x02014b50) {
-            throw new Error('Invalid zip file: CDR not found');
-        }
-
-        const lfh = extractLfh(cdr.lfhOffsetBytes);
-        if (lfh.magic !== 0x04034b50) {
-            throw new Error('Invalid zip file: LFH not found');
-        }
-
-        result.push({
-            filename: cdr.filename,
-            compression: { 0: 'none', 8: 'deflate' }[cdr.compressionMethod] ?? 'unknown',
-            data: new Uint8Array(data, lfh.offsetBytes, cdr.compressedSizeBytes)
-        });
-
-        offset += cdr.recordSizeBytes;
-    }
-
-    return result;
-};
 
 const inflate = async (compressed) => {
     const ds = new DecompressionStream('deflate-raw');
