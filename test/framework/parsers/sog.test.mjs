@@ -1,8 +1,8 @@
 import { expect } from 'chai';
-import { strToU8, zipSync } from 'fflate';
 import { restore, stub } from 'sinon';
 
 import { WasmModule } from '../../../src/core/wasm-module.js';
+import { createZipArchive } from '../../../src/core/zip-archive.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { SogBundleParser } from '../../../src/framework/parsers/sog-bundle.js';
 import { SogParser } from '../../../src/framework/parsers/sog.js';
@@ -30,6 +30,11 @@ const META = {
         files: ['sh0.webp']
     }
 };
+
+// a SOG bundle with only the meta, without the textures it refers to
+const createBundle = meta => createZipArchive([
+    { filename: 'meta.json', data: new TextEncoder().encode(JSON.stringify(meta)) }
+]);
 
 describe('SogParser', function () {
     let app;
@@ -116,7 +121,7 @@ describe('SogParser', function () {
 
     [SogParser, SogBundleParser].forEach((Parser) => {
         it(`${Parser.name} cancels a recovery wait when unloaded during its first load`, async function () {
-            const archive = zipSync({ 'meta.json': strToU8(JSON.stringify(META)) }, { level: 0 });
+            const archive = createBundle(META);
             const sog = new Asset('sog', 'gsplat', {
                 url: Parser === SogBundleParser ? 'assets/splats/test.sog' : META_URL,
                 contents: archive.buffer
@@ -172,7 +177,7 @@ describe('SogParser', function () {
 
         it(`${Parser.name} fails the load when a texture fails to load`, async function () {
             const meta = { ...META, blind: [{ files: ['blind_0.webp'], fields: [{ name: 'id', type: 'u8' }] }] };
-            const archive = zipSync({ 'meta.json': strToU8(JSON.stringify(meta)) }, { level: 0 });
+            const archive = createBundle(meta);
             const sog = new Asset('sog', 'gsplat', {
                 url: Parser === SogBundleParser ? 'assets/splats/test.sog' : META_URL,
                 contents: archive.buffer
@@ -207,7 +212,7 @@ describe('SogParser', function () {
         it(`${Parser.name} fails the load instead of hanging when the meta is malformed`, async function () {
             // the previous object shape of meta.blind
             const meta = { ...META, blind: { name: 'id', bytes: 1, files: ['blind.webp'] } };
-            const archive = zipSync({ 'meta.json': strToU8(JSON.stringify(meta)) }, { level: 0 });
+            const archive = createBundle(meta);
             const sog = new Asset('sog', 'gsplat', {
                 url: Parser === SogBundleParser ? 'assets/splats/test.sog' : META_URL,
                 contents: archive.buffer
