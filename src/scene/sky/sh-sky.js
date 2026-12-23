@@ -41,7 +41,7 @@ class ShSky extends Sky {
      * Creates a new ShSky.
      *
      * @param {ArrayLike<number>} coefficients - The 27 values of the 9 coefficients, as r, g, b of
-     * each, copied to {@link coefficients}.
+     * each, copied to {@link ShSky#coefficients}.
      */
     constructor(coefficients) {
         super();

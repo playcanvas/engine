@@ -48,8 +48,10 @@ class HemisphereSky extends Sky {
      * Creates a new HemisphereSky.
      *
      * @param {object} [options] - The colors of the sky, which are copied.
-     * @param {Color} [options.up] - The color straight up, see {@link up}. Defaults to white.
-     * @param {Color} [options.down] - The color straight down, see {@link down}. Defaults to black.
+     * @param {Color} [options.up] - The color straight up, see {@link HemisphereSky#up}. Defaults
+     * to white.
+     * @param {Color} [options.down] - The color straight down, see {@link HemisphereSky#down}.
+     * Defaults to black.
      */
     constructor({ up, down } = {}) {
         super();

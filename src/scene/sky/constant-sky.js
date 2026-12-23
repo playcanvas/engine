@@ -33,7 +33,8 @@ class ConstantSky extends Sky {
     /**
      * Creates a new ConstantSky.
      *
-     * @param {Color} [color] - The color of the sky, copied to {@link color}. Defaults to white.
+     * @param {Color} [color] - The color of the sky, copied to {@link ConstantSky#color}.
+     * Defaults to white.
      */
     constructor(color) {
         super();
