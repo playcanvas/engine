@@ -2,10 +2,8 @@ import { Debug } from '../../../core/debug.js';
 import {
     PIXELFORMAT_RGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT3, PIXELFORMAT_DXT5,
     PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_R32F, PIXELFORMAT_DEPTH,
-    PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RG11B10F, PIXELFORMAT_SRGBA8, PIXELFORMAT_ETC1,
-    PIXELFORMAT_ETC2_RGB, PIXELFORMAT_ETC2_RGBA, PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1,
-    PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1, PIXELFORMAT_ASTC_4x4, PIXELFORMAT_ATC_RGB,
-    PIXELFORMAT_ATC_RGBA, PIXELFORMAT_BGRA8, PIXELFORMAT_R8I, PIXELFORMAT_R8U, PIXELFORMAT_R16I, PIXELFORMAT_R16U,
+    PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RG11B10F, PIXELFORMAT_SRGBA8,
+    PIXELFORMAT_ETC2_RGB, PIXELFORMAT_ETC2_RGBA, PIXELFORMAT_ASTC_4x4, PIXELFORMAT_BGRA8, PIXELFORMAT_R8I, PIXELFORMAT_R8U, PIXELFORMAT_R16I, PIXELFORMAT_R16U,
     PIXELFORMAT_R32I, PIXELFORMAT_R32U, PIXELFORMAT_RG16I, PIXELFORMAT_RG16U, PIXELFORMAT_RG32I, PIXELFORMAT_RG32U,
     PIXELFORMAT_RG8I, PIXELFORMAT_RG8U, PIXELFORMAT_RGBA16I, PIXELFORMAT_RGBA16U, PIXELFORMAT_RGBA32I, PIXELFORMAT_RGBA32U,
     PIXELFORMAT_RGBA8I, PIXELFORMAT_RGBA8U, PIXELFORMAT_R16F, PIXELFORMAT_RG16F, PIXELFORMAT_R8, PIXELFORMAT_RG8,
@@ -22,13 +20,6 @@ import { TextureUtils } from '../texture-utils.js';
  * @import { Texture } from '../texture.js'
  * @import { WebglGraphicsDevice } from './webgl-graphics-device.js'
  */
-
-// formats which keep mutable storage, written whole by compressedTexImage2D: the compressed formats
-// whose extensions do not support compressedTexSubImage2D
-const mutableFormats = new Set([
-    PIXELFORMAT_ETC1,
-    PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1, PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1
-]);
 
 /**
  * A WebGL implementation of the Texture.
@@ -47,10 +38,10 @@ class WebglTexture {
     _glPixelType;
 
     /**
-     * True when the GL texture has mutable storage, which texImage* can specify again: for the
-     * formats texStorage* cannot allocate, and once the texture is written from a video or by an
-     * upload stream, see {@link WebglTexture#makeMutable}. Other textures have fixed-size storage,
-     * allocated by texStorage* and written by texSubImage*.
+     * True when the GL texture has mutable storage, which texImage* can specify again: once the
+     * texture is written from a video or by an upload stream, see {@link WebglTexture#makeMutable}.
+     * Other textures, including all compressed ones, have fixed-size storage, allocated by
+     * texStorage* and written by texSubImage*.
      *
      * @type {boolean}
      */
@@ -121,10 +112,6 @@ class WebglTexture {
 
         this._glTexture = gl.createTexture();
 
-        if (mutableFormats.has(texture._format)) {
-            this._mutable = true;
-        }
-
         this._glTarget = texture._cubemap ? gl.TEXTURE_CUBE_MAP :
             (texture._volume ? gl.TEXTURE_3D :
                 (texture.array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D));
@@ -190,26 +177,6 @@ class WebglTexture {
                 this._glFormat = gl.RGBA;
                 this._glInternalFormat = device.extCompressedTextureS3TC.COMPRESSED_RGBA_S3TC_DXT5_EXT;
                 break;
-            case PIXELFORMAT_ETC1:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = device.extCompressedTextureETC1.COMPRESSED_RGB_ETC1_WEBGL;
-                break;
-            case PIXELFORMAT_PVRTC_2BPP_RGB_1:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = device.extCompressedTexturePVRTC.COMPRESSED_RGB_PVRTC_2BPPV1_IMG;
-                break;
-            case PIXELFORMAT_PVRTC_2BPP_RGBA_1:
-                this._glFormat = gl.RGBA;
-                this._glInternalFormat = device.extCompressedTexturePVRTC.COMPRESSED_RGBA_PVRTC_2BPPV1_IMG;
-                break;
-            case PIXELFORMAT_PVRTC_4BPP_RGB_1:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = device.extCompressedTexturePVRTC.COMPRESSED_RGB_PVRTC_4BPPV1_IMG;
-                break;
-            case PIXELFORMAT_PVRTC_4BPP_RGBA_1:
-                this._glFormat = gl.RGBA;
-                this._glInternalFormat = device.extCompressedTexturePVRTC.COMPRESSED_RGBA_PVRTC_4BPPV1_IMG;
-                break;
             case PIXELFORMAT_ETC2_RGB:
                 this._glFormat = gl.RGB;
                 this._glInternalFormat = device.extCompressedTextureETC.COMPRESSED_RGB8_ETC2;
@@ -221,14 +188,6 @@ class WebglTexture {
             case PIXELFORMAT_ASTC_4x4:
                 this._glFormat = gl.RGBA;
                 this._glInternalFormat = device.extCompressedTextureASTC.COMPRESSED_RGBA_ASTC_4x4_KHR;
-                break;
-            case PIXELFORMAT_ATC_RGB:
-                this._glFormat = gl.RGB;
-                this._glInternalFormat = device.extCompressedTextureATC.COMPRESSED_RGB_ATC_WEBGL;
-                break;
-            case PIXELFORMAT_ATC_RGBA:
-                this._glFormat = gl.RGBA;
-                this._glInternalFormat = device.extCompressedTextureATC.COMPRESSED_RGBA_ATC_INTERPOLATED_ALPHA_WEBGL;
                 break;
             case PIXELFORMAT_BC6F:
                 this._glFormat = gl.RGB;
@@ -461,23 +420,12 @@ class WebglTexture {
             const depth = texture.volume ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) :
                 (texture.array ? texture.arrayLength : 1);
 
-            // compressed formats cannot be specified without data
-            const data = texture._compressed ? new Uint8Array(TextureUtils.calcLevelGpuSize(width, height, depth, texture.format)) : null;
-
             if (texture.volume || texture.array) {
-                if (texture._compressed) {
-                    gl.compressedTexImage3D(this._glTarget, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
-                } else {
-                    gl.texImage3D(this._glTarget, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, null);
-                }
+                gl.texImage3D(this._glTarget, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, null);
             } else {
                 for (let face = 0; face < faces; face++) {
                     const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + face : gl.TEXTURE_2D;
-                    if (texture._compressed) {
-                        gl.compressedTexImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, data);
-                    } else {
-                        gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, null);
-                    }
+                    gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, null);
                 }
             }
         }
@@ -539,33 +487,21 @@ class WebglTexture {
                 gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, mipLevel, x, y, layer, width, height, 1, this._glFormat, this._glPixelType, data);
             }
         } else if (texture.volume) {
-            if (full) {
-                if (compressed) {
-                    gl.compressedTexImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, data);
-                } else {
-                    gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, data);
-                }
+            if (compressed) {
+                gl.compressedTexSubImage3D(gl.TEXTURE_3D, mipLevel, x, y, z, width, height, depth, this._glInternalFormat, data);
+            } else if (full) {
+                gl.texImage3D(gl.TEXTURE_3D, mipLevel, this._glInternalFormat, width, height, depth, 0, this._glFormat, this._glPixelType, data);
             } else {
-                if (compressed) {
-                    gl.compressedTexSubImage3D(gl.TEXTURE_3D, mipLevel, x, y, z, width, height, depth, this._glInternalFormat, data);
-                } else {
-                    gl.texSubImage3D(gl.TEXTURE_3D, mipLevel, x, y, z, width, height, depth, this._glFormat, this._glPixelType, data);
-                }
+                gl.texSubImage3D(gl.TEXTURE_3D, mipLevel, x, y, z, width, height, depth, this._glFormat, this._glPixelType, data);
             }
         } else {
             const target = texture._cubemap ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer : gl.TEXTURE_2D;
-            if (full) {
-                if (compressed) {
-                    gl.compressedTexImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, data);
-                } else {
-                    gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, data);
-                }
+            if (compressed) {
+                gl.compressedTexSubImage2D(target, mipLevel, x, y, width, height, this._glInternalFormat, data);
+            } else if (full) {
+                gl.texImage2D(target, mipLevel, this._glInternalFormat, width, height, 0, this._glFormat, this._glPixelType, data);
             } else {
-                if (compressed) {
-                    gl.compressedTexSubImage2D(target, mipLevel, x, y, width, height, this._glInternalFormat, data);
-                } else {
-                    gl.texSubImage2D(target, mipLevel, x, y, width, height, this._glFormat, this._glPixelType, data);
-                }
+                gl.texSubImage2D(target, mipLevel, x, y, width, height, this._glFormat, this._glPixelType, data);
             }
         }
     }

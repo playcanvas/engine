@@ -1,13 +1,16 @@
 import { expect } from 'chai';
+import { stub } from 'sinon';
 
 import { KtxParser } from '../../../src/framework/parsers/texture/ktx.js';
-import { PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_ETC2_RGB, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8 } from '../../../src/platform/graphics/constants.js';
 
 const GL_RGB8 = 0x8051;
 const GL_RGBA8 = 0x8058;
 const GL_SRGB8 = 0x8C41;
 const GL_RGBA16F = 0x881A;
 const GL_RGB16F = 0x881B;
+const GL_ETC1_RGB8_OES = 0x8D64;
+const GL_COMPRESSED_RGB_PVRTC_4BPPV1_IMG = 0x8C00;
 
 /**
  * Creates a KTX file, whose bytes count up from 1 through all of its images, with the padding of
@@ -123,6 +126,24 @@ describe('KtxParser', function () {
         expect(format).to.equal(PIXELFORMAT_RGBA16F);
         expect(levels[0]).to.be.instanceOf(Uint16Array);
         expect(levels.map(level => Array.from(level))).to.deep.equal([texels(0, 6), texels(18, 1)]);
+    });
+
+    it('loads ETC1 data as ETC2', function () {
+        // a block of 4x4 texels is 8 bytes, as a row of two texels with four channels
+        const { format, levels } = new KtxParser().parse(createKtx({ format: GL_ETC1_RGB8_OES, channels: 4, width: 2, height: 1 }));
+        expect(format).to.equal(PIXELFORMAT_ETC2_RGB);
+        expect(Array.from(levels[0])).to.deep.equal([1, 2, 3, 4, 5, 6, 7, 8]);
+    });
+
+    it('rejects PVRTC data', function () {
+        const warn = stub(console, 'warn');
+        try {
+            const file = createKtx({ format: GL_COMPRESSED_RGB_PVRTC_4BPPV1_IMG, channels: 4, width: 2, height: 1 });
+            expect(new KtxParser().parse(file)).to.equal(null);
+            expect(warn.called).to.be.true;
+        } finally {
+            warn.restore();
+        }
     });
 
     [

@@ -11,11 +11,8 @@ import { BasisWorker } from './basis-worker.js';
 const getCompressionFormats = (device) => {
     return {
         astc: !!device.extCompressedTextureASTC,
-        atc: !!device.extCompressedTextureATC,
         dxt: !!device.extCompressedTextureS3TC,
-        etc1: !!device.extCompressedTextureETC1,
-        etc2: !!device.extCompressedTextureETC,
-        pvr: !!device.extCompressedTexturePVRTC
+        etc2: !!device.extCompressedTextureETC
     };
 };
 
@@ -154,8 +151,8 @@ class BasisClient {
 
 // defaults
 const defaultNumWorkers = 1;
-const defaultRgbPriority = ['etc2', 'etc1', 'astc', 'dxt', 'pvr', 'atc'];
-const defaultRgbaPriority = ['astc', 'dxt', 'etc2', 'pvr', 'atc'];
+const defaultRgbPriority = ['etc2', 'astc', 'dxt'];
+const defaultRgbaPriority = ['astc', 'dxt', 'etc2'];
 
 // global state
 const queue = new BasisQueue();
@@ -214,8 +211,6 @@ const startWorkers = () => {
  * @param {object} data - The file data to transcode.
  * @param {Function} callback - Callback function to receive transcode result.
  * @param {object} [options] - Options structure
- * @param {boolean} [options.isGGGR] - Indicates this is a GGGR swizzled texture. Under some
- * circumstances the texture will be unswizzled during transcoding.
  * @param {boolean} [options.isKTX2] - Indicates the image is KTX2 format. Otherwise
  * basis format is assumed.
  * @param {boolean} [options.isCubemap] - Indicates the image contains six cubemap faces. Only
@@ -242,7 +237,6 @@ function basisTranscode(device, url, data, callback, options) {
 
     queue.enqueueJob(url, data, callback, {
         deviceDetails: deviceDetails,
-        isGGGR: !!options?.isGGGR,
         isKTX2: !!options?.isKTX2,
         isCubemap: !!options?.isCubemap
     });

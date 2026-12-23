@@ -30,6 +30,36 @@ describe('Asset', function () {
         'ja': 'ja-JP'
     };
 
+    describe('#file', function () {
+
+        const load = (variants, device) => {
+            Object.assign(app.graphicsDevice, { extCompressedTextureS3TC: null, extCompressedTextureETC: null }, device);
+            const asset = new Asset('asset', 'texture');
+            app.assets.add(asset);
+            const file = { url: 'original.png', filename: 'original.png', variants: {} };
+            for (const name of variants) {
+                file.variants[name] = { url: `${name}.dds`, filename: `${name}.dds` };
+            }
+            asset.file = file;
+            return asset.file.url;
+        };
+
+        it('uses a variant the device supports', function () {
+            expect(load(['pvr', 'dxt', 'etc2'], { extCompressedTextureS3TC: {} })).to.equal('dxt.dds');
+            expect(load(['pvr', 'dxt', 'etc2'], { extCompressedTextureETC: {} })).to.equal('etc2.dds');
+        });
+
+        it('uses the etc1 variant on a device supporting ETC2, unless there is an etc2 one', function () {
+            expect(load(['etc1'], { extCompressedTextureETC: {} })).to.equal('etc1.dds');
+            expect(load(['etc1', 'etc2'], { extCompressedTextureETC: {} })).to.equal('etc2.dds');
+            expect(load(['etc1'], {})).to.equal('original.png');
+        });
+
+        it('uses the original file of an asset with only a pvr variant', function () {
+            expect(load(['pvr'], { extCompressedTextureETC: {}, extCompressedTexturePVRTC: {} })).to.equal('original.png');
+        });
+    });
+
     describe('#getLocalizedAssetId', function () {
 
         it('should return null if no localizations exist', function () {

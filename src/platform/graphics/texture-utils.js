@@ -1,9 +1,6 @@
 import { Debug } from '../../core/debug.js';
 import { math } from '../../core/math/math.js';
-import {
-    pixelFormatInfo,
-    PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1
-} from './constants.js';
+import { pixelFormatInfo } from './constants.js';
 
 /**
  * @import { Vec2 } from '../../core/math/vec2.js'
@@ -58,13 +55,8 @@ class TextureUtils {
         }
 
         const blockSize = formatInfo.blockSize ?? 0;
-        let blockWidth = Math.floor((width + 3) / 4);
+        const blockWidth = Math.floor((width + 3) / 4);
         const blockHeight = Math.floor((height + 3) / 4);
-
-        if (format === PIXELFORMAT_PVRTC_2BPP_RGB_1 ||
-            format === PIXELFORMAT_PVRTC_2BPP_RGBA_1) {
-            blockWidth = Math.max(Math.floor(blockWidth / 2), 1);
-        }
 
         // compressed blocks are 2D, so each depth slice of a volume texture is compressed separately
         return blockWidth * blockHeight * depth * blockSize;

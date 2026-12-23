@@ -307,28 +307,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
     extMultiDraw = null;
 
     /**
-     * The WEBGL_compressed_texture_etc1 extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_etc1|null}
-     * @ignore
-     */
-    extCompressedTextureETC1 = null;
-
-    /**
      * The WEBGL_compressed_texture_etc extension, or null if unsupported.
      *
      * @type {WEBGL_compressed_texture_etc|null}
      * @ignore
      */
     extCompressedTextureETC = null;
-
-    /**
-     * The WEBGL_compressed_texture_pvrtc extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_pvrtc|null}
-     * @ignore
-     */
-    extCompressedTexturePVRTC = null;
 
     /**
      * The WEBGL_compressed_texture_s3tc extension, or null if unsupported.
@@ -345,15 +329,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @ignore
      */
     extCompressedTextureS3TC_SRGB = null;
-
-    /**
-     * The WEBGL_compressed_texture_atc extension, or null if unsupported. Untyped, as the DOM
-     * library has no interface for it.
-     *
-     * @type {any}
-     * @ignore
-     */
-    extCompressedTextureATC = null;
 
     /**
      * The WEBGL_compressed_texture_astc extension, or null if unsupported.
@@ -1166,12 +1141,9 @@ class WebglGraphicsDevice extends GraphicsDevice {
         this.supportsMultiDraw = !!this.extMultiDraw;
 
         // compressed textures
-        this.extCompressedTextureETC1 = this.getExtension('WEBGL_compressed_texture_etc1');
         this.extCompressedTextureETC = this.getExtension('WEBGL_compressed_texture_etc');
-        this.extCompressedTexturePVRTC = this.getExtension('WEBGL_compressed_texture_pvrtc');
         this.extCompressedTextureS3TC = this.getExtension('WEBGL_compressed_texture_s3tc');
         this.extCompressedTextureS3TC_SRGB = this.getExtension('WEBGL_compressed_texture_s3tc_srgb');
-        this.extCompressedTextureATC = this.getExtension('WEBGL_compressed_texture_atc');
         this.extCompressedTextureASTC = this.getExtension('WEBGL_compressed_texture_astc');
         this.extTextureCompressionBPTC = this.getExtension('EXT_texture_compression_bptc');
 

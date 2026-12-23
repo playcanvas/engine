@@ -9,6 +9,8 @@ import {
     FUNC_LESS,
     PIXELFORMAT_RGBA8, PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8, PIXELFORMAT_RGB565, PIXELFORMAT_RGBA5551, PIXELFORMAT_RGBA4,
     PIXELFORMAT_RGB8, PIXELFORMAT_SRGB8, PIXELFORMAT_RGB16F, PIXELFORMAT_RGB32F,
+    PIXELFORMAT_ETC1, PIXELFORMAT_ATC_RGB, PIXELFORMAT_ATC_RGBA,
+    PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1, PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1,
     TEXHINT_SHADOWMAP, TEXHINT_ASSET, TEXHINT_LIGHTMAP,
     TEXTURELOCK_WRITE,
     TEXTUREPROJECTION_NONE, TEXTUREPROJECTION_CUBE,
@@ -330,15 +332,8 @@ class Texture {
      * - {@link PIXELFORMAT_DXT5}
      * - {@link PIXELFORMAT_RGBA16F}
      * - {@link PIXELFORMAT_RGBA32F}
-     * - {@link PIXELFORMAT_ETC1}
-     * - {@link PIXELFORMAT_PVRTC_2BPP_RGB_1}
-     * - {@link PIXELFORMAT_PVRTC_2BPP_RGBA_1}
-     * - {@link PIXELFORMAT_PVRTC_4BPP_RGB_1}
-     * - {@link PIXELFORMAT_PVRTC_4BPP_RGBA_1}
      * - {@link PIXELFORMAT_RG11B10F}
      * - {@link PIXELFORMAT_ASTC_4x4}
-     * - {@link PIXELFORMAT_ATC_RGB}
-     * - {@link PIXELFORMAT_ATC_RGBA}
      *
      * Defaults to {@link PIXELFORMAT_RGBA8}.
      * @param {boolean} [options.srgb] - When true, the texture is created in the sRGB variant of
@@ -472,6 +467,12 @@ class Texture {
             'PIXELFORMAT_RGB8 and PIXELFORMAT_SRGB8 are removed, use PIXELFORMAT_RGBA8 or PIXELFORMAT_SRGBA8 instead.', options);
         Debug.assert(format !== PIXELFORMAT_RGB16F && format !== PIXELFORMAT_RGB32F,
             'PIXELFORMAT_RGB16F and PIXELFORMAT_RGB32F are removed, use PIXELFORMAT_RGBA16F or PIXELFORMAT_RGBA32F instead.', options);
+        Debug.assert(format !== PIXELFORMAT_ETC1, 'PIXELFORMAT_ETC1 is removed, use PIXELFORMAT_ETC2_RGB instead, which reads the same data.', options);
+        Debug.assert(format !== PIXELFORMAT_PVRTC_2BPP_RGB_1 && format !== PIXELFORMAT_PVRTC_2BPP_RGBA_1 &&
+            format !== PIXELFORMAT_PVRTC_4BPP_RGB_1 && format !== PIXELFORMAT_PVRTC_4BPP_RGBA_1,
+        'PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1, PIXELFORMAT_PVRTC_4BPP_RGB_1 and PIXELFORMAT_PVRTC_4BPP_RGBA_1 are removed, use PIXELFORMAT_ASTC_4x4, PIXELFORMAT_ETC2_RGB or PIXELFORMAT_ETC2_RGBA instead.', options);
+        Debug.assert(format !== PIXELFORMAT_ATC_RGB && format !== PIXELFORMAT_ATC_RGBA,
+            'PIXELFORMAT_ATC_RGB and PIXELFORMAT_ATC_RGBA are removed, use PIXELFORMAT_ASTC_4x4, PIXELFORMAT_ETC2_RGB or PIXELFORMAT_ETC2_RGBA instead.', options);
         this._format = options.srgb ? pixelFormatLinearToGamma(format) : format;
         this._compressed = isCompressedPixelFormat(this._format);
         this._integerFormat = isIntegerPixelFormat(this._format);
@@ -1152,15 +1153,8 @@ class Texture {
      * - {@link PIXELFORMAT_DXT5}
      * - {@link PIXELFORMAT_RGBA16F}
      * - {@link PIXELFORMAT_RGBA32F}
-     * - {@link PIXELFORMAT_ETC1}
-     * - {@link PIXELFORMAT_PVRTC_2BPP_RGB_1}
-     * - {@link PIXELFORMAT_PVRTC_2BPP_RGBA_1}
-     * - {@link PIXELFORMAT_PVRTC_4BPP_RGB_1}
-     * - {@link PIXELFORMAT_PVRTC_4BPP_RGBA_1}
      * - {@link PIXELFORMAT_RG11B10F}
      * - {@link PIXELFORMAT_ASTC_4x4}
-     * - {@link PIXELFORMAT_ATC_RGB}
-     * - {@link PIXELFORMAT_ATC_RGBA}
      *
      * @type {number}
      */
