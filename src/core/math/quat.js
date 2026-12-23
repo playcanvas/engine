@@ -682,7 +682,8 @@ class Quat {
     setFromDirections(from, to) {
         const dotProduct = 1 + from.dot(to);
 
-        if (dotProduct < Number.EPSILON) {
+        // the rounding error of the dot product can exceed Number.EPSILON
+        if (dotProduct < 1e-12) {
             // the vectors point in opposite directions
             // so we need to rotate 180 degrees around an arbitrary orthogonal axis
             if (Math.abs(from.x) > Math.abs(from.y)) {

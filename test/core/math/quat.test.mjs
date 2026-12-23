@@ -796,6 +796,28 @@ describe('Quat', function () {
 
         });
 
+        it('set a quaternion from opposite directions', function () {
+            const directions = [
+                new Vec3(1, 0, 0),
+                new Vec3(0, 1, 0),
+                new Vec3(0, 0, 1),
+                new Vec3(1, 1, 0),
+                new Vec3(1, 0, 1),
+                new Vec3(0, 1, 1),
+                new Vec3(-1, 0.2, 0.1),
+                new Vec3(0.2, 0.1, -1)
+            ];
+
+            directions.forEach((direction) => {
+                const from = direction.normalize();
+                const to = from.clone().mulScalar(-1);
+
+                const q = new Quat().setFromDirections(from, to);
+                const result = q.transformVector(from);
+                expect(result.equalsApprox(to)).to.equal(true, `from ${from}`);
+            });
+        });
+
         it('returns this', function () {
             const q = new Quat();
             const v1 = new Vec3();
