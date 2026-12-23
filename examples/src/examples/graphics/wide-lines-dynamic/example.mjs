@@ -15,6 +15,7 @@ import {
     Entity,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     LINECAP_ROUND,
     LINEJOIN_ROUND,
     LINEWIDTH_WORLD,
@@ -22,7 +23,6 @@ import {
     NullGraphicsDevice,
     PIXELFORMAT_RGBA16F,
     RESOLUTION_AUTO,
-    SKYTYPE_INFINITE,
     StandardMaterial,
     TONEMAP_ACES,
     TouchDevice,
@@ -32,7 +32,6 @@ import {
     WideLineRenderer,
     createGraphicsDevice,
     featureBackground,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -57,14 +56,7 @@ const createOptions = new AppOptions();
 createOptions.graphicsDevice = device;
 createOptions.mouse = new Mouse(document.body);
 createOptions.touch = new TouchDevice(document.body);
-createOptions.features = [
-    featureTextureAssets,
-    featureLights,
-    featureScripts,
-    featureRender,
-    featureBackground,
-    featureLegacySky
-];
+createOptions.features = [featureTextureAssets, featureLights, featureScripts, featureRender, featureBackground];
 
 const app = new AppBase(canvas);
 app.init(createOptions);
@@ -85,8 +77,8 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
-app.scene.sky.type = SKYTYPE_INFINITE;
+const skyCubemap = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
+app.scene.background.sky = new ImageSky({ skyCubemap });
 app.scene.ambientLight = new Color(0.16, 0.2, 0.3);
 app.scene.exposure = 1.05;
 
@@ -98,6 +90,7 @@ planetMaterial.useMetalness = true;
 planetMaterial.roughness = 0.28;
 planetMaterial.clearCoat = 0.25;
 planetMaterial.clearCoatRoughness = 0.15;
+planetMaterial.cubeMap = skyCubemap;
 planetMaterial.update();
 
 const sphereRadius = 5;

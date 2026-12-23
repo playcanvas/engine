@@ -16,8 +16,11 @@ import {
     Entity,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
+    Mat4,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     RESOLUTION_AUTO,
     SHADOW_VSM_16F,
     SKYTYPE_DOME,
@@ -30,7 +33,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -83,8 +85,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -108,14 +109,19 @@ await new Promise((resolve) => {
 app.start();
 
 // Setup HDR environment
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.shanghai.resource);
-app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.shanghai.resource });
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.shanghai.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.shanghai.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
-// Setup sky dome
-app.scene.sky.type = SKYTYPE_DOME;
-app.scene.sky.node.setLocalScale(new Vec3(50, 50, 50));
-app.scene.sky.node.setLocalPosition(new Vec3(0, 0, 0));
-app.scene.sky.center = new Vec3(0, 0.1, 0);
+// Project the sky onto a dome standing on the ground, captured from 5 units above it
+const halfExtents = new Vec3(25, 13.75, 25);
+const { background } = app.scene;
+background.projection = SKYTYPE_DOME;
+background.projectionBox = new OrientedBox(new Mat4().setTranslate(0, halfExtents.y, 0), halfExtents);
+background.center = new Vec3(0, 5 / halfExtents.y - 1, 0);
 
 // Create camera entity
 const camera = new Entity('camera');

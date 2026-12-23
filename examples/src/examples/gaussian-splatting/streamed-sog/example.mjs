@@ -26,12 +26,12 @@ import {
     GSPLAT_BUDGET_TARGET,
     GSPLAT_DEBUG_NONE,
     GSPLAT_RENDERER_AUTO,
+    ImageSky,
     Keyboard,
     MiniStats,
     Mouse,
     NullGraphicsDevice,
     RESOLUTION_AUTO,
-    SKYTYPE_INFINITE,
     TEXTURETYPE_RGBP,
     TONEMAP_LINEAR,
     TRACEID_BUFFERS,
@@ -43,7 +43,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -94,8 +93,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -367,7 +365,7 @@ data.on('cameraFov:set', applyFov);
 data.on('fisheye:set', () => {
     const fisheye = data.get('fisheye');
     app.scene.gsplat.fisheye = fisheye;
-    app.scene.sky.fisheye = fisheye;
+    app.scene.background.fisheye = fisheye;
     applyFov();
 });
 data.on('toneMapping:set', applyToneMapping);
@@ -413,14 +411,18 @@ document.body.appendChild(phCredit);
 app.on('destroy', () => phCredit.remove());
 
 // HDRI environment loading
-/** @type {Map<string, { skybox: Texture, envAtlas: Texture }>} */
+/** @type {Map<string, ImageSky>} */
 const hdriCache = new Map();
+
+const setSky = (/** @type {ImageSky|null} */ sky) => {
+    app.scene.environment.sky = sky;
+    app.scene.background.sky = sky;
+};
 
 const applyEnvironment = async (/** @type {string} */ name) => {
     const preset = ENV_PRESETS[name];
     if (!preset) {
-        app.scene.skybox = null;
-        app.scene.envAtlas = null;
+        setSky(null);
         phCredit.style.display = 'none';
         data.set('exposure', 1);
         return;
@@ -439,15 +441,14 @@ const applyEnvironment = async (/** @type {string} */ name) => {
         });
 
         const source = asset.resource;
-        const skybox = EnvLightingGenerator.createSkyCubemap(source);
-        const envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source });
-        hdriCache.set(preset.url, { skybox, envAtlas });
+        const sky = new ImageSky({
+            envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source }),
+            skyCubemap: EnvLightingGenerator.createSkyCubemap(source)
+        });
+        hdriCache.set(preset.url, sky);
     }
 
-    const cached = /** @type {{ skybox: Texture, envAtlas: Texture }} */ (hdriCache.get(preset.url));
-    app.scene.skybox = cached.skybox;
-    app.scene.envAtlas = cached.envAtlas;
-    app.scene.sky.type = SKYTYPE_INFINITE;
+    setSky(/** @type {ImageSky} */ (hdriCache.get(preset.url)));
     data.set('exposure', preset.exposure ?? 1);
     phCredit.style.display = 'block';
 };

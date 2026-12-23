@@ -33,13 +33,15 @@ import {
     FILTER_LINEAR,
     FILTER_NEAREST,
     GAMMA_SRGB,
+    ImageSky,
     Layer,
+    Mat4,
     MiniStats,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     PIXELFORMAT_DEPTH,
     PIXELFORMAT_RGBA8,
-    Quat,
     RESOLUTION_AUTO,
     RenderTarget,
     SAMPLETYPE_DEPTH,
@@ -64,7 +66,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -104,8 +105,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -252,16 +252,20 @@ await new Promise((resolve) => {
     new AssetListLoader(Object.values(assets), app.assets).load(resolve);
 });
 
-// Setup skydome from HDR texture: a cubemap for the skybox, and the lighting
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
-app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
+// Setup the sky from the HDR texture: a cubemap to draw, and the lighting
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 
-// Configure projected skydome
-app.scene.sky.type = SKYTYPE_DOME;
-app.scene.sky.node.setLocalScale(new Vec3(200, 200, 200));
-app.scene.sky.node.setLocalPosition(new Vec3(0, 0, 0));
-app.scene.sky.center = new Vec3(0, 0.05, 0);
-app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, 0, 0);
+// Project the sky onto a dome standing on the ground, captured from 10 units above it
+const halfExtents = new Vec3(100, 55, 100);
+const { background } = app.scene;
+background.projection = SKYTYPE_DOME;
+background.projectionBox = new OrientedBox(new Mat4().setTranslate(0, halfExtents.y, 0), halfExtents);
+background.center = new Vec3(0, 10 / halfExtents.y - 1, 0);
 app.scene.exposure = 0.7;
 
 // Add an instance of the statue

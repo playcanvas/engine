@@ -30,6 +30,7 @@ import {
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     Geometry,
+    ImageSky,
     LAYERID_DEPTH,
     LAYERID_IMMEDIATE,
     LAYERID_SKYBOX,
@@ -53,7 +54,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -89,8 +89,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -282,11 +281,15 @@ await new Promise((resolve) => {
 app.start();
 
 // Use the HDRI as both the visible background and the lighting/reflection environment.
-// createSkyCubemap gives a high-resolution skybox for the background, while the prefiltered
-// environment lighting drives the glass reflections and scene lighting.
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
-app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
-app.scene.skyboxMip = 1;
+// createSkyCubemap gives a high-resolution cubemap for the sharp reflections, while the prefiltered
+// environment lighting drives the rough reflections, the scene lighting and the blurred background.
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
+app.scene.background.blur = 0.2;
 app.scene.exposure = 1.5;
 
 // The splat renders into its own layer, whose transparent sub-layer is inserted right after
@@ -442,7 +445,8 @@ const applyGlassSettings = () => {
 
 // brightness of the HDRI background and the environment it lights/reflects
 const applyBackground = () => {
-    app.scene.skyboxIntensity = data.get('background');
+    app.scene.environment.intensity = data.get('background');
+    app.scene.background.intensity = data.get('background');
 };
 
 // apply initial UI state

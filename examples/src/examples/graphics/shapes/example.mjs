@@ -8,10 +8,13 @@ import {
     Entity,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
+    Mat4,
     Mesh,
     MeshInstance,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     PIXELFORMAT_SRGBA8,
     RENDERSTYLE_WIREFRAME,
     RESOLUTION_AUTO,
@@ -27,7 +30,6 @@ import {
     createGraphicsDevice,
     featureBackground,
     featureGltfAssets,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -64,8 +66,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -92,15 +93,21 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Use the HDRI for the skybox, and for the lighting and reflections
-app.scene.skybox = EnvLightingGenerator.createSkyCubemap(assets.hdri.resource);
-app.scene.envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource });
-
-// Project the skybox onto a dome, so the shapes stand on the street
+// Use the HDRI for the background, and for the lighting and reflections
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source: assets.hdri.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.hdri.resource)
+});
+app.scene.environment.sky = sky;
+app.scene.background.sky = sky;
 app.scene.exposure = 0.7;
-app.scene.sky.type = SKYTYPE_DOME;
-app.scene.sky.node.setLocalScale(new Vec3(30, 30, 30));
-app.scene.sky.center = new Vec3(0, 0.05, 0);
+
+// Project the sky onto a dome, so the shapes stand on the street, captured from 1.5 units above it
+const halfExtents = new Vec3(15, 8.25, 15);
+const { background } = app.scene;
+background.projection = SKYTYPE_DOME;
+background.projectionBox = new OrientedBox(new Mat4().setTranslate(0, halfExtents.y, 0), halfExtents);
+background.center = new Vec3(0, 1.5 / halfExtents.y - 1, 0);
 
 // A UV test texture: an 8x8 grid of cells, with the hue changing along u and each cell labeled with
 // its column and row, so the orientation and any stretching of the UVs are easy to see

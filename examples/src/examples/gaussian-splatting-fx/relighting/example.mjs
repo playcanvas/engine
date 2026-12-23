@@ -34,18 +34,17 @@ import {
     GSPLAT_DEBUG_NONE,
     GSPLAT_RENDERER_AUTO,
     Gizmo,
+    ImageSky,
     Keyboard,
     MiniStats,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
     RotateGizmo,
     SHADOWUPDATE_REALTIME,
     SHADOWUPDATE_THISFRAME,
     SHADOW_PCF3_32F,
     SHADOW_PCSS_32F,
-    SKYTYPE_INFINITE,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_LINEAR,
@@ -61,7 +60,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -121,8 +119,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -533,9 +530,9 @@ data.on('omniShadows:set', () => {
 });
 
 // Rotation of the image based lighting around the Y axis
-const envRotationQuat = new Quat();
 const applyEnvRotation = () => {
-    app.scene.skyboxRotation = envRotationQuat.setFromEulerAngles(0, data.get('envRotation'), 0);
+    app.scene.environment.rotation.setFromEulerAngles(0, data.get('envRotation'), 0);
+    app.scene.background.rotation.setFromEulerAngles(0, data.get('envRotation'), 0);
 };
 applyEnvRotation();
 data.on('envRotation:set', applyEnvRotation);
@@ -543,14 +540,19 @@ data.on('envRotation:set', applyEnvRotation);
 // Intensity of the image based lighting. The same value is used as the background multiplier
 // of the relighting effect, so the splat based sky follows the environment exposure.
 data.on('skyExposure:set', () => {
-    app.scene.skyboxIntensity = data.get('skyExposure');
+    app.scene.environment.intensity = data.get('skyExposure');
+    app.scene.background.intensity = data.get('skyExposure');
     relighting.background = data.get('skyExposure');
 });
 
 // Image based lighting for the proxy mesh. This needs to be the scene environment (not a
-// per-material env atlas), as skyboxIntensity and skyboxRotation only apply to materials
-// using the scene environment.
-app.scene.envAtlas = assets.envatlas.resource;
+// per-material env atlas), as its intensity and rotation only apply to materials using it.
+const setSky = (/** @type {ImageSky|null} */ sky) => {
+    app.scene.environment.sky = sky;
+    app.scene.background.sky = sky;
+};
+const defaultSky = new ImageSky({ envLighting: assets.envatlas.resource });
+setSky(defaultSky);
 
 // Instantiate the draco compressed proxy mesh matching the splat scene. It renders only to
 // the relighting layer, with a lit gray material configured to write a coverage mask to alpha.
@@ -610,7 +612,7 @@ data.on('cameraFov:set', applyFov);
 data.on('fisheye:set', () => {
     const fisheye = data.get('fisheye');
     app.scene.gsplat.fisheye = fisheye;
-    app.scene.sky.fisheye = fisheye;
+    app.scene.background.fisheye = fisheye;
     applyFov();
 });
 data.on('toneMapping:set', applyToneMapping);
@@ -631,15 +633,14 @@ data.on('fogDensity:set', () => {
 });
 
 // HDRI environment loading
-/** @type {Map<string, { skybox: Texture, envAtlas: Texture }>} */
+/** @type {Map<string, ImageSky>} */
 const hdriCache = new Map();
 
 const applyEnvironment = async (/** @type {string} */ name) => {
     const url = ENV_PRESETS[name];
     if (!url) {
-        app.scene.skybox = null;
         // Restore the default environment used to light the proxy mesh
-        app.scene.envAtlas = assets.envatlas.resource;
+        setSky(defaultSky);
         return;
     }
 
@@ -656,15 +657,14 @@ const applyEnvironment = async (/** @type {string} */ name) => {
         });
 
         const source = asset.resource;
-        const skybox = EnvLightingGenerator.createSkyCubemap(source);
-        const envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { source });
-        hdriCache.set(url, { skybox, envAtlas });
+        const sky = new ImageSky({
+            envLighting: EnvLightingGenerator.createLighting(app.graphicsDevice, { source }),
+            skyCubemap: EnvLightingGenerator.createSkyCubemap(source)
+        });
+        hdriCache.set(url, sky);
     }
 
-    const cached = /** @type {{ skybox: Texture, envAtlas: Texture }} */ (hdriCache.get(url));
-    app.scene.skybox = cached.skybox;
-    app.scene.envAtlas = cached.envAtlas;
-    app.scene.sky.type = SKYTYPE_INFINITE;
+    setSky(/** @type {ImageSky} */ (hdriCache.get(url)));
 };
 
 data.on('environment:set', () => {

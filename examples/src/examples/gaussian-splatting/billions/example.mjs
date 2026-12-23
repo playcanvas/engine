@@ -26,13 +26,12 @@ import {
     GSPLAT_DEBUG_NONE,
     GSPLAT_RENDERER_RASTER_CPU_SORT,
     GSPLAT_RENDERER_RASTER_GPU_SORT,
+    ImageSky,
     Keyboard,
     MiniStats,
     Mouse,
     NullGraphicsDevice,
-    Quat,
     RESOLUTION_AUTO,
-    SKYTYPE_INFINITE,
     TONEMAP_LINEAR,
     TouchDevice,
     Vec3,
@@ -40,7 +39,6 @@ import {
     featureBackground,
     featureGltfAssets,
     featureGsplat,
-    featureLegacySky,
     featureLights,
     featureRender,
     featureScripts,
@@ -90,8 +88,7 @@ createOptions.features = [
     featureLights,
     featureScripts,
     featureRender,
-    featureBackground,
-    featureLegacySky
+    featureBackground
 ];
 
 const app = new AppBase(canvas);
@@ -171,23 +168,21 @@ app.start();
 // Custom mini stats showing gsplat counts
 const miniStats = new MiniStats(app, MiniStats.getDefaultOptions(['gsplats', 'gsplatsCopy', 'compute']));
 
-// --- infinite skybox backdrop from the equirectangular LDR image ---
-// The built-in infinite sky samples a cubemap, so the equirect is reprojected once into a
-// skybox cubemap (the visible backdrop only). We deliberately do NOT build an env-atlas /
-// prefiltered probes and never set scene.envAtlas, so this contributes zero lighting — it is
-// purely a background.
+// --- infinite sky backdrop from the equirectangular LDR image ---
+// An image sky is drawn from a cubemap, so the equirect is reprojected once into one. We
+// deliberately do NOT build environment lighting and never set scene.environment.sky, so this
+// contributes zero lighting — it is purely a background.
 // An explicit power-of-two face size, as this image is 1774 wide.
-// Generated up front (one-off GPU work) but NOT assigned to scene.skybox yet — the backdrop is
+// Generated up front (one-off GPU work) but NOT assigned to the background yet — the backdrop is
 // revealed together with the splats once their first (worst-LOD) frame is ready (see below),
 // so the sky doesn't pop in before the scene.
-const skyboxCubemap = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
-app.scene.sky.type = SKYTYPE_INFINITE;
+const sky = new ImageSky({ skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 }) });
 
 // Sky rotation (degrees about the vertical axis), exposed in the UI to aim a feature of the
 // backdrop (e.g. the planet) into view rather than behind the tiles.
 data.set('skyRotation', 100);
 const applySkyRotation = () => {
-    app.scene.skyboxRotation = new Quat().setFromEulerAngles(0, data.get('skyRotation'), 0);
+    app.scene.background.rotation.setFromEulerAngles(0, data.get('skyRotation'), 0);
 };
 applySkyRotation();
 data.on('skyRotation:set', applySkyRotation);
@@ -367,7 +362,7 @@ const onFrameReady = (
         gsplatSystem.off('frame:ready', onFrameReady);
         applyLodRange(0, worstLod);
         // Reveal the backdrop now, together with the loaded scene (not before it)
-        app.scene.skybox = skyboxCubemap;
+        app.scene.background.sky = sky;
     }
 };
 gsplatSystem.on('frame:ready', onFrameReady);
