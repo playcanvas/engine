@@ -132,6 +132,7 @@ class Sky {
      * {@link Background#setBlurLevel}.
      *
      * @type {number}
+     * @ignore
      */
     get blurLevels() {
         return ENVATLAS_LEVELS;
