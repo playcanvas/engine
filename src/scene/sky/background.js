@@ -214,11 +214,10 @@ class Background {
     }
 
     /**
-     * Sets {@link blur} to a level of the environment lighting of the sky, from 0, sharp, to
-     * {@link Sky#blurLevels}. A blur of a whole level is the fastest to draw. Set the sky first, as
-     * the number of levels can depend on it.
+     * Sets {@link blur} to a level of the environment lighting of the sky, from 0, sharp, to 5, the
+     * most blurred. A blur of a whole level is the fastest to draw.
      *
-     * @param {number} level - The level.
+     * @param {number} level - The level, from 0 to 5.
      */
     setBlurLevel(level) {
         this.blur = level / (this.sky?.blurLevels ?? ENVATLAS_LEVELS);

@@ -141,7 +141,7 @@ class LitMaterialOptionsBuilder {
         // source of environment ambient is as follows:
         if (material.ambientSH) {
             litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
-        } else if (litOptions.reflectionSource !== REFLECTIONSRC_NONE && environmentSky?.providesAmbient) {
+        } else if (material.useSkybox && environmentSky?.providesAmbient) {
             litOptions.ambientSource = AMBIENTSRC_SKY;
         } else {
             litOptions.ambientSource = AMBIENTSRC_CONSTANT;
@@ -150,14 +150,14 @@ class LitMaterialOptionsBuilder {
         const litBySky = litOptions.reflectionSource === REFLECTIONSRC_SKY || litOptions.ambientSource === AMBIENTSRC_SKY;
         litOptions.environmentSky = litBySky ? environmentSky : null;
 
-        const hasSkybox = litOptions.reflectionSource !== REFLECTIONSRC_NONE;
-        litOptions.skyboxIntensity = hasSkybox;
-        litOptions.useCubeMapRotation = hasSkybox;
-
-        // the environment of a lit material is always the one of the scene, whose textures the
-        // renderer sets
-        litOptions.useSceneEnv = hasSkybox || litBySky;
-        litOptions.useEnvironmentBox = hasSkybox && scene.environment.projection === SKYTYPE_BOX;
+        // the environment of a lit material is always the one of the scene, whose values the renderer
+        // sets. A sky can provide the ambient light alone
+        const hasReflections = litOptions.reflectionSource !== REFLECTIONSRC_NONE;
+        const useSceneEnv = hasReflections || litBySky;
+        litOptions.skyboxIntensity = useSceneEnv;
+        litOptions.useCubeMapRotation = useSceneEnv;
+        litOptions.useSceneEnv = useSceneEnv;
+        litOptions.useEnvironmentBox = hasReflections && scene.environment.projection === SKYTYPE_BOX;
     }
 
     static updateLightingOptions(litOptions, material, scene, objDefs, lightList) {

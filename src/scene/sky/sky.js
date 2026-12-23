@@ -34,7 +34,12 @@ const _noDefines = new Map();
  * The base class of every sky: the content of the environment around the scene, which can light
  * the scene, see {@link Environment#sky}, and can be drawn behind it, see {@link Background#sky}. A
  * sky holds content only, with no brightness and no rotation, which belong to where it is used, so
- * the same sky can be used in both. {@link ImageSky} is a sky made of textures.
+ * the same sky can be used in both.
+ *
+ * - {@link ImageSky} is made of textures, such as those of a photographed environment.
+ * - {@link ConstantSky} is one color.
+ * - {@link HemisphereSky} is a vertical gradient between two colors.
+ * - {@link ShSky} is ambient light stored as spherical harmonics.
  *
  * @hideconstructor
  * @category Graphics
@@ -127,6 +132,7 @@ class Sky {
      * {@link Background#setBlurLevel}.
      *
      * @type {number}
+     * @ignore
      */
     get blurLevels() {
         return ENVATLAS_LEVELS;
