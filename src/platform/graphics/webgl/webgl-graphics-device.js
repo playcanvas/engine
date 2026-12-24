@@ -5,7 +5,7 @@ import { Color } from '../../../core/math/color.js';
 import {
     CLEARFLAG_COLOR, CLEARFLAG_DEPTH, CLEARFLAG_STENCIL,
     CULLFACE_NONE,
-    isIntegerPixelFormat, pixelFormatInfo,
+    isFloat32PixelFormat, isIntegerPixelFormat, pixelFormatInfo,
     FILTER_NEAREST, FILTER_LINEAR, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR,
     FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR,
     FUNC_ALWAYS,
@@ -108,6 +108,13 @@ const getPixelFormatChannelsForRgbaReadback = (format) => {
 };
 
 const invalidateAttachments = [];
+
+// blend factors of the WEBGL_blend_func_extended extension, defined here as the extension is only
+// fetched when a blend state uses them
+const SRC1_COLOR_WEBGL = 0x88F9;
+const SRC1_ALPHA_WEBGL = 0x8589;
+const ONE_MINUS_SRC1_COLOR_WEBGL = 0x88FA;
+const ONE_MINUS_SRC1_ALPHA_WEBGL = 0x88FB;
 
 // formats which can only be filtered when the device supports OES_texture_float_linear
 const float32Formats = new Set([PIXELFORMAT_R32F, PIXELFORMAT_RG32F, PIXELFORMAT_RGBA32F]);
@@ -223,29 +230,12 @@ class WebglGraphicsDevice extends GraphicsDevice {
     extColorBufferFloat = null;
 
     /**
-     * The EXT_color_buffer_half_float extension, or null if unsupported.
-     *
-     * @type {EXT_color_buffer_half_float|null}
-     * @ignore
-     */
-    extColorBufferHalfFloat = null;
-
-    /**
      * The WEBGL_debug_renderer_info extension, or null if unsupported.
      *
      * @type {WEBGL_debug_renderer_info|null}
      * @ignore
      */
     extDebugRendererInfo = null;
-
-    /**
-     * The OES_texture_float_linear extension, which makes float textures filterable, or null if
-     * unsupported.
-     *
-     * @type {OES_texture_float_linear|null}
-     * @ignore
-     */
-    extTextureFloatLinear = null;
 
     /**
      * The EXT_float_blend extension, which allows blending into float render targets, or null if
@@ -255,24 +245,6 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @ignore
      */
     extFloatBlend = null;
-
-    /**
-     * The WEBGL_blend_func_extended extension, which enables dual source blending, or null if
-     * unsupported. Untyped, as the DOM library has no interface for it.
-     *
-     * @type {any}
-     * @ignore
-     */
-    extBlendFuncExtended = null;
-
-    /**
-     * The OES_draw_buffers_indexed extension, which enables blending per render target, or null if
-     * unsupported.
-     *
-     * @type {OES_draw_buffers_indexed|null}
-     * @ignore
-     */
-    extDrawBuffersIndexed = null;
 
     /**
      * The EXT_texture_filter_anisotropic extension, or null if unsupported.
@@ -300,87 +272,13 @@ class WebglGraphicsDevice extends GraphicsDevice {
     extProvokingVertex = null;
 
     /**
-     * The WEBGL_multi_draw extension, or null if unsupported.
+     * The extensions fetched from the context so far, keyed by name, see
+     * {@link WebglGraphicsDevice#getExtension}.
      *
-     * @type {WEBGL_multi_draw|null}
-     * @ignore
-     */
-    extMultiDraw = null;
-
-    /**
-     * The WEBGL_compressed_texture_etc1 extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_etc1|null}
-     * @ignore
-     */
-    extCompressedTextureETC1 = null;
-
-    /**
-     * The WEBGL_compressed_texture_etc extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_etc|null}
-     * @ignore
-     */
-    extCompressedTextureETC = null;
-
-    /**
-     * The WEBGL_compressed_texture_pvrtc extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_pvrtc|null}
-     * @ignore
-     */
-    extCompressedTexturePVRTC = null;
-
-    /**
-     * The WEBGL_compressed_texture_s3tc extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_s3tc|null}
-     * @ignore
-     */
-    extCompressedTextureS3TC = null;
-
-    /**
-     * The WEBGL_compressed_texture_s3tc_srgb extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_s3tc_srgb|null}
-     * @ignore
-     */
-    extCompressedTextureS3TC_SRGB = null;
-
-    /**
-     * The WEBGL_compressed_texture_atc extension, or null if unsupported. Untyped, as the DOM
-     * library has no interface for it.
-     *
-     * @type {any}
-     * @ignore
-     */
-    extCompressedTextureATC = null;
-
-    /**
-     * The WEBGL_compressed_texture_astc extension, or null if unsupported.
-     *
-     * @type {WEBGL_compressed_texture_astc|null}
-     * @ignore
-     */
-    extCompressedTextureASTC = null;
-
-    /**
-     * The EXT_texture_compression_bptc extension, or null if unsupported.
-     *
-     * @type {EXT_texture_compression_bptc|null}
-     * @ignore
-     */
-    extTextureCompressionBPTC = null;
-
-    /**
-     * The disjoint timer query extension, fetched on first use by
-     * {@link WebglGraphicsDevice#extDisjointTimerQuery}. Untyped, as the DOM library has no
-     * interface for it.
-     *
-     * @type {any}
+     * @type {Map<string, object>}
      * @private
      */
-    _extDisjointTimerQuery = null;
+    _extensions = new Map();
 
     /**
      * Creates a new WebglGraphicsDevice instance.
@@ -549,10 +447,10 @@ class WebglGraphicsDevice extends GraphicsDevice {
             gl.ONE_MINUS_DST_ALPHA,
             gl.CONSTANT_COLOR,
             gl.ONE_MINUS_CONSTANT_COLOR,
-            this.extBlendFuncExtended?.SRC1_COLOR_WEBGL,
-            this.extBlendFuncExtended?.ONE_MINUS_SRC1_COLOR_WEBGL,
-            this.extBlendFuncExtended?.SRC1_ALPHA_WEBGL,
-            this.extBlendFuncExtended?.ONE_MINUS_SRC1_ALPHA_WEBGL
+            SRC1_COLOR_WEBGL,
+            ONE_MINUS_SRC1_COLOR_WEBGL,
+            SRC1_ALPHA_WEBGL,
+            ONE_MINUS_SRC1_ALPHA_WEBGL
         ];
 
         this.glBlendFunctionAlpha = [
@@ -569,10 +467,10 @@ class WebglGraphicsDevice extends GraphicsDevice {
             gl.ONE_MINUS_DST_ALPHA,
             gl.CONSTANT_ALPHA,
             gl.ONE_MINUS_CONSTANT_ALPHA,
-            this.extBlendFuncExtended?.SRC1_COLOR_WEBGL,
-            this.extBlendFuncExtended?.ONE_MINUS_SRC1_COLOR_WEBGL,
-            this.extBlendFuncExtended?.SRC1_ALPHA_WEBGL,
-            this.extBlendFuncExtended?.ONE_MINUS_SRC1_ALPHA_WEBGL
+            SRC1_COLOR_WEBGL,
+            ONE_MINUS_SRC1_COLOR_WEBGL,
+            SRC1_ALPHA_WEBGL,
+            ONE_MINUS_SRC1_ALPHA_WEBGL
         ];
 
         this.glComparison = [
@@ -1120,19 +1018,170 @@ class WebglGraphicsDevice extends GraphicsDevice {
     }
 
     /**
-     * Returns the first of the named extensions that the device supports.
+     * Returns the first of the named extensions that the device supports. The first call for an
+     * extension enables it, which in Chrome blocks until the GPU process has handled the work
+     * queued before it. Extensions many applications do not use are therefore only fetched when
+     * something needs them, and `supportedExtensions` is used to test for them without enabling
+     * them.
      *
      * @param {...string} names - The names of the extension, in order of preference.
-     * @returns {object|null} The extension, or null if none of the names is supported.
+     * @returns {object|null} The extension, or null if none of the names is supported, or if the
+     * extension has not been fetched before the context was lost.
      * @ignore
      */
     getExtension(...names) {
         for (let i = 0; i < names.length; i++) {
-            if (this.supportedExtensions.indexOf(names[i]) !== -1) {
-                return this.gl.getExtension(names[i]);
+            const name = names[i];
+            if (this.supportedExtensions.indexOf(name) !== -1) {
+                let extension = this._extensions.get(name);
+                if (!extension) {
+                    extension = this.gl.getExtension(name);
+                    this._extensions.set(name, extension);
+                }
+                return extension;
             }
         }
         return null;
+    }
+
+    /**
+     * The EXT_color_buffer_half_float extension, or null if unsupported.
+     *
+     * @type {EXT_color_buffer_half_float|null}
+     * @ignore
+     */
+    get extColorBufferHalfFloat() {
+        return this.getExtension('EXT_color_buffer_half_float');
+    }
+
+    /**
+     * The OES_texture_float_linear extension, which makes float textures filterable, or null if
+     * unsupported.
+     *
+     * @type {OES_texture_float_linear|null}
+     * @ignore
+     */
+    get extTextureFloatLinear() {
+        return this.getExtension('OES_texture_float_linear');
+    }
+
+    /**
+     * The WEBGL_blend_func_extended extension, which enables dual source blending, or null if
+     * unsupported. Untyped, as the DOM library has no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    get extBlendFuncExtended() {
+        return this.getExtension('WEBGL_blend_func_extended');
+    }
+
+    /**
+     * The OES_draw_buffers_indexed extension, which enables blending per render target, or null if
+     * unsupported.
+     *
+     * @type {OES_draw_buffers_indexed|null}
+     * @ignore
+     */
+    get extDrawBuffersIndexed() {
+        return this.getExtension('OES_draw_buffers_indexed');
+    }
+
+    /**
+     * The WEBGL_multi_draw extension, or null if unsupported.
+     *
+     * @type {WEBGL_multi_draw|null}
+     * @ignore
+     */
+    get extMultiDraw() {
+        return this.getExtension('WEBGL_multi_draw');
+    }
+
+    /**
+     * The WEBGL_compressed_texture_etc1 extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_etc1|null}
+     * @ignore
+     */
+    get extCompressedTextureETC1() {
+        return this.getExtension('WEBGL_compressed_texture_etc1');
+    }
+
+    /**
+     * The WEBGL_compressed_texture_etc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_etc|null}
+     * @ignore
+     */
+    get extCompressedTextureETC() {
+        return this.getExtension('WEBGL_compressed_texture_etc');
+    }
+
+    /**
+     * The WEBGL_compressed_texture_pvrtc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_pvrtc|null}
+     * @ignore
+     */
+    get extCompressedTexturePVRTC() {
+        return this.getExtension(
+            'WEBGL_compressed_texture_pvrtc',
+            'WEBKIT_WEBGL_compressed_texture_pvrtc'
+        );
+    }
+
+    /**
+     * The WEBGL_compressed_texture_s3tc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_s3tc|null}
+     * @ignore
+     */
+    get extCompressedTextureS3TC() {
+        return this.getExtension(
+            'WEBGL_compressed_texture_s3tc',
+            'WEBKIT_WEBGL_compressed_texture_s3tc'
+        );
+    }
+
+    /**
+     * The WEBGL_compressed_texture_s3tc_srgb extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_s3tc_srgb|null}
+     * @ignore
+     */
+    get extCompressedTextureS3TC_SRGB() {
+        return this.getExtension('WEBGL_compressed_texture_s3tc_srgb');
+    }
+
+    /**
+     * The WEBGL_compressed_texture_atc extension, or null if unsupported. Untyped, as the DOM
+     * library has no interface for it.
+     *
+     * @type {any}
+     * @ignore
+     */
+    get extCompressedTextureATC() {
+        return this.getExtension('WEBGL_compressed_texture_atc');
+    }
+
+    /**
+     * The WEBGL_compressed_texture_astc extension, or null if unsupported.
+     *
+     * @type {WEBGL_compressed_texture_astc|null}
+     * @ignore
+     */
+    get extCompressedTextureASTC() {
+        return this.getExtension('WEBGL_compressed_texture_astc');
+    }
+
+    /**
+     * The EXT_texture_compression_bptc extension, or null if unsupported.
+     *
+     * @type {EXT_texture_compression_bptc|null}
+     * @ignore
+     */
+    get extTextureCompressionBPTC() {
+        return this.getExtension('EXT_texture_compression_bptc');
     }
 
     /**
@@ -1143,12 +1192,9 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @ignore
      */
     get extDisjointTimerQuery() {
-        // lazy evaluation as this is not typically used
-        if (!this._extDisjointTimerQuery) {
-            // Note that Firefox exposes EXT_disjoint_timer_query under WebGL2 rather than EXT_disjoint_timer_query_webgl2
-            this._extDisjointTimerQuery = this.getExtension('EXT_disjoint_timer_query_webgl2', 'EXT_disjoint_timer_query');
-        }
-        return this._extDisjointTimerQuery;
+        // Note that Firefox exposes EXT_disjoint_timer_query under WebGL2 rather than
+        // EXT_disjoint_timer_query_webgl2
+        return this.getExtension('EXT_disjoint_timer_query_webgl2', 'EXT_disjoint_timer_query');
     }
 
     /**
@@ -1164,19 +1210,24 @@ class WebglGraphicsDevice extends GraphicsDevice {
     }
 
     /**
-     * Initialize the extensions provided by the WebGL context.
+     * Initialize the extensions provided by the WebGL context. Only those the device needs from the
+     * start are fetched here, see {@link WebglGraphicsDevice#getExtension}.
      *
      * @ignore
      */
     initializeExtensions() {
         const gl = this.gl;
         this.supportedExtensions = gl.getSupportedExtensions() ?? [];
-        this._extDisjointTimerQuery = null;
+
+        // the extensions of a lost context cannot be used with the restored one
+        this._extensions = new Map();
 
         // a bare device only exposes the extensions available on almost all devices
         if (this.bare) {
             this.supportedExtensions = this.supportedExtensions.filter(name => bareExtensions.has(name));
         }
+
+        const supports = name => this.supportedExtensions.includes(name);
 
         // In WebGL2 float texture renderability is dictated by the EXT_color_buffer_float extension
         this.extColorBufferFloat = this.getExtension('EXT_color_buffer_float');
@@ -1185,40 +1236,31 @@ class WebglGraphicsDevice extends GraphicsDevice {
         // R11F_G11F_B10F is color-renderable in WebGL2 only with EXT_color_buffer_float as well
         this.textureRG11B10Renderable = this.textureFloatRenderable;
 
-        // iOS exposes this for half precision render targets on WebGL2 from iOS v 14.5beta
-        this.extColorBufferHalfFloat = this.getExtension('EXT_color_buffer_half_float');
-
-        // render to half float buffers support - either of these two extensions
-        this.textureHalfFloatRenderable = !!this.extColorBufferHalfFloat || !!this.extColorBufferFloat;
+        // Render to half float buffers support - either of these two extensions. The half float one
+        // is only fetched without the other, which covers the same formats. iOS exposes it for half
+        // precision render targets on WebGL2 from iOS v 14.5beta.
+        this.textureHalfFloatRenderable =
+            this.textureFloatRenderable || !!this.extColorBufferHalfFloat;
 
         this.extDebugRendererInfo = this.getExtension('WEBGL_debug_renderer_info');
 
-        this.extTextureFloatLinear = this.getExtension('OES_texture_float_linear');
-        this.textureFloatFilterable = !!this.extTextureFloatLinear;
+        this.textureFloatFilterable = supports('OES_texture_float_linear');
 
         // blending into 32-bit float render targets requires this extension
         this.extFloatBlend = this.getExtension('EXT_float_blend');
         this.textureFloatBlendable = !!this.extFloatBlend;
-        this.extBlendFuncExtended = this.getExtension('WEBGL_blend_func_extended');
-        this.supportsDualSourceBlending = !!this.extBlendFuncExtended;
-        this.extDrawBuffersIndexed = this.getExtension('OES_draw_buffers_indexed');
-        this.supportsIndependentBlending = !!this.extDrawBuffersIndexed;
+
+        this.supportsDualSourceBlending = supports('WEBGL_blend_func_extended');
+        this.supportsIndependentBlending = supports('OES_draw_buffers_indexed');
+        this.supportsMultiDraw = supports('WEBGL_multi_draw');
+
         this.extTextureFilterAnisotropic = this.getExtension('EXT_texture_filter_anisotropic', 'WEBKIT_EXT_texture_filter_anisotropic');
-        this.extParallelShaderCompile = this.getExtension('KHR_parallel_shader_compile');
         this.extProvokingVertex = this.getExtension('WEBGL_provoking_vertex');
 
-        this.extMultiDraw = this.getExtension('WEBGL_multi_draw');
-        this.supportsMultiDraw = !!this.extMultiDraw;
-
-        // compressed textures
-        this.extCompressedTextureETC1 = this.getExtension('WEBGL_compressed_texture_etc1');
-        this.extCompressedTextureETC = this.getExtension('WEBGL_compressed_texture_etc');
-        this.extCompressedTexturePVRTC = this.getExtension('WEBGL_compressed_texture_pvrtc', 'WEBKIT_WEBGL_compressed_texture_pvrtc');
-        this.extCompressedTextureS3TC = this.getExtension('WEBGL_compressed_texture_s3tc', 'WEBKIT_WEBGL_compressed_texture_s3tc');
-        this.extCompressedTextureS3TC_SRGB = this.getExtension('WEBGL_compressed_texture_s3tc_srgb');
-        this.extCompressedTextureATC = this.getExtension('WEBGL_compressed_texture_atc');
-        this.extCompressedTextureASTC = this.getExtension('WEBGL_compressed_texture_astc');
-        this.extTextureCompressionBPTC = this.getExtension('EXT_texture_compression_bptc');
+        // Needed before the first shader is linked, so not fetched on first use: Chrome can only
+        // test a shader for completion without blocking if this was enabled when the shader was
+        // linked, and Safari does not compile shaders in parallel without it.
+        this.extParallelShaderCompile = this.getExtension('KHR_parallel_shader_compile');
 
         // HTML-in-Canvas support (texElementSubImage2D, or texElementImage2D before Chrome 155).
         // Not an extension, so it needs hiding explicitly on a bare device.
@@ -2235,6 +2277,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
         const gl = this.gl;
         const flags = texture.impl.dirtyParameterFlags;
         const target = texture.impl._glTarget;
+        let filterable = false;
 
         if (flags & TEXPROPERTY_MIN_FILTER) {
             let filter = texture._minFilter;
@@ -2246,9 +2289,16 @@ class WebglGraphicsDevice extends GraphicsDevice {
                 }
             }
             gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, this.glFilter[filter]);
+
+            // generating mipmaps requires a filterable format, whatever the filter
+            filterable = filter !== FILTER_NEAREST || texture._mipmaps;
         }
         if (flags & TEXPROPERTY_MAG_FILTER) {
             gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, this.glFilter[texture._magFilter]);
+            filterable ||= texture._magFilter !== FILTER_NEAREST;
+        }
+        if (filterable && isFloat32PixelFormat(texture._format)) {
+            this.getExtension('OES_texture_float_linear');
         }
         if (flags & TEXPROPERTY_ADDRESS_U) {
             gl.texParameteri(target, gl.TEXTURE_WRAP_S, this.glAddress[texture._addressU]);
@@ -2605,21 +2655,22 @@ class WebglGraphicsDevice extends GraphicsDevice {
                 if (drawCommands) { // multi-draw path
 
                     // multi-draw extension is supported
-                    if (this.extMultiDraw) {
+                    const ext = this.extMultiDraw;
+                    if (ext) {
                         const impl = drawCommands.impl;
                         if (primitive.indexed) {
                             const format = indexBuffer.impl.glFormat;
 
                             if (numInstances > 0) {
-                                this.extMultiDraw.multiDrawElementsInstancedWEBGL(mode, impl.glCounts, 0, format, impl.glOffsetsBytes, 0, impl.glInstanceCounts, 0, drawCommands.count);
+                                ext.multiDrawElementsInstancedWEBGL(mode, impl.glCounts, 0, format, impl.glOffsetsBytes, 0, impl.glInstanceCounts, 0, drawCommands.count);
                             } else {
-                                this.extMultiDraw.multiDrawElementsWEBGL(mode, impl.glCounts, 0, format, impl.glOffsetsBytes, 0, drawCommands.count);
+                                ext.multiDrawElementsWEBGL(mode, impl.glCounts, 0, format, impl.glOffsetsBytes, 0, drawCommands.count);
                             }
                         } else {
                             if (numInstances > 0) {
-                                this.extMultiDraw.multiDrawArraysInstancedWEBGL(mode, impl.glOffsetsBytes, 0, impl.glCounts, 0, impl.glInstanceCounts, 0, drawCommands.count);
+                                ext.multiDrawArraysInstancedWEBGL(mode, impl.glOffsetsBytes, 0, impl.glCounts, 0, impl.glInstanceCounts, 0, drawCommands.count);
                             } else {
-                                this.extMultiDraw.multiDrawArraysWEBGL(mode, impl.glOffsetsBytes, 0, impl.glCounts, 0, drawCommands.count);
+                                ext.multiDrawArraysWEBGL(mode, impl.glOffsetsBytes, 0, impl.glCounts, 0, drawCommands.count);
                             }
                         }
                     } else {
@@ -3291,6 +3342,11 @@ class WebglGraphicsDevice extends GraphicsDevice {
         const gl = this.gl;
         const ext = this.extDrawBuffersIndexed;
 
+        // a lost context does not provide the extension
+        if (!ext) {
+            return;
+        }
+
         // state values to set
         const { blend, colorOp, alphaOp, colorSrcFactor, colorDstFactor, alphaSrcFactor, alphaDstFactor } = blendState;
 
@@ -3315,6 +3371,11 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
         const currentBlendState = this.blendState;
         if (!currentBlendState.equals(blendState)) {
+
+            // the blend factors using the secondary source need the extension to be enabled
+            if (blendState.usesDualSourceBlending) {
+                this.getExtension('WEBGL_blend_func_extended');
+            }
 
             // when either the new or the currently applied state uses independent blending, the
             // state of the individual draw buffers needs to be set explicitly

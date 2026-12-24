@@ -58,7 +58,16 @@ class WebglGpuProfiler extends GpuProfiler {
     constructor(device) {
         super();
         this.device = device;
-        this.ext = device.extDisjointTimerQuery;
+    }
+
+    /**
+     * The disjoint timer query extension, or null if unsupported. A getter, as the extension is
+     * only fetched when the profiler is enabled.
+     *
+     * @type {any}
+     */
+    get ext() {
+        return this.device.extDisjointTimerQuery;
     }
 
     destroy() {
@@ -80,10 +89,6 @@ class WebglGpuProfiler extends GpuProfiler {
         this.freeQueries = [];
         this.frameQueries = [];
         this.previousFrameQueries = [];
-    }
-
-    restoreContext() {
-        this.ext = this.device.extDisjointTimerQuery;
     }
 
     getQuery() {

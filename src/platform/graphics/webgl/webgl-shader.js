@@ -130,6 +130,19 @@ class WebglShader {
             });
         }
 
+        // gl_DrawID needs the multi-draw extension enabled on the context and in the shader. The
+        // other shaders do without the directive, which logs a warning if the extension is not
+        // enabled.
+        if (vsource.includes('gl_DrawID') && device.extMultiDraw) {
+            const directive = '#extension GL_ANGLE_multi_draw : enable';
+            vsource = vsource.replace(/^#version.*\n/, `$&${directive}\n`);
+        }
+
+        // the directive of a shader using dual source blending needs the extension enabled
+        if (fsource.includes('GL_EXT_blend_func_extended')) {
+            device.getExtension('WEBGL_blend_func_extended');
+        }
+
         // the sources actually compiled - used for error reporting so line numbers match
         this._vsource = vsource;
         this._fsource = fsource;
