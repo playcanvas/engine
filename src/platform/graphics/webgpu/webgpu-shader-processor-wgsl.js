@@ -768,6 +768,8 @@ class WebgpuShaderProcessorWGSL {
             } else {
 
                 // the uniform is provided by one of the supplied uniform buffers (view, material)
+                processingOptions.debugCheckMaterialUniform(uniform.name, uniform.arraySize,
+                    type => type === uniformTypeToNameMapWGSL.get(uniform.type), uniform.line, shader);
                 uniform.ubName = `ub_${bindGroupNames[processingOptions.getUniformBindGroup(uniform.name)]}`;
             }
         });

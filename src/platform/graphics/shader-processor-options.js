@@ -1,9 +1,10 @@
 import { Debug } from '../../core/debug.js';
-import { BINDGROUP_VIEW } from './constants.js';
+import { BINDGROUP_MATERIAL, BINDGROUP_VIEW, uniformTypeToName } from './constants.js';
 
 /**
  * @import { BindGroupFormat, BindTextureFormat } from './bind-group-format.js'
  * @import { GraphicsDevice } from './graphics-device.js'
+ * @import { Shader } from './shader.js'
  * @import { UniformBufferFormat } from './uniform-buffer-format.js'
  * @import { VertexFormat } from './vertex-format.js'
  */
@@ -122,6 +123,27 @@ class ShaderProcessorOptions {
         Debug.call(() => {
             if (this.uniformFormats[BINDGROUP_VIEW] && /^light\d+_/.test(name)) {
                 Debug.warnOnce(`Light uniform '${name}' is not part of the view uniform buffer format and is uploaded per draw. Add it to LightSlotUniforms#appendFormats.`);
+            }
+        });
+    }
+
+    /**
+     * Debug check of a uniform the material supplies, whose declaration in the shader is replaced by
+     * the one of the material, so the two have to match.
+     *
+     * @param {string} name - The name of the uniform.
+     * @param {number} arraySize - The array size the shader declares, 0 for a non-array uniform.
+     * @param {(type: number) => boolean} isDeclaredType - Returns whether the shader declares the
+     * given type, one of UNIFORMTYPE_***.
+     * @param {string} line - The declaration of the shader.
+     * @param {Shader} shader - The shader.
+     */
+    debugCheckMaterialUniform(name, arraySize, isDeclaredType, line, shader) {
+        Debug.call(() => {
+            const format = this.uniformFormats[BINDGROUP_MATERIAL]?.get(name);
+            if (format && (format.count !== arraySize || !isDeclaredType(format.type))) {
+                const type = `${uniformTypeToName[format.type]}${format.count ? `[${format.count}]` : ''}`;
+                Debug.error(`Uniform '${name}' is supplied by the material as '${type}', which does not match its declaration in the shader [${line}]. The type given to Material#setParameter has to match.`, shader);
             }
         });
     }

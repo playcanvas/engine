@@ -38,7 +38,7 @@ import { Material } from './material.js';
  * shader inputs to `SEMANTIC_*` values so the engine can bind vertex data. Provide both languages
  * when the application must run on both backends. The engine supplies the standard uniforms a
  * shader declares by name, such as `matrix_viewProjection`; your own uniforms are set with
- * {@link Material#setParameter}. Render state such as {@link Material#blendType},
+ * {@link Material#setParameter}, best with a type unless they change all the time. Render state such as {@link Material#blendType},
  * {@link Material#cull} and {@link Material#depthWrite} comes from {@link Material}. Lighting, fog
  * and shadows are not generated for you; the shader draws exactly what it is written to draw.
  *
@@ -169,6 +169,7 @@ class ShaderMaterial extends Material {
         };
 
         const processingOptions = new ShaderProcessorOptions(params.viewUniformFormat, params.vertexFormat);
+        this._setLayoutFormats(params.device, processingOptions);
 
         const library = getProgramLibrary(params.device);
         library.register('shader-material', shaderGeneratorShader);

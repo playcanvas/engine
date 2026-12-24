@@ -1,5 +1,6 @@
 import { litChunks } from '#chunks/lit';
 import { Debug } from '../../core/debug.js';
+import { UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
 import { ShaderProcessorOptions } from '../../platform/graphics/shader-processor-options.js';
 import { DITHER_NONE, SPECOCC_AO } from '../constants.js';
 import { Material } from './material.js';
@@ -103,13 +104,19 @@ class LitMaterial extends Material {
         super.updateUniforms(device, scene);
 
         // a uniform, the shader always contains both ways of applying the ambient occlusion
-        this.setParameter('material_occludeDirect', this.occludeDirect ? 1 : 0);
+        this.setParameter('material_occludeDirect', this.occludeDirect ? 1 : 0, UNIFORMTYPE_FLOAT);
 
         // a uniform, the shader always contains the flip of the normals of the back faces
-        this.setParameter('material_twoSidedLighting', this.twoSidedLighting ? 1 : 0);
+        this.setParameter('material_twoSidedLighting', this.twoSidedLighting ? 1 : 0, UNIFORMTYPE_FLOAT);
 
         // a uniform, the shader always applies the intensity of the specular occlusion
-        this.setParameter('material_occludeSpecularIntensity', this.occludeSpecularIntensity);
+        this.setParameter('material_occludeSpecularIntensity', this.occludeSpecularIntensity, UNIFORMTYPE_FLOAT);
+
+        if (this.ambientSH) {
+            this.setParameter('ambientSH[0]', this.ambientSH, UNIFORMTYPE_VEC3);
+        } else {
+            this.deleteParameter('ambientSH[0]');
+        }
     }
 
     /** @ignore */
@@ -125,6 +132,7 @@ class LitMaterial extends Material {
 
         LitMaterialOptionsBuilder.update(options.litOptions, this, params.scene, params.cameraShaderParams, params.objDefs, params.pass, params.lightList);
         const processingOptions = new ShaderProcessorOptions(params.viewUniformFormat, params.vertexFormat, getViewTextures(params.viewUniformFormat));
+        this._setLayoutFormats(params.device, processingOptions);
         const library = getProgramLibrary(params.device);
         library.register('lit', lit);
         const shader = library.getProgram('lit', options, processingOptions, this.userId);

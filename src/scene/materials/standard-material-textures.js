@@ -5,14 +5,16 @@ import { _matTex2D } from '../shader-lib/programs/standard.js';
  */
 
 /**
- * A texture of a standard material, which is one slot of its bind group and one sampler of its
- * shader.
+ * A texture of a material, which is one slot of its bind group and one sampler of its shader.
  *
  * @typedef {object} MaterialTextureDescriptor
  * @property {string} name - The name of the texture uniform, `texture_<map>Map`.
  * @property {string} samplerName - The name of the sampler which goes with it, as the WGSL chunks
  * declare it.
- * @property {string} mapName - The property of the material holding the texture, `<map>Map`.
+ * @property {string|null} mapName - The property of the material holding the texture, `<map>Map`, or
+ * null for the texture of a typed parameter of that name.
+ * @property {string} [dimension] - The dimension of the texture, one of TEXTUREDIMENSION_***.
+ * Defaults to {@link TEXTUREDIMENSION_2D}.
  * @ignore
  */
 

@@ -1,5 +1,6 @@
 import { Debug } from '../../core/debug.js';
 import {
+    BINDGROUP_MATERIAL,
     BLENDMODE_ZERO, BLENDMODE_ONE, BLENDMODE_SRC_COLOR,
     BLENDMODE_DST_COLOR, BLENDMODE_ONE_MINUS_DST_COLOR, BLENDMODE_SRC_ALPHA,
     BLENDMODE_ONE_MINUS_SRC_ALPHA,
@@ -13,6 +14,7 @@ import { BlendState } from '../../platform/graphics/blend-state.js';
 import { DepthState } from '../../platform/graphics/depth-state.js';
 import { BindGroup } from '../../platform/graphics/bind-group.js';
 import { UniformBuffer } from '../../platform/graphics/uniform-buffer.js';
+import { MaterialParameter } from './material-parameter.js';
 import { getMaterialLayout } from './material-uniform-buffer-layout.js';
 import {
     getUnappliedMaterialProperties, initMaterialDebug, recordMaterialChange, warnUnappliedMaterialProperties
@@ -38,6 +40,7 @@ import { isViewTexture } from '../renderer/view-textures.js';
  * @import { CameraShaderParams } from '../camera-shader-params.js'
  * @import { Scene } from '../scene.js'
  * @import { Shader } from '../../platform/graphics/shader.js'
+ * @import { ShaderProcessorOptions } from '../../platform/graphics/shader-processor-options.js'
  * @import { StencilParameters } from '../../platform/graphics/stencil-parameters.js'
  * @import { Texture } from '../../platform/graphics/texture.js'
  * @import { TextureView } from '../../platform/graphics/texture-view.js'
@@ -506,6 +509,23 @@ class Material {
     _scene = null;
 
     /**
+     * The number of parameters with a type, which are part of the layout of the material.
+     *
+     * @type {number}
+     * @private
+     */
+    _typedParameterCount = 0;
+
+    /**
+     * True when the value of a typed parameter changed and has not been written to the uniform
+     * buffer yet.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _typedParametersDirty = false;
+
+    /**
      * Incremented by {@link Material#update} so internal consumers can detect material changes
      * without consuming shared dirty state.
      *
@@ -624,15 +644,16 @@ class Material {
 
     /**
      * Returns the typed property whose uniform, stored in the material uniform buffer, has the given
-     * name, or null when no typed property uses it. A mesh instance parameter of that name
-     * overrides the uniform through a copy of the buffer rather than through the scope.
+     * name, or null when no typed property uses it. This includes the typed parameters. A mesh
+     * instance parameter of that name overrides the uniform through a copy of the buffer rather than
+     * through the scope.
      *
      * @param {string} name - The name of the uniform.
      * @returns {MaterialProperty|null} The property, or null.
      * @ignore
      */
     getUniformBufferProperty(name) {
-        return null;
+        return this.parameters[name]?.property ?? null;
     }
 
     /**
@@ -684,13 +705,13 @@ class Material {
     _layoutVersion = 0;
 
     /**
-     * True when the set of uniforms of the material uniform buffer changed since the buffer was
-     * created, so the layout is fetched again on the next preparation.
+     * True when the set of uniforms or textures of the material changed since its layout was
+     * resolved, so it is resolved again on the next preparation.
      *
      * @type {boolean}
      * @private
      */
-    _layoutDirty = false;
+    _layoutDirty = true;
 
     /**
      * The version of the layout of the material: its typed properties, see
@@ -1108,7 +1129,8 @@ class Material {
         this.clearParameters();
         for (const name in source.parameters) {
             if (source.parameters.hasOwnProperty(name)) {
-                this._setParameterSimple(name, source.parameters[name].data);
+                const { data, type } = source.parameters[name];
+                this._setParameterSimple(name, data, type);
             }
         }
 
@@ -1223,6 +1245,102 @@ class Material {
     }
 
     /**
+     * Writes the values of the typed parameters into the uniform buffer storage.
+     *
+     * @private
+     */
+    _updateTypedParameters() {
+        this._typedParametersDirty = false;
+        const { parameters, _uniformBuffer: uniformBuffer } = this;
+        for (const name in parameters) {
+            const { property, data } = parameters[name];
+
+            // a uniform of the material itself uses the value of its own property
+            if (property && !this._isOwnUniform(name)) {
+                uniformBuffer.setUniform(uniformBuffer.format.get(name), data);
+            }
+        }
+        this._uniformDataVersion++;
+    }
+
+    /**
+     * Returns whether a uniform of the material uniform buffer belongs to a property of the material
+     * rather than to a typed parameter.
+     *
+     * @param {string} name - The name of the uniform.
+     * @returns {boolean} True if it belongs to a property.
+     * @private
+     */
+    _isOwnUniform(name) {
+        const property = this.getUniformBufferProperty(name);
+        return !!property && property !== this.parameters[name]?.property;
+    }
+
+    /**
+     * Returns the layout of the material: its typed properties and textures, and its parameters with
+     * a type. Returns null for a material with none of them.
+     *
+     * @param {GraphicsDevice} device - The graphics device.
+     * @returns {MaterialUniformBufferLayout|null} The layout.
+     * @private
+     */
+    _getLayout(device) {
+        let properties = this.propertyDescriptors;
+        if (!properties && this._typedParameterCount === 0) {
+            return null;
+        }
+        let textures = this.getTextureDescriptors(device);
+
+        if (this._typedParameterCount > 0) {
+            const { parameters } = this;
+            const uniformParameters = [];
+            const textureParameters = [];
+            for (const name in parameters) {
+                const { property, texture } = parameters[name];
+                if (property && !this._isOwnUniform(name)) {
+                    uniformParameters.push(property);
+                } else if (texture && device.usesMeshBindGroups && !textures.some(own => own.name === name)) {
+                    textureParameters.push(texture);
+                }
+            }
+            properties = properties ? properties.concat(uniformParameters) : uniformParameters;
+
+            // the order of the textures is the order of their slots, and must not depend on the order
+            // the parameters were set in, so that materials with the same ones share the layout
+            textureParameters.sort((a, b) => (a.name < b.name ? -1 : 1));
+            textures = textures.concat(textureParameters);
+        }
+
+        return properties?.length || textures.length ? getMaterialLayout(device, properties ?? [], textures) : null;
+    }
+
+    /**
+     * Supplies the layout of the material to the processing of its shader: the format of its uniform
+     * buffer, and the format of its bind group, which declares its textures.
+     *
+     * @param {GraphicsDevice} device - The graphics device.
+     * @param {ShaderProcessorOptions} processingOptions - The processing options of the shader.
+     * @protected
+     */
+    _setLayoutFormats(device, processingOptions) {
+        const layout = this._getLayout(device);
+        if (layout) {
+            processingOptions.uniformFormats[BINDGROUP_MATERIAL] = layout.uniformBufferFormat;
+            processingOptions.bindGroupFormats[BINDGROUP_MATERIAL] = layout.bindGroupFormat;
+        }
+    }
+
+    /** @private */
+    _destroyUniformBuffer() {
+        this._uniformBufferBindGroup?.destroy();
+        this._uniformBufferBindGroup = null;
+        this._uniformBuffer?.destroy();
+        this._uniformBuffer = null;
+        this._layout = null;
+        this._layoutDirty = true;
+    }
+
+    /**
      * Creates the material uniform buffer and its bind group on first use, and uploads the
      * uniform buffer when its data changed.
      *
@@ -1230,11 +1348,6 @@ class Material {
      * @private
      */
     _prepareUniformBuffer(device) {
-        const properties = this.propertyDescriptors;
-        if (!properties) {
-            return;
-        }
-
         // a texture was assigned since the layout was resolved, so which of the material's maps
         // claim a sampler, and so the texture slots of its bind group, may have changed
         if (this._resolvedTextureVersion !== this._textureAssignmentVersion) {
@@ -1242,27 +1355,21 @@ class Material {
             this._layoutDirty = true;
         }
 
-        let uniformBuffer = this._uniformBuffer;
-        if (!uniformBuffer || this._layoutDirty) {
-            this._layoutDirty = false;
-            const layout = getMaterialLayout(device, properties, this.getTextureDescriptors(device));
-            this._layout = layout;
+        if (this._layoutDirty) {
+            const layout = this._getLayout(device);
+            if (layout !== this._layout) {
 
-            // a different set of texture slots is a different shader, and a shader built against
-            // the previous set would be drawn with a bind group which no longer matches it
-            const slotsChanged = !!this._uniformBufferBindGroup &&
-                this._uniformBufferBindGroup.format !== layout.bindGroupFormat;
-
-            if (uniformBuffer?.format !== layout.uniformBufferFormat ||
-                this._uniformBufferBindGroup?.format !== layout.bindGroupFormat) {
+                // a different set of texture slots is a different shader, and a shader built against
+                // the previous set would be drawn with a bind group which no longer matches it
+                const slotsChanged = !!this._layout;
 
                 // the values move to a buffer of the new layout
-                this._uniformBufferBindGroup?.destroy();
-                uniformBuffer?.destroy();
-
-                uniformBuffer = new UniformBuffer(device, layout.uniformBufferFormat, true);
-                this._uniformBuffer = uniformBuffer;
-                this._uniformBufferBindGroup = new BindGroup(device, layout.bindGroupFormat, uniformBuffer);
+                this._destroyUniformBuffer();
+                this._layout = layout;
+                if (layout) {
+                    this._uniformBuffer = new UniformBuffer(device, layout.uniformBufferFormat, true);
+                    this._uniformBufferBindGroup = new BindGroup(device, layout.bindGroupFormat, this._uniformBuffer);
+                }
 
                 // mesh instances classify their parameters against the properties and the
                 // resources of this layout, including on the first render of the material, which
@@ -1270,11 +1377,15 @@ class Material {
                 this._layoutVersion++;
 
                 // every property is written into the new storage
-                this._modifiedProperties ??= new Set();
-                for (const property of properties) {
-                    this._modifiedProperties.add(property);
+                const properties = this.propertyDescriptors;
+                if (properties) {
+                    this._modifiedProperties ??= new Set();
+                    for (const property of properties) {
+                        this._modifiedProperties.add(property);
+                    }
+                    this._updateProperties();
                 }
-                this._updateProperties();
+                this._typedParametersDirty = true;
                 this._uniformUploadedVersion = -1;
 
                 // the shaders built against the previous set of texture slots cannot be drawn with
@@ -1283,9 +1394,20 @@ class Material {
                     this.clearVariants();
                 }
             }
+            this._layoutDirty = false;
+        }
+
+        // a material without typed properties and parameters
+        const uniformBuffer = this._uniformBuffer;
+        if (!uniformBuffer) {
+            return;
         }
 
         Debug.assert(uniformBuffer.device === device, 'A material can only be rendered by the graphics device that created its uniform buffer.', this);
+
+        if (this._typedParametersDirty) {
+            this._updateTypedParameters();
+        }
 
         if (this._uniformUploadedVersion !== this._uniformDataVersion) {
             uniformBuffer.upload();
@@ -1297,7 +1419,9 @@ class Material {
         // rebuilt when one of them changed
         const textures = this._layout.textures;
         for (let i = 0; i < textures.length; i++) {
-            this._uniformBufferBindGroup.setTextureAt(i, this[textures[i].mapName] ?? device.builtInTextures.white);
+            const { name, mapName } = textures[i];
+            const texture = mapName ? this[mapName] : this.parameters[name].data;
+            this._uniformBufferBindGroup.setTextureAt(i, texture ?? device.builtInTextures.white);
         }
 
         // the material assigns the resources of its bind group itself, so the scope takes no part
@@ -1390,7 +1514,12 @@ class Material {
 
     // Parameter management
     clearParameters() {
+        const hasTyped = this._typedParameterCount > 0;
         this.parameters = {};
+        if (hasTyped) {
+            this._typedParameterCount = 0;
+            this._onTypedParametersChanged();
+        }
     }
 
     getParameters() {
@@ -1417,27 +1546,91 @@ class Material {
         return this.parameters[name];
     }
 
-    _setParameterSimple(name, data) {
+    /**
+     * @param {string} name - The name of the parameter.
+     * @param {any} data - The value.
+     * @param {number} [type] - The type. When undefined, the parameter keeps the one it has.
+     * @private
+     */
+    _setParameterSimple(name, data, type) {
         const param = this.parameters[name];
-        if (param) {
-            param.data = data;
+        if (param && (type === undefined || type === param.type) && param.fits(data)) {
+            if (!param.property) {
+                param.data = data;
+            } else if (param.setUniform(data)) {
+                this._typedParametersDirty = true;
+            }
         } else {
-            this.parameters[name] = {
-                scopeId: null,
-                data: data
-            };
+            const newParam = new MaterialParameter(name, data, type ?? param?.type);
+            this.parameters[name] = newParam;
+
+            const wasTyped = param?.type !== undefined;
+            const isTyped = newParam.type !== undefined;
+            if (wasTyped || isTyped) {
+                this._typedParameterCount += (isTyped ? 1 : 0) - (wasTyped ? 1 : 0);
+                this._onTypedParametersChanged();
+            }
         }
     }
 
     /**
-     * Sets a shader parameter on a material.
+     * Handles a change of the set of typed parameters, which changes the layout of the material, and
+     * so its shaders.
      *
-     * @param {string} name - The name of the parameter to set.
+     * @private
+     */
+    _onTypedParametersChanged() {
+        this._typedParametersDirty = true;
+        this._markLayoutDirty();
+        if (this.variants.size > 0) {
+            this.clearVariants();
+        }
+    }
+
+    /**
+     * Sets a shader parameter on a material. The change applies from the next render, without a call
+     * of {@link Material#update}.
+     *
+     * Without a type, the value is sent to the GPU again for each mesh instance rendered with the
+     * material. This suits a value changing all the time, or a parameter of only a few mesh
+     * instances. With a type, the value is stored on the GPU with the other properties of the
+     * material, and sent only when it changes:
+     *
+     * ```javascript
+     * material.setParameter('uColor', [1, 0, 0], UNIFORMTYPE_VEC3);
+     * material.setParameter('uWeights[0]', [0.5, 0.3, 0.2], UNIFORMTYPE_FLOAT);
+     * material.setParameter('uSky', cubemap, UNIFORMTYPE_TEXTURECUBE);
+     *
+     * // the type is remembered
+     * material.setParameter('uColor', [0, 1, 0]);
+     * ```
+     *
+     * A value with a type is copied, so changing the array it was set from has no effect until it is
+     * set again. All draws of a frame use the last value set in it. Setting a type for the first
+     * time, changing it, changing the size of an array, and deleting the parameter all rebuild the
+     * shaders of the material, so set the types before it is first rendered.
+     *
+     * @param {string} name - The name of the parameter to set, followed by `[0]` for an array.
      * @param {number|number[]|ArrayBufferView|Texture|TextureView|StorageBuffer} data - The value for the
      * specified parameter. A {@link TextureView} is only supported on WebGPU, see
      * {@link Texture#getView}.
+     * @param {number} [type] - The type of the parameter, which must match its declaration in the
+     * shader. For an array, this is the type of its elements. A parameter set before keeps its type
+     * when this is undefined. Can be:
+     *
+     * - {@link UNIFORMTYPE_FLOAT}, {@link UNIFORMTYPE_VEC2}, {@link UNIFORMTYPE_VEC3},
+     * {@link UNIFORMTYPE_VEC4}
+     * - {@link UNIFORMTYPE_INT}, {@link UNIFORMTYPE_IVEC2}, {@link UNIFORMTYPE_IVEC3},
+     * {@link UNIFORMTYPE_IVEC4}
+     * - {@link UNIFORMTYPE_UINT}, {@link UNIFORMTYPE_UVEC2}, {@link UNIFORMTYPE_UVEC3},
+     * {@link UNIFORMTYPE_UVEC4}
+     * - {@link UNIFORMTYPE_MAT3}, {@link UNIFORMTYPE_MAT4}
+     * - {@link UNIFORMTYPE_TEXTURE2D}, {@link UNIFORMTYPE_TEXTURECUBE},
+     * {@link UNIFORMTYPE_TEXTURE3D}, {@link UNIFORMTYPE_TEXTURE2D_ARRAY}, for textures the shader
+     * samples with a sampler, which in WGSL has to be named `<name>Sampler`. Set other textures, such
+     * as integer or depth ones, without a type.
      */
-    setParameter(name, data) {
+    setParameter(name, data, type) {
 
         if (data === undefined && typeof name === 'object') {
             const uniformObject = name;
@@ -1455,7 +1648,7 @@ class Material {
             if (data === undefined || data === null) {
                 Debug.warnOnce(`Material#setParameter: parameter '${name}' was set to ${data}. Use deleteParameter('${name}') to remove a parameter.`, this);
             }
-            if (this.getUniformBufferProperty(name)) {
+            if (this._isOwnUniform(name)) {
                 Debug.warnOnce(`Material#setParameter: '${name}' is the uniform of a typed material property, stored in the material uniform buffer, and is ignored as a parameter. Set the material property instead.`, this);
             }
             if (this._usesViewTextures && isViewTexture(name)) {
@@ -1463,7 +1656,12 @@ class Material {
             }
         });
 
-        this._setParameterSimple(name, data);
+        // a typed parameter always has a value
+        if ((data === undefined || data === null) && (type ?? this.parameters[name]?.type) !== undefined) {
+            return;
+        }
+
+        this._setParameterSimple(name, data, type);
     }
 
     /**
@@ -1472,13 +1670,19 @@ class Material {
      * @param {string} name - The name of the parameter to delete.
      */
     deleteParameter(name) {
-        if (this.parameters[name]) {
+        const parameter = this.parameters[name];
+        if (parameter) {
             delete this.parameters[name];
+            if (parameter.type !== undefined) {
+                this._typedParameterCount--;
+                this._onTypedParametersChanged();
+            }
         }
     }
 
     /**
-     * Applies the parameters of this material to the scope. Called internally by the renderer at
+     * Applies the parameters of this material to the scope, apart from those which are part of its
+     * uniform buffer and bind group. Called internally by the renderer at
      * a material switch, and again after a draw whose mesh instance overrode some of them on the
      * scope, to restore the material values for the next draw.
      *
@@ -1505,11 +1709,15 @@ class Material {
 
     /**
      * @param {GraphicsDevice} device - The graphics device.
-     * @param {{scopeId: ScopeId|null, data: any}} parameter - The parameter.
+     * @param {MaterialParameter} parameter - The parameter.
      * @param {string} name - The name of the parameter.
      * @private
      */
     _setScopeParameter(device, parameter, name) {
+        // a device without bind groups has the typed textures on the scope too
+        if (parameter.property || (parameter.texture && device.usesMeshBindGroups)) {
+            return;
+        }
         if (!parameter.scopeId) {
             parameter.scopeId = device.scope.resolve(name);
         }
@@ -1585,10 +1793,7 @@ class Material {
     destroy() {
         this.variants.clear();
 
-        this._uniformBufferBindGroup?.destroy();
-        this._uniformBufferBindGroup = null;
-        this._uniformBuffer?.destroy();
-        this._uniformBuffer = null;
+        this._destroyUniformBuffer();
 
         for (const meshInstance of this.meshInstances) {
             meshInstance.clearShaders();

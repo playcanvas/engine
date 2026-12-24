@@ -110,7 +110,7 @@ class WebglShaderProcessorGLSL {
 
         // generate the uniform code - the same block is injected into both stages, as required for
         // a shared uniform buffer
-        const code = WebglShaderProcessorGLSL.processUniformsGL2(parsedUniforms, shaderDefinition.processingOptions);
+        const code = WebglShaderProcessorGLSL.processUniformsGL2(parsedUniforms, shaderDefinition.processingOptions, shader);
 
         // inject at the marker (present only in a stage that declared at least one uniform)
         const vshader = vertexExtracted.src.replace(MARKER, code);
@@ -158,9 +158,10 @@ class WebglShaderProcessorGLSL {
      *
      * @param {Array<UniformLine>} uniforms - The parsed uniform lines.
      * @param {ShaderProcessorOptions} processingOptions - The shader processing options.
+     * @param {Shader} shader - The shader.
      * @returns {string} The generated GLSL.
      */
-    static processUniformsGL2(uniforms, processingOptions) {
+    static processUniformsGL2(uniforms, processingOptions, shader) {
 
         let code = '';
 
@@ -177,6 +178,9 @@ class WebglShaderProcessorGLSL {
             if (!processingOptions.hasUniform(uniform.name)) {
                 if (!uniform.isSampler) processingOptions.debugCheckMeshUniform(uniform.name);
                 code += `uniform ${uniform.line};\n`;
+            } else {
+                processingOptions.debugCheckMaterialUniform(uniform.name, uniform.arraySize,
+                    type => uniformTypeToName[type] === uniform.type, uniform.line, shader);
             }
         });
 

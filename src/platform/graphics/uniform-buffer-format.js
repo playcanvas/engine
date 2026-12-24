@@ -149,6 +149,8 @@ class UniformFormat {
                 case UNIFORMTYPE_UVEC4: this.updateType = UNIFORMTYPE_UVEC4ARRAY; break;
                 case UNIFORMTYPE_BVEC4: this.updateType = UNIFORMTYPE_BVEC4ARRAY; break;
 
+                // the update function of a matrix handles an array of them as well
+                case UNIFORMTYPE_MAT3: break;
                 case UNIFORMTYPE_MAT4: this.updateType = UNIFORMTYPE_MAT4ARRAY; break;
 
                 default:
