@@ -73,6 +73,24 @@ class VideoTexture extends EventHandler {
     static EVENT_RESIZE = 'resize';
 
     /**
+     * Fired after a frame of the video is written to the texture: each new frame the video
+     * presents, the frame a video loads or is seeked to, and the frame written again after a lost
+     * context. Nothing is fired while the video is paused, so it suits work which only needs doing
+     * for a new frame, such as reading the texture back. A frame written in the constructor fires
+     * the event before a handler can be added.
+     *
+     * @event
+     * @example
+     * videoTexture.on('frame', () => {
+     *     const texture = videoTexture.texture;
+     *     texture.read({ width: 1, height: 1, mipLevel: texture.numLevels - 1, frequent: true }).then((pixels) => {
+     *         console.log('average color of the frame', pixels);
+     *     });
+     * });
+     */
+    static EVENT_FRAME = 'frame';
+
+    /**
      * @type {GraphicsDevice}
      * @private
      */
@@ -238,7 +256,7 @@ class VideoTexture extends EventHandler {
 
     /**
      * Writes the current frame of the video to the texture, when the video has one, resizing the
-     * texture first when the size of the video changed.
+     * texture first when the size of the video changed, and fires the frame event.
      *
      * @private
      */
@@ -249,6 +267,7 @@ class VideoTexture extends EventHandler {
         }
         this._onResize();
         this._texture.write(video);
+        this.fire(VideoTexture.EVENT_FRAME);
     };
 }
 

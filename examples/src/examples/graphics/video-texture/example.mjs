@@ -340,6 +340,14 @@ const readAverageColor = () => {
     );
 };
 
+// The average color of each new frame is read, unless the previous read is still in progress, so a
+// paused video costs no reads
+videoTexture.on('frame', () => {
+    if (!reading) {
+        readAverageColor();
+    }
+});
+
 // A new wave of flipping tiles starts every few seconds, each from a different point of the wall,
 // spreading from it. The waves spin the tiles in alternating directions.
 const WAVE_PERIOD = 4;
@@ -376,11 +384,6 @@ app.on('update', (/** @type {number} */ dt) => {
     // the cube floats and tumbles slowly
     cube.setLocalPosition(0, 1.3 + Math.sin(time * 0.8) * 0.08, 0);
     cube.setLocalEulerAngles(20 + Math.sin(time * 0.3) * 15, time * 20, 30);
-
-    // read the average color of the video, the next time the previous read completed
-    if (!reading) {
-        readAverageColor();
-    }
 
     // the wall light changes color smoothly, as the video frames change
     lightColor.lerp(lightColor, averageColor, Math.min(1, dt * 8));

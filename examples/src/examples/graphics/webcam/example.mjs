@@ -356,6 +356,14 @@ const readAverageColor = () => {
     );
 };
 
+// The average color of each new frame is read, unless the previous read is still in progress, so a
+// paused video costs no reads
+videoTexture.on('frame', () => {
+    if (!reading) {
+        readAverageColor();
+    }
+});
+
 let time = 0;
 let echoTime = 0;
 app.on('update', (/** @type {number} */ dt) => {
@@ -381,9 +389,6 @@ app.on('update', (/** @type {number} */ dt) => {
     });
 
     // The light under the wall changes color smoothly, as the video does
-    if (!reading) {
-        readAverageColor();
-    }
     lightColor.lerp(lightColor, averageColor, Math.min(1, dt * 8));
     wallLight.light.color = lightColor;
 });

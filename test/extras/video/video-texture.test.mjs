@@ -112,7 +112,7 @@ describe('VideoTexture', function () {
         videoTexture.destroy();
     });
 
-    it('writes each new frame of the video, and only when it has one', function () {
+    it('writes each new frame of the video, and only when it has one, firing the frame event', function () {
         const { video, load, presentFrame } = createVideo();
         const { videoTexture, writes } = createVideoTexture(video);
 
@@ -120,10 +120,14 @@ describe('VideoTexture', function () {
         presentFrame();
         expect(writes).to.have.lengthOf(0);
 
+        let frames = 0;
+        videoTexture.on(VideoTexture.EVENT_FRAME, () => frames++);
+
         load(64, 32);
         presentFrame();
         presentFrame();
         expect(writes).to.deep.equal([video, video]);
+        expect(frames).to.equal(2);
         expect(videoTexture.texture.width).to.equal(64);
         videoTexture.destroy();
     });
@@ -131,11 +135,14 @@ describe('VideoTexture', function () {
     it('writes the frame of a paused video when it loads, is seeked, and after a lost context', function () {
         const { video, load } = createVideo();
         const { videoTexture, writes } = createVideoTexture(video);
+        let frames = 0;
+        videoTexture.on(VideoTexture.EVENT_FRAME, () => frames++);
         load(64, 32);
         video.dispatchEvent(new window.Event('loadeddata'));
         video.dispatchEvent(new window.Event('seeked'));
         device.fire(GraphicsDevice.EVENT_DEVICERESTORED);
         expect(writes).to.have.lengthOf(3);
+        expect(frames).to.equal(3);
         videoTexture.destroy();
     });
 
