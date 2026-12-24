@@ -11,8 +11,8 @@ const KEYWORDS = {
     u: ['undef']
 };
 
-// #extension IDENTIFIER : enabled
-const EXTENSION = /extension[ \t]+([\w-]+)[ \t]*:[ \t]*(enable|require)/g;
+// #extension IDENTIFIER : BEHAVIOR
+const EXTENSION = /extension[ \t]+([\w-]+)[ \t]*:[ \t]*(enable|require|warn|disable)/y;
 
 // identifier in form of IDENTIFIER or {IDENTIFIER}
 const IDENTIFIER = /\{?[\w-]+\}?/;
@@ -30,7 +30,7 @@ const DEFINED_BEFORE_PAREN = /!?defined\s*$/;
 const COMPARISON = /([a-z_]\w*)\s*(==|!=|<|<=|>|>=)\s*([\w"']+)/i;
 
 // currently unsupported characters in the expression: + -
-const INVALID = /[+\-]/g;
+const INVALID = /[+\-]/;
 
 // #include "identifier" or optional second identifier #include "identifier1, identifier2"
 // Matches only up to the closing quote of the include directive
@@ -192,7 +192,7 @@ class Preprocessor {
             // replace lines containing "[intDefine]" with their values, so that we know the array size for WebGPU uniform buffer
             // example: weight[SAMPLES] => float weight[11] in case there was a "define SAMPLES 11" in the source code
             intDefines.forEach((value, key) => {
-                source = source.replaceAll(`[${key}]`, `[${value}]`);
+                source = source.replace(new RegExp(`\\[${key}\\]`, 'g'), `[${value}]`);
             });
         }
 
@@ -256,7 +256,7 @@ class Preprocessor {
      * Process source code, and resolves the code based on the defines and ifdefs.
      *
      * The source is read once from the start to the end, and what is kept of it is appended to the
-     * output. It is never modified in place, as that would copy all of it for each directive.
+     * output. Directives are not cut out of it, as that would copy all of it for each of them.
      *
      * @param {string} source - The source code to work on.
      * @param {Map<string, string>} defines - Supplied defines which are used in addition to those
@@ -282,9 +282,6 @@ class Preprocessor {
         // position in the source to look for the next directive from
         let cursor = 0;
 
-        // the sources to return to, once the one they include is processed
-        const parents = [];
-
         // stack, storing info about ifdef blocks
         const stack = [];
 
@@ -299,12 +296,9 @@ class Preprocessor {
             const hash = source.indexOf('#', cursor);
             if (hash < 0) {
 
-                // the end of the source, return to the one which included it
+                // the code after the last directive
                 if (keep) output += source.substring(position);
-                if (parents.length === 0) break;
-                ({ source, position } = parents.pop());
-                cursor = position;
-                continue;
+                break;
             }
 
             const keyword = getKeyword(source, hash + 1);
@@ -400,10 +394,15 @@ class Preprocessor {
                         continue;
                     }
 
-                    const identifier = extension[1];
-                    defines.set(identifier, 'true');
+                    // an extension is defined while it is enabled
+                    const [, identifier, behavior] = extension;
+                    if (behavior === 'disable') {
+                        defines.delete(identifier);
+                    } else {
+                        defines.set(identifier, 'true');
+                    }
 
-                    Debug.trace(TRACEID, `${keyword}: [${identifier}]`);
+                    Debug.trace(TRACEID, `${keyword}: [${identifier}] ${behavior}`);
 
                     // continue on the same line, as an include repeated after it can start with a directive
                     cursor = EXTENSION.lastIndex;
@@ -422,7 +421,7 @@ class Preprocessor {
                         // evaluate expression
                         const expression = source.substring(keywordEnd, lineEnd).trim();
                         const evaluated = Preprocessor.evaluate(expression, defines);
-                        error ||= evaluated.error;
+                        error ||= evaluated.error || (keyword === 'if' && expression === '');
                         const result = keyword === 'ifndef' ? !evaluated.result : evaluated.result;
 
                         // add info to the stack (to be handled later)
@@ -461,8 +460,8 @@ class Preprocessor {
                     Debug.trace(TRACEID, `${keyword}: [previous block] => ${keep}`);
                     if (keep) output += source.substring(position, start);
 
-                    // cut out the line, but not the code directly following the keyword
-                    position = keywordEnd === lineEnd || isBlank(source[keywordEnd]) ? lineEnd + 1 : keywordEnd;
+                    // cut out the line, but not the code directly following #else or #endif
+                    position = keyword === 'elif' || keywordEnd === lineEnd || isBlank(source[keywordEnd]) ? lineEnd + 1 : keywordEnd;
                     cursor = position;
 
                     if (keyword === 'endif') {
@@ -481,7 +480,7 @@ class Preprocessor {
                                 const expression = source.substring(keywordEnd, lineEnd).trim();
                                 const evaluated = Preprocessor.evaluate(expression, defines);
                                 keep = evaluated.result;
-                                error ||= evaluated.error;
+                                error ||= evaluated.error || expression === '';
 
                                 Debug.trace(TRACEID, `${keyword}: [${expression}] => ${keep}`);
                             }
@@ -524,7 +523,7 @@ class Preprocessor {
 
                     // the directives are read up to the end of their line
                     if (includeSource.includes('\r')) {
-                        includeSource = includeSource.replaceAll('\r\n', '\n');
+                        includeSource = includeSource.replace(/\r\n/g, '\n');
                     }
 
                     // handle second identifier specifying loop count
@@ -549,10 +548,8 @@ class Preprocessor {
                     // the code before the include
                     output += source.substring(position, hash);
 
-                    // process the included string next, and then return to the following line. The
-                    // rest of the line is processed with it, as it can end with a directive
-                    parents.push({ source, position: lineEnd + 1 });
-                    source = includeSource + source.substring(INCLUDE.lastIndex, lineEnd + 1);
+                    // continue with the included string, followed by the rest of the source
+                    source = includeSource + source.substring(INCLUDE.lastIndex);
                     position = 0;
                     cursor = 0;
 
