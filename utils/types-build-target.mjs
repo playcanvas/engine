@@ -9,8 +9,8 @@ import { fixTypes } from './plugins/rollup-types-fixup.mjs';
 const BIN_DIR = path.join('node_modules', '.bin');
 const TSC_CONFIG = 'tsconfig.build.json';
 const TSC_INFO = 'build/.cache/playcanvas-types.tsbuildinfo';
-const TYPES_ENTRY = 'build/playcanvas/src/index.d.ts';
-const TYPES_DIR = 'build/playcanvas/src';
+const TYPES_ENTRY = 'build/.cache/types/index.d.ts';
+const TYPES_DIR = 'build/.cache/types';
 const TYPES_INPUT = 'src/index.js';
 const TYPES_OUTPUT = 'build/playcanvas.d.ts';
 // The declarations use the WebXR types from @types/webxr, a dependency. TypeScript loads an @types
@@ -21,9 +21,9 @@ const TYPES_FOOTER = 'export as namespace pc;\nexport as namespace pcx;';
 
 const REQUIRED_TYPES = [
     TYPES_ENTRY,
-    'build/playcanvas/src/scene/materials/standard-material.d.ts',
-    'build/playcanvas/src/framework/script/script-type.d.ts',
-    'build/playcanvas/src/framework/asset/asset.d.ts'
+    'build/.cache/types/scene/materials/standard-material.d.ts',
+    'build/.cache/types/framework/script/script-type.d.ts',
+    'build/.cache/types/framework/asset/asset.d.ts'
 ];
 
 const exists = (file) => {

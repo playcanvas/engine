@@ -5,7 +5,7 @@ const GREEN_OUT = '\x1b[32m';
 const BOLD_OUT = '\x1b[1m';
 const REGULAR_OUT = '\x1b[22m';
 
-const TYPES_PATH = './build/playcanvas/src';
+const TYPES_PATH = './build/.cache/types';
 
 const STANDARD_MAT_PROPS = [
     ['anisotropyMap', 'Texture|null'],

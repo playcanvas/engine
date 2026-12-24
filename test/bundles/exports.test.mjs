@@ -1,3 +1,6 @@
+import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
 import { expect } from 'chai';
 
 import {
@@ -61,5 +64,14 @@ describe('build / exports', function () {
         expect(() => import.meta.resolve('playcanvas/build/playcanvas.js')).to.throw();
         expect(() => import.meta.resolve('playcanvas/build/playcanvas/src/index.js')).to.throw();
         expect(import.meta.resolve('playcanvas/package.json')).to.match(/\/package\.json$/);
+    });
+
+    // the package ships one declaration file: the per-module declarations the types build emits
+    // are only its input, so the files npm publishes must not include them
+    it('publishes a single declaration file', function () {
+        const root = fileURLToPath(new URL('../../', import.meta.url));
+        const [pack] = JSON.parse(execSync('npm pack --dry-run --json --ignore-scripts', { cwd: root, encoding: 'utf8' }));
+        const types = pack.files.map(file => file.path).filter(path => path.endsWith('.d.ts'));
+        expect(types).to.deep.equal(['build/playcanvas.d.ts']);
     });
 });
