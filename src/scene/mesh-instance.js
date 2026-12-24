@@ -848,8 +848,8 @@ class MeshInstance {
      * already set, after {@link Mesh#update} adds or removes one of its vertex streams.
      *
      * The mesh instance holds a reference to the mesh, and destroys the mesh when it releases the
-     * last reference, on {@link MeshInstance#destroy}. See {@link Mesh} for keeping a mesh alive
-     * beyond its mesh instances.
+     * last reference, such as when the mesh instance is destroyed. See {@link Mesh} for keeping a
+     * mesh alive beyond its mesh instances.
      *
      * @type {Mesh|null}
      */
