@@ -1,5 +1,7 @@
 import { expect } from 'chai';
+import { stub } from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { DdsParser } from '../../../src/framework/parsers/texture/dds.js';
@@ -15,6 +17,7 @@ import { MeshInstance } from '../../../src/scene/mesh-instance.js';
 import { Mesh } from '../../../src/scene/mesh.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
+import { useLegacyMaterials } from '../../legacy-materials.mjs';
 
 describe('MaterialHandler', function () {
 
@@ -350,12 +353,17 @@ describe('MaterialHandler', function () {
             expectSameShaderAfterLoad(material, [light, emissive, specular, sheen, normal]);
         });
 
-        it('assigns a placeholder of the environment atlas type', async function () {
-            const atlas = pendingTexture('envAtlas', { type: 'rgbp' });
-            const material = await loadMaterial(new Asset('material', 'material', null, { envAtlas: atlas.id }));
+        describe('with featureLegacyMaterials', function () {
 
-            expect(material.envAtlas.encoding).to.equal('rgbp');
-            expectSameShaderAfterLoad(material, [atlas]);
+            useLegacyMaterials();
+
+            it('assigns a placeholder of the environment atlas type', async function () {
+                const atlas = pendingTexture('envAtlas', { type: 'rgbp' });
+                const material = await loadMaterial(new Asset('material', 'material', null, { envAtlas: atlas.id }));
+
+                expect(material.envAtlas.encoding).to.equal('rgbp');
+                expectSameShaderAfterLoad(material, [atlas]);
+            });
         });
 
         it('assigns the same placeholders again when the textures unload', async function () {
@@ -639,7 +647,47 @@ describe('MaterialHandler', function () {
         });
     });
 
+    describe('environment properties of engine V2 without featureLegacyMaterials', function () {
+
+        const load = (data) => {
+            Debug._loggedMessages.clear();
+            const error = stub(console, 'error');
+            const asset = new Asset('material', 'material', null, data);
+            return new Promise((resolve, reject) => {
+                asset.ready(() => resolve(asset.resource));
+                asset.on('error', err => reject(new Error(err)));
+                app.assets.add(asset);
+                app.assets.load(asset);
+            }).then(material => ({ material, errors: error.args.map(([message]) => message) })).finally(() => error.restore());
+        };
+
+        it('are ignored, and reported when they have a value', async function () {
+            const { material, errors } = await load({ cubeMap: 1234, cubeMapProjection: 1, opacity: 0.5 });
+            expect(material.environment).to.equal(null);
+            expect(material._assetReferences.cubeMap).to.equal(undefined);
+            expect(material.opacity).to.equal(0.5);
+            expect(errors).to.deep.equal(['Material data has the deprecated environment property cubeMap, which is ignored. Assign an Environment to StandardMaterial#environment instead, or add featureLegacyMaterials to AppOptions#features to keep loading the environment properties.']);
+        });
+
+        it('are not reported without a value', async function () {
+            const { material, errors } = await load({ cubeMap: null, sphereMap: null, cubeMapProjection: 0, useSkybox: true });
+            expect(material.environment).to.equal(null);
+            expect(material.useEnvironment).to.equal(true);
+            expect(errors).to.deep.equal([]);
+        });
+
+        [{ useSkybox: false }, { useEnvironment: false }, { useSkybox: true, useEnvironment: false }].forEach((data) => {
+            it(`load ${JSON.stringify(data)} as useEnvironment`, async function () {
+                const { material, errors } = await load(data);
+                expect(material.useEnvironment).to.equal(false);
+                expect(errors).to.deep.equal([]);
+            });
+        });
+    });
+
     describe('cubemaps', function () {
+
+        useLegacyMaterials();
 
         const faceUrls = ['posx.png', 'negx.png', 'posy.png', 'negy.png', 'posz.png', 'negz.png'];
 
@@ -813,6 +861,31 @@ describe('MaterialHandler', function () {
 
             cubemap.unload();
             expect(shader()).to.equal(before);
+        });
+
+        it('lights the material through its environment', async function () {
+            const cubemap = await loadCubemap(cubemapKinds[1]);
+            const { environment } = await loadMaterialOf(cubemap);
+            expect(environment.sky.skyCubemap).to.equal(cubemap.resources[0]);
+            expect(environment.sky.envLighting).to.equal(cubemap.resources[1]);
+        });
+
+        it('reflects a cubemap without prefiltered lighting', async function () {
+            const cubemap = await loadCubemap(cubemapKinds[0]);
+            const { environment } = await loadMaterialOf(cubemap);
+            expect(environment.sky.skyCubemap).to.equal(cubemap.resource);
+            expect(environment.sky.providesReflections).to.equal(true);
+            expect(environment.replacesScene).to.equal(true);
+        });
+
+        it('releases a cubemap from the material only, and not from its clones', async function () {
+            const cubemap = await loadCubemap(cubemapKinds[1]);
+            const material = await loadMaterialOf(cubemap);
+            const clone = material.clone();
+            expect(clone.environment).to.equal(material.environment);
+            cubemap.unload();
+            expectReleased(material);
+            expect(clone.cubeMap).to.not.equal(null);
         });
 
         it('releases a cubemap from each material referencing it', async function () {

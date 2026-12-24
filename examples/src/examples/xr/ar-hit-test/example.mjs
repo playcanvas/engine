@@ -304,7 +304,7 @@ const LOST_TIME = 0.15;
 const unlit = (color) => {
     const material = new StandardMaterial();
     material.useLighting = false;
-    material.useSkybox = false;
+    material.useEnvironment = false;
     material.diffuse = Color.BLACK;
     material.emissive = color;
     material.update();

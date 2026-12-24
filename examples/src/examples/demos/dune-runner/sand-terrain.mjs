@@ -110,7 +110,7 @@ export class SandTerrain {
         material.useMetalness = true;
         material.metalness = 0;
         material.roughness = 1;
-        material.useSkybox = true;
+        material.useEnvironment = true;
         material.specular = Color.BLACK;
         const chunks = createSandChunks(duneFieldChunks);
         const glsl = material.getShaderChunks(SHADERLANGUAGE_GLSL);

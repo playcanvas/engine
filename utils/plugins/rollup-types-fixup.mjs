@@ -50,8 +50,6 @@ const STANDARD_MAT_PROPS = [
     ['clearCoatRoughnessVertexColorChannel', 'string'],
     ['clearCoatVertexColor', 'boolean'],
     ['clearCoatVertexColorChannel', 'string'],
-    ['cubeMap', 'Texture|null'],
-    ['cubeMapProjection', 'number'],
     ['diffuseDetailMap', 'Texture|null'],
     ['diffuseDetailMapChannel', 'string'],
     ['diffuseDetailMapOffset', 'Vec2'],
@@ -92,7 +90,6 @@ const STANDARD_MAT_PROPS = [
     ['emissiveVertexColor', 'boolean'],
     ['emissiveVertexColorChannel', 'string'],
     ['enableGGXSpecular', 'boolean'],
-    ['envAtlas', 'Texture|null'],
     ['heightMap', 'Texture|null'],
     ['heightMapChannel', 'string'],
     ['heightMapOffset', 'Vec2'],
@@ -205,7 +202,6 @@ const STANDARD_MAT_PROPS = [
     ['sheenMapUv', 'number'],
     ['sheenVertexColor', 'boolean'],
     ['sheenVertexColorChannel', 'string'],
-    ['sphereMap', 'Texture|null'],
     ['thicknessMap', 'Texture|null'],
     ['thicknessMapChannel', 'string'],
     ['thicknessMapOffset', 'Vec2'],
@@ -222,7 +218,7 @@ const STANDARD_MAT_PROPS = [
     ['useLighting', 'boolean'],
     ['useMetalness', 'boolean'],
     ['useMetalnessSpecularColor', 'boolean'],
-    ['useSkybox', 'boolean'],
+    ['useEnvironment', 'boolean'],
     ['vertexColorGamma', 'boolean']
 ];
 

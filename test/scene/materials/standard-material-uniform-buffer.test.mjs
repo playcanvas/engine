@@ -5,13 +5,11 @@ import { TRACEID_MATERIAL_UPDATE } from '../../../src/core/constants.js';
 import { Debug } from '../../../src/core/debug.js';
 import { Color } from '../../../src/core/math/color.js';
 import { Vec2 } from '../../../src/core/math/vec2.js';
-import { Vec3 } from '../../../src/core/math/vec3.js';
-import { BoundingBox } from '../../../src/core/shape/bounding-box.js';
 import { Tracing } from '../../../src/core/tracing.js';
 import { UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
-import { CUBEPROJ_BOX, CUBEPROJ_NONE, SHADER_FORWARD } from '../../../src/scene/constants.js';
+import { SHADER_FORWARD } from '../../../src/scene/constants.js';
 import { BoxGeometry } from '../../../src/scene/geometry/box-geometry.js';
 import { GraphNode } from '../../../src/scene/graph-node.js';
 import { LightList } from '../../../src/scene/lighting/light-list.js';
@@ -73,7 +71,7 @@ describe('StandardMaterial uniform buffer', function () {
 
         it('describe the colors as vec3 uniforms and the numbers as floats, named after the property', function () {
             const descriptors = new StandardMaterial().propertyDescriptors;
-            expect(descriptors).to.have.lengthOf(43);
+            expect(descriptors).to.have.lengthOf(41);
             const byName = new Map(descriptors.map(descriptor => [descriptor.name, descriptor]));
             const colors = [
                 'diffuse', 'emissive', 'ambient', 'specular', 'sheen', 'attenuation',
@@ -85,14 +83,11 @@ describe('StandardMaterial uniform buffer', function () {
             for (const name of ['emissiveIntensity', 'roughness', 'metalness', 'opacity', 'refractionIndex', 'parallaxShadowSamples', 'occludeDirect', 'twoSidedLighting']) {
                 expect(byName.get(name).type, name).to.equal(UNIFORMTYPE_FLOAT);
             }
-            // derived uniforms are named after what they hold, the projection box feeds two of them
+            // derived uniforms are named after what they hold
             const derivedUniforms = { attenuationDistance: 'material_invAttenuationDistance', alphaDither: 'material_alphaDitherScale' };
             for (const descriptor of descriptors) {
-                if (descriptor.name !== 'cubeMapProjectionBox') {
-                    expect(descriptor.uniformName).to.equal(derivedUniforms[descriptor.name] ?? `material_${descriptor.name}`);
-                }
+                expect(descriptor.uniformName).to.equal(derivedUniforms[descriptor.name] ?? `material_${descriptor.name}`);
             }
-            expect(descriptors.filter(descriptor => descriptor.name === 'cubeMapProjectionBox').map(descriptor => descriptor.uniformName)).to.deep.equal(['envBoxMin', 'envBoxMax']);
             expect(byName.get('anisotropyRotation').type).to.equal(UNIFORMTYPE_VEC2);
         });
 
@@ -109,7 +104,7 @@ describe('StandardMaterial uniform buffer', function () {
             material.update();
             expect(material.uniformBufferBindGroup).to.equal(null);
             expect(material._uniformBuffer).to.equal(null);
-            expect(material._modifiedProperties.size).to.equal(43);
+            expect(material._modifiedProperties.size).to.equal(41);
         });
 
         it('creates the uniform buffer and bind group on the first preparation, holding the defaults', function () {
@@ -225,7 +220,7 @@ describe('StandardMaterial uniform buffer', function () {
 
         it('stores every typed property, colors as linear values and numbers as they are', function () {
             const material = prepare(new StandardMaterial());
-            const derived = new Set(['anisotropyRotation', 'attenuationDistance', 'heightMapFactor', 'alphaDither', 'cubeMapProjectionBox', 'occludeDirect', 'twoSidedLighting']);
+            const derived = new Set(['anisotropyRotation', 'attenuationDistance', 'heightMapFactor', 'alphaDither', 'occludeDirect', 'twoSidedLighting']);
             const descriptors = material.propertyDescriptors.filter(descriptor => !derived.has(descriptor.name));
             descriptors.forEach((descriptor, index) => {
                 if (descriptor.type === UNIFORMTYPE_VEC3) {
@@ -501,14 +496,14 @@ describe('StandardMaterial uniform buffer', function () {
             const bindGroup = material.uniformBufferBindGroup;
             const layoutVersion = material.layoutVersion;
             expect(buffer.format.get('texture_diffuseMapTransform0')).to.equal(undefined);
-            expect(material.propertyDescriptors).to.have.lengthOf(43);
+            expect(material.propertyDescriptors).to.have.lengthOf(41);
 
             material.diffuse = new Color(0.5, 0.25, 0.75);
             assign(material);
             expect(material.layoutVersion).to.equal(layoutVersion + 1);
             expect(material._uniformBuffer).to.not.equal(buffer);
             expect(material.uniformBufferBindGroup).to.not.equal(bindGroup);
-            expect(material.propertyDescriptors).to.have.lengthOf(45);
+            expect(material.propertyDescriptors).to.have.lengthOf(43);
             expect(material._uniformBuffer.format.get('texture_diffuseMapTransform0')).to.exist;
             expect(material._uniformBuffer.format.get('texture_diffuseMapTransform1')).to.exist;
 
@@ -552,7 +547,7 @@ describe('StandardMaterial uniform buffer', function () {
             material.diffuseMap = null;
             material.update();
             prepare(material);
-            expect(material.propertyDescriptors).to.have.lengthOf(43);
+            expect(material.propertyDescriptors).to.have.lengthOf(41);
             expect(material._uniformBuffer.format.get('texture_diffuseMapTransform0')).to.equal(undefined);
 
             assign(material);
@@ -617,121 +612,6 @@ describe('StandardMaterial uniform buffer', function () {
                     if (message.includes('diffuseMapTiling')) Debug._loggedMessages.delete(message);
                 }
             }
-        });
-
-    });
-
-    describe('cube map projection box', function () {
-
-        const boxOf = (cx, cy, cz, hx, hy, hz) => new BoundingBox(new Vec3(cx, cy, cz), new Vec3(hx, hy, hz));
-
-        const useBox = (material, box) => {
-            material.cubeMapProjection = CUBEPROJ_BOX;
-            material.cubeMapProjectionBox = box;
-            material.update();
-            return prepare(material);
-        };
-
-        it('always holds the box uniforms, zero without a box, and does not change the layout with the projection mode', function () {
-            const material = prepare(new StandardMaterial());
-            const buffer = material._uniformBuffer;
-            const layoutVersion = material.layoutVersion;
-            expectStored(material, 'envBoxMin', [0, 0, 0]);
-            expectStored(material, 'envBoxMax', [0, 0, 0]);
-            expect(material.getUniformBufferProperty('envBoxMin')).to.exist;
-            expect(material.parameters.envBoxMin).to.equal(undefined);
-
-            // the box is stored whatever the projection mode, which only selects the shader code
-            material.cubeMapProjectionBox = boxOf(1, 2, 3, 4, 5, 6);
-            material.update();
-            expectStored(material, 'envBoxMin', [-3, -3, -3]);
-            expectStored(material, 'envBoxMax', [5, 7, 9]);
-
-            material.cubeMapProjection = CUBEPROJ_BOX;
-            material.update();
-            prepare(material);
-            material.cubeMapProjection = CUBEPROJ_NONE;
-            material.update();
-            prepare(material);
-            expect(material.layoutVersion).to.equal(layoutVersion);
-            expect(material._uniformBuffer).to.equal(buffer);
-
-            // removing the box writes zeros again
-            material.cubeMapProjectionBox = null;
-            material.update();
-            expectStored(material, 'envBoxMin', [0, 0, 0]);
-            expectStored(material, 'envBoxMax', [0, 0, 0]);
-        });
-
-        it('copies the box, and applies a change made through the getter on update()', function () {
-            const box = boxOf(0, 0, 0, 1, 1, 1);
-            const material = useBox(new StandardMaterial(), box);
-            expect(material.cubeMapProjectionBox).to.not.equal(box);
-            expect(material.cubeMapProjectionBox.equals(box)).to.equal(true);
-            expectStored(material, 'envBoxMin', [-1, -1, -1]);
-
-            // the box of the caller is not the box of the material
-            box.center.set(10, 0, 0);
-            material.update();
-            expectStored(material, 'envBoxMin', [-1, -1, -1]);
-
-            // a change of the box exposed by the getter is applied
-            material.cubeMapProjectionBox.center.set(10, 0, 0);
-            material.cubeMapProjectionBox.halfExtents.set(2, 2, 2);
-            const version = material._uniformDataVersion;
-            material.update();
-            expect(material._uniformDataVersion).to.equal(version + 1);
-            expectStored(material, 'envBoxMin', [8, -2, -2]);
-            expectStored(material, 'envBoxMax', [12, 2, 2]);
-
-            // an unchanged box, or an equal box assigned, writes nothing
-            material.update();
-            material.cubeMapProjectionBox = boxOf(10, 0, 0, 2, 2, 2);
-            material.update();
-            expect(material._uniformDataVersion).to.equal(version + 1);
-
-            // a different box is copied in, null removes it
-            material.cubeMapProjectionBox = boxOf(0, 5, 0, 1, 1, 1);
-            material.update();
-            expectStored(material, 'envBoxMax', [1, 6, 1]);
-            material.cubeMapProjectionBox = null;
-            material.update();
-            expect(material.cubeMapProjectionBox).to.equal(null);
-            expectStored(material, 'envBoxMin', [0, 0, 0]);
-            material.update();
-        });
-
-        it('keeps the shader variants when the box changes, and reports a change without update()', function () {
-            const material = useBox(new StandardMaterial(), boxOf(0, 0, 0, 1, 1, 1));
-            const variant = {};
-            material.variants.set(1, variant);
-            material.cubeMapProjectionBox.center.set(1, 1, 1);
-            material.update();
-            expect(material.variants.get(1)).to.equal(variant);
-
-            const warn = sinon.stub(console, 'warn');
-            try {
-                material.cubeMapProjectionBox.center.set(2, 2, 2);
-                prepare(material);
-                expect(warn.callCount).to.equal(1);
-                expect(warn.firstCall.args[0]).to.contain('cubeMapProjectionBox');
-            } finally {
-                warn.restore();
-                for (const message of Debug._loggedMessages) {
-                    if (message.includes('cubeMapProjectionBox')) Debug._loggedMessages.delete(message);
-                }
-            }
-        });
-
-        it('lets a mesh instance override the box uniforms', function () {
-            const material = useBox(new StandardMaterial(), boxOf(0, 0, 0, 1, 1, 1));
-            const meshInstance = new MeshInstance(new Mesh(app.graphicsDevice), material);
-            meshInstance.setParameter('envBoxMax', [3, 3, 3]);
-            expect(meshInstance.getParameter('envBoxMax').override).to.equal(true);
-            const copy = meshInstance._materialUniformBuffer ?? (meshInstance.getMaterialBindGroup(app.graphicsDevice), meshInstance._materialUniformBuffer);
-            const offset = copy.format.get('envBoxMax').offset;
-            expect(Array.from(copy.storageFloat32.subarray(offset, offset + 3))).to.deep.equal([3, 3, 3]);
-            meshInstance.destroy();
         });
 
     });

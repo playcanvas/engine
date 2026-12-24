@@ -132,7 +132,7 @@ material.setParameter('texture_diffuseMap', assets.color.resource);
 material.setParameter('texture_roughnessMap', assets.roughness.resource);
 material.setParameter('texture_normalMap', assets.normal.resource);
 
-material.useSkybox = true;
+material.useEnvironment = true;
 material.hasSpecular = true;
 
 material.hasSpecularityFactor = true;

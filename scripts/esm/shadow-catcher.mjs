@@ -80,7 +80,7 @@ class ShadowCatcher extends Script {
         shadowCatcherMaterial.shadowCatcher = true;
 
         // make the shader as cheap as possible
-        shadowCatcherMaterial.useSkybox = false;
+        shadowCatcherMaterial.useEnvironment = false;
         shadowCatcherMaterial.depthWrite = false;
         shadowCatcherMaterial.diffuse.set(0, 0, 0);
         shadowCatcherMaterial.specular.set(0, 0, 0);

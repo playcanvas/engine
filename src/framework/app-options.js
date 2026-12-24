@@ -219,11 +219,12 @@ class AppOptions {
      *
      * List {@link featureLegacy} next to the other features while an application moves to the
      * current APIs, for example `[featureAll, featureLegacy]`, or only the deprecated APIs it
-     * uses, such as {@link featureLegacyMaterials} for the gloss API of {@link StandardMaterial},
-     * {@link featureLegacyLightDirection} for lights shining along the negative y-axis of their
-     * entity, {@link featureLegacySky} for the sky and environment API of engine V2, such as the
-     * `envAtlas` and `skybox` properties of the scene, or {@link featureLegacyTexture} for the
-     * texture API of engine V2, such as `lock`, `setSource` and `upload`.
+     * uses, such as {@link featureLegacyMaterials} for the gloss and environment APIs of
+     * {@link StandardMaterial}, {@link featureLegacyLightDirection} for lights shining along the
+     * negative y-axis of their entity, {@link featureLegacySky} for the sky and environment API of
+     * engine V2, such as the `envAtlas` and `skybox` properties of the scene, or
+     * {@link featureLegacyTexture} for the texture API of engine V2, such as `lock`, `setSource` and
+     * `upload`.
      *
      * @type {Feature[]}
      * @example

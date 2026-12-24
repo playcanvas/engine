@@ -426,7 +426,7 @@ volumeGizmo.on('pointer:up', () => {
 // without lighting, to see the probes which would be inside the geometry before capturing it
 const previewMaterial = new StandardMaterial();
 previewMaterial.useLighting = false;
-previewMaterial.useSkybox = false;
+previewMaterial.useEnvironment = false;
 previewMaterial.diffuse = new Color(0, 0, 0);
 previewMaterial.emissive = new Color(1, 0.45, 0.05);
 previewMaterial.update();
@@ -526,7 +526,7 @@ let volume = null;
 // line to the position they were captured at
 const probeMaterial = new StandardMaterial();
 probeMaterial.useLighting = false;
-probeMaterial.useSkybox = false;
+probeMaterial.useEnvironment = false;
 probeMaterial.useMetalness = true;
 probeMaterial.metalness = 0;
 probeMaterial.roughness = 1;
@@ -535,7 +535,7 @@ probeMaterial.update();
 
 const invalidProbeMaterial = new StandardMaterial();
 invalidProbeMaterial.useLighting = false;
-invalidProbeMaterial.useSkybox = false;
+invalidProbeMaterial.useEnvironment = false;
 invalidProbeMaterial.diffuse = new Color(0, 0, 0);
 invalidProbeMaterial.emissive = new Color(1, 0.1, 0.1);
 invalidProbeMaterial.update();

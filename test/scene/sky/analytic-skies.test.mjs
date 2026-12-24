@@ -50,11 +50,11 @@ describe('Analytic skies', function () {
     };
 
     const standardOptions = (setup) => {
-        const options = { litOptions: {} };
+        const options = {};
         const material = new StandardMaterial();
         setup?.(material);
-        material.shaderOptBuilder._updateEnvOptions(options, material, app.scene, {});
-        return options.litOptions;
+        LitMaterialOptionsBuilder.updateEnvOptions(options, material, app.scene, {});
+        return options;
     };
 
     const litMaterialOptions = (setup) => {
@@ -134,7 +134,7 @@ describe('Analytic skies', function () {
                 }
 
                 const optOut = (material) => {
-                    material.useSkybox = false;
+                    material.useEnvironment = false;
                 };
                 for (const options of [standardOptions(optOut), litMaterialOptions(optOut)]) {
                     expect(options.ambientSource).to.equal(AMBIENTSRC_CONSTANT);

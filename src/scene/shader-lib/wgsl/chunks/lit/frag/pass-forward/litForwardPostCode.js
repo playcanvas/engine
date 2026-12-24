@@ -39,11 +39,7 @@ export default /* wgsl */`
     #include "aoSpecOccPS"
 #endif
 
-#if LIT_REFLECTION_SOURCE == CUBEMAP
-    #include "reflectionCubePS"
-#elif LIT_REFLECTION_SOURCE == SPHEREMAP
-    #include "reflectionSpherePS"
-#elif LIT_REFLECTION_SOURCE == PLANAR
+#if LIT_REFLECTION_SOURCE == PLANAR
     #include "reflectionPlanarPS"
 #elif LIT_REFLECTION_SOURCE == SKY
     #include "reflectionSkyPS"

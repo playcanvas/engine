@@ -4,12 +4,10 @@ import { Color } from '../../../src/core/math/color.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Quat } from '../../../src/core/math/quat.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
-import { BoundingBox } from '../../../src/core/shape/bounding-box.js';
 import { OrientedBox } from '../../../src/core/shape/oriented-box.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import {
-    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, CUBEPROJ_BOX, CUBEPROJ_NONE,
-    REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY, SKYTYPE_BOX
+    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY, SKYTYPE_BOX
 } from '../../../src/scene/constants.js';
 import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
 import { LitMaterial } from '../../../src/scene/materials/lit-material.js';
@@ -41,27 +39,18 @@ describe('Material environment', function () {
 
     const value = (material, name) => material.getParameter(name)?.data;
 
-    // the materials with an environment, and how the options of their shaders are built
-    const materials = {
-        StandardMaterial: {
-            create: () => new StandardMaterial(),
-            build: (material, scene) => {
-                const options = { litOptions: {}, defines: new Map() };
-                material.shaderOptBuilder._updateEnvOptions(options, material, scene, cameraShaderParams);
-                return options.litOptions;
-            }
-        },
-        LitMaterial: {
-            create: () => new LitMaterial(),
-            build: (material, scene) => {
-                const litOptions = {};
-                LitMaterialOptionsBuilder.updateEnvOptions(litOptions, material, scene, cameraShaderParams);
-                return litOptions;
-            }
-        }
+    const build = (material, scene) => {
+        const litOptions = {};
+        LitMaterialOptionsBuilder.updateEnvOptions(litOptions, material, scene, cameraShaderParams);
+        return litOptions;
     };
 
-    Object.entries(materials).forEach(([name, { create, build }]) => {
+    const materials = {
+        StandardMaterial: () => new StandardMaterial(),
+        LitMaterial: () => new LitMaterial()
+    };
+
+    Object.entries(materials).forEach(([name, create]) => {
         describe(name, function () {
 
             let material;
@@ -118,20 +107,19 @@ describe('Material environment', function () {
                 expect(lit.useSceneAmbient).to.equal(true);
             });
 
-            it('takes nothing from the scene when it does not use it', function () {
-                material.useSkybox = false;
-                const sky = new ShSky(new Float32Array(27));
-                material.environment = createEnvironment(sky);
-                let lit = build(material, scene);
-                expect(lit.ambientSky).to.equal(sky);
-                expect(lit.reflectionSky).to.equal(sky);
-                expect(lit.useSceneAmbient).to.equal(false);
-                expect(lit.useSceneReflections).to.equal(false);
+            it('has no environment lighting without useEnvironment, also of its own', function () {
+                material.useEnvironment = false;
+                for (const environment of [null, createEnvironment(createImageSky())]) {
+                    material.environment = environment;
+                    const lit = build(material, scene);
+                    expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+                    expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
+                    expect(lit.ambientSky).to.equal(null);
+                    expect(lit.reflectionSky).to.equal(null);
 
-                material.environment = null;
-                lit = build(material, scene);
-                expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-                expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
+                    material.updateUniforms(null, scene);
+                    expect(value(material, 'material_environmentIntensity')).to.equal(undefined);
+                }
             });
 
             it('reflects its own sky without detail only when the scene provides no reflections', function () {
@@ -152,7 +140,7 @@ describe('Material environment', function () {
                     // so is the skybox of the V2 API without an atlas
                     const legacySky = new LegacySky({ skyCubemap: { encoding: 'srgb' } });
                     let lit = build(material, createScene(legacySky));
-                    expect(lit.reflectionSource).to.equal(REFLECTIONSRC_CUBEMAP);
+                    expect(lit.reflectionSky).to.equal(legacySky);
                     expect(lit.useSceneReflections).to.equal(true);
                     expect(lit.ambientSky).to.equal(own);
 
@@ -268,7 +256,7 @@ describe('Material environment', function () {
         });
     });
 
-    Object.entries(materials).forEach(([name, { create }]) => {
+    Object.entries(materials).forEach(([name, create]) => {
         describe(`Storage of the values, ${name}`, function () {
 
             let app;
@@ -434,50 +422,7 @@ describe('Material environment', function () {
         });
     });
 
-    describe('StandardMaterial with environment textures', function () {
-
-        const { build } = materials.StandardMaterial;
-
-        it('does not use its environment textures', function () {
-            const material = new StandardMaterial();
-            const sceneSky = new HemisphereSky();
-            const scene = createScene(sceneSky);
-            const sky = new ShSky(new Float32Array(27));
-            material.cubeMap = texture;
-            material.sphereMap = texture;
-            material.ambientSH = new Float32Array(27);
-            material.cubeMapProjection = CUBEPROJ_BOX;
-            material.cubeMapProjectionBox = new BoundingBox();
-
-            let lit = build(material, scene);
-            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_CUBEMAP);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_AMBIENTSH);
-            expect(lit.cubeMapProjection).to.equal(CUBEPROJ_BOX);
-
-            material.envAtlas = texture;
-            material.environment = createEnvironment(sky);
-            lit = build(material, scene);
-            expect(lit.ambientSky).to.equal(sky);
-            expect(lit.reflectionSky).to.equal(sceneSky);
-            expect(lit.useSceneReflections).to.equal(true);
-            expect(lit.cubeMapProjection).to.equal(CUBEPROJ_NONE);
-
-            material.updateUniforms(null, scene);
-            expect(value(material, 'texture_cubeMap')).to.equal(undefined);
-            expect(value(material, 'material_envAtlas')).to.equal(undefined);
-            expect(value(material, 'material_sh[0]') ?? value(material, 'material_sh')).to.not.equal(undefined);
-        });
-
-        it('uses its atlas as it is with physical units', function () {
-            const material = new StandardMaterial();
-            const scene = createScene(null);
-            material.envAtlas = texture;
-            for (const physicalUnits of [false, true]) {
-                scene.physicalUnits = physicalUnits;
-                material.updateUniforms(null, scene);
-                expect(value(material, 'material_environmentIntensity')).to.equal(1);
-            }
-        });
+    describe('StandardMaterial', function () {
 
         it('keeps the ambient light of its environment with a planar reflection', function () {
             const material = new StandardMaterial();

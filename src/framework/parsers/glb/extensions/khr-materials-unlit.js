@@ -16,7 +16,7 @@ const KHR_materials_unlit = {
 
         // disable lighting and skybox
         material.useLighting = false;
-        material.useSkybox = false;
+        material.useEnvironment = false;
 
         // blank diffuse
         material.diffuse.set(1, 1, 1);

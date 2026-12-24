@@ -1323,14 +1323,14 @@ describe('build / treeshake', function () {
         expect(shims.loadScene, 'AppBase#loadScene').to.equal('function');
     });
 
-    it('the gloss API of the material is dropped without featureLegacyMaterials', async function () {
+    it('the gloss and environment APIs of the material are dropped without featureLegacyMaterials', async function () {
         // featureAll does not bring the deprecated APIs either
         const result = await bundle(`
-            import { StandardMaterial, JsonStandardMaterialParser, featureAll } from "playcanvas";
-            globalThis.__gloss = [new StandardMaterial(), new JsonStandardMaterialParser(), featureAll];
+            import { StandardMaterial, LitMaterial, JsonStandardMaterialParser, MaterialHandler, featureAll } from "playcanvas";
+            globalThis.__legacy = [new StandardMaterial(), new LitMaterial(), new JsonStandardMaterialParser(), MaterialHandler, featureAll];
         `);
         const inputs = Object.keys(Object.values(result.metafile.outputs)[0].inputs);
-        expect(inputs.filter(path => path.includes('standard-material-legacy') || path.includes('legacy-gloss-migration')), 'retained gloss API').to.deep.equal([]);
+        expect(inputs.filter(path => /standard-material-legacy|legacy-gloss-migration|material-environment-legacy|material-cubemap-legacy|legacy-image-sky/.test(path)), 'retained APIs').to.deep.equal([]);
     });
 
     it('the sky API of engine V2 is dropped without featureLegacySky', async function () {

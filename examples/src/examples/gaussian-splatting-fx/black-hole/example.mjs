@@ -359,7 +359,7 @@ app.scene.gsplat.antiAlias = true;
 const shadowMaterial = new StandardMaterial();
 shadowMaterial.diffuse = Color.BLACK;
 shadowMaterial.useLighting = false;
-shadowMaterial.useSkybox = false;
+shadowMaterial.useEnvironment = false;
 shadowMaterial.update();
 const shadow = new Entity('Shadow');
 shadow.addComponent('render', { type: 'sphere', material: shadowMaterial });

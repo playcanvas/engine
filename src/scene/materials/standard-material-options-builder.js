@@ -8,19 +8,15 @@ import {
     SHADER_PREPASS,
     SHADERDEF_DIRLM, SHADERDEF_INSTANCING, SHADERDEF_LM, SHADERDEF_MORPH_POSITION, SHADERDEF_MORPH_NORMAL, SHADERDEF_NOSHADOW,
     SHADERDEF_SCREENSPACE, SHADERDEF_SKIN, SHADERDEF_TANGENTS, SHADERDEF_VCOLOR, SHADERDEF_LMAMBIENT,
-    TONEMAP_NONE,
     DITHER_NONE,
     PARALLAX_OCCLUSION,
     PARALLAX_OFFSET,
     SHADERDEF_MORPH_TEXTURE_BASED_INT, SHADERDEF_BATCH, SHADERDEF_CLIP,
-    FOG_NONE,
-    REFLECTIONSRC_NONE, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_SPHEREMAP,
-    REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY,
-    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
-    CUBEPROJ_NONE, SKYTYPE_BOX,
+    REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR,
     SCENETEXTURE_DEPTH
 } from '../constants.js';
 import { _matTex2D } from '../shader-lib/programs/standard.js';
+import { legacyEnvironmentHooks } from './legacy-environment-hooks.js';
 import { LitMaterialOptionsBuilder } from './lit-material-options-builder.js';
 import { shaderDefsToLightMask } from '../light-mask.js';
 
@@ -38,7 +34,7 @@ class StandardMaterialOptionsBuilder {
 
     updateRef(options, scene, cameraShaderParams, stdMat, objDefs, pass, lightList, vertexFormat) {
         this._updateSharedOptions(options, scene, stdMat, objDefs, pass, cameraShaderParams);
-        this._updateEnvOptions(options, stdMat, scene, cameraShaderParams);
+        LitMaterialOptionsBuilder.updateEnvOptions(options.litOptions, stdMat, scene, cameraShaderParams);
         this._updateMaterialOptions(options, stdMat, scene);
         options.litOptions.hasTangents = objDefs && ((objDefs & SHADERDEF_TANGENTS) !== 0);
         this._updateLightOptions(options, scene, stdMat, objDefs, lightList);
@@ -187,7 +183,7 @@ class StandardMaterialOptionsBuilder {
 
     _updateMaterialOptions(options, stdMat, scene) {
         const useSpecular = !!(stdMat.useMetalness || stdMat.specularMap ||
-                            (!stdMat.environment && (stdMat.sphereMap || stdMat.cubeMap)) ||
+                            legacyEnvironmentHooks.isSpecular?.(stdMat) ||
                             stdMat.planarReflectionMap ||
                             notBlack(stdMat.specular) || (stdMat.specularityFactor > 0 && stdMat.useMetalness) ||
                             stdMat.enableGGXSpecular ||
@@ -238,7 +234,6 @@ class StandardMaterialOptionsBuilder {
         options.litOptions.separateAmbient = false;    // store ambient light color in separate variable, instead of adding it to diffuse directly
         options.litOptions.pixelSnap = stdMat.pixelSnap;
 
-        options.litOptions.ambientSH = !!stdMat.ambientSH;
         options.litOptions.occludeSpecular = stdMat.occludeSpecular;
         // the intensity is always applied, so that an intensity of 1 shares the shader of a lower one
         options.litOptions.occludeSpecularFloat = true;
@@ -269,93 +264,6 @@ class StandardMaterialOptionsBuilder {
         options.litOptions.shadowCatcher = stdMat.shadowCatcher;
 
         options.litOptions.useVertexColorGamma = stdMat.vertexColorGamma;
-    }
-
-    _updateEnvOptions(options, stdMat, scene, cameraShaderParams) {
-        options.litOptions.fog = stdMat.useFog ? cameraShaderParams.fog : FOG_NONE;
-        options.litOptions.gamma = cameraShaderParams.shaderOutputGamma;
-        options.litOptions.toneMap = stdMat.useTonemap ? cameraShaderParams.toneMapping : TONEMAP_NONE;
-
-        // the environment textures of the material are not used when it is given an environment
-        const useTextures = !stdMat.environment;
-        const cubeMap = useTextures ? stdMat.cubeMap : null;
-        const sphereMap = useTextures ? stdMat.sphereMap : null;
-
-        // the skies which can light the material: the one of its own environment, and the one of the
-        // scene environment, for what its own does not provide. An environment texture of the
-        // material replaces the scene environment for every role (reflections, ambient, refraction)
-        const materialEnvironment = stdMat._getEnvironment();
-        const materialSky = materialEnvironment?.sky;
-        const sceneSky = stdMat.useSkybox && !cubeMap && !sphereMap ? scene.environment.sky : null;
-        let useSceneReflections = false;
-        let useSceneAmbient = false;
-        let reflectionSky = null;
-        let ambientSky = null;
-
-        // source of environment reflections is as follows, a planar reflection replacing only the
-        // reflections, while the environment still provides the ambient lighting:
-        if (stdMat.planarReflectionMap) {
-            options.litOptions.reflectionSource = REFLECTIONSRC_PLANAR;
-            options.litOptions.reflectionEncoding = stdMat.planarReflectionMap.encoding;
-        } else if (LitMaterialOptionsBuilder.reflectsOwnSky(materialSky, sceneSky)) {
-            // the reflections of the sky of the material
-            options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
-            options.litOptions.reflectionEncoding = null;
-            reflectionSky = materialSky;
-        } else if (cubeMap) {
-            options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            options.litOptions.reflectionEncoding = cubeMap.encoding;
-        } else if (sphereMap) {
-            options.litOptions.reflectionSource = REFLECTIONSRC_SPHEREMAP;
-            options.litOptions.reflectionEncoding = sphereMap.encoding;
-        } else if (sceneSky?.providesReflections) {
-            // the reflections of the sky of the scene environment
-            options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
-            options.litOptions.reflectionEncoding = null;
-            reflectionSky = sceneSky;
-            useSceneReflections = true;
-        } else if (sceneSky?.reflectedCubemap) {
-            options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            options.litOptions.reflectionEncoding = sceneSky.reflectedCubemap.encoding;
-            useSceneReflections = true;
-        } else {
-            options.litOptions.reflectionSource = REFLECTIONSRC_NONE;
-            options.litOptions.reflectionEncoding = null;
-        }
-
-        // source of environment ambient is as follows:
-        if (stdMat.ambientSH && useTextures) {
-            // which follows the scene environment when it is reflected
-            options.litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
-            useSceneAmbient = useSceneReflections;
-        } else if (materialSky?.providesAmbient) {
-            // the ambient light of the sky of the material
-            options.litOptions.ambientSource = AMBIENTSRC_SKY;
-            ambientSky = materialSky;
-        } else if (sceneSky?.providesAmbient) {
-            // the ambient light of the sky of the scene environment, also when a planar reflection
-            // replaces the reflections
-            options.litOptions.ambientSource = AMBIENTSRC_SKY;
-            ambientSky = sceneSky;
-            useSceneAmbient = true;
-        } else {
-            options.litOptions.ambientSource = AMBIENTSRC_CONSTANT;
-        }
-
-        options.litOptions.reflectionSky = reflectionSky;
-        options.litOptions.ambientSky = ambientSky;
-
-        // the intensity and the rotation of an environment apply to the lighting it provides, and are
-        // always applied, so changing them does not rebuild shaders
-        options.litOptions.useSceneReflections = useSceneReflections;
-        options.litOptions.useSceneAmbient = useSceneAmbient;
-
-        // the reflections of a sky are projected onto the box of its environment, unless the material
-        // uses the projection of its environment textures
-        const cubeMapProjection = useTextures ? stdMat.cubeMapProjection : CUBEPROJ_NONE;
-        const reflected = useSceneReflections ? scene.environment : (reflectionSky && materialEnvironment);
-        options.litOptions.cubeMapProjection = cubeMapProjection;
-        options.litOptions.useEnvironmentBox = cubeMapProjection === CUBEPROJ_NONE && reflected?.projection === SKYTYPE_BOX;
     }
 
     _updateLightOptions(options, scene, stdMat, objDefs, lightList) {

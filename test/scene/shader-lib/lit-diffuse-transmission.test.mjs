@@ -10,6 +10,8 @@ import { LitMaterial } from '../../../src/scene/materials/lit-material.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { MeshInstance } from '../../../src/scene/mesh-instance.js';
 import { Mesh } from '../../../src/scene/mesh.js';
+import { Environment } from '../../../src/scene/sky/environment.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -157,7 +159,8 @@ describe('Lit shader diffuse transmission', function () {
         // the refraction of the environment of the material
         const material = transmissive();
         material.refraction = 0.5;
-        material.envAtlas = texture();
+        material.environment = new Environment();
+        material.environment.sky = new ImageSky({ envLighting: texture() });
         const source = forwardShader(addBox(material));
 
         // the split happens in the backend, followed by the call of the refraction

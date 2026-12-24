@@ -844,7 +844,7 @@ const FAINT = new Color(0.5, 0.5, 0.52);
 
 const ringMaterial = new StandardMaterial();
 ringMaterial.useLighting = false;
-ringMaterial.useSkybox = false;
+ringMaterial.useEnvironment = false;
 ringMaterial.diffuse = Color.BLACK;
 ringMaterial.emissive = BRIGHT;
 ringMaterial.update();

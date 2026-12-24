@@ -164,7 +164,7 @@ for (const asset of assets.terrace.resource.materials) {
     material.lightMap = assets.lightmap.resource;
     material.lightMapUv = 1;
     material.useLighting = false;
-    material.useSkybox = false;
+    material.useEnvironment = false;
     material.useMetalness = false;
     material.specular = Color.BLACK;
     material.update();

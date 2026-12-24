@@ -223,7 +223,7 @@ for (const render of studio.findComponents('render')) {
 
     const baked = new StandardMaterial();
     baked.useLighting = false;
-    baked.useSkybox = false;
+    baked.useEnvironment = false;
     baked.useTonemap = false;
     baked.diffuse.set(0, 0, 0);
     baked.emissive.set(1, 1, 1);
@@ -544,7 +544,7 @@ barMesh.aabb = new BoundingBox(
 
 const barMaterial = new StandardMaterial();
 barMaterial.useLighting = false;
-barMaterial.useSkybox = false;
+barMaterial.useEnvironment = false;
 barMaterial.useTonemap = false;
 barMaterial.diffuse.set(0, 0, 0);
 barMaterial.emissive.set(1, 1, 1);

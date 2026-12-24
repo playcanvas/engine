@@ -168,7 +168,7 @@ const rows = [
 // An unlit material for the wireframes
 const wireframeMaterial = new StandardMaterial();
 wireframeMaterial.useLighting = false;
-wireframeMaterial.useSkybox = false;
+wireframeMaterial.useEnvironment = false;
 wireframeMaterial.diffuse = Color.BLACK;
 wireframeMaterial.emissive = new Color(0.9, 0.9, 0.9);
 wireframeMaterial.update();

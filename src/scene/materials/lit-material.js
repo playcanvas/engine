@@ -1,12 +1,15 @@
 import { litChunks } from '#chunks/lit';
 import { Debug } from '../../core/debug.js';
-import { UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
+import { UNIFORMTYPE_FLOAT } from '../../platform/graphics/constants.js';
 import { ShaderProcessorOptions } from '../../platform/graphics/shader-processor-options.js';
 import { DITHER_NONE, SPECOCC_AO } from '../constants.js';
 import { Material } from './material.js';
 import { LitMaterialOptions } from './lit-material-options.js';
 import { LitMaterialOptionsBuilder } from './lit-material-options-builder.js';
 import { MaterialEnvironmentUpdater } from './material-environment-updater.js';
+// #if _DEBUG
+import { environmentReplacement, legacyLitEnvironmentProperties } from './material-environment-legacy-hints.js';
+// #endif
 import { getProgramLibrary } from '../shader-lib/get-program-library.js';
 import { lit } from '../shader-lib/programs/lit.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
@@ -45,7 +48,7 @@ class LitMaterial extends Material {
 
     useTonemap = true;
 
-    useSkybox = true;
+    useEnvironment = true;
 
     /**
      * The own environment of the material, see {@link StandardMaterial#environment}.
@@ -61,8 +64,6 @@ class LitMaterial extends Material {
      * @private
      */
     _environmentUpdater = null;
-
-    ambientSH = null;
 
     pixelSnap = false;
 
@@ -122,10 +123,11 @@ class LitMaterial extends Material {
     /** @ignore */
     update() {
         // the environment is not tracked, and can need a different shader
-        if (this.environment) {
+        const environment = this.useEnvironment ? this.environment : null;
+        if (environment) {
             this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
         }
-        if (this._environmentUpdater?.updateShaderKey(this.environment)) {
+        if (this._environmentUpdater?.updateShaderKey(environment)) {
             this._dirtyShader = true;
         }
 
@@ -136,10 +138,11 @@ class LitMaterial extends Material {
     updateUniforms(device, scene) {
         super.updateUniforms(device, scene);
 
-        if (this.environment) {
+        const environment = this.useEnvironment ? this.environment : null;
+        if (environment) {
             this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
         }
-        this._environmentUpdater?.updateParameters(this.environment, scene);
+        this._environmentUpdater?.updateParameters(environment, scene);
 
         // a uniform, the shader always contains both ways of applying the ambient occlusion
         this.setParameter('material_occludeDirect', this.occludeDirect ? 1 : 0, UNIFORMTYPE_FLOAT);
@@ -149,12 +152,6 @@ class LitMaterial extends Material {
 
         // a uniform, the shader always applies the intensity of the specular occlusion
         this.setParameter('material_occludeSpecularIntensity', this.occludeSpecularIntensity, UNIFORMTYPE_FLOAT);
-
-        if (this.ambientSH) {
-            this.setParameter('ambientSH[0]', this.ambientSH, UNIFORMTYPE_VEC3);
-        } else {
-            this.deleteParameter('ambientSH[0]');
-        }
     }
 
     /** @ignore */
@@ -179,6 +176,22 @@ class LitMaterial extends Material {
 }
 
 // #if _DEBUG
+// The environment properties of engine V2 are only defined by featureLegacyMaterials, which replaces
+// these stubs, so they are configurable.
+legacyLitEnvironmentProperties.forEach((name) => {
+    const message = `LitMaterial#${name} is deprecated and ignored. ${environmentReplacement(name)} Or add featureLegacyMaterials to AppOptions#features to keep using the environment API.`;
+    Object.defineProperty(LitMaterial.prototype, name, {
+        get: function () {
+            Debug.errorOnce(message);
+            return undefined;
+        },
+        set: function (value) {
+            Debug.errorOnce(message);
+        },
+        configurable: true
+    });
+});
+
 Object.defineProperty(LitMaterial.prototype, 'fresnelModel', {
     get: function () {
         Debug.removed('LitMaterial#fresnelModel was removed. The material always uses Schlick\'s approximation of Fresnel.');

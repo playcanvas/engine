@@ -188,7 +188,7 @@ readoutTexture.write(readoutCanvas);
 // the panel shows the canvas as it is, unlit, and see-through where the canvas is
 const readoutMaterial = new StandardMaterial();
 readoutMaterial.useLighting = false;
-readoutMaterial.useSkybox = false;
+readoutMaterial.useEnvironment = false;
 readoutMaterial.diffuse = Color.BLACK;
 readoutMaterial.emissive = Color.WHITE;
 readoutMaterial.emissiveMap = readoutTexture;
