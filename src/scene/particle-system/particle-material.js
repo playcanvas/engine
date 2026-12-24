@@ -74,6 +74,7 @@ class ParticleMaterial extends Material {
         };
 
         const processingOptions = new ShaderProcessorOptions(params.viewUniformFormat, params.vertexFormat, getViewTextures(params.viewUniformFormat));
+        this._setLayoutFormats(device, processingOptions);
 
         const library = getProgramLibrary(device);
         library.register('particle', particle);

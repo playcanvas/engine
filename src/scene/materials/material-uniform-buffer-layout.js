@@ -1,7 +1,8 @@
 import { Debug } from '../../core/debug.js';
 import { BindGroupFormat, BindTextureFormat, BindUniformBufferFormat } from '../../platform/graphics/bind-group-format.js';
 import {
-    SHADERSTAGE_FRAGMENT, SHADERSTAGE_VERTEX, UNIFORM_BUFFER_DEFAULT_SLOT_NAME
+    SHADERSTAGE_FRAGMENT, SHADERSTAGE_VERTEX, UNIFORM_BUFFER_DEFAULT_SLOT_NAME, UNIFORMTYPE_FLOAT,
+    UNUSED_UNIFORM_NAME
 } from '../../platform/graphics/constants.js';
 import { DeviceCache } from '../../platform/graphics/device-cache.js';
 import { UniformBufferFormat, UniformFormat } from '../../platform/graphics/uniform-buffer-format.js';
@@ -39,9 +40,15 @@ class MaterialUniformBufferLayout {
          *
          * @type {UniformBufferFormat}
          */
-        this.uniformBufferFormat = new UniformBufferFormat(device, properties.map((property) => {
+        const uniforms = properties.map((property) => {
             return new UniformFormat(property.uniformName, property.type, property.count);
-        }), { pack: true });
+        });
+
+        // a uniform buffer cannot be empty, which a material with typed textures alone would make it
+        if (uniforms.length === 0) {
+            uniforms.push(new UniformFormat(UNUSED_UNIFORM_NAME, UNIFORMTYPE_FLOAT));
+        }
+        this.uniformBufferFormat = new UniformBufferFormat(device, uniforms, { pack: true });
 
         /**
          * The textures of the bind group, in the order of its texture slots.
@@ -59,7 +66,7 @@ class MaterialUniformBufferLayout {
             new BindUniformBufferFormat(UNIFORM_BUFFER_DEFAULT_SLOT_NAME, SHADERSTAGE_VERTEX | SHADERSTAGE_FRAGMENT),
             ...textures.map((texture) => {
                 return new BindTextureFormat(texture.name, SHADERSTAGE_VERTEX | SHADERSTAGE_FRAGMENT,
-                    undefined, undefined, true, texture.samplerName);
+                    texture.dimension, undefined, true, texture.samplerName);
             })
         ]);
     }
@@ -105,7 +112,7 @@ const sortProperties = (properties) => {
  * @ignore
  */
 const getMaterialLayoutKey = (properties, textures = []) => {
-    return `${sortProperties(properties).map(property => property.key).join(',')}|${textures.map(texture => texture.name).join(',')}`;
+    return `${sortProperties(properties).map(property => property.key).join(',')}|${textures.map(({ name, dimension }) => (dimension ? `${name}:${dimension}` : name)).join(',')}`;
 };
 
 /**

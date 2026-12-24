@@ -7,7 +7,7 @@ import { Mat4 } from '../../core/math/mat4.js';
 import { Vec2 } from '../../core/math/vec2.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import { ShaderProcessorOptions } from '../../platform/graphics/shader-processor-options.js';
-import { BINDGROUP_MATERIAL, UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
+import { UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
 import {
     CUBEPROJ_NONE,
     DETAILMODE_MUL,
@@ -24,7 +24,6 @@ import { getProgramLibrary } from '../shader-lib/get-program-library.js';
 import { _matTex2D, standard } from '../shader-lib/programs/standard.js';
 import { Material } from './material.js';
 import { MaterialProperty, convertBoolean, convertColorToLinear, convertFloat } from './material-property.js';
-import { getMaterialLayout } from './material-uniform-buffer-layout.js';
 import { getTextureDescriptors, getTextureIdentifiers, getTextureSharing } from './standard-material-textures.js';
 import { StandardMaterialMapTransforms } from './standard-material-map-transforms.js';
 import { StandardMaterialOptionsBuilder } from './standard-material-options-builder.js';
@@ -850,7 +849,7 @@ class StandardMaterial extends Material {
 
     /** @ignore */
     getUniformBufferProperty(name) {
-        return _propertiesByUniform.get(name) ?? this._mapTransforms.getUniformProperty(name);
+        return _propertiesByUniform.get(name) ?? this._mapTransforms.getUniformProperty(name) ?? super.getUniformBufferProperty(name);
     }
 
     /**
@@ -1983,9 +1982,9 @@ class StandardMaterial extends Material {
         this.userAttributes.set(semantic, name);
     }
 
-    _setParameter(name, value) {
+    _setParameter(name, value, type) {
         _params.add(name);
-        this.setParameter(name, value);
+        this.setParameter(name, value, type);
     }
 
     /**
@@ -2018,7 +2017,7 @@ class StandardMaterial extends Material {
         const prevParams = this._activeParams;
         prevParams.forEach((param) => {
             if (!_params.has(param)) {
-                delete this.parameters[param];
+                this.deleteParameter(param);
             }
         });
 
@@ -2052,7 +2051,7 @@ class StandardMaterial extends Material {
         }
 
         if (this.ambientSH) {
-            this._setParameter('ambientSH[0]', this.ambientSH);
+            this._setParameter('ambientSH[0]', this.ambientSH, UNIFORMTYPE_VEC3);
         }
 
         // set overridden environment textures: an atlas, with the cubemap reflected sharp, through
@@ -2128,11 +2127,7 @@ class StandardMaterial extends Material {
 
         const processingOptions = new ShaderProcessorOptions(params.viewUniformFormat, params.vertexFormat, getViewTextures(params.viewUniformFormat));
 
-        // the shader is processed against the layout of the material: the format of its uniform
-        // buffer, and the format of its bind group, which declares its textures
-        const layout = getMaterialLayout(device, this.propertyDescriptors, this.getTextureDescriptors(device));
-        processingOptions.uniformFormats[BINDGROUP_MATERIAL] = layout.uniformBufferFormat;
-        processingOptions.bindGroupFormats[BINDGROUP_MATERIAL] = layout.bindGroupFormat;
+        this._setLayoutFormats(device, processingOptions);
 
         const library = getProgramLibrary(device);
         library.register('standard', standard);

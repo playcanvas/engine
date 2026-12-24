@@ -1961,16 +1961,41 @@ export const UNIFORMTYPE_MAT3 = 13;
  */
 export const UNIFORMTYPE_MAT4 = 14;
 
+/**
+ * 2D texture type, with floating point or normalized values.
+ *
+ * @category Graphics
+ */
 export const UNIFORMTYPE_TEXTURE2D = 15;
+
+/**
+ * Cubemap texture type, with floating point or normalized values.
+ *
+ * @category Graphics
+ */
 export const UNIFORMTYPE_TEXTURECUBE = 16;
+
 export const UNIFORMTYPE_FLOATARRAY = 17;
 export const UNIFORMTYPE_TEXTURE2D_SHADOW = 18;
 export const UNIFORMTYPE_TEXTURECUBE_SHADOW = 19;
+
+/**
+ * 3D texture type, with floating point or normalized values.
+ *
+ * @category Graphics
+ */
 export const UNIFORMTYPE_TEXTURE3D = 20;
+
 export const UNIFORMTYPE_VEC2ARRAY = 21;
 export const UNIFORMTYPE_VEC3ARRAY = 22;
 export const UNIFORMTYPE_VEC4ARRAY = 23;
 export const UNIFORMTYPE_MAT4ARRAY = 24;
+
+/**
+ * 2D texture array type, with floating point or normalized values.
+ *
+ * @category Graphics
+ */
 export const UNIFORMTYPE_TEXTURE2D_ARRAY = 25;
 
 // Unsigned uniform types
