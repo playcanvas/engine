@@ -96,6 +96,10 @@ class RenderPassPrepass extends RenderPass {
         this.init(renderTarget, options);
     }
 
+    before() {
+        this.reverseZ = this.camera.camera.reverseZActive;
+    }
+
     after() {
         // publish the linear depth texture, which the pass writes outright
         this.camera.camera.publishSceneDepthMap(this.linearDepthTexture, this.device.renderVersion,
