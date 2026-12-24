@@ -8,7 +8,6 @@
 // layer the probe does not render, so they do not appear in the reflections.
 
 import {
-    ADDRESS_CLAMP_TO_EDGE,
     AppBase,
     AppOptions,
     Asset,
@@ -22,16 +21,13 @@ import {
     Entity,
     EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
-    FILTER_LINEAR,
     Layer,
     Mouse,
     NullGraphicsDevice,
-    PIXELFORMAT_RGBA8,
     RESOLUTION_AUTO,
     SHADOW_PCF5_16F,
     StandardMaterial,
     TONEMAP_ACES,
-    Texture,
     TextureRenderer,
     TouchDevice,
     Vec2,
@@ -42,7 +38,8 @@ import {
     featureLights,
     featureRender,
     featureScripts,
-    featureTextureAssets
+    featureTextureAssets,
+    VideoTexture
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 
@@ -278,15 +275,6 @@ DOORS.forEach(({ x, color }, i) => {
 });
 
 // A screen above the middle door, playing a video
-const videoTexture = new Texture(app.graphicsDevice, {
-    format: PIXELFORMAT_RGBA8,
-    mipmaps: false,
-    minFilter: FILTER_LINEAR,
-    magFilter: FILTER_LINEAR,
-    addressU: ADDRESS_CLAMP_TO_EDGE,
-    addressV: ADDRESS_CLAMP_TO_EDGE
-});
-
 const video = document.createElement('video');
 video.loop = true;
 video.muted = true;
@@ -299,12 +287,16 @@ video.setAttribute(
 );
 video.src = './assets/video/SampleVideo_1280x720_1mb.mp4';
 document.body.append(video);
-video.addEventListener('loadedmetadata', () => videoTexture.resize(video.videoWidth, video.videoHeight));
-video.addEventListener('canplaythrough', () => videoTexture.setSource(video));
-app.on('destroy', () => video.remove());
+
+// the texture showing the video, written with each new frame of the video
+const videoTexture = new VideoTexture(app.graphicsDevice, video);
+app.on('destroy', () => {
+    videoTexture.destroy();
+    video.remove();
+});
 
 const screenMaterial = createEmissiveMaterial(Color.WHITE, 1.2);
-screenMaterial.emissiveMap = videoTexture;
+screenMaterial.emissiveMap = videoTexture.texture;
 screenMaterial.update();
 const screen = createPrimitive('plane', screenMaterial, new Vec3(0, 4.75, -8.58), new Vec3(3.4, 1, 1.91));
 screen.setLocalEulerAngles(90, 0, 0);
@@ -423,18 +415,11 @@ data.on('*:set', applySettings);
 let time = 0;
 let probeRendered = false;
 let framesToProbe = 0;
-let uploadVideo = true;
 app.on('update', (/** @type {number} */ dt) => {
     const settings = data.get('settings');
     if (settings.scene.animate) {
         time += dt;
     }
-
-    // upload the video to its texture every other frame
-    if (uploadVideo) {
-        videoTexture.upload();
-    }
-    uploadVideo = !uploadVideo;
 
     // the orb circles the pedestals, bobbing up and down, and the torus spins
     const orbAngle = time * 0.4;

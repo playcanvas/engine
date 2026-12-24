@@ -31,6 +31,7 @@ import {
     TouchDevice,
     Vec2,
     Vec3,
+    VideoTexture,
     WasmModule,
     createGraphicsDevice,
     featureGltfAssets,
@@ -131,9 +132,10 @@ const proceduralCookie = new Texture(app.graphicsDevice, {
 });
 
 // Fill the procedural cookie with an animated radial pattern - 'phase' shifts each regeneration
-// so the content varies but stays recognizable. unlock() uploads it, bumping its uploadVersion.
+// so the content varies but stays recognizable. write() uploads it, bumping its uploadVersion.
+const cookiePixels = new Uint8Array(cookieSize * cookieSize * 4);
 const updateProceduralCookie = (phase) => {
-    const pixels = proceduralCookie.lock();
+    const pixels = cookiePixels;
     const half = cookieSize * 0.5;
     for (let y = 0; y < cookieSize; y++) {
         for (let x = 0; x < cookieSize; x++) {
@@ -158,21 +160,11 @@ const updateProceduralCookie = (phase) => {
             pixels[i + 3] = 255;
         }
     }
-    proceduralCookie.unlock();
+    proceduralCookie.write(pixels);
 };
 updateProceduralCookie(0);
 
-// ----- Cookie 2: a video texture, uploaded every frame -----
-
-const videoCookie = new Texture(app.graphicsDevice, {
-    name: 'videoCookie',
-    format: PIXELFORMAT_RGBA8,
-    mipmaps: false,
-    minFilter: FILTER_LINEAR,
-    magFilter: FILTER_LINEAR,
-    addressU: ADDRESS_CLAMP_TO_EDGE,
-    addressV: ADDRESS_CLAMP_TO_EDGE
-});
+// ----- Cookie 2: a video texture, written with each new frame of the video -----
 
 /** @type {HTMLVideoElement} */
 const video = document.createElement('video');
@@ -190,14 +182,13 @@ video.setAttribute(
 );
 video.src = './assets/video/SampleVideo_1280x720_1mb.mp4';
 document.body.append(video);
-const onCanPlay = () => videoCookie.setSource(video);
-video.addEventListener('canplaythrough', onCanPlay);
-video.load();
 
-// Clean up the video when the app is destroyed, so a late 'canplaythrough' does not call
-// setSource on an already torn-down graphics device
+// The cookie is sampled as linear data, so it uses a linear format instead of the sRGB default
+const videoTexture = new VideoTexture(app.graphicsDevice, video, { name: 'videoCookie', format: PIXELFORMAT_RGBA8 });
+const videoCookie = videoTexture.texture;
+
 app.on('destroy', () => {
-    video.removeEventListener('canplaythrough', onCanPlay);
+    videoTexture.destroy();
     video.pause();
     video.remove();
 });
@@ -269,9 +260,6 @@ app.on('update', () => {
         phase += 0.35;
         updateProceduralCookie(phase);
     }
-
-    // Upload the latest video frame to its cookie texture every frame
-    videoCookie.upload();
 
     // Debug: draw the cookie atlas in the corner so the dynamic updates are visible directly
     textures.draw(app.renderer.lightTextureAtlas.cookieAtlas, 0.05, 0.75, 0.2, 0.2);
