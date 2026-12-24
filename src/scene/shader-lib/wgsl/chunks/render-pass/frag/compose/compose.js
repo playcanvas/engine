@@ -37,6 +37,12 @@ export default /* wgsl */`
 
         var scene = textureSampleLevel(sceneTexture, sceneTextureSampler, uv, 0.0);
 
+        // the scene is stored gamma encoded when the gaussian splats blend in gamma space, and is
+        // decoded here, as everything after this point works in linear space
+        #ifdef SCENE_GAMMA
+            scene = vec4f(decodeGamma3(scene.rgb), scene.a);
+        #endif
+
         // COMPOSESLOT_SCENE effects - operate on the sampled scene color including its alpha
         #include "composeSlotSceneCallPS, COMPOSE_SCENE_COUNT"
 

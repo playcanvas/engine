@@ -1,5 +1,5 @@
-import { LAYERID_SKYBOX, LAYERID_IMMEDIATE, TONEMAP_NONE, GAMMA_NONE, SCENETEXTURE_DEPTH } from '../../scene/constants.js';
-import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, PIXELFORMAT_R16F, PIXELFORMAT_R32F } from '../../platform/graphics/constants.js';
+import { LAYERID_SKYBOX, LAYERID_IMMEDIATE, TONEMAP_NONE, GAMMA_NONE, GAMMA_SRGB, SCENETEXTURE_DEPTH } from '../../scene/constants.js';
+import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, PIXELFORMAT_R16F, PIXELFORMAT_R32F, PIXELFORMAT_SRGBA8, pixelFormatInfo } from '../../platform/graphics/constants.js';
 import { Texture } from '../../platform/graphics/texture.js';
 import { FramePass } from '../../platform/graphics/frame-pass.js';
 import { FramePassColorGrab } from '../../scene/graphics/frame-pass-color-grab.js';
@@ -12,6 +12,7 @@ import { RenderPassPrepass } from './render-pass-prepass.js';
 import { FRAMERESOURCE_DEPTH, FRAMERESOURCE_PREPASSDEPTH, FRAMERESOURCE_SCENECOLORGRAB, FRAMERESOURCE_SCENECOLORHALF, FRAMERESOURCE_SCENETARGET } from './constants.js';
 import { Debug } from '../../core/debug.js';
 import { RenderPassDownsample } from './render-pass-downsample.js';
+import { RenderPassSceneDecode } from './render-pass-scene-decode.js';
 import { Color } from '../../core/math/color.js';
 
 /**
@@ -61,6 +62,13 @@ class CameraFrameOptions {
     // scene render target, instead of, or in addition to, by the depth prepass. This is not a user
     // setting - sanitizeOptions derives it from what needs the depth and what the device supports.
     sceneTextureDepth = false;
+
+    // Whether the scene passes render the color gamma encoded, see CameraFrame#rendering
+    sceneGamma = false;
+
+    // Whether a pass decodes the gamma encoded scene to linear before the passes following the scene,
+    // instead of the compose pass decoding it as it reads it - needed when an effect reads the scene
+    sceneDecodePass = false;
 }
 
 // the formats the scene depth can be rendered to, in the order of preference
@@ -180,6 +188,17 @@ class FramePassCameraFrame extends FramePass {
     rtSceneColor = null;
 
     /**
+     * The render target the gamma encoded scene is decoded to, in linear space, for the passes
+     * following the scene, or null when the scene renders linear or the compose pass decodes it.
+     *
+     * @type {RenderTarget|null}
+     * @private
+     */
+    rtLinear = null;
+
+    sceneDecodePass = null;
+
+    /**
      * The clear value of the scene depth texture, set up each frame as it depends on the camera's far
      * clip. The alpha is 1, so that what the gaussian splats blend into it stays a weighted average.
      *
@@ -241,6 +260,12 @@ class FramePassCameraFrame extends FramePass {
             this.rtHalf = null;
         }
 
+        if (this.rtLinear) {
+            this.rtLinear.destroyTextureBuffers();
+            this.rtLinear.destroy();
+            this.rtLinear = null;
+        }
+
         // the effects own the passes they created: those registered release theirs, to create them
         // again for the new passes. A removed effect is its owner's to destroy, with its passes.
         const effectPasses = new Set();
@@ -269,6 +294,7 @@ class FramePassCameraFrame extends FramePass {
         this.scenePass = null;
         this.scenePassTransparent = null;
         this.colorGrabPass = null;
+        this.sceneDecodePass = null;
         this.composePass = null;
         this.afterPass = null;
         this.scenePassHalf = null;
@@ -489,6 +515,8 @@ class FramePassCameraFrame extends FramePass {
             options.prepassEnabled !== currentOptions.prepassEnabled ||
             options.sceneTextureDepth !== currentOptions.sceneTextureDepth ||
             options.sceneColorMap !== currentOptions.sceneColorMap ||
+            options.sceneGamma !== currentOptions.sceneGamma ||
+            options.sceneDecodePass !== currentOptions.sceneDecodePass ||
             arraysNotEqual(options.formats, currentOptions.formats);
     }
 
@@ -512,13 +540,13 @@ class FramePassCameraFrame extends FramePass {
         }
     }
 
-    createRenderTarget(name, depth, stencil, samples, sceneTextures) {
+    createRenderTarget(name, depth, stencil, samples, sceneTextures, format = this.hdrFormat) {
 
         const texture = new Texture(this.device, {
             name: name,
             width: 4,
             height: 4,
-            format: this.hdrFormat,
+            format: format,
             mipmaps: false,
             minFilter: FILTER_LINEAR,
             magFilter: FILTER_LINEAR,
@@ -604,6 +632,13 @@ class FramePassCameraFrame extends FramePass {
             });
         }
 
+        // The target the gamma encoded scene is decoded to. An 8-bit scene stores the gamma encoded
+        // color without banding, and its linear decode is stored encoded as sRGB for the same reason.
+        if (options.sceneDecodePass) {
+            const linearFormat = pixelFormatInfo.get(this.hdrFormat)?.ldr ? PIXELFORMAT_SRGBA8 : this.hdrFormat;
+            this.rtLinear = this.createRenderTarget('SceneColorLinear', false, false, 1, undefined, linearFormat);
+        }
+
         // when half size scene color buffer is used
         if (this._sceneHalfEnabled) {
             this.rtHalf = this.createRenderTarget('SceneColorHalf', false, false, 1);
@@ -633,6 +668,7 @@ class FramePassCameraFrame extends FramePass {
             this.scenePass, this.colorGrabPass,
             ...stagePasses.postOpaque,
             this.scenePassTransparent,
+            this.sceneDecodePass,
             ...stagePasses.postScene,
             ...stagePasses.resolve,
             this.scenePassHalf,
@@ -653,8 +689,11 @@ class FramePassCameraFrame extends FramePass {
         // scene including color grab pass
         const scenePassesInfo = this.setupScenePass(options);
 
+        // decode the gamma encoded scene to linear, for the passes following the scene
+        this.setupSceneDecodePass(options);
+
         // downscale to half resolution, from the resolved scene, which is handed to it every frame
-        this.setupSceneHalfPass(options, this.sceneTexture);
+        this.setupSceneHalfPass(options, this.rtLinear?.colorBuffer ?? this.sceneTexture);
 
         // compose
         this.setupComposePass(options);
@@ -673,8 +712,8 @@ class FramePassCameraFrame extends FramePass {
     }
 
     setupScenePassSettings(pass) {
-        // forward passes render in HDR
-        pass.gammaCorrection = GAMMA_NONE;
+        // forward passes render in HDR, linear or gamma encoded, see CameraFrame#rendering
+        pass.gammaCorrection = this.options.sceneGamma ? GAMMA_SRGB : GAMMA_NONE;
         pass.toneMapping = TONEMAP_NONE;
 
         // only the passes rendering to the scene render target write the scene textures, so that the
@@ -763,8 +802,8 @@ class FramePassCameraFrame extends FramePass {
                 this.colorGrabPass = new FramePassColorGrab(device, this.cameraComponent.camera);
                 this.colorGrabPass.source = this.rt;
 
-                // the scene passes render the color linear, see setupScenePassSettings
-                this.colorGrabPass.gammaCorrection = GAMMA_NONE;
+                // the copy stores the color as the scene passes render it, see setupScenePassSettings
+                this.colorGrabPass.gammaCorrection = options.sceneGamma ? GAMMA_SRGB : GAMMA_NONE;
             }
 
             // render the remaining layers after the split (otherwise they were already rendered)
@@ -811,6 +850,20 @@ class FramePassCameraFrame extends FramePass {
         this.scenePass.clearSceneTextures = options.sceneTextureDepth && !options.prepassEnabled;
 
         return ret;
+    }
+
+    setupSceneDecodePass(options) {
+
+        if (this.rtLinear) {
+            this.sceneDecodePass = new RenderPassSceneDecode(this.device);
+            this.sceneDecodePass.sourceTexture = this.sceneTexture;
+            this.sceneDecodePass.init(this.rtLinear, {
+                resizeSource: this.sceneTexture
+            });
+
+            // every pixel is written, the clear only avoids loading the previous content
+            this.sceneDecodePass.setClearColor(Color.BLACK);
+        }
     }
 
     setupSceneHalfPass(options, sourceTexture) {
@@ -894,9 +947,10 @@ class FramePassCameraFrame extends FramePass {
                     depth ??= this.createEffectDepth();
                     resources[name] = depth;
                 } else if (name === FRAMERESOURCE_SCENETARGET) {
-                    // passes sampling the scene depth cannot render to the render target it is
-                    // attached to, so they render to the alias of the scene color instead
-                    resources[name] = this.rtSceneColor ?? this.rt;
+                    // the decoded scene when the scene renders gamma encoded. Otherwise, passes
+                    // sampling the scene depth cannot render to the render target it is attached to,
+                    // so they render to the alias of the scene color instead
+                    resources[name] = this.rtLinear ?? this.rtSceneColor ?? this.rt;
                 } else if (name === FRAMERESOURCE_SCENECOLORGRAB) {
                     // the grab pass copies the scene color to a new texture whenever the scene
                     // resizes, so the handle identifying the current copy is handed over
@@ -927,6 +981,9 @@ class FramePassCameraFrame extends FramePass {
 
         // the composition assembles its shader from the effects registered with the camera frame
         this.composePass.effects = this.cameraFrame._activeEffects;
+
+        // without a pass decoding the gamma encoded scene, the composition decodes it as it reads it
+        this.composePass.sceneGamma = options.sceneGamma && !this.rtLinear;
 
         // compose pass renders directly to target renderTarget
         const cameraComponent = this.cameraComponent;
@@ -1012,7 +1069,7 @@ class FramePassCameraFrame extends FramePass {
         // and handing on what its passes render to this frame. The scene color the frame reads from
         // then on, which with TAA alternates between its two history textures, is the last of them.
         const scene = this._resolvedScene;
-        scene.texture = this.rt.colorBuffer;
+        scene.texture = (this.rtLinear ?? this.rt).colorBuffer;
         scene.width = renderWidth;
         scene.height = renderHeight;
         const passEffects = this._passEffects;

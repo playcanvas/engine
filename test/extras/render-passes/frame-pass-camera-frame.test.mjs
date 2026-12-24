@@ -17,12 +17,12 @@ import {
     FRAMERESOURCE_SCENETARGET, SSAOTYPE_COMBINE, SSAOTYPE_LIGHTING, SSAOTYPE_NONE
 } from '../../../src/extras/render-passes/constants.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, SHADERLANGUAGE_GLSL } from '../../../src/platform/graphics/constants.js';
 import { FramePass } from '../../../src/platform/graphics/frame-pass.js';
 import { SceneDepthMapHandle } from '../../../src/platform/graphics/scene-depth-map-handle.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import {
-    ASPECT_MANUAL, LAYERID_IMMEDIATE, LAYERID_WORLD, PROJECTION_ORTHOGRAPHIC, TONEMAP_ACES, TONEMAP_LINEAR, TONEMAP_NEUTRAL,
+    ASPECT_MANUAL, GAMMA_NONE, GAMMA_SRGB, LAYERID_IMMEDIATE, LAYERID_WORLD, PROJECTION_ORTHOGRAPHIC, TONEMAP_ACES, TONEMAP_LINEAR, TONEMAP_NEUTRAL,
     TONEMAP_NONE
 } from '../../../src/scene/constants.js';
 import { ShaderUtils } from '../../../src/scene/shader-lib/shader-utils.js';
@@ -1717,6 +1717,139 @@ describe('FramePassCameraFrame', function () {
             fogPass().frameUpdate();
             expect(fogPass().temporalDither).to.equal(false);
             expect(fogPass().fogPass.noiseOffset).to.equal(0);
+        });
+    });
+
+    describe('gamma scene', function () {
+
+        // the scene passes, those of the transparent geometry included
+        const scenePasses = framePass => [framePass.scenePass, framePass.scenePassTransparent].filter(Boolean);
+
+        beforeEach(function () {
+            cameraFrame.taa.enabled = false;
+            cameraFrame.bloom.intensity = 0;
+            cameraFrame.dof.enabled = false;
+        });
+
+        it('renders the scene linear by default', function () {
+            cameraFrame.update();
+            const framePass = cameraFrame.renderPassCamera;
+
+            expect(framePass.scenePass.gammaCorrection).to.equal(GAMMA_NONE);
+            expect(framePass.sceneDecodePass).to.equal(null);
+            expect(framePass.composePass.sceneGamma).to.equal(false);
+        });
+
+        it('renders the scene gamma encoded, which the composition decodes when no effect is active', function () {
+            cameraFrame.rendering.sceneGamma = true;
+            cameraFrame.rendering.sceneColorMap = true;
+            cameraFrame.update();
+            const framePass = cameraFrame.renderPassCamera;
+
+            for (const pass of scenePasses(framePass)) {
+                expect(pass.gammaCorrection).to.equal(GAMMA_SRGB);
+                expect(pass.toneMapping).to.equal(TONEMAP_NONE);
+            }
+
+            // the copy of the scene color is published as gamma encoded
+            expect(framePass.colorGrabPass.gammaCorrection).to.equal(GAMMA_SRGB);
+
+            // no pass nor render target decodes it
+            expect(framePass.sceneDecodePass).to.equal(null);
+            expect(framePass.rtLinear).to.equal(null);
+
+            framePass.frameUpdate();
+            const { composePass } = framePass;
+            expect(composePass.sceneGamma).to.equal(true);
+            expect(composePass.sceneTexture).to.equal(framePass.sceneTexture);
+            expect(composePass.getShaderVariant(SHADERLANGUAGE_GLSL).defines.has('SCENE_GAMMA')).to.equal(true);
+        });
+
+        it('decodes the scene with a pass of its own after the scene, for the effects reading it', function () {
+            cameraFrame.rendering.sceneGamma = true;
+            cameraFrame.taa.enabled = true;
+            cameraFrame.bloom.intensity = 0.01;
+            cameraFrame.update();
+            const framePass = cameraFrame.renderPassCamera;
+            const { sceneDecodePass, rtLinear, composePass } = framePass;
+            const passes = framePass.beforePasses;
+            const taaPass = cameraFrame.taa._pass;
+
+            expect(sceneDecodePass.sourceTexture).to.equal(framePass.sceneTexture);
+            expect(sceneDecodePass.renderTarget).to.equal(rtLinear);
+            expect(rtLinear.colorBuffer.format).to.equal(framePass.sceneTexture.format);
+            for (const pass of scenePasses(framePass)) {
+                expect(passes.indexOf(pass)).to.be.below(passes.indexOf(sceneDecodePass));
+            }
+            expect(passes.indexOf(sceneDecodePass)).to.be.below(passes.indexOf(taaPass));
+
+            // the rest of the frame reads the decoded scene, the composition included
+            framePass.frameUpdate();
+            expect(taaPass.sourceTexture).to.equal(rtLinear.colorBuffer);
+            expect(composePass.sceneGamma).to.equal(false);
+            expect(composePass.getShaderVariant(SHADERLANGUAGE_GLSL).defines.has('SCENE_GAMMA')).to.equal(false);
+        });
+
+        it('adds the pass decoding the scene once an effect is active, and removes it once none is', function () {
+            cameraFrame.rendering.sceneGamma = true;
+            cameraFrame.update();
+            expect(cameraFrame.renderPassCamera.sceneDecodePass).to.equal(null);
+
+            // an effect of the composition alone reads the scene as well
+            cameraFrame.vignette.intensity = 0.5;
+            cameraFrame.update();
+            const framePass = cameraFrame.renderPassCamera;
+            const { rtLinear } = framePass;
+            expect(framePass.sceneDecodePass).to.not.equal(null);
+            expect(framePass.composePass.sceneGamma).to.equal(false);
+
+            const destroy = spy(rtLinear, 'destroy');
+            cameraFrame.vignette.intensity = 0;
+            cameraFrame.update();
+            expect(destroy.callCount).to.equal(1);
+            expect(framePass.sceneDecodePass).to.equal(null);
+            expect(framePass.rtLinear).to.equal(null);
+            expect(framePass.composePass.sceneGamma).to.equal(true);
+        });
+
+        it('hands the effects rendering into the scene the decoded scene', function () {
+            const effect = new PassEffect(app.graphicsDevice, 'passEffect', [FRAMERESOURCE_SCENETARGET]);
+            effect.stage = 'postScene';
+            cameraFrame.addEffect(effect);
+            cameraFrame.rendering.sceneGamma = true;
+            cameraFrame.update();
+            const framePass = cameraFrame.renderPassCamera;
+
+            expect(effect.resourcesGiven[FRAMERESOURCE_SCENETARGET]).to.equal(framePass.rtLinear);
+            const passes = framePass.beforePasses;
+            expect(passes.indexOf(framePass.sceneDecodePass)).to.be.below(passes.indexOf(effect.pass));
+
+            cameraFrame.removeEffect(effect);
+            effect.destroy();
+        });
+
+        it('renders, with the composition decoding the scene and with the pass decoding it', function () {
+            cameraFrame.rendering.sceneGamma = true;
+            for (const vignette of [0, 0.5]) {
+                cameraFrame.vignette.intensity = vignette;
+                cameraFrame.update();
+                for (let i = 0; i < 2; i++) {
+                    app.render();
+                }
+            }
+        });
+
+        it('falls back to RGBA8 without an HDR format, as blending into sRGB happens in linear space', function () {
+            cameraFrame.rendering.sceneGamma = true;
+            cameraFrame.rendering.renderFormats = [PIXELFORMAT_RGBA8];
+            cameraFrame.update();
+            expect(cameraFrame.hdrFormat).to.equal(PIXELFORMAT_RGBA8);
+            expect(cameraFrame.renderPassCamera.sceneTexture.format).to.equal(PIXELFORMAT_RGBA8);
+
+            // the decoded scene is linear, which 8 bits store without banding encoded as sRGB
+            cameraFrame.vignette.intensity = 0.5;
+            cameraFrame.update();
+            expect(cameraFrame.renderPassCamera.rtLinear.colorBuffer.format).to.equal(PIXELFORMAT_SRGBA8);
         });
     });
 });
