@@ -1,11 +1,13 @@
 // @config
 //
-// Shapes lit only by a sky: an image, a constant color, a gradient between two colors, or spherical
-// harmonics. The front row is partly metal, which shows the reflections and some of the ambient
-// light, and the back one is matte, which shows the ambient light only. The sky lighting the scene
-// and the one drawn behind it have their own settings. The materials can also have an environment of
-// their own, whose image is a different one. Only an image replaces the reflections of the scene, and
-// the other skies are reflected when the scene has none.
+// Shapes lit only by a sky: an image, a constant color, a gradient between two colors, spherical
+// harmonics, or a sphere map. The front row is partly metal, which shows the reflections and some of
+// the ambient light, and the back one is matte, which shows the ambient light only. The sky lighting
+// the scene and the one drawn behind it have their own settings. The materials can also have an
+// environment of their own, whose image is a different one. An image and a sphere map replace the
+// reflections of the scene, and the other skies are reflected when the scene has none. The reflections
+// of a sphere map turn with the camera, and it has no ambient light: a material takes it from the sky
+// of the scene, or from the constant ambient light of the scene when that sky has none either.
 //
 // @flag HIDDEN
 //
@@ -19,6 +21,12 @@
 // title: Wide Street 02
 // author: Poly Haven
 // source: https://polyhaven.com/a/wide_street_02
+// license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+//
+// @credit
+// title: Shanghai Riverside
+// author: Poly Haven
+// source: https://polyhaven.com/a/shanghai_riverside
 // license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 
 import {
@@ -50,6 +58,7 @@ import {
     SKYTYPE_INFINITE,
     ShSky,
     SphereGeometry,
+    SphereMapSky,
     StandardMaterial,
     TONEMAP_NEUTRAL,
     TouchDevice,
@@ -104,7 +113,13 @@ app.on('destroy', () => {
 
 const assets = {
     square: new Asset('square', 'texture', { url: './assets/hdri/st-peters-square.hdr' }),
-    street: new Asset('street', 'texture', { url: './assets/hdri/wide-street.hdr' })
+    street: new Asset('street', 'texture', { url: './assets/hdri/wide-street.hdr' }),
+    sphereMap: new Asset(
+        'sphere-map',
+        'texture',
+        { url: './assets/cubemaps/shanghai-riverside-spheremap.webp' },
+        { srgb: true, anisotropy: 16 }
+    )
 };
 
 await new Promise((resolve) => {
@@ -112,6 +127,9 @@ await new Promise((resolve) => {
 });
 
 app.start();
+
+// Lights the materials when no sky provides ambient light, such as with a sphere map alone
+app.scene.ambientLight = new Color(0.75, 0.75, 0.75);
 
 // The ambient light of the image, as r, g, b of each of the 9 coefficients
 const coefficients = [
@@ -131,7 +149,8 @@ const skies = {
     image: createImageSky(assets.square.resource),
     constant: new ConstantSky(),
     hemisphere: new HemisphereSky(),
-    sh: new ShSky(coefficients)
+    sh: new ShSky(coefficients),
+    sphereMap: new SphereMapSky(assets.sphereMap.resource)
 };
 
 // The materials use another image, to be told apart from the one of the scene

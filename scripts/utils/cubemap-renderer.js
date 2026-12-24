@@ -2,8 +2,14 @@
 // - create entity with Camera component - position of the entity defines where the cubemap is rendered from
 //   and properties of the Camera are used to render cubemap (adjust near / far distance, clearing, layers and other properties)
 //   Note: the layers should contain all layers visible by cubemap camera.
-// - to use generated cube map, you can access it like this using script:
-//   material.cubeMap = entity.script.cubemapRenderer.cubeMap;
+// - to reflect the generated cube map, prefilter it each time it is rendered, and give it to the environment of a material:
+//   var cubeMap = entity.script.cubemapRenderer.cubeMap;
+//   var envLighting = pc.EnvLightingGenerator.createLighting(pc.app.graphicsDevice);
+//   var generator = new pc.EnvLightingGenerator(pc.app.graphicsDevice);
+//   entity.on('onCubemapPostRender', () => generator.lightingFromTexture(cubeMap, envLighting));
+//   material.environment = new pc.Environment();
+//   material.environment.sky = new pc.ImageSky({ envLighting: envLighting, skyCubemap: cubeMap });
+//   material.update();
 
 var CubemapRenderer = pc.createScript('cubemapRenderer');
 

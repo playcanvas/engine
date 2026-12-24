@@ -1907,7 +1907,8 @@ class StandardMaterial extends Material {
      * from the scene, with the settings of {@link Scene#environment}, unless {@link useSkybox} is
      * false. A sky without detail, such as {@link ConstantSky}, {@link HemisphereSky} or
      * {@link ShSky}, changes the ambient light only, and is reflected only when the scene provides
-     * no reflections. A {@link planarReflectionMap} replaces the reflections of both.
+     * no reflections, and a {@link SphereMapSky} changes the reflections only. A
+     * {@link planarReflectionMap} replaces the reflections of both.
      *
      * An environment can be shared by several materials. Call {@link Material#update} on each of
      * them after changing it, or its sky, in place.

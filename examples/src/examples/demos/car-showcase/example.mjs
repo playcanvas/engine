@@ -17,7 +17,6 @@ import {
     AssetListLoader,
     BLEND_NORMAL,
     BoundingBox,
-    CUBEPROJ_BOX,
     CameraFrame,
     Color,
     DEVICETYPE_NULL,
@@ -31,10 +30,13 @@ import {
     Layer,
     MASK_AFFECT_DYNAMIC,
     MASK_AFFECT_LIGHTMAPPED,
+    Mat4,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     Quat,
     RESOLUTION_AUTO,
+    SKYTYPE_BOX,
     TEXTURETYPE_RGBP,
     TONEMAP_NEUTRAL,
     TouchDevice,
@@ -157,15 +159,8 @@ app.scene.environment.intensity = ENV_INTENSITY;
 
 // The reflections are projected onto the box of the room, from the center of which the environment
 // was rendered, so the reflections of its lights are where the lights are
-const roomBox = new BoundingBox(new Vec3(0, 2.5, 0), new Vec3(9, 2.5, 11));
-[assets.room, assets.car].forEach((asset) => {
-    asset.resource.materials.forEach(({ resource }) => {
-        const material = /** @type {StandardMaterial} */ (resource);
-        material.cubeMapProjection = CUBEPROJ_BOX;
-        material.cubeMapProjectionBox = roomBox;
-        material.update();
-    });
-});
+app.scene.environment.projection = SKYTYPE_BOX;
+app.scene.environment.projectionBox = new OrientedBox(new Mat4().setTranslate(0, 2.5, 0), new Vec3(9, 2.5, 11));
 
 // The floor and the platform are on their own layer, rendered by the main camera but not by the
 // reflection camera, as they cannot be in their own reflection

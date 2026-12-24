@@ -12,20 +12,23 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BoundingBox,
-    CUBEPROJ_BOX,
-    CUBEPROJ_NONE,
     CameraFrame,
     Color,
     DEVICETYPE_NULL,
     Entity,
     EnvLightingGenerator,
+    Environment,
     FILLMODE_FILL_WINDOW,
+    ImageSky,
     Layer,
+    Mat4,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     RESOLUTION_AUTO,
     SHADOW_PCF5_16F,
+    SKYTYPE_BOX,
+    SKYTYPE_INFINITE,
     StandardMaterial,
     TONEMAP_ACES,
     TextureRenderer,
@@ -137,21 +140,22 @@ const LIGHT_LAYERS = [worldLayer.id, excludedLayer.id];
 const envAtlas = EnvLightingGenerator.createLighting(app.graphicsDevice, { size: 512 });
 const envLightingGenerator = new EnvLightingGenerator(app.graphicsDevice);
 
-// The box projection uses the inside of the room. The probe renders from the center of the box,
-// which is where box projection expects the cubemap to be rendered from.
-const roomBox = new BoundingBox(new Vec3(0, 3.25, 0), new Vec3(8, 3.25, 9));
+// The environment the materials share, projected onto the inside of the room. The probe renders from the
+// center of the box, which is where the projection expects the cubemap to be rendered from.
+const probeEnvironment = new Environment();
+probeEnvironment.sky = new ImageSky({ envLighting: envAtlas });
+probeEnvironment.projectionBox = new OrientedBox(new Mat4().setTranslate(0, 3.25, 0), new Vec3(8, 3.25, 9));
 
 /** @type {StandardMaterial[]} */
 const reflectiveMaterials = [];
 
 /**
- * Makes a material reflect the environment atlas rendered by the probe.
+ * Makes a material reflect the environment rendered by the probe.
  *
  * @param {StandardMaterial} material - The material.
  */
 const addReflections = (material) => {
-    material.envAtlas = envAtlas;
-    material.cubeMapProjectionBox = roomBox;
+    material.environment = probeEnvironment;
     reflectiveMaterials.push(material);
 };
 
@@ -382,7 +386,7 @@ probe.script.create('cubemapRenderer', {
         hdr: true
     }
 });
-probe.setPosition(roomBox.center);
+probe.setPosition(probeEnvironment.projectionBox.worldTransform.getTranslation());
 app.root.addChild(probe);
 
 // When all faces of the cubemap are rendered, prefilter it into the environment atlas, used by
@@ -401,10 +405,10 @@ const applySettings = () => {
     sphereMaterial.metalness = settings.material.sphereMetalness;
     sphereMaterial.bumpiness = settings.material.sphereBumpiness;
 
-    const projection = settings.reflections.boxProjection ? CUBEPROJ_BOX : CUBEPROJ_NONE;
+    // the environment is changed in place, which each material picks up when it updates
+    probeEnvironment.projection = settings.reflections.boxProjection ? SKYTYPE_BOX : SKYTYPE_INFINITE;
     reflectiveMaterials.forEach((material) => {
-        material.envAtlas = settings.reflections.enabled ? envAtlas : null;
-        material.cubeMapProjection = projection;
+        material.environment = settings.reflections.enabled ? probeEnvironment : null;
         material.reflectivity = settings.reflections.reflectivity;
         material.update();
     });

@@ -16,6 +16,7 @@ import {
     Color,
     DEVICETYPE_NULL,
     Entity,
+    EnvLightingGenerator,
     FILLMODE_FILL_WINDOW,
     ImageSky,
     Mesh,
@@ -92,14 +93,18 @@ await new Promise((resolve) => {
 });
 
 // the cubemap is drawn behind the sphere, and reflected by it
-app.scene.background.sky = new ImageSky({ skyCubemap: assets.cubemap.resource });
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(device, { source: assets.cubemap.resource }),
+    skyCubemap: assets.cubemap.resource
+});
+app.scene.background.sky = sky;
+app.scene.environment.sky = sky;
 
 const material = new StandardMaterial();
 material.useMetalness = true;
 material.metalness = 1;
 material.roughness = 0.1;
 material.diffuse = new Color(0.8, 0.8, 0.8);
-material.cubeMap = assets.cubemap.resource;
 material.update();
 
 const mesh = Mesh.fromGeometry(
