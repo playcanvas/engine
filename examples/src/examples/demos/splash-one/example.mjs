@@ -63,9 +63,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    CLOUDTYPE_FLAT,
-    CLOUDTYPE_NONE,
-    CLOUDTYPE_VOLUMETRIC,
     CameraFrame,
     Color,
     DEVICETYPE_NULL,
@@ -142,6 +139,7 @@ import {
 import { deviceType } from 'examples/context';
 
 import { Sounds } from './audio.mjs';
+import { Clouds, WEATHERS } from './clouds.mjs';
 import { Effects, PRESETS, TrailState, randomDirection } from './effects.mjs';
 import { HUD_AMBER, HUD_GREEN, HUD_MISSILE, HUD_RED, HUD_WHITE, Hud, project } from './hud.mjs';
 import {
@@ -156,11 +154,14 @@ import {
     createSamLauncher,
     createTank
 } from './models.mjs';
+import { SEASON_AUTUMN, SEASON_SUMMER, SEASON_WINTER } from './seasons.mjs';
 import { COMBAT_RADIUS, TERRAIN_LAYERS, Terrain, createTerrainMaps } from './terrain.mjs';
+import { TRAILS } from './trails.mjs';
+import { createVolumeNoise } from './volume-noise.mjs';
 
 /**
  * @import { GroundModel, JetModel, ShipModel } from './models.mjs'
- * @import { Ribbon } from './effects.mjs'
+ * @import { Trail } from './trails.mjs'
  */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
@@ -324,23 +325,18 @@ const SHIP_MISSILE = {
 const MISSILE_DROP_ACCEL = 30;
 const MISSILE_KICK_RATE = 70;
 
-// A missile's smoke is laid as puffs, which soon break up, over a line which lasts well after them and
-// drifts off with the wind - so a fight leaves the sky full of its arcs.
-const MISSILE_TRAIL_LIFE = 12;
-const MISSILE_TRAIL_SPACING = 25;
-const MISSILE_TRAIL_GROWTH = 5;
+// how much a missile's smoke hides, as it is laid
+const MISSILE_TRAIL_OPACITY = 0.97;
 
 // Contrails - the vapor every jet's engines condense into once the air is cold enough, which here is
-// from a few hundred meters up. They start a little way behind the nozzle, and hang in the sky for a
-// while, spreading out and drifting with the wind.
+// from a few hundred meters up.
 const CONTRAIL_ALTITUDE_START = 450;
 const CONTRAIL_ALTITUDE_FULL = 1000;
-const CONTRAIL_LIFE = 20;
-const CONTRAIL_SPACING = 35;
-const CONTRAIL_GROWTH = 10;
-const CONTRAIL_GAP = 30;
-const CONTRAIL_WIDTH = 0.7;
-const CONTRAIL_INTENSITY = 0.5;
+const CONTRAIL_OPACITY = 0.55;
+
+// how much the exhaust of an engine hides, cruising and with the afterburner lit
+const EXHAUST_OPACITY = 0.05;
+const EXHAUST_BURNER_OPACITY = 0.1;
 
 // the enemy fighters
 const ENEMY_SPEED = 165;
@@ -373,6 +369,13 @@ const SHIP_RANGE = 7500;
 const SHIP_COOLDOWN = 10;
 // the water a ship needs under it, in meters
 const SHIP_DEPTH = 9;
+// how far ahead a ship looks, in steps of this many seconds
+const SHIP_LOOK_STEPS = 20;
+const SHIP_LOOK_TIME = 5;
+// how far the middle of a ship stays away from an iceberg, in meters
+const SHIP_ICE_GAP = 65;
+// and how far from one it has to start, to have room to turn
+const SHIP_ICE_ROOM = 340;
 
 // The jet's own missile defense - a gun under the nose that shoots down an enemy missile homing on the
 // jet just before it would hit, once it is in range or about to arrive, whichever comes first. It has
@@ -503,8 +506,11 @@ app.scene.layers.insert(waterLayer, app.scene.layers.getTransparentIndex(worldLa
 // the texture arrays of the ground's materials, shared by every landscape
 const terrainMaps = createTerrainMaps(device, terrainAlbedo, terrainNormal);
 
+// the seasons the missions are flown in, each as often as the others
+const SEASONS = [SEASON_SUMMER, SEASON_AUTUMN, SEASON_WINTER];
+
 /**
- * Generates a new landscape, and a place to start from on its edge.
+ * Generates a new landscape in one of the seasons, and a place to start from on its edge.
  *
  * @returns {Terrain} The terrain.
  */
@@ -514,6 +520,7 @@ const createWorld = () => {
     startForward.set(-startPosition.x, 0, -startPosition.z).normalize();
     const world = new Terrain(app, {
         seed: Math.floor(Math.random() * 100000),
+        season: SEASONS[Math.floor(Math.random() * SEASONS.length)],
         siteCount: BASE_SITES,
         start: startPosition,
         forward: startForward,
@@ -558,6 +565,9 @@ let sunAzimuth = 0;
 const skyLight = new Color();
 const groundLight = new Color();
 const sunLight = new Color();
+
+// how far into the night it is, from 0 to 1
+let night = 0;
 const toSun = new Vec3();
 const _skySample = new Color();
 const _nightLight = new Color();
@@ -605,10 +615,6 @@ sky.starBrightness = 0.15;
 sky.lightingInterpolation = true;
 cameraFrame.addEffect(sky);
 
-// the clouds of a cloudy mission - ray marched, or on mobile a flat layer of them, which costs a lot
-// less
-const CLOUD_TYPE = platform.mobile ? CLOUDTYPE_FLAT : CLOUDTYPE_VOLUMETRIC;
-
 // A faint lens flare on the sun - a soft glow with fine rays, a rainbow arc past the middle of the
 // frame, and a few dim ghosts across it.
 // It fades as the terrain or a jet covers the sun, which it measures against the scene depth.
@@ -641,10 +647,20 @@ const sunFlare = new LensFlare(
     { light: sun.light }
 );
 lensFlare.add(sunFlare);
+
+// how strong it is at this time of day, and how much of the sun gets through the clouds to the camera
+let sunFlareStrength = 1;
+let sunFlareClear = 1;
 cameraFrame.addEffect(lensFlare);
+
+// the volume of noise which the smoke and the clouds are carved out of
+const volumeNoise = createVolumeNoise(device);
+
+const clouds = new Clouds(app, volumeNoise, waterLayer);
+cameraFrame.addEffect(clouds);
 cameraFrame.update();
 
-const effects = new Effects(app, groundHeight, waterLayer);
+const effects = new Effects(app, groundHeight, waterLayer, volumeNoise);
 const materials = createMaterials();
 const missileMesh = createMissileMesh(device);
 const hud = new Hud(app, assets.font);
@@ -661,6 +677,9 @@ try {
     // no audio on this device - the game plays on silently
     audio = null;
 }
+
+// how much the exposure comes down for the snow
+const WINTER_EXPOSURE = 0.62;
 
 // Right around sunset and sunrise, the light of the sun has gone or is going, and the night's has not
 // come in yet - the eye opens up to the dusk, so the exposure is raised through it, by these factors
@@ -724,9 +743,9 @@ const setTimeOfDay = (elevation, azimuth) => {
 
     // how far into the night it is - the same crossfade the sky makes to its night model, a little
     // after the sun has set
-    const night = math.clamp((2 - elevation) / 10, 0, 1);
+    night = math.clamp((2 - elevation) / 10, 0, 1);
 
-    atmosphere[0] = math.lerp(math.lerp(3e-5, 7e-5, low), 4.5e-5, night);
+    atmosphere[0] = math.lerp(math.lerp(1.8e-5, 4.2e-5, low), 3.5e-5, night);
 
     // The ground gets far brighter as the sun climbs - the sunlight on it grows with the sine of the
     // sun's height, over a little light from the sky - so the exposure comes down with it, a little
@@ -736,6 +755,12 @@ const setTimeOfDay = (elevation, azimuth) => {
     const dayExposure = Math.min(1.05, 0.435 * Math.pow(Math.max(Math.sin(el), 0) + 0.1, -0.65));
     app.scene.exposure = math.lerp(dayExposure, 2.2, math.smoothstep(0, 1, night)) * duskExposure(elevation);
 
+    // the snow of the winter is several times brighter than the green of the summer, least so without the sun
+    if (terrain.winter) {
+        const dusk = math.smoothstep(-6, -3, elevation) * (1 - math.smoothstep(0, 6, elevation));
+        app.scene.exposure *= math.lerp(WINTER_EXPOSURE, 0.95, dusk);
+    }
+
     // Fire and flames would get all of that extra exposure too, and turn into huge blooming blobs in
     // the dark. They are held back by most of it, and the bloom eases off at night.
     effects.setEmissiveScale(Math.pow(dayExposure / app.scene.exposure, 0.8));
@@ -743,9 +768,8 @@ const setTimeOfDay = (elevation, azimuth) => {
     cameraFrame.update();
 
     // Below the horizon the sky turns the light towards the moon, which has no flare - it fades out
-    // as the sun sets. Clouds dim it along with the sunlight, as the sun is often behind them.
-    const clouded = sky.cloudType !== CLOUDTYPE_NONE ? 1 - sky.cloudCoverage * sky.cloudSunDimming : 1;
-    sunFlare.intensity = math.smoothstep(0, 1.5, elevation) * clouded;
+    // as the sun sets.
+    sunFlareStrength = math.smoothstep(0, 1.5, elevation);
 
     // smoke is lit by the sky above it, averaged over a few directions, and by the ground below
     skyLight.set(0, 0, 0);
@@ -768,9 +792,9 @@ const setTimeOfDay = (elevation, azimuth) => {
 
     const bounce = 0.12 * Math.max(Math.sin(el), 0.05) * sky.sunIntensity * (1 - night);
     groundLight.set(
-        0.1 * bounce + skyLight.r * 0.2,
-        0.12 * bounce + skyLight.g * 0.2,
-        0.07 * bounce + skyLight.b * 0.15
+        (terrain.winter ? 0.5 : 0.1) * bounce + skyLight.r * 0.2,
+        (terrain.winter ? 0.53 : 0.12) * bounce + skyLight.g * 0.2,
+        (terrain.winter ? 0.57 : 0.07) * bounce + skyLight.b * 0.15
     );
 };
 
@@ -783,6 +807,10 @@ const TIMES_OF_DAY = [
     { chance: 0.28, elevation: [4, 15] }, // the golden hours
     { chance: 0.2, elevation: [15, 60] } // the day
 ];
+
+// where the sun of the autumn and of the winter is instead, whenever it is higher than the first of these
+const AUTUMN_NOON = [15, 32];
+const WINTER_NOON = [12, 22];
 
 /**
  * Picks a random time of day for the next mission, see TIMES_OF_DAY.
@@ -1012,6 +1040,21 @@ const updateWreckFires = (dt) => {
             continue;
         }
         const strength = Math.min(1, fire.time / 6);
+
+        // flames licking up out of it
+        if (Math.random() < dt * 16) {
+            effects.spawn(
+                PRESETS.flame,
+                fire.position.x + (Math.random() - 0.5) * 5 * fire.scale,
+                fire.position.y + 1.6 * fire.scale,
+                fire.position.z + (Math.random() - 0.5) * 5 * fire.scale,
+                0,
+                (3 + Math.random() * 4) * fire.scale,
+                0,
+                fire.scale * (0.6 + Math.random() * 0.6) * (0.5 + strength * 0.5),
+                strength
+            );
+        }
         fire.timer -= dt;
         if (fire.timer <= 0) {
             fire.timer = 0.18;
@@ -1043,24 +1086,10 @@ const updateWreckFires = (dt) => {
  * Something hitting the water.
  *
  * @param {Vec3} position - Where it hit.
+ * @param {number} scale - How big the splash is.
  */
-const splash = (position) => {
-    for (let i = 0; i < 24; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * 14;
-        effects.spawn(
-            PRESETS.flareSmoke,
-            position.x,
-            1,
-            position.z,
-            Math.cos(angle) * speed,
-            10 + Math.random() * 30,
-            Math.sin(angle) * speed,
-            3 + Math.random() * 2,
-            0.9,
-            1.5
-        );
-    }
+const splash = (position, scale) => {
+    effects.waterExplosion(position, scale * Math.min(distanceBoost(position), 2.5));
 };
 
 // --------------------------------------------------------------------------------------------
@@ -1204,7 +1233,7 @@ class Aircraft {
 
         // a flame out of each nozzle
         this.flames = this.model.points.nozzles.map((nozzle) => {
-            const flame = effects.createFlame(this.model.points.nozzleRadius * 0.85, 5.5);
+            const flame = effects.createFlame(this.model.points.nozzleRadius * 0.85, 5.5, false);
             flame.setLocalPosition(nozzle);
             this.entity.addChild(flame);
             return flame;
@@ -1231,13 +1260,12 @@ class Aircraft {
         this.state = DEAD;
 
         // the vapor off the wingtips in a hard turn, and the faint trail of the engine
-        /** @type {Ribbon[]} */
-        this.ribbons = [effects.ribbons.create(1.2, 5), effects.ribbons.create(1.2, 5)];
-        this.exhaustRibbons = this.model.points.nozzles.map(() => effects.ribbons.create(2.4, 6));
+        this.wingtipTrails = [effects.trails.acquire(TRAILS.wingtip), effects.trails.acquire(TRAILS.wingtip)];
+        this.exhaustTrails = this.model.points.nozzles.map(() => effects.trails.acquire(TRAILS.exhaust));
 
         // the contrails, one out of each engine, taken while the jet flies and let go when it is shot
         // down, to hang in the sky behind it
-        /** @type {Ribbon[]} */
+        /** @type {Trail[]} */
         this.contrails = [];
 
         this.smokeTrail = new TrailState();
@@ -1299,12 +1327,10 @@ class Aircraft {
             missile.enabled = true;
         });
         this.pylonTimers.fill(0);
-        this.ribbons.forEach((ribbon) => ribbon.reset());
-        this.exhaustRibbons.forEach((ribbon) => ribbon.reset());
+        this.wingtipTrails.forEach((trail) => trail.reset());
+        this.exhaustTrails.forEach((trail) => trail.reset());
         this.releaseContrails();
-        this.contrails = this.model.points.nozzles.map(() =>
-            effects.trails.acquire(CONTRAIL_LIFE, CONTRAIL_SPACING, CONTRAIL_GROWTH, 1, CONTRAIL_GAP)
-        );
+        this.contrails = this.model.points.nozzles.map(() => effects.trails.acquire(TRAILS.contrail));
         this.smokeTrail.reset();
         this.engineSmoke.forEach((trail) => trail.reset());
         this.ai.accel.set(0, 0, 0);
@@ -1317,8 +1343,8 @@ class Aircraft {
     remove() {
         this.state = DEAD;
         this.entity.enabled = false;
-        this.ribbons.forEach((ribbon) => ribbon.reset());
-        this.exhaustRibbons.forEach((ribbon) => ribbon.reset());
+        this.wingtipTrails.forEach((trail) => trail.reset());
+        this.exhaustTrails.forEach((trail) => trail.reset());
         this.releaseContrails();
     }
 
@@ -1326,7 +1352,7 @@ class Aircraft {
      * Stops laying the contrails, and leaves them to fade.
      */
     releaseContrails() {
-        this.contrails.forEach((ribbon) => effects.trails.release(ribbon));
+        this.contrails.forEach((trail) => effects.trails.release(trail));
         this.contrails.length = 0;
     }
 
@@ -1413,8 +1439,9 @@ class Aircraft {
         for (let i = 0; i < nozzles.length; i++) {
             effects.setFlame(
                 this.flames[i],
-                alive ? 0.2 + this.throttle * 0.35 + burner * 0.45 : 0,
-                alive ? 0.2 + burner * 3 : 0
+                alive ? 0.2 + this.throttle * 0.35 + burner * 0.9 : 0,
+                alive ? 0.12 + burner * 4.2 : 0,
+                math.clamp(burner * 2, 0, 1)
             );
 
             // the hot glow inside the nozzle, seen from behind
@@ -1438,18 +1465,50 @@ class Aircraft {
         // Vapor streams off the wingtips once the turn is pulling enough g, and the engine leaves a
         // faint trail at all times, and a contrail up high.
         const time = effects.time;
-        const vapor = alive ? math.smoothstep(4, 7.5, this.gLoad) * 0.75 : 0;
+        const vapor = alive ? math.smoothstep(4, 7.5, this.gLoad) * 0.6 : 0;
         for (let i = 0; i < 2; i++) {
             this.worldPoint(this.model.points.wingtips[i], _v0);
-            this.ribbons[i].push(_v0.x, _v0.y, _v0.z, time, 0.22, vapor);
+            this.wingtipTrails[i].push(_v0.x, _v0.y, _v0.z, time, vapor);
         }
-        const exhaust = alive ? 0.05 : 0;
+
+        // and the air over the wings condenses into shreds of cloud, which only last as long as they are
+        // there, so they fly along with the jet
+        if (vapor > 0) {
+            const { wingtips } = this.model.points;
+            const count = Math.floor(vapor * dt * 260 + Math.random());
+            for (let i = 0; i < count; i++) {
+                const along = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.65);
+                _v1.lerp(wingtips[0], wingtips[1], along * 0.5 + 0.5);
+                _v1.y += 0.35 + Math.random() * 0.5;
+                _v1.z += (Math.random() - 0.7) * 4 - (1 - Math.abs(along)) * 3;
+                this.worldPoint(_v1, _v0);
+                effects.spawn(
+                    PRESETS.vapor,
+                    _v0.x,
+                    _v0.y,
+                    _v0.z,
+                    this.velocity.x * 0.93,
+                    this.velocity.y * 0.93,
+                    this.velocity.z * 0.93,
+                    0.7 + Math.random() * 0.5,
+                    vapor
+                );
+            }
+        }
+        const exhaust = alive ? math.lerp(EXHAUST_OPACITY, EXHAUST_BURNER_OPACITY, math.clamp(burner * 2, 0, 1)) : 0;
         const contrail =
-            math.smoothstep(CONTRAIL_ALTITUDE_START, CONTRAIL_ALTITUDE_FULL, this.position.y) * CONTRAIL_INTENSITY;
+            math.smoothstep(CONTRAIL_ALTITUDE_START, CONTRAIL_ALTITUDE_FULL, this.position.y) * CONTRAIL_OPACITY;
         for (let i = 0; i < nozzles.length; i++) {
             this.worldPoint(nozzles[i], _v0);
-            this.exhaustRibbons[i].push(_v0.x, _v0.y, _v0.z, time, 0.5, exhaust);
-            this.contrails[i]?.push(_v0.x, _v0.y, _v0.z, time, CONTRAIL_WIDTH, contrail);
+            this.exhaustTrails[i].push(_v0.x, _v0.y, _v0.z, time, exhaust);
+
+            // In a dive the jet drops away in front of the camera, and its exhaust comes straight at it. It passes
+            // over the camera then, the way the flames point, and to either side of it.
+            this.exhaustTrails[i].aside
+                .copy(this.right)
+                .mulScalar(nozzles[i].x < 0 ? -0.5 : 0.5)
+                .addScaled(this.up, 0.85);
+            this.contrails[i]?.push(_v0.x, _v0.y, _v0.z, time, contrail);
         }
 
         // navigation lights glow, and the tail strobe flashes
@@ -1615,8 +1674,8 @@ class Aircraft {
         if (this.isPlayer) {
             deathCameraPosition.copy(_v0);
         }
-        if (terrain.heightAt(_v0.x, _v0.z) < 0) {
-            splash(_v0);
+        if (terrain.isWater(_v0.x, _v0.z)) {
+            splash(_v0, 1.6);
         } else {
             effects.groundExplosion(_v0, 1.5 * distanceBoost(_v0));
             addWreckFire(_v0, 14);
@@ -1694,8 +1753,6 @@ class Missile {
     /** @type {Target|null} */
     target = null;
 
-    trail = new TrailState();
-
     // The path it flies. Each missile picks a side to swing in on its target from, and a weave, so a
     // salvo fans out and converges rather than flying in a bundle down one straight line.
     curve = new Vec3();
@@ -1730,10 +1787,14 @@ class Missile {
         this.entity.enabled = false;
         app.root.addChild(this.entity);
 
-        // A continuous line under the puffs of smoke, which keeps the young trail from breaking up
-        // into separate puffs close to the camera, and stays on after them. Taken for each flight.
-        /** @type {Ribbon|null} */
-        this.ribbon = null;
+        // the fire of its motor
+        this.flame = effects.createFlame(0.2, 7, true);
+        this.flame.setLocalPosition(0, 0, 1.7);
+        this.entity.addChild(this.flame);
+
+        // its smoke, taken for each flight
+        /** @type {Trail|null} */
+        this.trail = null;
     }
 }
 
@@ -1790,7 +1851,9 @@ const igniteMissile = (missile) => {
             _v2.x * 4,
             _v2.y * 4,
             _v2.z * 4,
-            missile.spec.smoke * 0.9
+            missile.spec.smoke * 0.8,
+            1,
+            0.4
         );
     }
     playLaunch(position);
@@ -1802,9 +1865,9 @@ const igniteMissile = (missile) => {
  * @param {Missile} missile - The missile.
  */
 const releaseMissileTrail = (missile) => {
-    if (missile.ribbon) {
-        effects.trails.release(missile.ribbon);
-        missile.ribbon = null;
+    if (missile.trail) {
+        effects.trails.release(missile.trail);
+        missile.trail = null;
     }
 };
 
@@ -1864,9 +1927,8 @@ const fireMissile = (spec, owner, position, direction, speed, target, dropAxis =
     // and once its motor lights it swings out towards that side
     const kick = Math.tan(spec.kick * (0.5 + Math.random() * 0.5) * math.DEG_TO_RAD);
     missile.kickDirection.copy(missile.direction).add(_v3.copy(missile.curve).mulScalar(kick)).normalize();
-    missile.trail.reset();
     releaseMissileTrail(missile);
-    missile.ribbon = effects.trails.acquire(MISSILE_TRAIL_LIFE, MISSILE_TRAIL_SPACING, MISSILE_TRAIL_GROWTH, 1, 0);
+    missile.trail = effects.trails.acquire(TRAILS.missile, spec.smoke);
     const scale = spec.scale ?? 1;
     missile.entity.setLocalScale(scale, scale, scale);
     missile.entity.enabled = true;
@@ -2183,6 +2245,15 @@ const createGroundUnits = (count) => {
 const waterDepth = (x, z) => -terrain.heightAt(x, z);
 
 /**
+ * Whether there is an iceberg a ship would hit at a point.
+ *
+ * @param {number} x - The x coordinate.
+ * @param {number} z - The z coordinate.
+ * @returns {boolean} Whether there is.
+ */
+const iceAhead = (x, z) => !!terrain.icebergs?.isNear(x, z, SHIP_ICE_GAP);
+
+/**
  * An enemy frigate. It sails round the open water, turning away from the shore and back towards the
  * middle of the combat area, with a wake spreading out behind it and spray thrown up by its bow, and
  * fires salvos of heavy missiles at the player from long range. The first hit sets it on fire, the
@@ -2282,26 +2353,51 @@ class Ship {
 
     /**
      * Picks a heading - the current one if the water ahead is deep and open, or the nearest turn either
-     * way that leads somewhere deeper, and back towards the middle near the edge of the combat area.
+     * way that leads somewhere deeper, and back towards the middle near the edge of the combat area. A ship
+     * takes hundreds of meters to turn, so it looks along the way it would really sail.
      */
     steer() {
         const { x, z } = this.origin;
         let best = this.desiredYaw;
         let bestScore = -Infinity;
-        for (const turn of [0, 20, -20, 45, -45, 80, -80, 130, -130, 180]) {
+
+        // the turn it is in comes first, and is only given up for a clearly better one
+        const kept = ((this.desiredYaw - this.yaw + 540) % 360) - 180;
+        for (const turn of [kept, 0, 20, -20, 45, -45, 80, -80, 130, -130, 180, -180]) {
             const yaw = this.yaw + turn;
             const dx = -Math.sin(yaw * math.DEG_TO_RAD);
             const dz = -Math.cos(yaw * math.DEG_TO_RAD);
+            let px = x;
+            let pz = z;
+            let heading = this.yaw;
             let clear = 0;
-            for (const distance of [150, 350, 650, 1000]) {
-                if (waterDepth(x + dx * distance, z + dz * distance) < SHIP_DEPTH) {
+            let ice = 0;
+            let drift = 0;
+            for (let step = 0; step < SHIP_LOOK_STEPS; step++) {
+                const limit = SHIP_TURN_RATE * SHIP_LOOK_TIME;
+                heading += math.clamp(yaw - heading, -limit, limit);
+                px -= Math.sin(heading * math.DEG_TO_RAD) * this.speed * SHIP_LOOK_TIME;
+                pz -= Math.cos(heading * math.DEG_TO_RAD) * this.speed * SHIP_LOOK_TIME;
+                if (waterDepth(px, pz) < SHIP_DEPTH) {
                     break;
                 }
                 clear++;
+
+                // around the icebergs, the near ones first, and out of the thick of the ice
+                if (ice === 0 && iceAhead(px, pz)) {
+                    ice = 1 - step / SHIP_LOOK_STEPS;
+                }
+                drift = Math.max(drift, terrain.driftAt(px, pz));
             }
             const inward = -(dx * x + dz * z) / Math.max(Math.hypot(x, z), 1);
             const outside = math.smoothstep(COMBAT_RADIUS * 0.6, COMBAT_RADIUS * 0.85, Math.hypot(x, z));
-            const score = clear * 10 - Math.abs(turn) * 0.04 + inward * outside * 25;
+            const score =
+                (clear / SHIP_LOOK_STEPS) * 40 -
+                ice * 34 -
+                drift * 12 -
+                Math.abs(turn) * 0.04 +
+                inward * outside * 25 +
+                (turn === kept ? 4 : 0);
             if (score > bestScore) {
                 bestScore = score;
                 best = yaw;
@@ -2547,7 +2643,10 @@ const createShips = (count) => {
             continue;
         }
         // deep water all round, with room to sail
-        let open = waterDepth(x, z) > SHIP_DEPTH + 4;
+        let open =
+            waterDepth(x, z) > SHIP_DEPTH + 4 &&
+            !terrain.icebergs?.isNear(x, z, SHIP_ICE_ROOM) &&
+            terrain.driftAt(x, z) < 0.15;
         for (let k = 0; k < 8 && open; k++) {
             const a = (k / 8) * Math.PI * 2;
             open = waterDepth(x + Math.cos(a) * 260, z + Math.sin(a) * 260) > SHIP_DEPTH;
@@ -2686,8 +2785,8 @@ const detonateOnGround = (missile, at) => {
         }
     }
 
-    if (terrain.heightAt(at.x, at.z) < 0) {
-        splash(at);
+    if (terrain.isWater(at.x, at.z)) {
+        splash(at, 0.9);
     } else {
         effects.groundExplosion(at, 0.45);
     }
@@ -2836,38 +2935,12 @@ const updateMissiles = (dt) => {
         // the smoke trail and the white hot plume behind the motor, laid along the path flown
         if (burning) {
             const smoke = spec.smoke;
-            // Laid densely close to the camera, where single puffs would show, and more sparsely - in
-            // bigger puffs - further away, where the trail reads as a line either way. That keeps a
-            // salvo of missiles flying a long way from emptying the particle pool.
-            const cameraDistance = missile.position.distance(camera.getPosition());
-            const spacing = math.clamp(cameraDistance / 400, 1.4, 4);
-            const far = 1 + cameraDistance / 2500;
-            effects.trail(missile.trail, missile.position, spacing, (x, y, z) => {
-                randomDirection(_v2);
-                effects.spawn(
-                    PRESETS.missileSmoke,
-                    x - missile.direction.x * 1.6,
-                    y - missile.direction.y * 1.6,
-                    z - missile.direction.z * 1.6,
-                    _v2.x * 1.5 - missile.direction.x * 6,
-                    _v2.y * 1.5 - missile.direction.y * 6,
-                    _v2.z * 1.5 - missile.direction.z * 6,
-                    smoke * far * (0.85 + Math.random() * 0.3)
-                );
-                effects.spawn(
-                    PRESETS.exhaust,
-                    x - missile.direction.x * 1.6,
-                    y - missile.direction.y * 1.6,
-                    z - missile.direction.z * 1.6,
-                    0,
-                    0,
-                    0,
-                    smoke
-                );
-            });
+            effects.setFlame(missile.flame, 1, 3, 0.8);
             _v1.copy(missile.direction).mulScalar(-1.7).add(missile.position);
-            effects.glow(_v1.x, _v1.y, _v1.z, 1.3 * smoke, 1.2);
-            missile.ribbon?.push(_v1.x, _v1.y, _v1.z, effects.time, 0.7 * smoke, 0.6);
+            effects.glow(_v1.x, _v1.y, _v1.z, 1.1 * smoke, 0.7);
+            missile.trail?.push(_v1.x, _v1.y, _v1.z, effects.time, MISSILE_TRAIL_OPACITY);
+        } else {
+            effects.setFlame(missile.flame, 0, 0, 0);
         }
 
         // The fuse. The closest approach to the target over this frame is what counts, as at these
@@ -3843,10 +3916,7 @@ const timeOfDayName = () => {
  * @returns {string} The name.
  */
 const weatherName = () => {
-    if (sky.cloudType === CLOUDTYPE_NONE) {
-        return 'CLEAR';
-    }
-    return sky.cloudCoverage < 0.45 ? 'SCATTERED CLOUD' : 'CLOUDY';
+    return clouds.mist > 0.3 ? `${clouds.weather.name} · MIST` : clouds.weather.name;
 };
 
 /**
@@ -3863,6 +3933,12 @@ const startMission = () => {
     }
     worldUsed = true;
 
+    // the sun stays lower in autumn, and never gets far up in winter
+    const noon = terrain.season === SEASON_WINTER ? WINTER_NOON : AUTUMN_NOON;
+    if (terrain.season !== SEASON_SUMMER && sunElevation > noon[0]) {
+        sunElevation = math.lerp(noon[0], noon[1], math.clamp((sunElevation - noon[0]) / 48, 0, 1));
+    }
+
     // clear the sky
     enemies.forEach((enemy) => enemy.remove());
     missiles.forEach((missile) => {
@@ -3875,6 +3951,8 @@ const startMission = () => {
     wreckFires.length = 0;
     timers.length = 0;
     effects.particles.clear();
+    effects.streamers.length = 0;
+    effects.fuses.length = 0;
 
     // what the mission is made of - fighters arriving in waves, the bases, and in some missions ships
     const between = (/** @type {number} */ min, /** @type {number} */ max) =>
@@ -3922,10 +4000,16 @@ const startMission = () => {
 
     // the weather - now and then a clear sky, otherwise clouds, drifting on the same wind, which
     // blows harder up there
-    sky.cloudType = Math.random() > 0.2 ? CLOUD_TYPE : CLOUDTYPE_NONE;
-    sky.cloudCoverage = math.lerp(0.25, 0.6, Math.random());
-    sky.windDirection = windAngle * math.RAD_TO_DEG;
-    sky.windSpeed = windSpeed * 3;
+    const pick = Math.random() * WEATHERS.reduce((sum, { chance }) => sum + chance, 0);
+    let chances = 0;
+    const weather = WEATHERS.find(({ chance }) => (chances += chance) > pick) ?? WEATHERS[0];
+    clouds.generate(weather, terrain.seed, startPosition, COMBAT_RADIUS);
+    clouds.wind.copy(effects.particles.wind).mulScalar(2);
+
+    // and mist on the ground, more often than not in the cool of the morning and the evening
+    const cool = 1 - math.smoothstep(10, 22, sunElevation);
+    const misty = Math.random() < math.lerp(0.25, terrain.season === SEASON_AUTUMN ? 0.8 : 0.6, cool);
+    clouds.setMist(terrain.levels[1], misty ? math.lerp(0.35, 0.75, Math.random() * math.lerp(0.4, 1, cool)) : 0);
     setTimeOfDay(sunElevation, sunAzimuth);
 
     resetCamera();
@@ -3951,7 +4035,7 @@ const startMission = () => {
     hud.showBriefing({
         title: `MISSION ${missionNumber}`,
         name: operationName,
-        conditions: `${timeOfDayName()} · ${weatherName()} · WIND ${Math.round(windSpeed)} M/S · SECTOR ${terrain.seed}`,
+        conditions: `${terrain.season.toUpperCase()} · ${timeOfDayName()} · ${weatherName()} · WIND ${Math.round(windSpeed)} M/S · SECTOR ${terrain.seed}`,
         objectives: objectives.join('\n'),
         loadout: [`${missilesLeft} MISSILES`, `${FLARE_COUNT} FLARES`, `MISSILE DEFENSE · ${DEFENSE_SHOTS} SHOTS`].join(
             '\n'
@@ -4751,9 +4835,32 @@ app.on('update', (rawDt) => {
     toSun.copy(sun.light.direction).mulScalar(-1);
     effects.setLighting(toSun, sunLight, skyLight, groundLight);
     device.scope.resolve('atmosphere_params').setValue(atmosphere);
+    clouds.drift(dt);
 
-    terrain.update(effects.time);
-    terrain.setLighting(toSun, sunLight, skyLight);
+    // the moonlight is a lot brighter than it should be, to fly by - on the white clouds it would be glaring
+    clouds.setLighting(toSun, sunLight, skyLight, groundLight, math.lerp(1, 0.42, night));
+
+    // the flare fades as the sun goes behind a cloud
+    clouds.look(camera.getPosition());
+    sunFlareClear = math.lerp(sunFlareClear, clouds.sunThrough, Math.min(realDt * 6, 1));
+    sunFlare.intensity = sunFlareStrength * sunFlareClear;
+
+    // shreds of cloud rush past inside of one, which is all there is to tell how fast the jet is in there
+    if (player.state === ALIVE) {
+        for (let count = Math.floor(clouds.within * dt * 70 + Math.random()); count > 0 && clouds.within > 0; count--) {
+            const ahead = 60 + Math.random() * 170;
+            const angle = Math.random() * Math.PI * 2;
+            const aside = 9 + Math.random() * 40;
+            _v0.copy(player.forward).mulScalar(ahead);
+            _v0.add(_v1.copy(player.right).mulScalar(Math.cos(angle) * aside));
+            _v0.add(_v1.copy(player.up).mulScalar(Math.sin(angle) * aside));
+            _v0.add(player.position);
+            effects.spawn(PRESETS.shred, _v0.x, _v0.y, _v0.z, 0, 0, 0, 0.6 + Math.random() * 0.9, clouds.within);
+        }
+    }
+
+    terrain.update(effects.time, camera.getPosition());
+    terrain.setLighting(toSun, sunLight, skyLight, sunElevation);
     effects.update(dt, camera.camera);
     updateHud(realDt);
 
