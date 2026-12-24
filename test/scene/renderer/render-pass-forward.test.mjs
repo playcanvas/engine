@@ -2,12 +2,14 @@ import { expect } from 'chai';
 import { restore, stub } from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
+import { Color } from '../../../src/core/math/color.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8 } from '../../../src/platform/graphics/constants.js';
 import { FramePass } from '../../../src/platform/graphics/frame-pass.js';
 import { RenderTarget } from '../../../src/platform/graphics/render-target.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { LayerComposition } from '../../../src/scene/composition/layer-composition.js';
+import { GAMMA_NONE, GAMMA_SRGB } from '../../../src/scene/constants.js';
 import { LayerRenderStep } from '../../../src/scene/renderer/layer-render-step.js';
 import { RenderPassForward } from '../../../src/scene/renderer/render-pass-forward.js';
 import { createApp } from '../../app.mjs';
@@ -135,6 +137,44 @@ describe('RenderPassForward', function () {
 
             pass.addLayerRenderStep(new LayerRenderStep(second, app.scene.layers.getLayerByName('World'), false, null));
             expect(assertFailed(assertion)).to.equal(true);
+        });
+    });
+
+    describe('#updateClears', function () {
+
+        // a pass clearing a render target of the given color format with the first camera, whose
+        // clear color is in sRGB space
+        const createClearingPass = (format, gammaCorrection) => {
+            first.clearColor = new Color(0.5, 0.25, 1, 1);
+            const colorBuffer = new Texture(app.graphicsDevice, { width: 4, height: 4, format, mipmaps: false });
+            const pass = new RenderPassForward(app.graphicsDevice, app.scene, first);
+            pass.init(new RenderTarget({ colorBuffer, depth: true }));
+            pass.gammaCorrection = gammaCorrection;
+            pass.addLayer(app.scene.layers.getLayerByName('World'), false, true);
+            pass.updateClears();
+            return pass.colorArrayOps[0].clearValue;
+        };
+
+        it('clears a linear pass to the linear value of the camera\'s clear color', function () {
+            for (const format of [PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8]) {
+                const clearValue = createClearingPass(format, GAMMA_NONE);
+                expect(clearValue.r).to.be.closeTo(0.21404, 1e-4);
+                expect(clearValue.g).to.be.closeTo(0.05088, 1e-4);
+                expect(clearValue.b).to.be.closeTo(1, 1e-6);
+                expect(clearValue.a).to.equal(1);
+            }
+        });
+
+        it('clears to the camera\'s clear color as given when the pass outputs gamma space', function () {
+            for (const gammaCorrection of [GAMMA_SRGB, undefined]) {
+                const clearValue = createClearingPass(PIXELFORMAT_RGBA8, gammaCorrection);
+                expect([clearValue.r, clearValue.g, clearValue.b, clearValue.a]).to.deep.equal([0.5, 0.25, 1, 1]);
+            }
+        });
+
+        it('leaves the clear color of an sRGB render target to the linear clear value of the render pass', function () {
+            const clearValue = createClearingPass(PIXELFORMAT_SRGBA8, GAMMA_NONE);
+            expect([clearValue.r, clearValue.g, clearValue.b, clearValue.a]).to.deep.equal([0.5, 0.25, 1, 1]);
         });
     });
 
