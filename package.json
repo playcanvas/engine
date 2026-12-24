@@ -1,6 +1,6 @@
 {
   "name": "playcanvas",
-  "version": "2.26.0-beta.3",
+  "version": "2.26.0-beta.4",
   "packageManager": "npm@11.21.3",
   "author": "PlayCanvas <support@playcanvas.com>",
   "homepage": "https://playcanvas.com",
@@ -172,7 +172,6 @@
     "esbuild": "0.28.2",
     "esbuild-visualizer": "0.7.0",
     "eslint": "10.16.0",
-    "fflate": "0.8.3",
     "globals": "17.15.0",
     "jscc": "1.1.1",
     "jsdom": "31.0.1",

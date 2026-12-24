@@ -35,7 +35,6 @@ const MIME = {
 
 const PAGE = `<!DOCTYPE html>
 <html><body>
-<script type="importmap">{ "imports": { "fflate": "/node_modules/fflate/esm/browser.js" } }</script>
 <script type="module">
 import * as pc from '/src/index.js';
 

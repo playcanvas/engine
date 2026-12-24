@@ -66,7 +66,12 @@ export const unlitShader = {
                 gl_FragColor = vec4(gammaCorrectOutput(decodeGamma(color)), color.a);
             #endif
             #if DEPTH_WRITE == 1
-                gl_FragDepth = uDepth;
+                // uDepth is 0 at the near plane and 1 at the far plane, which reverse-z swaps
+                #ifdef REVERSE_Z
+                    gl_FragDepth = 1.0 - uDepth;
+                #else
+                    gl_FragDepth = uDepth;
+                #endif
             #endif
         }
     `,
@@ -85,7 +90,8 @@ export const unlitShader = {
             var output: VertexOutput;
             let pos = vec4f(input.vertex_position, 1.0);
             output.position = uniform.matrix_viewProjection * uniform.matrix_model * pos;
-            output.position.z = clamp(output.position.z, -abs(output.position.w), abs(output.position.w));
+            // the clip depth of WebGPU is 0..w, not -w..w
+            output.position.z = clamp(output.position.z, 0.0, abs(output.position.w));
             #ifdef TEXTURE
                 output.vUv = input.vertex_texCoord0;
             #endif
@@ -124,7 +130,12 @@ export const unlitShader = {
                 output.color = vec4f(gammaCorrectOutput(decodeGamma(color)), color.a);
             #endif
             #if DEPTH_WRITE == 1
-                output.fragDepth = uniform.uDepth;
+                // uDepth is 0 at the near plane and 1 at the far plane, which reverse-z swaps
+                #ifdef REVERSE_Z
+                    output.fragDepth = 1.0 - uniform.uDepth;
+                #else
+                    output.fragDepth = uniform.uDepth;
+                #endif
             #endif
             return output;
         }
@@ -234,7 +245,8 @@ export const lineBatchShader = {
                 view = vec4f(view.xyz * pull, view.w);
             #endif
             output.position = uniform.matrix_projection * view;
-            output.position.z = clamp(output.position.z, -abs(output.position.w), abs(output.position.w));
+            // the clip depth of WebGPU is 0..w, not -w..w
+            output.position.z = clamp(output.position.z, 0.0, abs(output.position.w));
             #ifdef OCCLUDED
                 output.vColor = input.instance_occludedColor;
             #else

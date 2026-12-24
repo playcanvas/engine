@@ -1,9 +1,9 @@
 import { CoreExporter } from './core-exporter.js';
-import { zipSync, strToU8 } from 'fflate';
 import { Color } from '../../core/math/color.js';
 import { Mat3 } from '../../core/math/mat3.js';
 import { Mat4 } from '../../core/math/mat4.js';
 import { Vec3 } from '../../core/math/vec3.js';
+import { createZipArchive } from '../../core/zip-archive.js';
 
 import {
     SEMANTIC_POSITION,
@@ -192,8 +192,7 @@ class UsdzExporter extends CoreExporter {
     nodeNames;
 
     /**
-     * An object, storing a mapping between the file name and its content. Used as input to fflate to
-     * zip up the data.
+     * An object, storing a mapping between the file name and its content.
      *
      * @type {object}
      * @ignore
@@ -302,40 +301,16 @@ class UsdzExporter extends CoreExporter {
                 this.files[ids.fileName] = new Uint8Array(textureArrayBuffer);
             });
 
-            // generate usdz
-            this.alignFiles();
-            const arraybuffer = zipSync(this.files, { level: 0 });
+            // generate usdz, which has to store its files uncompressed and aligned to 64 bytes
+            const files = Object.entries(this.files).map(([filename, data]) => ({ filename, data }));
+            const archive = createZipArchive(files, 64);
 
             this.done();
 
-            return arraybuffer;
+            return archive;
         });
 
         return finalData;
-    }
-
-    alignFiles() {
-
-        // 64 byte alignment
-        // https://github.com/101arrowz/fflate/issues/39#issuecomment-777263109
-        let offset = 0;
-        for (const filename in this.files) {
-
-            const file = this.files[filename];
-            const headerSize = 34 + filename.length;
-
-            offset += headerSize;
-            const offsetMod64 = offset & 63;
-
-            if (offsetMod64 !== 4) {
-
-                const padLength = 64 - offsetMod64;
-                const padding = new Uint8Array(padLength);
-
-                this.files[filename] = [file, { extra: { 12345: padding } }];
-            }
-            offset = file.length;
-        }
     }
 
     getFileIds(category, name, ref, extension = 'usda') {
@@ -359,7 +334,7 @@ class UsdzExporter extends CoreExporter {
         let contentU8 = null;
         if (content) {
             content = `${header}\n${content}`;
-            contentU8 = strToU8(content);
+            contentU8 = new TextEncoder().encode(content);
         }
 
         const ids = this.getFileIds(category, uniqueId, refName);
