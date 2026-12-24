@@ -1,5 +1,7 @@
 import { expect } from 'chai';
+import sinon from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_R16F, PIXELFORMAT_R32F, PIXELFORMAT_RG16F, PIXELFORMAT_RG32F,
     PIXELFORMAT_RGB9E5, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F
@@ -139,6 +141,148 @@ describe('GraphicsDevice', function () {
             expect(device.canvas.height).to.equal(600);
             expect(sizes).to.deep.equal([[800, 600]]);
             device.destroy();
+        });
+    });
+
+    describe('#completeRestore', function () {
+
+        /** @type {NullGraphicsDevice} */
+        let device;
+
+        /** @type {string[]} */
+        let events;
+
+        beforeEach(function () {
+            device = createGraphicsDevice({ width: 4, height: 4 });
+            events = [];
+            device.on('devicerestored', () => events.push(`restored ${device.restoring}`));
+        });
+
+        afterEach(function () {
+            sinon.restore();
+            device.destroy();
+        });
+
+        // a promise and the function settling it
+        const deferred = () => {
+            let resolve;
+            let reject;
+            const promise = new Promise((res, rej) => {
+                resolve = res;
+                reject = rej;
+            });
+            return { promise, resolve, reject };
+        };
+
+        it('fires devicerestoring and devicerestored at once without work to wait for', function () {
+            device.on('devicerestoring', () => events.push(`restoring ${device.restoring}`));
+            device.loseContext();
+            device.restoreContext();
+            device.completeRestore();
+            expect(events).to.deep.equal(['restoring true', 'restored false']);
+            expect(device.restoring).to.be.false;
+        });
+
+        it('fires devicerestored once the work the handlers wait for has settled', async function () {
+            const first = deferred();
+            const second = deferred();
+            device.on('devicerestoring', (event) => {
+                event.waitUntil(first.promise);
+                event.waitUntil(second.promise);
+            });
+            device.loseContext();
+            device.restoreContext();
+            device.completeRestore();
+            expect(device.restoring).to.be.true;
+
+            first.resolve();
+            await first.promise;
+            await Promise.resolve();
+            expect(events).to.deep.equal([]);
+
+            second.resolve();
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(events).to.deep.equal(['restored false']);
+            expect(device.restoring).to.be.false;
+        });
+
+        it('completes the restore when the work fails, and reports it', async function () {
+            const warn = sinon.stub(Debug, 'warn');
+            const work = deferred();
+            device.on('devicerestoring', event => event.waitUntil(work.promise));
+            device.loseContext();
+            device.restoreContext();
+            device.completeRestore();
+
+            work.reject(new Error('offline'));
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(events).to.deep.equal(['restored false']);
+            expect(warn.calledWithMatch(/work restoring the device failed/)).to.be.true;
+        });
+
+        it('abandons a restore when the device is lost again, and completes the next one', async function () {
+            const work = deferred();
+            device.once('devicerestoring', event => event.waitUntil(work.promise));
+            device.loseContext();
+            device.restoreContext();
+            device.completeRestore();
+
+            device.loseContext();
+            expect(device.restoring).to.be.false;
+            work.resolve();
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(events).to.deep.equal([]);
+
+            device.restoreContext();
+            device.completeRestore();
+            expect(events).to.deep.equal(['restored false']);
+        });
+
+        it('does not complete a restore abandoned while the event is handled', function () {
+            device.on('devicerestoring', () => device.loseContext());
+            device.loseContext();
+            device.restoreContext();
+            device.completeRestore();
+            expect(events).to.deep.equal([]);
+            expect(device.restoring).to.be.false;
+        });
+
+        it('completes the restore when a handler throws, and throws its error on', async function () {
+            const work = deferred();
+            device.on('devicerestoring', (event) => {
+                event.waitUntil(work.promise);
+                throw new Error('handler failed');
+            });
+            device.loseContext();
+            device.restoreContext();
+            expect(() => device.completeRestore()).to.throw('handler failed');
+            expect(device.restoring).to.be.true;
+
+            work.resolve();
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(events).to.deep.equal(['restored false']);
+        });
+
+        it('ignores work added after the event was handled, and reports it', function () {
+            const error = sinon.stub(Debug, 'error');
+            let restoringEvent;
+            device.on('devicerestoring', (event) => {
+                restoringEvent = event;
+            });
+            device.loseContext();
+            device.restoreContext();
+            device.completeRestore();
+            restoringEvent.waitUntil(new Promise(() => {}));
+            expect(events).to.deep.equal(['restored false']);
+            expect(error.calledWithMatch(/waitUntil of the devicerestoring event/)).to.be.true;
         });
     });
 

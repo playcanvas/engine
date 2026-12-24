@@ -37,6 +37,35 @@ describe('Headless Node.js', function () {
         expect(app.frame).to.equal(1);
     });
 
+    describe('frames while the device restores', function () {
+
+        it('runs no frame while the device is lost or restoring', async function () {
+            createApp();
+            const device = app.graphicsDevice;
+            let frames = 0;
+            app.on('frameupdate', () => frames++);
+
+            let finish;
+            device.on('devicerestoring', event => event.waitUntil(new Promise((resolve) => {
+                finish = resolve;
+            })));
+
+            device.loseContext();
+            app.tick();
+            device.restoreContext();
+            device.completeRestore();
+            app.tick();
+            expect(frames).to.equal(0);
+
+            finish();
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            app.tick();
+            expect(frames).to.equal(1);
+        });
+    });
+
     describe('#start', function () {
 
         let savedRaf;

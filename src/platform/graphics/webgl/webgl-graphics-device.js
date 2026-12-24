@@ -1383,7 +1383,7 @@ class WebglGraphicsDevice extends GraphicsDevice {
 
         this.regenerateTextures();
 
-        this.fire('devicerestored');
+        this.completeRestore();
     }
 
     /**

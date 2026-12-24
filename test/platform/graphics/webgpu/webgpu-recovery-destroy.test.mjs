@@ -36,7 +36,10 @@ describe('WebGPU destruction during recovery', function () {
         device.gpuProfiler = { enabled: false, destroy() {}, loseContext() {} };
         restored = sinon.spy();
         device.on('devicerestored', restored);
-        restoreContext = sinon.stub(GraphicsDevice.prototype, 'restoreContext');
+        // the restore of the base device, which clears the loss as it does
+        restoreContext = sinon.stub(GraphicsDevice.prototype, 'restoreContext').callsFake(function () {
+            this.contextLost = false;
+        });
         // Canceled requests must never reach GPU resource creation.
         initDeviceCaps = sinon.stub(device, 'initDeviceCaps').throws(new Error('Unexpected GPU initialization'));
     });
