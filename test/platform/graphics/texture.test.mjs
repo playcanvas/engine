@@ -1,9 +1,10 @@
 import { expect } from 'chai';
 import { stub } from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import {
     PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, PIXELFORMAT_DXT1, PIXELFORMAT_DXT1_SRGB,
-    PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, TEXTURELOCK_READ, isMultisampleCapablePixelFormat,
+    PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, isMultisampleCapablePixelFormat,
     PIXELFORMAT_DEPTH, PIXELFORMAT_R32U, PIXELFORMAT_A8, PIXELFORMAT_L8, PIXELFORMAT_LA8,
     PIXELFORMAT_RGB8, PIXELFORMAT_SRGB8, PIXELFORMAT_RGB16F, PIXELFORMAT_RGB32F,
     PIXELFORMAT_ETC1, PIXELFORMAT_ATC_RGB, PIXELFORMAT_ATC_RGBA,
@@ -341,7 +342,7 @@ describe('Texture', function () {
             texture.destroy();
         });
 
-        it('writes a source the texture wrote again with the premultiplied alpha it specifies now', function () {
+        it('writes a browser source again with the premultiplied alpha it was written with', function () {
             global.HTMLCanvasElement = window.HTMLCanvasElement;
             const texture = createTexture();
             const alphas = [];
@@ -349,15 +350,11 @@ describe('Texture', function () {
             const canvas = document.createElement('canvas');
             canvas.width = 4;
             canvas.height = 4;
-            texture.setSource(canvas);
-            texture.premultiplyAlpha = true;
-            texture.premultiplyAlpha = false;
-
-            // a source written with its own alpha keeps it
             texture.write(canvas, { premultiplyAlpha: true });
-            texture.premultiplyAlpha = true;
-            texture.premultiplyAlpha = false;
-            expect(alphas).to.deep.equal([false, true, false, true, true, true]);
+            texture.restoreContent();
+            texture.write(canvas);
+            texture.restoreContent();
+            expect(alphas).to.deep.equal([true, true, false, false]);
             delete global.HTMLCanvasElement;
             texture.destroy();
         });
@@ -446,129 +443,29 @@ describe('Texture', function () {
         });
     });
 
-    describe('#setSource', function () {
+    describe('deprecated API without featureLegacyTexture', function () {
 
-        let hadImageBitmap;
-
-        before(function () {
-            // Node has no ImageBitmap: the WebGPU test harness installs a stand-in, else provide one
-            hadImageBitmap = typeof globalThis.ImageBitmap !== 'undefined';
-            if (!hadImageBitmap) {
-                globalThis.ImageBitmap = class {
-                    constructor(width, height) {
-                        this.width = width;
-                        this.height = height;
-                    }
-                };
-            }
-        });
-
-        after(function () {
-            if (!hadImageBitmap) {
-                delete globalThis.ImageBitmap;
-            }
-        });
-
-        const createBitmap = (width, height) => new globalThis.ImageBitmap(width, height, new Uint8ClampedArray(width * height * 4));
-
-        it('sizes the mip chain to a source larger than the texture', function () {
-            // created at the default 4x4 size, with 3 mip levels
+        it('reports lock, unlock, setSource and upload, pointing at the current API and the feature', function () {
+            const errorOnce = stub(Debug, 'errorOnce');
             const texture = new Texture(device, { format: PIXELFORMAT_RGBA8 });
-            texture.setSource(createBitmap(64, 64));
-
-            expect(texture.width).to.equal(64);
-            expect(texture.numLevels).to.equal(7);
-            texture.destroy();
-        });
-
-        it('sizes the mip chain to a source smaller than the texture', function () {
-            const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 64, height: 64 });
-            texture.setSource(createBitmap(16, 16));
-
-            expect(texture.width).to.equal(16);
-            expect(texture.numLevels).to.equal(5);
-            texture.destroy();
-        });
-
-        it('sizes the mip chain to the 4x4 fallback when the source is rejected', function () {
-            const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, width: 64, height: 64 });
-            texture.setSource(/** @type {any} */ ({ width: 64, height: 64 }));
-
-            expect(texture.width).to.equal(4);
-            expect(texture.numLevels).to.equal(3);
-            texture.destroy();
-        });
-    });
-
-    describe('#lock: cubemap', function () {
-
-        const createCubemap = (options = {}) => new Texture(device, {
-            width: 8,
-            height: 8,
-            format: PIXELFORMAT_RGBA8,
-            cubemap: true,
-            ...options
-        });
-
-        it('stores each face in the requested mip level', function () {
-            const texture = createCubemap();
-
-            for (let level = 0; level < 2; level++) {
-                for (let face = 0; face < 6; face++) {
-                    const data = texture.lock({ level, face });
-                    expect(data.length).to.equal((8 >> level) * (8 >> level) * 4);
-                    texture.unlock();
-                    expect(texture.getSource({ mipLevel: level, face: face })).to.equal(data);
-                }
-            }
-
-            texture.destroy();
-        });
-
-        it('returns the face data the texture was created with', function () {
-            const faces = [0, 1, 2, 3, 4, 5].map(() => new Uint8Array(8 * 8 * 4));
-            const texture = createCubemap({ levels: [faces] });
-
-            for (let face = 0; face < 6; face++) {
-                expect(texture.lock({ face, mode: TEXTURELOCK_READ })).to.equal(faces[face]);
-                texture.unlock();
-            }
-
-            texture.destroy();
-        });
-
-        it('writes only the face locked for writing', function () {
-            const texture = createCubemap();
-            const faces = [];
-            texture.impl.writeData = (d, data, region) => faces.push(region.layer);
-
-            texture.lock({ face: 2, mode: TEXTURELOCK_READ });
-            texture.unlock();
-            texture.lock({ face: 4 });
-            texture.unlock();
-
-            expect(faces).to.deep.equal([4]);
-
-            texture.destroy();
-        });
-    });
-
-    describe('#lock: packed formats', function () {
-
-        it('returns 32-bit texels for PIXELFORMAT_RG11B10F', function () {
-            const texture = new Texture(device, {
-                width: 4,
-                height: 2,
-                format: PIXELFORMAT_RG11B10F,
-                mipmaps: false
+            const api = /** @type {any} */ (texture);
+            api.lock();
+            api.unlock();
+            api.setSource(null);
+            api.upload();
+            errorOnce.restore();
+            ['lock', 'unlock', 'setSource', 'upload'].forEach((name) => {
+                expect(errorOnce.calledWithMatch(new RegExp(`Texture#${name} is deprecated and ignored.*featureLegacyTexture`))).to.be.true;
             });
+            texture.destroy();
+        });
 
-            // WebGL rejects anything but a Uint32Array for the UNSIGNED_INT_10F_11F_11F_REV upload
-            const data = texture.lock();
-            expect(data).to.be.an.instanceof(Uint32Array);
-            expect(data.length).to.equal(4 * 2);
-            texture.unlock();
-
+        it('reports the removed premultiplyAlpha option', function () {
+            const removed = stub(Debug, 'removed');
+            const texture = new Texture(device, /** @type {any} */ ({ format: PIXELFORMAT_RGBA8, premultiplyAlpha: true }));
+            removed.restore();
+            expect(removed.calledWithMatch(/premultiplyAlpha option of Texture is removed/)).to.be.true;
+            expect(/** @type {any} */ (texture).premultiplyAlpha).to.equal(undefined);
             texture.destroy();
         });
     });
@@ -683,12 +580,12 @@ describe('Texture', function () {
             texture.destroy();
         });
 
-        it('accepts the deprecated positional form, and reports it', function () {
+        it('reports the deprecated positional form, which needs featureLegacyTexture', function () {
+            const errorOnce = stub(Debug, 'errorOnce');
             const texture = createTexture();
             texture.read(4, 2, 8, 4, { immediate: true });
-            expect(calls[0].slice(0, 4)).to.deep.equal([4, 2, 8, 4]);
-            expect(calls[0][4].immediate).to.be.true;
-            expect(warnings.some(m => m.includes('Texture#read(x, y, width, height, options) is deprecated'))).to.be.true;
+            errorOnce.restore();
+            expect(errorOnce.calledWithMatch(/Texture#read\(x, y, width, height, options\) is deprecated and ignored.*featureLegacyTexture/)).to.be.true;
             texture.destroy();
         });
     });
@@ -749,12 +646,13 @@ describe('Texture', function () {
             [noCopy, region, generated].forEach(t => t.destroy());
         });
 
-        it('accepts the deprecated mip level form, returning the faces of a cubemap, and reports it', function () {
-            const levels = [new Array(6).fill(0).map(() => pixels(4))];
-            const cubemap = createTexture({ cubemap: true, levels });
-            expect(cubemap.getSource(0)).to.deep.equal(levels[0]);
-            expect(warnings.some(m => m.includes('Texture#getSource(mipLevel) is deprecated'))).to.be.true;
-            cubemap.destroy();
+        it('reports the deprecated mip level form, which needs featureLegacyTexture', function () {
+            const errorOnce = stub(Debug, 'errorOnce');
+            const texture = createTexture({ levels: [pixels(4)] });
+            texture.getSource(/** @type {any} */ (0));
+            errorOnce.restore();
+            expect(errorOnce.calledWithMatch(/Texture#getSource\(mipLevel\) is deprecated and ignored.*featureLegacyTexture/)).to.be.true;
+            texture.destroy();
         });
     });
 

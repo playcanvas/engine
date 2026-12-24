@@ -280,3 +280,11 @@ export const FEATURE_LEGACY_LIGHT_DIRECTION = 'legacyLightDirection';
  * @ignore
  */
 export const FEATURE_LEGACY_SKY = 'legacySky';
+
+/**
+ * The name of the legacy texture feature.
+ *
+ * @type {string}
+ * @ignore
+ */
+export const FEATURE_LEGACY_TEXTURE = 'legacyTexture';

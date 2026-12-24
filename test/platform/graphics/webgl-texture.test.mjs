@@ -6,8 +6,12 @@ import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-gra
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { WebglTexture } from '../../../src/platform/graphics/webgl/webgl-texture.js';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
+import { useLegacyTexture } from '../../legacy-texture.mjs';
 
 describe('WebglTexture write of an HTML element', function () {
+
+    // the element is set by the deprecated setSource and upload
+    useLegacyTexture();
 
     /** @type {NullGraphicsDevice} */
     let device;

@@ -17,6 +17,7 @@ import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 import { useLegacyMaterials } from '../../legacy-materials.mjs';
 import { createLegacySkyApp, useLegacySky } from '../../legacy-sky.mjs';
+import { useLegacyTexture } from '../../legacy-texture.mjs';
 
 /**
  * @import { AppBase } from '../../../src/framework/app-base.js'
@@ -185,6 +186,7 @@ describe('Legacy sky feature', function () {
         // featureLegacy brings the other deprecated APIs too, which install globally
         useLegacyMaterials();
         useLegacySky();
+        useLegacyTexture();
 
         it('is installed by itself and by featureLegacy, not by featureAll', function () {
             app.destroy();

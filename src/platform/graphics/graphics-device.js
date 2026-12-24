@@ -752,8 +752,8 @@ class GraphicsDevice extends EventHandler {
     /**
      * True if HTML elements (e.g. `<div>`) can be used as texture sources via the HTML-in-Canvas
      * API. When supported, an HTML element with the `drawable` attribute, appended to a canvas with
-     * the `content="drawable"` attribute, can be passed to {@link Texture#setSource} and rendered as
-     * a live texture in the 3D scene.
+     * the `content="drawable"` attribute, can be written to a texture by {@link Texture#write} and
+     * rendered as a live texture in the 3D scene, written again each time it repaints.
      *
      * @type {boolean}
      * @readonly
