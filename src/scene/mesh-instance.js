@@ -106,6 +106,17 @@ const getFormatShaderDefs = (vertexBuffer) => {
     return shaderDefs;
 };
 
+/**
+ * Reports a mesh that was destroyed before it was given to a mesh instance. Debug builds only.
+ *
+ * @param {Mesh|null} mesh - The mesh given to the mesh instance.
+ */
+const assertMeshNotDestroyed = (mesh) => {
+    if (/** @type {any} */ (mesh)?.__alreadyDestroyed) {
+        Debug.errorOnce('MeshInstance was given a Mesh that has been destroyed. A MeshInstance destroys its mesh when it releases the last reference to it, for example when its entity is destroyed. To keep a mesh for later use, such as in a pool, hold a reference to it with mesh.incRefCount().', mesh);
+    }
+};
+
 // the shader defines that hold the light mask
 const LIGHTMASK_SHADERDEFS = SHADERDEF_AFFECT_DYNAMIC | SHADERDEF_AFFECT_LIGHTMAPPED | SHADERDEF_BAKE;
 
@@ -729,6 +740,7 @@ class MeshInstance {
     constructor(mesh, material, node = null) {
         Debug.assert(!(mesh instanceof GraphNode), 'Incorrect parameters for MeshInstance\'s constructor. Use new MeshInstance(mesh, material, node)');
         Debug.call(() => initMeshInstanceDebug(this));
+        Debug.call(() => assertMeshNotDestroyed(mesh));
 
         this._node = node;          // The node that defines the transform of the mesh instance
         this._mesh = mesh;          // The mesh that this instance renders
@@ -835,9 +847,15 @@ class MeshInstance {
      * vertex streams the mesh has when it is assigned, so assign the mesh again, even when it is
      * already set, after {@link Mesh#update} adds or removes one of its vertex streams.
      *
+     * The mesh instance holds a reference to the mesh, and destroys the mesh when it releases the
+     * last reference, such as when the mesh instance is destroyed. See {@link Mesh} for keeping a
+     * mesh alive beyond its mesh instances.
+     *
      * @type {Mesh|null}
      */
     set mesh(mesh) {
+
+        Debug.call(() => assertMeshNotDestroyed(mesh));
 
         if (mesh !== this._mesh) {
 
