@@ -204,7 +204,8 @@ class AppOptions {
      * featureLegacy
      * ├─ featureLegacyMaterials
      * ├─ featureLegacyLightDirection
-     * └─ featureLegacySky
+     * ├─ featureLegacySky
+     * └─ featureLegacyTexture
      * ```
      *
      * To bundle less, list the features below a feature that the application uses instead of the
@@ -220,8 +221,9 @@ class AppOptions {
      * current APIs, for example `[featureAll, featureLegacy]`, or only the deprecated APIs it
      * uses, such as {@link featureLegacyMaterials} for the gloss API of {@link StandardMaterial},
      * {@link featureLegacyLightDirection} for lights shining along the negative y-axis of their
-     * entity, or {@link featureLegacySky} for the sky and environment API of engine V2, such as the
-     * `envAtlas` and `skybox` properties of the scene.
+     * entity, {@link featureLegacySky} for the sky and environment API of engine V2, such as the
+     * `envAtlas` and `skybox` properties of the scene, or {@link featureLegacyTexture} for the
+     * texture API of engine V2, such as `lock`, `setSource` and `upload`.
      *
      * @type {Feature[]}
      * @example

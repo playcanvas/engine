@@ -1,9 +1,7 @@
 import { Debug } from '../../core/debug.js';
 import { TRACEID_TEXTURE_ALLOC, TRACEID_VRAM_TEXTURE } from '../../core/constants.js';
-import { math } from '../../core/math/math.js';
 import {
     isCompressedPixelFormat,
-    getPixelFormatArrayType,
     ADDRESS_REPEAT, ADDRESS_CLAMP_TO_EDGE,
     FILTER_LINEAR, FILTER_LINEAR_MIPMAP_LINEAR, MIPMAPFILTER_BOX, MIPMAPFILTER_NONE,
     FUNC_LESS,
@@ -12,16 +10,16 @@ import {
     PIXELFORMAT_ETC1, PIXELFORMAT_ATC_RGB, PIXELFORMAT_ATC_RGBA,
     PIXELFORMAT_PVRTC_2BPP_RGB_1, PIXELFORMAT_PVRTC_2BPP_RGBA_1, PIXELFORMAT_PVRTC_4BPP_RGB_1, PIXELFORMAT_PVRTC_4BPP_RGBA_1,
     TEXHINT_SHADOWMAP, TEXHINT_ASSET, TEXHINT_LIGHTMAP,
-    TEXTURELOCK_WRITE,
     TEXTUREPROJECTION_NONE, TEXTUREPROJECTION_CUBE,
     TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBM, TEXTURETYPE_RGBE, TEXTURETYPE_RGBP,
-    isIntegerPixelFormat, FILTER_NEAREST, TEXTURELOCK_NONE, TEXTURELOCK_READ,
+    isIntegerPixelFormat, FILTER_NEAREST,
     TEXPROPERTY_MIN_FILTER, TEXPROPERTY_MAG_FILTER, TEXPROPERTY_ADDRESS_U, TEXPROPERTY_ADDRESS_V,
     TEXPROPERTY_ADDRESS_W, TEXPROPERTY_COMPARE_ON_READ, TEXPROPERTY_COMPARE_FUNC, TEXPROPERTY_ANISOTROPY,
     TEXPROPERTY_ALL,
     requiresManualGamma, pixelFormatInfo, isSrgbPixelFormat, pixelFormatLinearToGamma, pixelFormatGammaToLinear,
     isMultisampleCapablePixelFormat, PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL
 } from './constants.js';
+import { textureReplacements } from './texture-legacy-hints.js';
 import { TextureUtils } from './texture-utils.js';
 import { TextureView } from './texture-view.js';
 
@@ -64,18 +62,13 @@ import { TextureView } from './texture-view.js';
  * @property {number} [sourceY] - The top edge of the part of a browser source written.
  * @property {boolean} [flipY] - Whether a browser source is flipped vertically.
  * @property {boolean} [premultiplyAlpha] - Whether the color of a browser source is premultiplied
- * by its alpha, or undefined when the texture wrote the source with the premultiplied alpha
- * {@link Texture#premultiplyAlpha} specifies, which it follows when written again.
+ * by its alpha.
  * @ignore
  */
 
 // the key of the CPU copy entry of a mip level of a cubemap face or array layer (0 for other
 // textures), as textures have fewer than 32 mip levels
 const cpuKey = (mipLevel, layer) => layer * 32 + mipLevel;
-
-// the write options the texture creates to write a browser source with the premultiplied alpha
-// Texture#premultiplyAlpha specifies, which the CPU copy keeps as following that property
-const inheritedAlphaOptions = new WeakSet();
 
 let id = 0;
 
@@ -87,7 +80,13 @@ const isInstance = (source, name) => typeof globalThis[name] !== 'undefined' && 
 // browser sources both platforms apply the flipY and premultiplyAlpha options of a write to
 const domSourceTypes = ['HTMLImageElement', 'HTMLCanvasElement', 'OffscreenCanvas', 'HTMLVideoElement', 'ImageData'];
 
-// the width and height of a browser source
+/**
+ * Returns the width and height of a browser source.
+ *
+ * @param {TextureSource} source - The browser source.
+ * @returns {number[]} The width and height.
+ * @ignore
+ */
 const browserSourceSize = (source) => {
     if (isInstance(source, 'HTMLVideoElement')) {
         return [source.videoWidth, source.videoHeight];
@@ -101,7 +100,13 @@ const browserSourceSize = (source) => {
     return [source.width, source.height];
 };
 
-// whether a browser source can be written: a video only once it has its size and a frame
+/**
+ * Returns whether a browser source can be written: a video only once it has its size and a frame.
+ *
+ * @param {TextureData|TextureSource} source - The source.
+ * @returns {boolean} True when the source can be written.
+ * @ignore
+ */
 const isSourceReady = (source) => {
     if (isInstance(source, 'HTMLVideoElement')) {
         return source.videoWidth > 0 && source.videoHeight > 0 && source.readyState >= 2;
@@ -223,24 +228,6 @@ class Texture {
     _cpuData = null;
 
     /**
-     * The browser sources set by {@link Texture#setSource}, in the form of the `levels` option of
-     * the constructor, which {@link Texture#upload} writes again, such as the current frame of a
-     * video.
-     *
-     * @type {TextureLevel[]|null}
-     * @private
-     */
-    _sources = null;
-
-    /**
-     * The data and target of the mip level locked by {@link Texture#lock}.
-     *
-     * @type {{ data: TextureData, level: number, face: number }|null}
-     * @private
-     */
-    _lock = null;
-
-    /**
      * The highest mip level written to the texture, -1 when none was. WebGL samples a compressed
      * texture without mip filtering when only its mip level 0 was written.
      *
@@ -262,9 +249,6 @@ class Texture {
 
     /** @protected */
     id = id++;
-
-    /** @protected */
-    _lockedMode = TEXTURELOCK_NONE;
 
     /**
      * A render version used to track the last time the texture properties requiring bind group
@@ -400,8 +384,6 @@ class Texture {
      * - {@link TEXTURETYPE_SWIZZLEGGGR}
      *
      * Defaults to {@link TEXTURETYPE_DEFAULT}.
-     * @param {boolean} [options.premultiplyAlpha] - If true, the alpha channel of the texture (if
-     * present) is multiplied into the color channels. Defaults to false.
      * @param {boolean} [options.compareOnRead] - When enabled, and if texture format is
      * {@link PIXELFORMAT_DEPTH} or {@link PIXELFORMAT_DEPTHSTENCIL}, hardware PCF is enabled for
      * this texture, and you can get filtered results of comparison using texture() in your shader.
@@ -443,16 +425,17 @@ class Texture {
      * });
      *
      * // Fill the texture with a gradient
-     * const pixels = texture.lock();
-     * const count = 0;
+     * const pixels = new Uint8Array(8 * 8 * 4);
+     * let count = 0;
      * for (let i = 0; i < 8; i++) {
      *     for (let j = 0; j < 8; j++) {
      *         pixels[count++] = i * 32;
      *         pixels[count++] = j * 32;
      *         pixels[count++] = 255;
+     *         pixels[count++] = 255;
      *     }
      * }
-     * texture.unlock();
+     * texture.write(pixels);
      */
     constructor(graphicsDevice, options = {}) {
         this.device = graphicsDevice;
@@ -501,8 +484,10 @@ class Texture {
             if (/** @type {any} */ (options).flipY) {
                 Debug.removed(`The flipY option of Texture is removed, so texture '${this.name}' is not flipped. Author the image with the intended orientation, or flip the V texture coordinate in the material or shader.`);
             }
+            if (/** @type {any} */ (options).premultiplyAlpha) {
+                Debug.removed(`The premultiplyAlpha option of Texture is removed, so the browser sources written to texture '${this.name}' are not premultiplied. Pass the premultiplyAlpha option to Texture#write instead.`);
+            }
         });
-        this._premultiplyAlpha = options.premultiplyAlpha ?? false;
 
         // multisampled (MSAA) texture, WebGPU only - can only be rendered into, and read in
         // shaders using textureLoad
@@ -593,8 +578,6 @@ class Texture {
             this._gpuSize = 0;
 
             this._cpuData = null;
-            this._sources = null;
-            this._lock = null;
             this.device = null;
         }
 
@@ -653,14 +636,6 @@ class Texture {
      */
     releaseCpuCopy() {
         this._cpuData?.forEach(entry => releaseSource(entry.data));
-        this._sources?.forEach((level) => {
-            if (Array.isArray(level)) {
-                level.forEach(releaseSource);
-            } else {
-                releaseSource(level);
-            }
-        });
-        this._sources = null;
         this.keepCpuCopy = false;
     }
 
@@ -693,7 +668,7 @@ class Texture {
 
     /**
      * Creates the GPU texture again, for example after its format changed, and writes its CPU
-     * copy, or the sources set by {@link Texture#setSource}, to it.
+     * copy to it.
      *
      * @ignore
      */
@@ -704,17 +679,14 @@ class Texture {
     }
 
     /**
-     * Writes the CPU copy of the texture, or the sources set by {@link Texture#setSource} when it
-     * keeps no copy, to the GPU texture, after it was created again, for example after a lost
-     * context.
+     * Writes the CPU copy of the texture to the GPU texture, after it was created again, for
+     * example after a lost context.
      *
      * @ignore
      */
     restoreContent() {
         if (this._cpuData) {
             this._writeCpuData();
-        } else if (this._sources) {
-            this._writeLevels(this._sources);
         }
     }
 
@@ -741,7 +713,6 @@ class Texture {
 
             // the content does not fit the new size
             this._cpuData = this._keepCpuCopy ? new Map() : null;
-            this._sources = null;
 
             this._width = Math.floor(width);
             this._height = Math.floor(height);
@@ -798,20 +769,6 @@ class Texture {
 
         this._numLevels = Math.min(requestedLevels ?? maxLevels, maxLevels);
         this._mipmaps = this._numLevels > 1;
-    }
-
-    /**
-     * Returns the current lock mode. One of:
-     *
-     * - {@link TEXTURELOCK_NONE}
-     * - {@link TEXTURELOCK_READ}
-     * - {@link TEXTURELOCK_WRITE}
-     *
-     * @ignore
-     * @type {number}
-     */
-    get lockedMode() {
-        return this._lockedMode;
     }
 
     /**
@@ -1320,26 +1277,6 @@ class Texture {
     }
     // #endif
 
-    set premultiplyAlpha(premultiplyAlpha) {
-        if (this._premultiplyAlpha !== premultiplyAlpha) {
-            this._premultiplyAlpha = premultiplyAlpha;
-            this.restoreContent();
-        }
-    }
-
-    get premultiplyAlpha() {
-        return this._premultiplyAlpha;
-    }
-
-    /**
-     * Returns true if all dimensions of the texture are power of two, and false otherwise.
-     *
-     * @type {boolean}
-     */
-    get pot() {
-        return math.isPowerOfTwo(this._width) && math.isPowerOfTwo(this._height);
-    }
-
     // get the texture's encoding type
     get encoding() {
         switch (this.type) {
@@ -1422,7 +1359,7 @@ class Texture {
      * @param {TextureData|TextureSource|null} data - The data or browser source, nothing written
      * when null or a video which is not ready.
      * @param {CpuEntry|null} entry - The CPU copy entry with the options to write a browser source
-     * with, or null for the premultiplied alpha the texture specifies.
+     * with, or null to write the data as it is.
      * @param {number} mipLevel - The mip level.
      * @param {number} layer - The cubemap face or array layer, 0 for other textures.
      * @param {boolean} fullChain - Whether the set holds every mip level of the texture.
@@ -1430,16 +1367,12 @@ class Texture {
      */
     _writeLevel(data, entry, mipLevel, layer, fullChain) {
         if (data && isSourceReady(data)) {
-            let options;
-            if (entry) {
-                options = entry.premultiplyAlpha === undefined ? this._sourceOptions(data) :
-                    { premultiplyAlpha: entry.premultiplyAlpha };
-                options.sourceX = entry.sourceX;
-                options.sourceY = entry.sourceY;
-                options.flipY = entry.flipY;
-            } else {
-                options = this._sourceOptions(data);
-            }
+            const options = entry ? {
+                sourceX: entry.sourceX,
+                sourceY: entry.sourceY,
+                flipY: entry.flipY,
+                premultiplyAlpha: entry.premultiplyAlpha
+            } : {};
             if (mipLevel > 0 || fullChain) {
                 options.mipLevel = mipLevel;
             }
@@ -1450,21 +1383,6 @@ class Texture {
             }
             this.write(data, options);
         }
-    }
-
-    /**
-     * The write options of a browser source written by the texture itself: the premultiplied
-     * alpha the texture specifies, which the CPU copy keeps as following the texture.
-     *
-     * @param {TextureData|TextureSource} data - The data or browser source.
-     * @returns {object} The write options.
-     * @private
-     */
-    _sourceOptions(data) {
-        const options = (this._premultiplyAlpha && !ArrayBuffer.isView(data) && !isInstance(data, 'VideoFrame')) ?
-            { premultiplyAlpha: true } : {};
-        inheritedAlphaOptions.add(options);
-        return options;
     }
 
     /**
@@ -1494,184 +1412,10 @@ class Texture {
             cpuData.set(key, { data: source });
         } else {
 
-            // a browser source is written again with its crop, orientation and alpha, the alpha
-            // the texture specifies when it wrote the source with that
+            // a browser source is written again with its crop, orientation and alpha
             const { sourceX, sourceY, flipY, premultiplyAlpha } = options;
-            cpuData.set(key, {
-                data: source,
-                sourceX,
-                sourceY,
-                flipY,
-                premultiplyAlpha: inheritedAlphaOptions.has(options) ? undefined : !!premultiplyAlpha
-            });
+            cpuData.set(key, { data: source, sourceX, sourceY, flipY, premultiplyAlpha: !!premultiplyAlpha });
         }
-    }
-
-    /**
-     * Locks a miplevel of the texture, returning a typed array to be filled with pixel data.
-     *
-     * @param {object} [options] - Optional options object. Valid properties are as follows:
-     * @param {number} [options.level] - The mip level to lock with 0 being the top level. Defaults
-     * to 0.
-     * @param {number} [options.face] - If the texture is a cubemap, this is the index of the face
-     * to lock.
-     * @param {number} [options.mode] - The lock mode. Can be:
-     * - {@link TEXTURELOCK_READ}
-     * - {@link TEXTURELOCK_WRITE}
-     * Defaults to {@link TEXTURELOCK_WRITE}.
-     * @returns {Uint8Array|Uint16Array|Uint32Array|Float32Array} A typed array containing the pixel data of
-     * the locked mip level.
-     */
-    lock(options = {}) {
-        const level = options.level ?? 0;
-        const face = options.face ?? 0;
-        const mode = options.mode ?? TEXTURELOCK_WRITE;
-
-        Debug.assert(this._samples === 1, 'Cannot lock a multisampled texture.', this);
-
-        Debug.assert(
-            this._lockedMode === TEXTURELOCK_NONE,
-            'The texture is already locked. Call `texture.unlock()` before attempting to lock again.',
-            this
-        );
-
-        Debug.assert(
-            mode === TEXTURELOCK_READ || mode === TEXTURELOCK_WRITE,
-            'Cannot lock a texture with TEXTURELOCK_NONE. To unlock a texture, call `texture.unlock()`.',
-            this
-        );
-
-        Debug.call(() => {
-            if (this.array) {
-                Debug.errorOnce(`Texture#lock: array texture '${this.name}' cannot be locked, use Texture#write.`, this);
-            }
-        });
-
-        // the kept typed array of the mip level, or a new one
-        const width = TextureUtils.calcLevelDimension(this._width, level);
-        const height = TextureUtils.calcLevelDimension(this._height, level);
-        const depth = this._volume ? TextureUtils.calcLevelDimension(this._depth, level) : 1;
-        const byteSize = TextureUtils.calcLevelGpuSize(width, height, depth, this._format);
-        const kept = this._cpuData?.get(cpuKey(level, this._cubemap ? face : 0))?.data;
-        const data = (ArrayBuffer.isView(kept) && kept.byteLength === byteSize) ? kept :
-            new (getPixelFormatArrayType(this._format))(new ArrayBuffer(byteSize));
-
-        this._lock = { data, level, face };
-        this._lockedMode = mode;
-        return data;
-    }
-
-    /**
-     * Unlocks the currently locked mip level and uploads it to VRAM.
-     */
-    unlock() {
-        if (this._lockedMode === TEXTURELOCK_NONE) {
-            Debug.warn('Texture#unlock: Attempting to unlock a texture that is not locked.', this);
-        }
-
-        // write the pixel data if locked in write mode (default)
-        const lock = this._lock;
-        if (this._lockedMode === TEXTURELOCK_WRITE && lock && !this.array) {
-            const options = this._cubemap ? { face: lock.face } : {};
-
-            // mip level 0 generates the mipmaps, unless more mip levels are supplied
-            if (lock.level > 0 || this.cpuLevelCount > 1) {
-                options.mipLevel = lock.level;
-            }
-            this.write(lock.data, options);
-        }
-        this._lock = null;
-        this._lockedMode = TEXTURELOCK_NONE;
-    }
-
-    /**
-     * Set the pixel data of the texture from a canvas, image, image bitmap, video, or HTML DOM
-     * element. If the texture is a cubemap, the supplied source must be an array of 6 canvases,
-     * images, image bitmaps or videos. At mip level 0, the texture is resized to the source.
-     *
-     * Note: using an HTML element (e.g. `<div>`) as a source requires
-     * {@link GraphicsDevice#supportsHtmlTextures} to be true.
-     *
-     * @param {HTMLCanvasElement|HTMLImageElement|ImageBitmap|HTMLVideoElement|HTMLElement|HTMLCanvasElement[]|HTMLImageElement[]|ImageBitmap[]|HTMLVideoElement[]|HTMLElement[]} source - A
-     * canvas, image, image bitmap, video, or HTML element, or an array of 6 canvas, image, image
-     * bitmap, video, or HTML elements.
-     * @param {number} [mipLevel] - A non-negative integer specifying the image level of detail.
-     * Defaults to 0, which represents the base image source. A level value of N, that is greater
-     * than 0, represents the image source for the Nth mipmap reduction level.
-     */
-    setSource(source, mipLevel = 0) {
-        Debug.assert(this._samples === 1, 'Cannot set the source of a multisampled texture.', this);
-        const device = this.device;
-        if (device._isHTMLElementInterface(source)) {
-            if (!device.supportsHtmlTextures) {
-                Debug.error('Texture#setSource: HTML element textures are not supported on this device. Check device.supportsHtmlTextures before calling setSource with an HTML element.');
-                return;
-            }
-            if (this._cubemap || this._volume) {
-                Debug.error('Texture#setSource: HTML element textures can only be used with 2D textures, not cubemaps or volume textures.');
-                return;
-            }
-        }
-
-        // the size of a source: a video once it has one, an HTML element as laid out
-        const sizeOf = (src) => {
-            if (device._isHTMLElementInterface(src)) {
-                const rect = src.getBoundingClientRect();
-                return [Math.floor(rect.width) || 1, Math.floor(rect.height) || 1];
-            }
-            return browserSourceSize(src);
-        };
-
-        // a cubemap takes 6 faces of the same size
-        const faces = this._cubemap ? source : [source];
-        const [width, height] = faces?.[0] ? sizeOf(faces[0]) : [0, 0];
-        const valid = faces?.length === (this._cubemap ? 6 : 1) && faces.every((face) => {
-            if (!face || !device._isBrowserInterface(face)) {
-                return false;
-            }
-            const [w, h] = sizeOf(face);
-            return w === width && h === height;
-        });
-
-        if (!valid) {
-            Debug.error(`Texture#setSource: invalid source for texture '${this.name}'.`, source);
-            this.resize(4, 4);
-            return;
-        }
-
-        // the texture takes the size of the source, a video once it has its size
-        if (mipLevel === 0 && width > 0 && height > 0) {
-            this.resize(width, height);
-        }
-
-        this._sources ??= [];
-        this._sources[mipLevel] = source;
-        this._writeSource(mipLevel);
-    }
-
-    /**
-     * Writes the source of a mip level set by {@link Texture#setSource}.
-     *
-     * @param {number} mipLevel - The mip level.
-     * @private
-     */
-    _writeSource(mipLevel) {
-        const source = this._sources[mipLevel];
-        const faces = this._cubemap ? source : [source];
-        faces.forEach((face, index) => {
-            if (isSourceReady(face)) {
-                const options = this._sourceOptions(face);
-
-                // mip level 0 generates the mipmaps, unless more mip levels are set
-                if (mipLevel > 0 || this._sources.length > 1) {
-                    options.mipLevel = mipLevel;
-                }
-                if (this._cubemap) {
-                    options.face = index;
-                }
-                this.write(face, options);
-            }
-        });
     }
 
     /**
@@ -1717,56 +1461,15 @@ class Texture {
      */
     getSource(options = {}) {
 
-        // the deprecated form getSource(mipLevel), returning the source set by setSource, or the
-        // data of each face of a cubemap or each layer of an array texture as an array
-        if (typeof options === 'number') {
-            Debug.deprecated('Texture#getSource(mipLevel) is deprecated. Use Texture#getSource(options), passing the mip level, and the face of a cubemap or the layer of an array texture, as options.');
-            const mip = options;
-            if (this._sources?.[mip]) {
-                return /** @type {any} */ (this._sources[mip]);
+        Debug.call(() => {
+            if (typeof options === 'number') {
+                Debug.errorOnce(`Texture#getSource(mipLevel) is deprecated and ignored. ${textureReplacements.getSource} Or add featureLegacyTexture to AppOptions#features to keep using the texture API of engine V2.`);
             }
-            if (!this._cubemap && !this.array) {
-                return this._cpuData?.get(cpuKey(mip, 0))?.data ?? null;
-            }
-            const level = [];
-            for (let layer = 0; layer < this._layerCount; layer++) {
-                level.push(this._cpuData?.get(cpuKey(mip, layer))?.data ?? null);
-            }
-            return /** @type {any} */ (level.some(Boolean) ? level : null);
-        }
+        });
 
         const mipLevel = options.mipLevel ?? 0;
         const layer = this._cubemap ? (options.face ?? 0) : (this.array ? (options.layer ?? 0) : 0);
         return this._cpuData?.get(cpuKey(mipLevel, layer))?.data ?? null;
-    }
-
-    /**
-     * Forces a reupload of the texture's pixel data to graphics memory. Ordinarily, this function
-     * is called internally by {@link setSource} and {@link unlock}. However, it still needs to
-     * be called explicitly in the case where an HTMLVideoElement is set as the source of the
-     * texture. Normally, this is done once every frame before video textured geometry is
-     * rendered.
-     */
-    upload() {
-        const sources = this._sources;
-        if (sources) {
-
-            // a video can change its size, which the texture follows
-            const video = sources[0];
-            if (!this._cubemap && isInstance(video, 'HTMLVideoElement') && isSourceReady(video) &&
-                (video.videoWidth !== this._width || video.videoHeight !== this._height)) {
-                this.resize(video.videoWidth, video.videoHeight);
-                this._sources = sources;
-            }
-
-            for (let mipLevel = 0; mipLevel < sources.length; mipLevel++) {
-                if (sources[mipLevel]) {
-                    this._writeSource(mipLevel);
-                }
-            }
-        } else if (this._cpuData) {
-            this._writeCpuData();
-        }
     }
 
     /**
@@ -1815,12 +1518,11 @@ class Texture {
      */
     read(options = {}) {
 
-        // the deprecated form read(x, y, width, height, options)
-        if (typeof options === 'number') {
-            Debug.deprecated('Texture#read(x, y, width, height, options) is deprecated. Use Texture#read(options), passing the region as the x, y, width and height options.');
-            const [x, y, width, height, rest] = arguments;
-            options = { ...rest, x, y, width, height };
-        }
+        Debug.call(() => {
+            if (typeof options === 'number') {
+                Debug.errorOnce(`Texture#read(x, y, width, height, options) is deprecated and ignored. ${textureReplacements.read} Or add featureLegacyTexture to AppOptions#features to keep using the texture API of engine V2.`);
+            }
+        });
 
         const mipLevel = options.mipLevel ?? 0;
         const x = options.x ?? 0;
@@ -2389,4 +2091,19 @@ class Texture {
     }
 }
 
-export { Texture };
+// #if _DEBUG
+// The deprecated texture API of engine V2 is only defined by featureLegacyTexture. Without it,
+// debug builds define these stubs, which point at the current API and at the feature. The feature
+// replaces them, so they are configurable.
+['lock', 'unlock', 'setSource', 'upload'].forEach((name) => {
+    Object.defineProperty(Texture.prototype, name, {
+        value: function () {
+            Debug.errorOnce(`Texture#${name} is deprecated and ignored. ${textureReplacements[name]} Or add featureLegacyTexture to AppOptions#features to keep using the texture API of engine V2.`);
+        },
+        writable: true,
+        configurable: true
+    });
+});
+// #endif
+
+export { Texture, browserSourceSize, isSourceReady };

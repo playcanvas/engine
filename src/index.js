@@ -415,6 +415,7 @@ export { featureLegacy } from './framework/features/feature-legacy.js';
 export { featureLegacyMaterials } from './framework/features/feature-legacy-materials.js';
 export { featureLegacyLightDirection } from './framework/features/feature-legacy-light-direction.js';
 export { featureLegacySky } from './framework/features/feature-legacy-sky.js';
+export { featureLegacyTexture } from './framework/features/feature-legacy-texture.js';
 
 // FRAMEWORK / GRAPHICS
 export { Picker } from './framework/graphics/picker.js';
