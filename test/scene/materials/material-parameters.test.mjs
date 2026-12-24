@@ -4,8 +4,9 @@ import { restore, stub } from 'sinon';
 import { Debug } from '../../../src/core/debug.js';
 import {
     BINDGROUP_MATERIAL, TEXTUREDIMENSION_CUBE, UNIFORMTYPE_FLOAT, UNIFORMTYPE_INT, UNIFORMTYPE_IVEC2,
-    UNIFORMTYPE_MAT3, UNIFORMTYPE_TEXTURE2D, UNIFORMTYPE_TEXTURECUBE, UNIFORMTYPE_VEC3,
-    UNIFORMTYPE_VEC4, UNUSED_UNIFORM_NAME, uniformTypeToName
+    UNIFORMTYPE_IVEC3, UNIFORMTYPE_IVEC4, UNIFORMTYPE_MAT3, UNIFORMTYPE_MAT4, UNIFORMTYPE_TEXTURE2D,
+    UNIFORMTYPE_TEXTURECUBE, UNIFORMTYPE_UINT, UNIFORMTYPE_UVEC2, UNIFORMTYPE_UVEC3, UNIFORMTYPE_UVEC4,
+    UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3, UNIFORMTYPE_VEC4, UNUSED_UNIFORM_NAME, uniformTypeToName
 } from '../../../src/platform/graphics/constants.js';
 import { ShaderProcessorOptions } from '../../../src/platform/graphics/shader-processor-options.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -97,6 +98,42 @@ describe('Material typed parameters', function () {
             expect(uniformBuffer.format.get('uColors[0]').count).to.equal(2);
             expect(stored(uniformBuffer, 'uColors', 7).filter((_, i) => i % 4 !== 3)).to.deep.equal([1, 2, 3, 4, 5, 6]);
             expect(stored(uniformBuffer, 'uMatrix', 11).filter((_, i) => i % 4 !== 3)).to.deep.equal([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        });
+
+        // the type, the number of components in a row, the number of rows, and the storage
+        [
+            [UNIFORMTYPE_FLOAT, 1, 1, 'storageFloat32'],
+            [UNIFORMTYPE_VEC2, 2, 1, 'storageFloat32'],
+            [UNIFORMTYPE_VEC3, 3, 1, 'storageFloat32'],
+            [UNIFORMTYPE_VEC4, 4, 1, 'storageFloat32'],
+            [UNIFORMTYPE_INT, 1, 1, 'storageInt32'],
+            [UNIFORMTYPE_IVEC2, 2, 1, 'storageInt32'],
+            [UNIFORMTYPE_IVEC3, 3, 1, 'storageInt32'],
+            [UNIFORMTYPE_IVEC4, 4, 1, 'storageInt32'],
+            [UNIFORMTYPE_UINT, 1, 1, 'storageUint32'],
+            [UNIFORMTYPE_UVEC2, 2, 1, 'storageUint32'],
+            [UNIFORMTYPE_UVEC3, 3, 1, 'storageUint32'],
+            [UNIFORMTYPE_UVEC4, 4, 1, 'storageUint32'],
+            [UNIFORMTYPE_MAT3, 3, 3, 'storageFloat32'],
+            [UNIFORMTYPE_MAT4, 4, 4, 'storageFloat32']
+        ].forEach(([type, rowSize, rows, storage]) => {
+
+            it(`stores a ${uniformTypeToName[type]} and an array of them`, function () {
+                const error = stub(Debug, 'error');
+                const size = rowSize * rows;
+
+                [0, 3].forEach((count) => {
+                    const values = Array.from({ length: size * (count || 1) }, (_, i) => i + 1);
+                    const material = new ShaderMaterial();
+                    material.setParameter(count ? 'uValue[0]' : 'uValue', values.length > 1 ? values : values[0], type);
+                    prepare(material);
+
+                    // rows of matrices and elements of arrays start at a multiple of 4
+                    const read = stored(material.uniformBuffer, 'uValue', rows * (count || 1) * 4, storage);
+                    expect(read.filter((_, i) => i % 4 < rowSize).slice(0, values.length)).to.deep.equal(values);
+                });
+                expect(error.callCount).to.equal(0);
+            });
         });
 
         it('remembers the type, and applies a change without a call of update', function () {

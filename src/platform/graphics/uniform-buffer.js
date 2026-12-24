@@ -4,7 +4,8 @@ import {
     UNIFORMTYPE_INT, UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3,
     UNIFORMTYPE_VEC4, UNIFORMTYPE_IVEC2, UNIFORMTYPE_IVEC3, UNIFORMTYPE_IVEC4,
     UNIFORMTYPE_FLOATARRAY, UNIFORMTYPE_VEC2ARRAY, UNIFORMTYPE_VEC3ARRAY,
-    UNIFORMTYPE_MAT2, UNIFORMTYPE_MAT3, UNIFORMTYPE_UINT, UNIFORMTYPE_UVEC2, UNIFORMTYPE_UVEC3, UNIFORMTYPE_UVEC4, UNIFORMTYPE_INTARRAY, UNIFORMTYPE_UINTARRAY, UNIFORMTYPE_BOOLARRAY, UNIFORMTYPE_IVEC2ARRAY, UNIFORMTYPE_IVEC3ARRAY, UNIFORMTYPE_UVEC2ARRAY, UNIFORMTYPE_UVEC3ARRAY, UNIFORMTYPE_BVEC2ARRAY, UNIFORMTYPE_BVEC3ARRAY
+    UNIFORMTYPE_MAT2, UNIFORMTYPE_MAT3, UNIFORMTYPE_UINT, UNIFORMTYPE_UVEC2, UNIFORMTYPE_UVEC3, UNIFORMTYPE_UVEC4, UNIFORMTYPE_INTARRAY, UNIFORMTYPE_UINTARRAY, UNIFORMTYPE_BOOLARRAY, UNIFORMTYPE_IVEC2ARRAY, UNIFORMTYPE_IVEC3ARRAY, UNIFORMTYPE_UVEC2ARRAY, UNIFORMTYPE_UVEC3ARRAY, UNIFORMTYPE_BVEC2ARRAY, UNIFORMTYPE_BVEC3ARRAY,
+    UNIFORMTYPE_IVEC4ARRAY, UNIFORMTYPE_UVEC4ARRAY, UNIFORMTYPE_BVEC4ARRAY
 } from './constants.js';
 import { DebugGraphics } from './debug-graphics.js';
 import { DynamicBufferAllocation } from './dynamic-buffers.js';
@@ -86,20 +87,26 @@ _updateFunctions[UNIFORMTYPE_MAT2] = (uniformBuffer, value, offset) => {
     dst[offset + 9] = value[5];
 };
 
-// convert from continuous array to vec3[3] with padding to vec4[3]
-_updateFunctions[UNIFORMTYPE_MAT3] = (uniformBuffer, value, offset) => {
+// convert from continuous array to vec3[3] with padding to vec4[3], for each matrix of an array
+_updateFunctions[UNIFORMTYPE_MAT3] = (uniformBuffer, value, offset, count) => {
     const dst = uniformBuffer.storageFloat32;
-    dst[offset] = value[0];
-    dst[offset + 1] = value[1];
-    dst[offset + 2] = value[2];
+    let src = 0;
+    do {
+        dst[offset] = value[src];
+        dst[offset + 1] = value[src + 1];
+        dst[offset + 2] = value[src + 2];
 
-    dst[offset + 4] = value[3];
-    dst[offset + 5] = value[4];
-    dst[offset + 6] = value[5];
+        dst[offset + 4] = value[src + 3];
+        dst[offset + 5] = value[src + 4];
+        dst[offset + 6] = value[src + 5];
 
-    dst[offset + 8] = value[6];
-    dst[offset + 9] = value[7];
-    dst[offset + 10] = value[8];
+        dst[offset + 8] = value[src + 6];
+        dst[offset + 9] = value[src + 7];
+        dst[offset + 10] = value[src + 8];
+
+        offset += 12;
+        src += 9;
+    } while (src < count * 9);
 };
 
 _updateFunctions[UNIFORMTYPE_FLOATARRAY] = function (uniformBuffer, value, offset, count) {
@@ -200,6 +207,21 @@ _updateFunctions[UNIFORMTYPE_UVEC3ARRAY] = (uniformBuffer, value, offset, count)
         dst[offset + i * 4] = value[i * 3];
         dst[offset + i * 4 + 1] = value[i * 3 + 1];
         dst[offset + i * 4 + 2] = value[i * 3 + 2];
+    }
+};
+
+_updateFunctions[UNIFORMTYPE_IVEC4ARRAY] = (uniformBuffer, value, offset, count) => {
+    const dst = uniformBuffer.storageInt32;
+    for (let i = 0; i < count * 4; i++) {
+        dst[offset + i] = value[i];
+    }
+};
+_updateFunctions[UNIFORMTYPE_BVEC4ARRAY] = _updateFunctions[UNIFORMTYPE_IVEC4ARRAY];
+
+_updateFunctions[UNIFORMTYPE_UVEC4ARRAY] = (uniformBuffer, value, offset, count) => {
+    const dst = uniformBuffer.storageUint32;
+    for (let i = 0; i < count * 4; i++) {
+        dst[offset + i] = value[i];
     }
 };
 
