@@ -44,6 +44,8 @@ class RenderPassCompose extends RenderPassShaderQuad {
 
     _sceneDepthAvailable = false;
 
+    _sceneGamma = false;
+
     // track user-provided custom compose chunks: the legacy hooks, and the override names of the
     // registered effects' chunks
     _customComposeChunks = new Map(legacyComposeChunks.map(name => [name, '']));
@@ -279,6 +281,23 @@ class RenderPassCompose extends RenderPassShaderQuad {
     }
 
     /**
+     * Whether the scene texture stores gamma encoded color, which the composition decodes to linear
+     * before applying the effects and the tone mapping.
+     *
+     * @type {boolean}
+     */
+    set sceneGamma(value) {
+        if (this._sceneGamma !== value) {
+            this._sceneGamma = value;
+            this._shaderDirty = true;
+        }
+    }
+
+    get sceneGamma() {
+        return this._sceneGamma;
+    }
+
+    /**
      * The debug mode the shader is built for. This is the requested mode, except that a request for the
      * depth with no depth to sample renders black instead.
      *
@@ -389,12 +408,14 @@ class RenderPassCompose extends RenderPassShaderQuad {
         const key =
             `${this.toneMapping}` +
             `-${gammaCorrectionName}` +
+            `${this._sceneGamma ? '-sceneGamma' : ''}` +
             `-${debugMode ?? ''}${depthKey}` +
             `-decl${declHash}-start${startHash}-end${endHash}`;
 
         const defines = new Map();
         defines.set('TONEMAP', tonemapNames[this.toneMapping]);
         defines.set('GAMMA', gammaCorrectionName);
+        if (this._sceneGamma) defines.set('SCENE_GAMMA', true);
         if (debugMode) defines.set('DEBUG_COMPOSE', debugMode);
         if (sceneDepth) defines.set('COMPOSE_SCENE_DEPTH', true);
         depthDefines.forEach((value, name) => defines.set(name, value));

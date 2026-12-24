@@ -33,6 +33,12 @@ export default /* glsl */`
 
         vec4 scene = texture2DLod(sceneTexture, uv, 0.0);
 
+        // the scene is stored gamma encoded when the gaussian splats blend in gamma space, and is
+        // decoded here, as everything after this point works in linear space
+        #ifdef SCENE_GAMMA
+            scene.rgb = decodeGamma(scene.rgb);
+        #endif
+
         // COMPOSESLOT_SCENE effects - operate on the sampled scene color including its alpha
         #include "composeSlotSceneCallPS, COMPOSE_SCENE_COUNT"
 

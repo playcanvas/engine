@@ -55,6 +55,14 @@ const builtinDebugViews = ['scene', 'depth', 'depthmissing'];
  * used together at a higher cost. Defaults to 1.
  * @property {boolean} sceneColorMap - Whether rendering generates a scene color map. Defaults to false.
  * @property {boolean} sceneDepthMap - Whether rendering generates a scene depth map. Defaults to false.
+ * @property {boolean} sceneGamma - Whether the scene renders gamma encoded, the way it renders when
+ * the camera frame is disabled, instead of in linear space. Materials still light in linear space
+ * and encode the color they output, but everything blending into the scene blends in gamma space.
+ * Gaussian splats are trained by blending them in gamma space, so this is the only way they blend
+ * as they were trained, over each other and over the scene behind them. The scene is decoded to
+ * linear space before the post-processing: by the compose pass when no effect is active, or by an
+ * additional pass and render target when any is. Prefer a half float render format, as gamma
+ * encoded color bands in {@link PIXELFORMAT_RG11B10F}. Defaults to false.
  * @property {number} toneMapping - The tone mapping. Can be:
  *
  * - {@link TONEMAP_LINEAR}
@@ -114,6 +122,7 @@ class CameraFrame {
         samples: 1,
         sceneColorMap: false,
         sceneDepthMap: false,
+        sceneGamma: false,
         toneMapping: 0,
         sharpness: 0.0
     };
@@ -587,6 +596,7 @@ class CameraFrame {
         options.samples = rendering.samples;
         options.prepassEnabled = rendering.sceneDepthMap;
         options.formats = rendering.renderFormats.slice();
+        options.sceneGamma = rendering.sceneGamma;
 
         // the scene format, chosen before the effects are asked whether they are active, as an
         // effect can depend on an HDR scene
@@ -601,10 +611,12 @@ class CameraFrame {
         let depthRequired = false;
         let prepassDepthRequired = false;
         let colorGrabRequired = false;
+        let anyActive = false;
         const { effects } = this;
         for (let i = 0; i < effects.length; i++) {
             const effect = effects[i];
             if (effect.active) {
+                anyActive = true;
                 const { requires } = effect;
                 depthRequired ||= requires.includes(FRAMERESOURCE_DEPTH);
                 prepassDepthRequired ||= requires.includes(FRAMERESOURCE_PREPASSDEPTH);
@@ -618,6 +630,10 @@ class CameraFrame {
         options.depthRequired = depthRequired;
         options.prepassDepthRequired = prepassDepthRequired;
         options.sceneColorMap = rendering.sceneColorMap || colorGrabRequired;
+
+        // the effects read the scene in linear space, so a gamma encoded scene is decoded by a pass of
+        // its own before them - without any, the compose pass decodes it as it reads it
+        options.sceneDecodePass = options.sceneGamma && anyActive;
     }
 
     /**
