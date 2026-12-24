@@ -1,8 +1,9 @@
 import { Debug } from '../../core/debug.js';
-import { standardMaterialCubemapParameters, standardMaterialTextureParameters } from '../../scene/materials/standard-material-parameters.js';
+import { standardMaterialTextureParameters } from '../../scene/materials/standard-material-parameters.js';
 import { StandardMaterial } from '../../scene/materials/standard-material.js';
 import { AssetReference } from '../asset/asset-reference.js';
 import { JsonStandardMaterialParser } from '../parsers/material/json-standard-material.js';
+import { legacyMaterialMigrations } from '../parsers/material/legacy-material-migrations.js';
 import { ResourceHandler } from './handler.js';
 import { hasFeature } from '../../scene/features/constants.js';
 import { FEATURE_PROJECT_ASSETS } from '../features/constants.js';
@@ -196,53 +197,6 @@ class MaterialHandler extends ResourceHandler {
         }
     }
 
-    _assignCubemap(parameterName, materialAsset, textures) {
-        const material = materialAsset.resource;
-
-        // the primary cubemap texture
-        material[parameterName] = textures[0];
-
-        // set the prefiltered env atlas
-        if (parameterName === 'cubeMap' && textures[1]) {
-            material.envAtlas = textures[1];
-        }
-    }
-
-    _onCubemapLoad(parameterName, materialAsset, cubemapAsset) {
-        this._assignCubemap(parameterName, materialAsset, cubemapAsset.resources);
-        this._parser.initialize(materialAsset.resource, materialAsset.data);
-    }
-
-    _onCubemapAdd(parameterName, materialAsset, cubemapAsset) {
-        this._assets.load(cubemapAsset);
-    }
-
-    _onCubemapRemoveOrUnload(parameterName, materialAsset, cubemapAsset) {
-        const material = materialAsset.resource;
-        if (!material) {
-            return;
-        }
-
-        // release each texture the material still holds from this asset, as any of them may
-        // have been replaced since the asset assigned them
-        const [cubemap, envAtlas] = cubemapAsset.resources;
-        let released = false;
-
-        if (cubemap && material[parameterName] === cubemap) {
-            material[parameterName] = null;
-            released = true;
-        }
-
-        if (parameterName === 'cubeMap' && envAtlas && material.envAtlas === envAtlas) {
-            material.envAtlas = null;
-            released = true;
-        }
-
-        if (released) {
-            material.update();
-        }
-    }
-
     _bindAndAssignAssets(materialAsset, assets) {
         // always migrate before updating material from asset data
         const data = this._parser.migrate(materialAsset.data);
@@ -326,64 +280,8 @@ class MaterialHandler extends ResourceHandler {
             assets.load(textureAsset);
         }
 
-        const CUBEMAPS = standardMaterialCubemapParameters;
-
-        // iterate through all cubemap parameters
-        for (i = 0; i < CUBEMAPS.length; i++) {
-            name = CUBEMAPS[i];
-
-            assetReference = material._assetReferences[name];
-
-            // the cubemap asset the material referenced so far
-            const previousAsset = assetReference?.asset ?? null;
-
-            // data[name] contains an asset id for a cubemap
-            if (data[name] || data[name] === 0) {
-                if (!assetReference) {
-                    assetReference = new AssetReference(name, materialAsset, assets, {
-                        load: this._onCubemapLoad,
-                        add: this._onCubemapAdd,
-                        remove: this._onCubemapRemoveOrUnload,
-                        unload: this._onCubemapRemoveOrUnload
-                    }, this);
-
-                    material._assetReferences[name] = assetReference;
-                }
-
-                if (pathMapping) {
-                    assetReference.url = data[name];
-                } else {
-                    assetReference.id = data[name];
-                }
-
-                // another cubemap asset is referenced now: release the textures the previous one
-                // assigned, as the material no longer hears of it unloading and destroying them
-                if (previousAsset && previousAsset !== assetReference.asset) {
-                    this._onCubemapRemoveOrUnload(name, materialAsset, previousAsset);
-                }
-
-                if (assetReference.asset) {
-                    if (assetReference.asset.loaded) {
-                        // asset loaded
-                        this._assignCubemap(name, materialAsset, assetReference.asset.resources);
-                    }
-
-                    assets.load(assetReference.asset);
-                }
-            } else if (assetReference) {
-                // the cubemap has been removed: release the textures its asset assigned, such as
-                // its env atlas, which the material would otherwise keep reflecting
-                if (previousAsset) {
-                    this._onCubemapRemoveOrUnload(name, materialAsset, previousAsset);
-                }
-
-                if (pathMapping) {
-                    assetReference.url = null;
-                } else {
-                    assetReference.id = null;
-                }
-            }
-        }
+        // the cubemap assets, which only the environment properties of engine V2 reference
+        legacyMaterialMigrations.bindCubemap?.(this, materialAsset, assets);
 
         // call to re-initialize material after all textures assigned
         this._parser.initialize(material, data);

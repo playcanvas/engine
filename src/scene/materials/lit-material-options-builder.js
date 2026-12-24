@@ -1,22 +1,22 @@
 import {
-    CUBEPROJ_NONE, SKYTYPE_BOX,
+    SKYTYPE_BOX,
     MASK_AFFECT_DYNAMIC, TONEMAP_NONE, SHADERDEF_INSTANCING, SHADERDEF_MORPH_NORMAL,
     SHADERDEF_MORPH_POSITION, SHADERDEF_SCREENSPACE, SHADERDEF_SKIN,
     SHADERDEF_NOSHADOW, SHADERDEF_TANGENTS, SPRITE_RENDERMODE_SIMPLE,
     SHADERDEF_MORPH_TEXTURE_BASED_INT, SHADERDEF_CLIP,
     FOG_NONE,
-    REFLECTIONSRC_NONE, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_SKY,
-    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
+    REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY,
+    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
     SHADER_PREPASS, SCENETEXTURE_DEPTH
 } from '../constants.js';
 import { shaderDefsToLightMask } from '../light-mask.js';
+import { legacyEnvironmentHooks } from './legacy-environment-hooks.js';
 
 /**
  * @import { Light } from '../light.js'
  * @import { LightList } from '../lighting/light-list.js'
  * @import { Scene } from '../scene.js'
  * @import { LitShaderOptions } from '../shader-lib/programs/lit-shader-options.js'
- * @import { Sky } from '../sky/sky.js'
  */
 
 class LitMaterialOptionsBuilder {
@@ -85,7 +85,6 @@ class LitMaterialOptionsBuilder {
         litOptions.separateAmbient = false;    // store ambient light color in separate variable, instead of adding it to diffuse directly
         litOptions.pixelSnap = material.pixelSnap;
 
-        litOptions.ambientSH = material.ambientSH;
         litOptions.occludeSpecular = material.occludeSpecular;
         // the intensity is always applied, so that an intensity of 1 shares the shader of a lower one
         litOptions.occludeSpecularFloat = true;
@@ -96,8 +95,6 @@ class LitMaterialOptionsBuilder {
         litOptions.alphaToCoverage = material.alphaToCoverage;
         litOptions.opacityFadesSpecular = material.opacityFadesSpecular;
         litOptions.opacityDither = material.opacityDither;
-
-        litOptions.cubeMapProjection = CUBEPROJ_NONE;
 
         litOptions.useSpecular = material.hasSpecular;
         litOptions.useSpecularityFactor = material.hasSpecularityFactor;
@@ -122,64 +119,69 @@ class LitMaterialOptionsBuilder {
     }
 
     /**
-     * Returns whether a material reflects its own sky. Reflections without detail are used only when
-     * the scene provides none.
+     * Sets the options of the fog, the tone mapping and the environment of a material.
      *
-     * @param {Sky|null|undefined} materialSky - The sky of the own environment of the material.
-     * @param {Sky|null} sceneSky - The sky of the scene environment, or null when it is not used.
-     * @returns {boolean} True if the own sky is reflected.
+     * @param {LitShaderOptions} litOptions - The lit shader options.
+     * @param {any} material - The material, a {@link LitMaterial} or a {@link StandardMaterial}.
+     * @param {Scene} scene - The scene.
+     * @param {any} renderParams - The shader parameters of the camera.
      */
-    static reflectsOwnSky(materialSky, sceneSky) {
-        if (!materialSky?.providesReflections) {
-            return false;
-        }
-        return !materialSky.fallbackReflections || !(sceneSky?.providesReflections || sceneSky?.reflectedCubemap);
-    }
-
     static updateEnvOptions(litOptions, material, scene, renderParams) {
         litOptions.fog = material.useFog ? renderParams.fog : FOG_NONE;
         litOptions.gamma = renderParams.shaderOutputGamma;
         litOptions.toneMap = material.useTonemap ? renderParams.toneMapping : TONEMAP_NONE;
 
-        // the skies which can light the material: the one of its own environment, and the one of the
+        // the skies which can light the material: those of its own environment, and the one of the
         // scene environment, for what its own does not provide
-        const materialSky = material.environment?.sky;
-        const sceneSky = material.useSkybox ? scene.environment.sky : null;
-        const ownReflections = LitMaterialOptionsBuilder.reflectsOwnSky(materialSky, sceneSky);
-        const ownAmbient = !!materialSky?.providesAmbient;
+        const { useEnvironment, planarReflectionMap } = material;
+        const environment = useEnvironment ? material.environment : null;
+        const ownSky = environment?.sky;
+        const sceneSky = useEnvironment ? scene.environment.sky : null;
 
-        // source of reflections
-        if (ownReflections || sceneSky?.providesReflections) {
+        // the source of the reflections. Own reflections without detail are used only when the scene
+        // provides none
+        const sceneReflects = !!sceneSky?.providesReflections;
+        let reflectionSky = null;
+        let useSceneReflections = false;
+        if (planarReflectionMap) {
+            // replaces only the reflections, the environment still provides the ambient light
+            litOptions.reflectionSource = REFLECTIONSRC_PLANAR;
+        } else if (ownSky?.providesReflections && !(ownSky.fallbackReflections && sceneReflects)) {
             litOptions.reflectionSource = REFLECTIONSRC_SKY;
-            litOptions.reflectionEncoding = null;
-        } else if (sceneSky?.reflectedCubemap) {
-            litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            litOptions.reflectionEncoding = sceneSky.reflectedCubemap.encoding;
+            reflectionSky = ownSky;
+        } else if (sceneReflects) {
+            litOptions.reflectionSource = REFLECTIONSRC_SKY;
+            reflectionSky = sceneSky;
+            useSceneReflections = true;
         } else {
             litOptions.reflectionSource = REFLECTIONSRC_NONE;
-            litOptions.reflectionEncoding = null;
         }
+        litOptions.reflectionEncoding = planarReflectionMap?.encoding ?? null;
 
-        // source of environment ambient is as follows:
-        if (material.ambientSH && !material.environment) {
-            litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
-        } else if (ownAmbient || sceneSky?.providesAmbient) {
-            litOptions.ambientSource = AMBIENTSRC_SKY;
-        } else {
-            litOptions.ambientSource = AMBIENTSRC_CONSTANT;
+        // the source of the ambient light
+        let ambientSky = null;
+        let useSceneAmbient = false;
+        if (ownSky?.providesAmbient) {
+            ambientSky = ownSky;
+        } else if (sceneSky?.providesAmbient) {
+            ambientSky = sceneSky;
+            useSceneAmbient = true;
         }
+        litOptions.ambientSource = ambientSky ? AMBIENTSRC_SKY : AMBIENTSRC_CONSTANT;
 
-        // each of the two uses the values of the environment it comes from. The spherical harmonics of
-        // the material follow the scene environment when it is reflected
-        const { reflectionSource, ambientSource } = litOptions;
-        const hasReflections = reflectionSource !== REFLECTIONSRC_NONE;
-        litOptions.useSceneReflections = hasReflections && !ownReflections;
-        litOptions.useSceneAmbient = (ambientSource === AMBIENTSRC_SKY && !ownAmbient) ||
-            (ambientSource === AMBIENTSRC_AMBIENTSH && hasReflections);
-        litOptions.reflectionSky = reflectionSource === REFLECTIONSRC_SKY ? (ownReflections ? materialSky : sceneSky) : null;
-        litOptions.ambientSky = ambientSource === AMBIENTSRC_SKY ? (ownAmbient ? materialSky : sceneSky) : null;
-        const reflected = ownReflections ? material.environment : scene.environment;
-        litOptions.useEnvironmentBox = hasReflections && reflected.projection === SKYTYPE_BOX;
+        // each of the two uses the intensity and the rotation of the environment it comes from. They
+        // are always applied, so changing them does not rebuild shaders
+        litOptions.reflectionSky = reflectionSky;
+        litOptions.ambientSky = ambientSky;
+        litOptions.useSceneReflections = useSceneReflections;
+        litOptions.useSceneAmbient = useSceneAmbient;
+
+        // the reflections are projected onto the box of the environment they come from
+        litOptions.useSceneBox = useSceneReflections;
+        const projected = useSceneReflections ? scene.environment : environment;
+        litOptions.useEnvironmentBox = !!reflectionSky && projected.projection === SKYTYPE_BOX;
+
+        legacyEnvironmentHooks.updateOptions?.(litOptions, material, scene);
     }
 
     static updateLightingOptions(litOptions, material, scene, objDefs, lightList) {

@@ -10,11 +10,12 @@ import { Entity } from '../../../src/framework/entity.js';
 import { ADDRESS_CLAMP_TO_EDGE, ADDRESS_REPEAT, FILTER_LINEAR, FILTER_NEAREST } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import {
-    CUBEPROJ_BOX, REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY, SKYTYPE_BOX, SKYTYPE_DOME, SKYTYPE_INFINITE
+    REFLECTIONSRC_NONE, REFLECTIONSRC_SKY, SKYTYPE_BOX, SKYTYPE_DOME, SKYTYPE_INFINITE
 } from '../../../src/scene/constants.js';
 import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
 import { LitMaterial } from '../../../src/scene/materials/lit-material.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
+import { Environment } from '../../../src/scene/sky/environment.js';
 import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
@@ -57,10 +58,10 @@ describe('Environment', function () {
 
     // the source of the reflections of a material using the scene environment
     const reflections = () => {
-        const options = { litOptions: {} };
+        const litOptions = {};
         const material = new StandardMaterial();
-        material.shaderOptBuilder._updateEnvOptions(options, material, app.scene, {});
-        return options.litOptions.reflectionSource;
+        LitMaterialOptionsBuilder.updateEnvOptions(litOptions, material, app.scene, {});
+        return litOptions.reflectionSource;
     };
 
     beforeEach(function () {
@@ -135,11 +136,11 @@ describe('Environment', function () {
     describe('projection', function () {
 
         const projected = (setup) => {
-            const options = { litOptions: {} };
+            const litOptions = {};
             const material = new StandardMaterial();
             setup?.(material);
-            material.shaderOptBuilder._updateEnvOptions(options, material, app.scene, {});
-            return options.litOptions.useEnvironmentBox;
+            LitMaterialOptionsBuilder.updateEnvOptions(litOptions, material, app.scene, {});
+            return litOptions.useEnvironmentBox;
         };
 
         const matrix = () => new Mat4().set(Array.from(value('environmentBoxMatrix')));
@@ -213,18 +214,13 @@ describe('Environment', function () {
             LitMaterialOptionsBuilder.updateEnvOptions(litOptions, new LitMaterial(), app.scene, {});
             expect(litOptions.useEnvironmentBox).to.equal(true);
 
-            // not to those with a projection or an environment of their own
+            // not to those with an environment of their own, or not using any
             expect(projected((m) => {
-                m.cubeMapProjection = CUBEPROJ_BOX;
+                m.useEnvironment = false;
             })).to.equal(false);
             expect(projected((m) => {
-                m.useSkybox = false;
-            })).to.equal(false);
-            expect(projected((m) => {
-                m.envAtlas = texture('own');
-            })).to.equal(false);
-            expect(projected((m) => {
-                m.cubeMap = cubemap('own cubemap');
+                m.environment = new Environment();
+                m.environment.sky = new ImageSky({ envLighting: texture('own') });
             })).to.equal(false);
 
             // which has the ambient light of the environment, and planar reflections
@@ -349,7 +345,7 @@ describe('Environment', function () {
             const { scene } = app;
             const skybox = cubemap('skybox');
             scene.skybox = skybox;
-            expect(reflections()).to.equal(REFLECTIONSRC_CUBEMAP);
+            expect(reflections()).to.equal(REFLECTIONSRC_SKY);
 
             app.render();
 

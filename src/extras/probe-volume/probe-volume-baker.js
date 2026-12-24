@@ -1116,7 +1116,7 @@ class ProbeVolumeBaker {
         material.shaderChunkWGSL = lightingFrontendWGSL;
         material.getShaderChunks(SHADERLANGUAGE_GLSL).set('transformVS', lightingTransformGLSL);
         material.getShaderChunks(SHADERLANGUAGE_WGSL).set('transformVS', lightingTransformWGSL);
-        material.useSkybox = true;
+        material.useEnvironment = true;
         material.useFog = false;
         material.hasSpecular = false;
         material.hasNormals = false;

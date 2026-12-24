@@ -418,22 +418,6 @@ describe('Material typed parameters', function () {
             expect(warnOnce.args.some(([message]) => message.includes('typed material property'))).to.equal(true);
         });
 
-        it('stores the ambient spherical harmonics in the buffer', function () {
-            [StandardMaterial, LitMaterial].forEach((MaterialType) => {
-                const material = new MaterialType();
-                material.ambientSH = new Float32Array(27).fill(0.5);
-                material.update();
-                prepare(material);
-                expect(material.uniformBuffer.format.get('ambientSH').count).to.equal(9);
-                expect(stored(material.uniformBuffer, 'ambientSH', 3)).to.deep.equal([0.5, 0.5, 0.5]);
-
-                material.ambientSH = null;
-                material.update();
-                prepare(material);
-                expect(material.uniformBuffer.format.get('ambientSH')).to.not.exist;
-            });
-        });
-
         it('stores the settings of a LitMaterial in the buffer', function () {
             const material = new LitMaterial();
             material.occludeDirect = true;

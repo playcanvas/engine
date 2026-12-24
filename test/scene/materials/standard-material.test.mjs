@@ -6,13 +6,11 @@ import { Color } from '../../../src/core/math/color.js';
 import { Mat4 } from '../../../src/core/math/mat4.js';
 import { Vec2 } from '../../../src/core/math/vec2.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
-import { BoundingBox } from '../../../src/core/shape/bounding-box.js';
 import { JsonStandardMaterialParser } from '../../../src/framework/parsers/material/json-standard-material.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
 import {
-    AMBIENTSRC_AMBIENTSH, AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, CUBEPROJ_NONE, DETAILMODE_MUL, DITHER_NONE,
-    REFLECTIONSRC_CUBEMAP, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY, SHADER_FORWARD,
-    SPECOCC_AO
+    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, DETAILMODE_MUL, DITHER_NONE, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR,
+    REFLECTIONSRC_SKY, SHADER_FORWARD, SPECOCC_AO
 } from '../../../src/scene/constants.js';
 import { LightList } from '../../../src/scene/lighting/light-list.js';
 import { Material } from '../../../src/scene/materials/material.js';
@@ -20,9 +18,10 @@ import { glossReplacement } from '../../../src/scene/materials/standard-material
 import { StandardMaterialOptions } from '../../../src/scene/materials/standard-material-options.js';
 import { StandardMaterialValidator } from '../../../src/scene/materials/standard-material-validator.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
-import { LegacySky } from '../../../src/scene/scene-legacy.js';
 import { standard } from '../../../src/scene/shader-lib/programs/standard.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
+import { Environment } from '../../../src/scene/sky/environment.js';
+import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { useLegacyMaterials } from '../../legacy-materials.mjs';
 
 describe('StandardMaterial', function () {
@@ -111,9 +110,6 @@ describe('StandardMaterial', function () {
         expect(material.clearCoatVertexColor).to.equal(false);
         expect(material.clearCoatVertexColorChannel).to.equal('g');
 
-        expect(material.cubeMap).to.be.null;
-        expect(material.cubeMapProjection).to.equal(CUBEPROJ_NONE);
-        expect(material.cubeMapProjectionBox).to.be.null;
 
         expect(material.diffuse).to.be.an.instanceof(Color);
         expect(material.diffuse.r).to.equal(1);
@@ -312,7 +308,6 @@ describe('StandardMaterial', function () {
         expect(material.specularityFactorVertexColor).to.equal(false);
         expect(material.specularityFactorVertexColorChannel).to.equal('g');
 
-        expect(material.sphereMap).to.be.null;
         expect(material.planarReflectionMap).to.be.null;
         expect(material.planarReflectionMatrix).to.be.an.instanceof(Mat4);
         expect(material.planarReflectionMatrix.equals(Mat4.IDENTITY)).to.equal(true);
@@ -323,7 +318,7 @@ describe('StandardMaterial', function () {
         expect(material.useLighting).to.equal(true);
         expect(material.useMetalness).to.equal(false);
         expect(material.useMetalnessSpecularColor).to.equal(false);
-        expect(material.useSkybox).to.equal(true);
+        expect(material.useEnvironment).to.equal(true);
         expect(material.vertexColorGamma).to.equal(false);
     }
 
@@ -379,9 +374,9 @@ describe('StandardMaterial', function () {
                     return 0.375;
                 }
 
-                // the projection box is snapshotted by the setter, so it has to be a real box
-                if (name === 'cubeMapProjectionBox') {
-                    return new BoundingBox(new Vec3(1, 2, 3), new Vec3(4, 5, 6));
+                // the environment is shared through a method of it
+                if (name === 'environment') {
+                    return new Environment();
                 }
 
                 // the planar reflection matrix is copied by the setter, so it has to be a real matrix
@@ -413,8 +408,7 @@ describe('StandardMaterial', function () {
 
                 const sourceValue = src[name];
                 const copiedValue = dst[name];
-                if (sourceValue instanceof Color || sourceValue instanceof Vec2 || sourceValue instanceof BoundingBox ||
-                    sourceValue instanceof Mat4) {
+                if (sourceValue instanceof Color || sourceValue instanceof Vec2 || sourceValue instanceof Mat4) {
                     expect(copiedValue, name).to.not.equal(sourceValue);
                     expect(copiedValue.equals(sourceValue), name).to.equal(true);
                 } else if (Array.isArray(sourceValue)) {
@@ -752,83 +746,19 @@ describe('StandardMaterial', function () {
             expect(material.variants.size, 'useIridescence enabled').to.equal(0);
         });
 
-        const envTexture = encoding => ({ encoding });
-
-        it('invalidates shaders when an environment texture is added or removed', function () {
-            for (const name of ['envAtlas', 'cubeMap', 'sphereMap', 'planarReflectionMap']) {
-                const material = new StandardMaterial();
-                material.update();
-
-                addVariant(material);
-                material[name] = envTexture('rgbm');
-                material.update();
-                expect(material.variants.size, `${name} added`).to.equal(0);
-
-                addVariant(material);
-                material[name] = null;
-                material.update();
-                expect(material.variants.size, `${name} removed`).to.equal(0);
-            }
-        });
-
-        it('does not invalidate shaders when an environment texture is replaced with the same encoding', function () {
-            for (const name of ['envAtlas', 'cubeMap', 'sphereMap', 'planarReflectionMap']) {
-                const material = new StandardMaterial();
-                material[name] = envTexture('rgbm');
-                material.update();
-                const variant = addVariant(material);
-
-                material[name] = envTexture('rgbm');
-                material.update();
-                expect(material.variants.get(1), name).to.equal(variant);
-            }
-        });
-
-        it('invalidates shaders when an environment texture is replaced with a different encoding', function () {
-            for (const name of ['envAtlas', 'cubeMap', 'sphereMap', 'planarReflectionMap']) {
-                const material = new StandardMaterial();
-                material[name] = envTexture('rgbm');
-                material.update();
-                addVariant(material);
-
-                material[name] = envTexture('rgbp');
-                material.update();
-                expect(material.variants.size, name).to.equal(0);
-            }
-        });
-
-        it('invalidates shaders when ambient SH is added or removed but not when replaced', function () {
+        it('invalidates shaders when the planar reflection is added, removed or has another encoding', function () {
             const material = new StandardMaterial();
-            material.update();
-            addVariant(material);
-
-            material.ambientSH = new Float32Array(27);
-            material.update();
-            expect(material.variants.size).to.equal(0);
-
-            const variant = addVariant(material);
-            material.ambientSH = new Float32Array(27);
-            material.update();
-            expect(material.variants.get(1)).to.equal(variant);
-
-            material.ambientSH = null;
-            material.update();
-            expect(material.variants.size).to.equal(0);
-        });
-
-        it('does not invalidate shaders when the cube map projection box changes', function () {
-            const material = new StandardMaterial();
-            material.update();
-            const variant = addVariant(material);
-
-            material.cubeMapProjectionBox = new BoundingBox();
-            material.update();
-            material.cubeMapProjectionBox = new BoundingBox();
-            material.update();
-            material.cubeMapProjectionBox = null;
-            material.update();
-
-            expect(material.variants.get(1)).to.equal(variant);
+            const rebuilt = (encoding) => {
+                material.update();
+                addVariant(material);
+                material.planarReflectionMap = encoding ? { encoding } : null;
+                material.update();
+                return material.variants.size === 0;
+            };
+            expect(rebuilt('rgbm'), 'added').to.equal(true);
+            expect(rebuilt('rgbm'), 'replaced').to.equal(false);
+            expect(rebuilt('rgbp'), 'other encoding').to.equal(true);
+            expect(rebuilt(null), 'removed').to.equal(true);
         });
 
         it('invalidates shaders when an in-place specular change enables specular shading', function () {
@@ -1076,27 +1006,19 @@ describe('StandardMaterial', function () {
         });
     });
 
-    describe('environment textures', function () {
+    describe('environment', function () {
         const envTexture = name => ({ name, encoding: 'rgbm' });
 
-        // the environment textures of the scene are those of its environment sky, here the sky of
-        // featureLegacySky, whose cubemap is reflected when it has no atlas
-        const environmentSky = new LegacySky({ envLighting: envTexture('sceneAtlas'), skyCubemap: envTexture('sceneSkybox') });
-        const scene = {
-            environment: { sky: environmentSky },
-            set envAtlas(value) {
-                environmentSky.envLighting = value;
-            },
-            get envAtlas() {
-                return environmentSky.envLighting;
-            },
-            set skybox(value) {
-                environmentSky.skyCubemap = value;
-            },
-            get skybox() {
-                return environmentSky.skyCubemap;
-            }
+        const environmentSky = new ImageSky({ envLighting: envTexture('sceneAtlas'), skyCubemap: envTexture('sceneSkybox') });
+        const scene = { environment: new Environment(), physicalUnits: false };
+        scene.environment.sky = environmentSky;
+
+        const ownEnvironment = () => {
+            const environment = new Environment();
+            environment.sky = new ImageSky({ envLighting: envTexture('materialAtlas') });
+            return environment;
         };
+
         const cameraShaderParams = new CameraShaderParams();
         const noLights = new LightList();
 
@@ -1119,132 +1041,64 @@ describe('StandardMaterial', function () {
             expect(options.aoMapUv).to.equal(1);
         });
 
-        it('publishes only the material environment textures, an atlas through the sky of the material', function () {
+        it('publishes only the textures of its own environment', function () {
             const material = new StandardMaterial();
-            material.update();
-            material.updateUniforms(null, scene);
-            expect(material.getParameter('material_envAtlas')).to.be.undefined;
-            expect(material.getParameter('material_skybox')).to.be.undefined;
-            expect(material.getParameter('texture_cubeMap')).to.be.undefined;
+            const published = () => {
+                material.update();
+                material.updateUniforms(null, scene);
+                return ['material_envAtlas', 'material_skybox'].map(name => material.getParameter(name)?.data);
+            };
+            expect(published()).to.deep.equal([undefined, undefined]);
 
-            const atlas = envTexture('materialAtlas');
-            const cubemap = envTexture('materialCubemap');
-            material.envAtlas = atlas;
-            material.cubeMap = cubemap;
-            material.update();
-            material.updateUniforms(null, scene);
-            expect(material.getParameter('material_envAtlas').data).to.equal(atlas);
-            expect(material.getParameter('material_skybox').data).to.equal(cubemap);
-            expect(material.getParameter('texture_cubeMap')).to.be.undefined;
+            const environment = ownEnvironment();
+            environment.sky.skyCubemap = envTexture('materialCubemap');
+            material.environment = environment;
+            expect(published()).to.deep.equal([environment.sky.envLighting, environment.sky.skyCubemap]);
 
-            // a cubemap alone is reflected as one
-            material.envAtlas = null;
-            material.update();
-            material.updateUniforms(null, scene);
-            expect(material._atlasEnvironment, 'the environment of the removed atlas is dropped').to.equal(null);
-            expect(material.getParameter('material_envAtlas')).to.be.undefined;
-            expect(material.getParameter('material_skybox')).to.be.undefined;
-            expect(material.getParameter('texture_cubeMap').data).to.equal(cubemap);
-
-            material.cubeMap = null;
-            material.update();
-            material.updateUniforms(null, scene);
-            expect(material.getParameter('texture_cubeMap')).to.be.undefined;
+            // unused without the environment lighting
+            material.useEnvironment = false;
+            expect(published()).to.deep.equal([undefined, undefined]);
         });
 
-        it('uses the scene environment only when the material has none, lit by its sky', function () {
+        it('has no environment lighting without useEnvironment, neither its own nor that of the scene', function () {
             const material = new StandardMaterial();
-            let lit = resolve(material);
-            expect(lit.useSceneReflections).to.equal(true);
-            expect(lit.useSceneAmbient).to.equal(true);
-            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.reflectionSky).to.equal(environmentSky);
-            expect(lit.ambientSky).to.equal(environmentSky);
+            for (const environment of [null, ownEnvironment()]) {
+                material.environment = environment;
+                material.useEnvironment = true;
+                const sky = environment?.sky ?? environmentSky;
+                let lit = resolve(material);
+                expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
+                expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
+                expect(lit.reflectionSky).to.equal(sky);
+                expect(lit.ambientSky).to.equal(sky);
+                expect(lit.useSceneReflections).to.equal(!environment);
+                expect(lit.useSceneAmbient).to.equal(!environment);
 
-            material.useSkybox = false;
-            lit = resolve(material);
-            expect(lit.useSceneReflections).to.equal(false);
-            expect(lit.useSceneAmbient).to.equal(false);
-            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-            expect(lit.reflectionSky).to.equal(null);
-            expect(lit.ambientSky).to.equal(null);
+                material.useEnvironment = false;
+                lit = resolve(material);
+                expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
+                expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+                expect(lit.reflectionSky).to.equal(null);
+                expect(lit.ambientSky).to.equal(null);
+                expect(lit.useSceneReflections).to.equal(false);
+                expect(lit.useSceneAmbient).to.equal(false);
+            }
         });
 
-        it('reflects the scene skybox alone without an environment atlas, not through the sky', function () {
-            const atlas = scene.envAtlas;
-            scene.envAtlas = null;
-            const lit = resolve(new StandardMaterial());
-            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_CUBEMAP);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-            expect(lit.reflectionSky).to.equal(null);
-            expect(lit.ambientSky).to.equal(null);
-            expect(lit.useSceneReflections).to.equal(true);
-            expect(lit.useSceneAmbient).to.equal(false);
-            scene.envAtlas = atlas;
-        });
-
-        it('includes the shader of the scene environment sky in the shader key', function () {
+        it('includes the shader of the sky in the shader key, of the scene and of the material', function () {
             const material = new StandardMaterial();
-            const key = standard.generateKey(resolveOptions(material));
+            for (const environment of [null, ownEnvironment()]) {
+                material.environment = environment;
+                const sky = environment?.sky ?? environmentSky;
+                const { skyCubemap } = sky;
+                const key = standard.generateKey(resolveOptions(material));
 
-            // without the skybox, the sky reflects the atlas alone
-            const skybox = scene.skybox;
-            scene.skybox = null;
-            expect(standard.generateKey(resolveOptions(material))).to.not.equal(key);
-            scene.skybox = skybox;
-            expect(standard.generateKey(resolveOptions(material))).to.equal(key);
-        });
-
-        it('applies the scene environment to spherical harmonics when it is reflected', function () {
-            const material = new StandardMaterial();
-            material.ambientSH = new Float32Array(27);
-            let lit = resolve(material);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_AMBIENTSH);
-            expect(lit.ambientSky).to.equal(null);
-            expect(lit.reflectionSky).to.equal(environmentSky);
-            expect(lit.useSceneAmbient).to.equal(true);
-
-            material.cubeMap = envTexture('materialCubemap');
-            lit = resolve(material);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_AMBIENTSH);
-            expect(lit.useSceneAmbient).to.equal(false);
-            expect(lit.useSceneReflections).to.equal(false);
-        });
-
-        it('switches every role to the material when it has an environment texture', function () {
-            const material = new StandardMaterial();
-            material.cubeMap = envTexture('materialCubemap');
-            let lit = resolve(material);
-            expect(lit.useSceneReflections).to.equal(false);
-            expect(lit.useSceneAmbient).to.equal(false);
-            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_CUBEMAP);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
-
-            // an atlas lights the material through its own sky, with the cubemap reflected sharp
-            material.envAtlas = envTexture('materialAtlas');
-            lit = resolve(material);
-            expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.useSceneReflections).to.equal(false);
-            expect(lit.useSceneAmbient).to.equal(false);
-            expect(lit.reflectionSky).to.equal(material._getEnvironment().sky);
-            expect(lit.ambientSky).to.equal(lit.reflectionSky);
-            expect(lit.reflectionSky).to.not.equal(environmentSky);
-            expect(lit.reflectionSky.skyCubemap).to.equal(material.cubeMap);
-        });
-
-        it('includes the shader of the sky of the material in the shader key', function () {
-            const material = new StandardMaterial();
-            material.envAtlas = envTexture('materialAtlas');
-            const key = standard.generateKey(resolveOptions(material));
-
-            // the cubemap blended into the reflections changes the shader of the sky
-            material.cubeMap = envTexture('materialCubemap');
-            expect(standard.generateKey(resolveOptions(material))).to.not.equal(key);
-            material.cubeMap = null;
-            expect(standard.generateKey(resolveOptions(material))).to.equal(key);
+                // the cubemap blended into the reflections changes the shader of the sky
+                sky.skyCubemap = skyCubemap ? null : envTexture('cubemap');
+                expect(standard.generateKey(resolveOptions(material))).to.not.equal(key);
+                sky.skyCubemap = skyCubemap;
+                expect(standard.generateKey(resolveOptions(material))).to.equal(key);
+            }
         });
 
         it('publishes the planar reflection with its matrix', function () {
@@ -1280,16 +1134,15 @@ describe('StandardMaterial', function () {
             expect(lit.useSceneReflections).to.equal(false);
 
             // or the environment of the material
-            material.envAtlas = envTexture('materialAtlas');
+            material.environment = ownEnvironment();
             lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.ambientSky).to.equal(material._getEnvironment().sky);
+            expect(lit.ambientSky).to.equal(material.environment.sky);
             expect(lit.useSceneAmbient).to.equal(false);
 
             // or none at all
-            material.envAtlas = null;
-            material.useSkybox = false;
+            material.useEnvironment = false;
             lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);

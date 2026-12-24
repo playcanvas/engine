@@ -15,7 +15,7 @@ import {
  * You do not create one. The engine fills a LitShaderOptions from the material and scene state
  * each time a {@link StandardMaterial} needs a shader variant, and every distinct set of values
  * produces a distinct compiled shader. Developers rarely need to touch it: the material properties
- * such as `useFog`, `useLighting` and `useSkybox` on {@link StandardMaterial} cover the usual
+ * such as `useFog`, `useLighting` and `useEnvironment` on {@link StandardMaterial} cover the usual
  * cases, and the values here mirror them together with the scene state. It is exposed for the
  * rare case of customizing shader generation through {@link StandardMaterial#onUpdateShader}.
  *
@@ -112,12 +112,6 @@ class LitShaderOptions {
     pixelSnap = false;
 
     /**
-     * If ambient spherical harmonics are used. Ambient SH replace prefiltered cubemap ambient on
-     * certain platforms (mostly Android) for performance reasons.
-     */
-    ambientSH = false;
-
-    /**
      * Apply SSAO during the lighting.
      */
     ssao = false;
@@ -160,11 +154,6 @@ class LitShaderOptions {
      * @type {string}
      */
     opacityShadowDither = DITHER_NONE;
-
-    /**
-     * The value of {@link StandardMaterial#cubeMapProjection}.
-     */
-    cubeMapProjection = 0;
 
     /**
      * If any specular or reflections are needed at all.
@@ -250,10 +239,14 @@ class LitShaderOptions {
     useSceneAmbient = false;
 
     /**
-     * If the reflections are projected onto the {@link Environment#projectionBox} of the
-     * environment they come from.
+     * If the reflections are projected onto the {@link Environment#projectionBox} of an environment.
      */
     useEnvironmentBox = false;
+
+    /**
+     * If that is the box of the scene environment, instead of the environment of the material.
+     */
+    useSceneBox = false;
 
     /**
      * The sky providing the reflections, with REFLECTIONSRC_SKY: the sky of the scene environment

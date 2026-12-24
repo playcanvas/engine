@@ -6,6 +6,7 @@ import {
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import { AMBIENTSRC_CONSTANT, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY } from '../../../src/scene/constants.js';
+import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { Sky } from '../../../src/scene/sky/sky.js';
 import { SphereMapSky } from '../../../src/scene/sky/sphere-map-sky.js';
@@ -110,10 +111,9 @@ describe('SphereMapSky', function () {
         expect(material.getParameter('sky_sphereMap').data).to.equal(texture);
 
         const build = () => {
-            const options = { litOptions: {} };
-            const standard = new StandardMaterial();
-            standard.shaderOptBuilder._updateEnvOptions(options, standard, scene, {});
-            return options.litOptions;
+            const litOptions = {};
+            LitMaterialOptionsBuilder.updateEnvOptions(litOptions, new StandardMaterial(), scene, {});
+            return litOptions;
         };
         let lit = build();
         expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);

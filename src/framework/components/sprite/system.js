@@ -131,7 +131,7 @@ class SpriteComponentSystem extends ComponentSystem {
             material.useLighting = false;
             material.useTonemap = false;
             material.useFog = false;
-            material.useSkybox = false;
+            material.useEnvironment = false;
             material.blendType = BLEND_PREMULTIPLIED;
             material.depthWrite = false;
             material.pixelSnap = false;

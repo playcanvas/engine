@@ -1,11 +1,12 @@
 // @config
 //
-// Environment lighting sources test. Engine rules: the scene atlas and cubemap combine (atlas = rough
-// reflections + ambient, cubemap = sharp mirror term), and a scene cubemap alone is only drawn; a
-// material environment texture replaces the scene environment for every role, priority atlas + cubemap >
-// atlas > cubemap > sphere map, and roles it does not cover fall back to constant ambient; useSkybox
-// allows the scene environment when the material has none; ambient follows the atlas unless SH is set;
-// refraction reuses reflections.
+// Test of the environment properties of the materials of engine V2, which featureLegacyMaterials keeps
+// working on top of StandardMaterial#environment. The rules: the scene atlas and cubemap combine
+// (atlas = rough reflections + ambient, cubemap = sharp mirror term), and a scene cubemap alone is only
+// drawn; a material environment texture replaces the scene environment for every role, priority atlas +
+// cubemap > atlas > cubemap > sphere map, and roles it does not cover fall back to constant ambient;
+// useSkybox allows the scene environment when the material has none; ambient follows the atlas unless SH
+// is set; refraction reuses reflections.
 // Reference sphere: scene env (wide street, an HDR). Test spheres: material env from the controls (empty room; its
 // atlas, cubemap, sphere map and SH come from one HDR and should match). The green neighbor probe draws
 // before the test spheres: green on them means a leaked texture. The overlay attributes each role.
@@ -14,7 +15,6 @@
 // @flag ENGINE=debug
 
 import {
-    AMBIENTSRC_AMBIENTSH,
     AMBIENTSRC_CONSTANT,
     AMBIENTSRC_SKY,
     AppBase,
@@ -38,10 +38,8 @@ import {
     Mouse,
     NullGraphicsDevice,
     PIXELFORMAT_RGBA8,
-    REFLECTIONSRC_CUBEMAP,
     REFLECTIONSRC_NONE,
     REFLECTIONSRC_SKY,
-    REFLECTIONSRC_SPHEREMAP,
     RESOLUTION_AUTO,
     SHADER_FORWARD,
     StandardMaterial,
@@ -55,6 +53,7 @@ import {
     featureBackground,
     featureCubemapAssets,
     featureFontAssets,
+    featureLegacyMaterials,
     featureRender,
     featureScripts,
     featureTextureAssets,
@@ -86,7 +85,8 @@ createOptions.features = [
     featureScripts,
     featureRender,
     featureCubemapAssets,
-    featureBackground
+    featureBackground,
+    featureLegacyMaterials
 ];
 
 const app = new AppBase(canvas);
@@ -98,7 +98,7 @@ const resize = () => app.resizeCanvas();
 window.addEventListener('resize', resize);
 
 // The material environment: cube faces, sphere map and SH are all generated offline from
-// assets/hdri/empty-room.hdr. The sphere map is stored in the orientation reflectionSpherePS samples
+// assets/hdri/empty-room.hdr. The sphere map is stored in the orientation SphereMapSky samples
 // (t = 0 is the first row), so it appears upside down when viewed as an image.
 const faceNames = ['posx', 'negx', 'posy', 'negy', 'posz', 'negz'];
 
@@ -164,7 +164,7 @@ const roomCubemap = roomCubemapAsset.resource;
 const roomAtlas = createAtlas(roomCubemap, 'empty-room-atlas');
 const roomSphereMap = /** @type {Texture} */ (assets.roomSphereMap.resource);
 
-// SH9 irradiance of the same environment, in the layout evaluated by ambientPS (r, g, b per coefficient)
+// SH9 irradiance of the same environment, in the layout of ShSky (r, g, b per coefficient)
 const roomSH = new Float32Array([
     0.2198, 0.2041, 0.1619, 0.0195, 0.0219, 0.0247, 0.0243, 0.0317, 0.0318, -0.0232, -0.0201, -0.0036, -0.0475, -0.0447,
     -0.0337, 0.0059, 0.0067, 0.0097, 0.0161, 0.0168, 0.0162, 0.0022, 0.0032, 0.0023, -0.0038, -0.0019, -0.0025
@@ -292,30 +292,30 @@ const probe = createSphere('neighbor probe (green atlas)', probeMaterial, 2.95, 
 // capture the options selected for the test material's forward shader
 const reflectionNames = {
     [REFLECTIONSRC_NONE]: 'none',
-    [REFLECTIONSRC_SKY]: 'sky',
-    [REFLECTIONSRC_CUBEMAP]: 'cubemap',
-    [REFLECTIONSRC_SPHEREMAP]: 'sphere map'
+    [REFLECTIONSRC_SKY]: 'sky'
 };
 const ambientNames = {
     [AMBIENTSRC_CONSTANT]: 'constant',
-    [AMBIENTSRC_SKY]: 'sky',
-    [AMBIENTSRC_AMBIENTSH]: 'SH'
+    [AMBIENTSRC_SKY]: 'sky'
 };
 let shaderInfo = 'not compiled yet';
 let compiles = 0;
 let compiledReflection = null;
 let compiledAmbient = null;
 let compiledRefraction = null;
+
+// identifies a source: the kind, with the sky and whose it is
+const sourceKey = (source, sky, scene) => (sky ? `${scene ? 'scene' : 'material'} ${sky.constructor.name}` : source);
 testMaterial.onUpdateShader = (options) => {
     if (options.pass === SHADER_FORWARD) {
         compiles++;
         const lit = options.litOptions;
-        compiledReflection = lit.reflectionSource;
-        compiledAmbient = lit.ambientSource;
+        compiledReflection = sourceKey(lit.reflectionSource, lit.reflectionSky, lit.useSceneReflections);
+        compiledAmbient = sourceKey(lit.ambientSource, lit.ambientSky, lit.useSceneAmbient);
         compiledRefraction = !!lit.useRefraction;
         shaderInfo =
-            `reflection=${reflectionNames[lit.reflectionSource]} [${lit.reflectionEncoding ?? '-'}], ` +
-            `ambient=${ambientNames[lit.ambientSource]} , ` +
+            `reflection=${reflectionNames[lit.reflectionSource]} [${lit.reflectionSky?.shaderKey ?? '-'}], ` +
+            `ambient=${ambientNames[lit.ambientSource]} [${lit.ambientSky?.shaderKey ?? '-'}], ` +
             `scene environment: reflection ${lit.useSceneReflections ? 'yes' : 'no'}, ambient ${lit.useSceneAmbient ? 'yes' : 'no'}`;
     }
     return options;
@@ -331,7 +331,7 @@ data.on('rebuild', () => {
 // meshInstanceId right before each draw, which identifies the draw call without any renderer hooks
 const testMeshInstance = /** @type {Entity} */ (testSphere.findByName('sphere')).render.meshInstances[0];
 const meshInstanceIdScope = device.scope.resolve('meshInstanceId');
-const envScopes = ['texture_envAtlas', 'texture_cubeMap', 'texture_sphereMap', 'scene_envAtlas', 'scene_skybox'].map(
+const envScopes = ['material_envAtlas', 'material_skybox', 'material_sphereMap', 'scene_envAtlas', 'scene_skybox'].map(
     (name) => device.scope.resolve(name)
 );
 let scopeAtTestDraw = 'not drawn yet';
@@ -424,7 +424,6 @@ const applyState = () => {
         material.envAtlas = hasAtlas(mat.env) ? roomAtlas : null;
         material.cubeMap = hasCubemap(mat.env) ? roomCubemap : null;
         material.sphereMap = mat.env === 'spheremap' ? roomSphereMap : null;
-        // @ts-expect-error ambientSH is an internal material property
         material.ambientSH = mat.ambientSH ? roomSH : null;
         material.useSkybox = mat.useSkybox;
         material.cubeMapProjection = mat.boxProjection ? CUBEPROJ_BOX : CUBEPROJ_NONE;
@@ -472,28 +471,28 @@ const describeSources = () => {
     };
 
     const reflectionMaterial = [
-        { text: 'atlas+cubemap', available: matAtlas && matCubemap, source: REFLECTIONSRC_SKY, blurred: true },
-        { text: 'atlas', available: matAtlas, source: REFLECTIONSRC_SKY, blurred: true },
-        { text: 'cubemap', available: matCubemap, source: REFLECTIONSRC_CUBEMAP, blurred: false },
-        { text: 'sphere map', available: matSphere, source: REFLECTIONSRC_SPHEREMAP, blurred: false }
+        { text: 'atlas+cubemap', available: matAtlas && matCubemap, source: 'material LegacyImageSky', blurred: true },
+        { text: 'atlas', available: matAtlas, source: 'material LegacyImageSky', blurred: true },
+        { text: 'cubemap', available: matCubemap, source: 'material LegacyImageSky', blurred: false },
+        { text: 'sphere map', available: matSphere, source: 'material SphereMapSky', blurred: false }
     ];
     const reflectionScene = [
         {
             text: 'atlas+cubemap',
             available: sceneUsable && sceneAtlasOn && sceneCubemapOn,
-            source: REFLECTIONSRC_SKY,
+            source: 'scene ImageSky',
             blurred: true
         },
-        { text: 'atlas', available: sceneUsable && sceneAtlasOn, source: REFLECTIONSRC_SKY, blurred: true },
+        { text: 'atlas', available: sceneUsable && sceneAtlasOn, source: 'scene ImageSky', blurred: true },
         { text: 'none', available: true, source: REFLECTIONSRC_NONE, blurred: false }
     ];
     const reflection = pick([...reflectionMaterial, ...reflectionScene]);
     const materialReflections = reflectionMaterial.some((item) => item.active);
 
     const ambientItems = [
-        { text: 'material SH', available: mat.ambientSH, source: AMBIENTSRC_AMBIENTSH },
-        { text: 'material atlas', available: matAtlas, source: AMBIENTSRC_SKY },
-        { text: 'scene atlas', available: sceneUsable && sceneAtlasOn, source: AMBIENTSRC_SKY },
+        { text: 'material SH', available: mat.ambientSH, source: 'material ShSky' },
+        { text: 'material atlas', available: matAtlas, source: 'material LegacyImageSky' },
+        { text: 'scene atlas', available: sceneUsable && sceneAtlasOn, source: 'scene ImageSky' },
         { text: 'constant ambientLight', available: true, source: AMBIENTSRC_CONSTANT }
     ];
     const ambient = pick(ambientItems);
@@ -572,9 +571,9 @@ const chain = (items) =>
 
 app.on('update', () => {
     const published = Object.keys(testMaterial.parameters)
-        // the textures of the material, and those of its sky, named with the material prefix
-        .filter((name) => name.startsWith('texture_') || name === 'material_envAtlas' || name === 'material_skybox')
-        .map((name) => `${name.replace(/^(texture|material)_/, '')}=${testMaterial.parameters[name].data?.name ?? '?'}`)
+        // the textures of the sky of the material, named with the material prefix
+        .filter((name) => ['material_envAtlas', 'material_skybox', 'material_sphereMap'].includes(name))
+        .map((name) => `${name.replace(/^material_/, '')}=${testMaterial.parameters[name].data?.name ?? '?'}`)
         .join(', ');
 
     const sources = describeSources();

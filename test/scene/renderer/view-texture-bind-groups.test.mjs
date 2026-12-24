@@ -298,7 +298,7 @@ describe('Renderer view texture bind groups', function () {
 
             const unlit = new StandardMaterial();
             unlit.useLighting = false;
-            unlit.useSkybox = false;
+            unlit.useEnvironment = false;
             unlit.opacity = 0.5;
             unlit.blendType = BLEND_NORMAL;
             unlit.update();

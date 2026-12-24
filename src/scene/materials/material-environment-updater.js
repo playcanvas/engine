@@ -84,8 +84,8 @@ class MaterialEnvironmentUpdater {
         this._names = this._previousNames;
         this._previousNames = previous;
 
-        const sky = environment?.sky;
-        if (sky) {
+        // the values are for the code of the shaders the key is of, without which none are needed
+        if (environment?.shaderKey) {
             this.setParameter('material_environmentIntensity', scene.physicalUnits ? environment.luminance : environment.intensity, UNIFORMTYPE_FLOAT);
             this.setParameter('material_environmentRotation', environment.rotationMatrix.data, UNIFORMTYPE_MAT3);
 
@@ -95,7 +95,7 @@ class MaterialEnvironmentUpdater {
                 this.setParameter('material_environmentBoxCenter', this._boxCenter, UNIFORMTYPE_VEC3);
             }
 
-            sky.setParameters(this, MATERIAL_SKY_PREFIX);
+            environment.sky?.setParameters(this, MATERIAL_SKY_PREFIX);
         }
 
         previous.forEach((name) => {

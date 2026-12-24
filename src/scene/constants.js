@@ -564,24 +564,22 @@ export const RENDERSTYLE_WIREFRAME = 1;
 export const RENDERSTYLE_POINTS = 2;
 
 /**
- * The cube map is treated as if it is infinitely far away.
+ * The cube map is treated as if it is infinitely far away. A value of the deprecated
+ * `cubeMapProjection` property of {@link StandardMaterial}, which {@link featureLegacyMaterials}
+ * defines. {@link Environment#projection} replaces it.
  *
  * @category Graphics
  */
 export const CUBEPROJ_NONE = 0;
 
 /**
- * The cube map is box-projected based on a world space axis-aligned bounding box.
+ * The cube map is box-projected based on a world space axis-aligned bounding box. A value of the
+ * deprecated `cubeMapProjection` property of {@link StandardMaterial}, which
+ * {@link featureLegacyMaterials} defines. {@link Environment#projection} replaces it.
  *
  * @category Graphics
  */
 export const CUBEPROJ_BOX = 1;
-
-// names of the cubemap projection
-export const cubemaProjectionNames = {
-    [CUBEPROJ_NONE]: 'NONE',
-    [CUBEPROJ_BOX]: 'BOX'
-};
 
 /**
  * Multiply together the primary and secondary colors.
@@ -760,28 +758,22 @@ export const specularOcclusionNames = {
 
 // reflection source used by the shader generation
 export const REFLECTIONSRC_NONE = 'none';
-export const REFLECTIONSRC_CUBEMAP = 'cubeMap';
-export const REFLECTIONSRC_SPHEREMAP = 'sphereMap';
 export const REFLECTIONSRC_PLANAR = 'planar';
 // the reflections of the sky lighting the material, through its skyReflection
 export const REFLECTIONSRC_SKY = 'sky';
 
 export const reflectionSrcNames = {
     [REFLECTIONSRC_NONE]: 'NONE',
-    [REFLECTIONSRC_CUBEMAP]: 'CUBEMAP',
-    [REFLECTIONSRC_SPHEREMAP]: 'SPHEREMAP',
     [REFLECTIONSRC_PLANAR]: 'PLANAR',
     [REFLECTIONSRC_SKY]: 'SKY'
 };
 
 // ambient source used by the shader generation
-export const AMBIENTSRC_AMBIENTSH = 'ambientSH';
 export const AMBIENTSRC_CONSTANT = 'constant';
 // the ambient light of the sky lighting the material, through its skyAmbient
 export const AMBIENTSRC_SKY = 'sky';
 
 export const ambientSrcNames = {
-    [AMBIENTSRC_AMBIENTSH]: 'AMBIENTSH',
     [AMBIENTSRC_CONSTANT]: 'CONSTANT',
     [AMBIENTSRC_SKY]: 'SKY'
 };

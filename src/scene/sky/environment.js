@@ -65,9 +65,8 @@ class Environment {
      * - {@link SKYTYPE_BOX}: the box at {@link projectionBox}, generally suitable for interiors. The
      * reflections line up with its walls, as seen from each point inside it.
      *
-     * A dome is not supported, and is handled as infinite. The ambient light is not projected. A
-     * material with a projection of its own, see {@link StandardMaterial#cubeMapProjection}, uses
-     * that instead. Defaults to {@link SKYTYPE_INFINITE}.
+     * A dome is not supported, and is handled as infinite. The ambient light is not projected.
+     * Defaults to {@link SKYTYPE_INFINITE}.
      *
      * @type {string}
      */
@@ -144,7 +143,7 @@ class Environment {
      */
     get shaderKey() {
         const { sky, projection } = this;
-        return sky ? `${sky.shaderKey}${sky.reflectedCubemap ? '_reflected' : ''}${projection === SKYTYPE_BOX ? '_box' : ''}` : '';
+        return sky ? `${sky.shaderKey}${projection === SKYTYPE_BOX ? '_box' : ''}` : '';
     }
 
     /**

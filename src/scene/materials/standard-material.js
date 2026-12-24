@@ -5,11 +5,9 @@ import { Color } from '../../core/math/color.js';
 import { math } from '../../core/math/math.js';
 import { Mat4 } from '../../core/math/mat4.js';
 import { Vec2 } from '../../core/math/vec2.js';
-import { Vec3 } from '../../core/math/vec3.js';
 import { ShaderProcessorOptions } from '../../platform/graphics/shader-processor-options.js';
 import { UNIFORMTYPE_FLOAT, UNIFORMTYPE_VEC2, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
 import {
-    CUBEPROJ_NONE,
     DETAILMODE_MUL,
     DITHER_NONE,
     PARALLAX_OFFSET,
@@ -29,6 +27,7 @@ import { getTextureDescriptors, getTextureIdentifiers, getTextureSharing } from 
 import { StandardMaterialMapTransforms } from './standard-material-map-transforms.js';
 import { StandardMaterialOptionsBuilder } from './standard-material-options-builder.js';
 // #if _DEBUG
+import { environmentReplacement, legacyEnvironmentProperties } from './material-environment-legacy-hints.js';
 import { glossReplacement } from './standard-material-legacy-hints.js';
 // #endif
 import { standardMaterialCubemapParameters, standardMaterialTextureParameters } from './standard-material-parameters.js';
@@ -36,11 +35,9 @@ import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
 import { addMaterialChunks } from '../shader-lib/add-material-chunks.js';
 import { getViewTextures } from '../renderer/view-textures.js';
-import { Environment } from '../sky/environment.js';
-import { ImageSky } from '../sky/image-sky.js';
 
 /**
- * @import { BoundingBox } from '../../core/shape/bounding-box.js'
+ * @import { Environment } from '../sky/environment.js'
  * @import { StandardMaterialOptions } from './standard-material-options.js'
  * @import { Texture } from '../../platform/graphics/texture.js'
  */
@@ -76,20 +73,6 @@ const convertHeightMapFactor = (factor, storage, offset) => {
 const convertAlphaDitherScale = (alphaDither, storage, offset, material) => {
     const opacity = material._opacity;
     storage[offset] = opacity > 0 ? (alphaDither ?? opacity) / opacity : 1;
-};
-
-// the corners of the cube map projection box, zero without a box
-const convertBoxMin = (box, storage, offset) => {
-    const min = box ? box.getMin() : Vec3.ZERO;
-    storage[offset] = min.x;
-    storage[offset + 1] = min.y;
-    storage[offset + 2] = min.z;
-};
-const convertBoxMax = (box, storage, offset) => {
-    const max = box ? box.getMax() : Vec3.ZERO;
-    storage[offset] = max.x;
-    storage[offset + 1] = max.y;
-    storage[offset + 2] = max.z;
 };
 
 // typed properties, stored in the material uniform buffer rather than published as parameters,
@@ -137,15 +120,8 @@ const _properties = {
     anisotropyRotation: new MaterialProperty('anisotropyRotation', 'material_anisotropyRotation', UNIFORMTYPE_VEC2, convertDegreesToDirection),
     attenuationDistance: new MaterialProperty('attenuationDistance', 'material_invAttenuationDistance', UNIFORMTYPE_FLOAT, convertToInverse),
     heightMapFactor: new MaterialProperty('heightMapFactor', 'material_heightMapFactor', UNIFORMTYPE_FLOAT, convertHeightMapFactor),
-    alphaDither: new MaterialProperty('alphaDither', 'material_alphaDitherScale', UNIFORMTYPE_FLOAT, convertAlphaDitherScale),
-
-    // the minimum and maximum of the world space box of the cube map projection, two uniforms of
-    // one property: both descriptors are named after the box and read it as their value, so a
-    // change of the box exposed by the getter rewrites both
-    envBoxMin: new MaterialProperty('cubeMapProjectionBox', 'envBoxMin', UNIFORMTYPE_VEC3, convertBoxMin),
-    envBoxMax: new MaterialProperty('cubeMapProjectionBox', 'envBoxMax', UNIFORMTYPE_VEC3, convertBoxMax)
+    alphaDither: new MaterialProperty('alphaDither', 'material_alphaDitherScale', UNIFORMTYPE_FLOAT, convertAlphaDitherScale)
 };
-const _envBoxProperties = [_properties.envBoxMin, _properties.envBoxMax];
 const _propertyList = Object.values(_properties);
 const _propertiesByUniform = new Map(_propertyList.map(property => [property.uniformName, property]));
 
@@ -564,12 +540,6 @@ const isBlack = (color) => {
  * surface.
  *
  * Defaults to {@link PARALLAX_OFFSET}.
- * @property {Texture|null} envAtlas The prefiltered environment lighting atlas (default is null).
- * This setting overrides cubeMap and sphereMap and will replace the scene lighting environment.
- * @property {Texture|null} cubeMap The cubic environment map of the material (default is null).
- * This setting overrides sphereMap and will replace the scene lighting environment.
- * @property {Texture|null} sphereMap The spherical environment map of the material (default is
- * null). This will replace the scene lighting environment.
  * @property {Texture|null} planarReflectionMap The planar reflection of the material (default is
  * null): a texture the scene is rendered into by a camera mirrored by the plane of the surface,
  * for example by the PlanarRenderer script. It replaces the environment reflections, while the
@@ -577,12 +547,6 @@ const isBlack = (color) => {
  * set to the view projection matrix of that camera. Rougher surfaces sample the smaller mipmaps of
  * the texture, blurring the reflection. A refraction of the material uses the scene color (see
  * {@link useDynamicRefraction}), as the texture holds no environment to refract.
- * @property {number} cubeMapProjection The type of projection applied to the reflections of the
- * environment, of the material or of the scene:
- * - {@link CUBEPROJ_NONE}: The environment is treated as if it is infinitely far away. The
- * environment of the scene uses {@link Environment#projection} instead.
- * - {@link CUBEPROJ_BOX}: Box-projection based on a world space axis-aligned bounding box.
- * Defaults to {@link CUBEPROJ_NONE}.
  * @property {Texture|null} lightMap A custom lightmap of the material (default is null). Lightmaps
  * are textures that contain pre-rendered lighting. Can be HDR. When a mesh instance rendered with
  * this material has a lightmap of its own, baked by the {@link Lightmapper}, that lightmap is used
@@ -645,7 +609,9 @@ const isBlack = (color) => {
  * false.
  * @property {boolean} useFog Apply fogging (as configured in scene settings)
  * @property {boolean} useLighting Apply lighting
- * @property {boolean} useSkybox Apply scene skybox as prefiltered environment map
+ * @property {boolean} useEnvironment Apply the environment lighting, of the {@link environment} of
+ * the material and of {@link Scene#environment}. Without it, the material is lit by
+ * {@link Scene#ambientLight}, and reflects only its {@link planarReflectionMap}. Defaults to true.
  * @property {boolean} useTonemap Apply tonemapping (as configured via
  * {@link CameraComponent#toneMapping}). Defaults to true.
  * @property {boolean} pixelSnap Align vertices to pixel coordinates when rendering. Useful for
@@ -787,14 +753,6 @@ class StandardMaterial extends Material {
         this._assetReferences = {};
 
         this._activeParams = new Set();
-
-        /**
-         * The environment made of the environment atlas of the material, created when first needed.
-         *
-         * @type {Environment|null}
-         * @private
-         */
-        this._atlasEnvironment = null;
 
         /**
          * Applies the own environment to the shader and the parameters, created when first needed.
@@ -1798,56 +1756,6 @@ class StandardMaterial extends Material {
     }
 
     /**
-     * Sets the world space axis-aligned bounding box defining the box-projection used for the
-     * cubeMap property, or null for no box. Only used when cubeMapProjection is set to
-     * {@link CUBEPROJ_BOX}. The box is copied into the material.
-     *
-     * @type {BoundingBox|null}
-     */
-    set cubeMapProjectionBox(value) {
-        const box = this._cubeMapProjectionBox;
-        if (value) {
-            if (box) {
-                if (box.equals(value)) {
-                    return;
-                }
-                box.copy(value);
-            } else {
-                this._cubeMapProjectionBox = value.clone();
-            }
-        } else {
-            if (!box) {
-                return;
-            }
-            this._cubeMapProjectionBox = null;
-        }
-        for (const property of _envBoxProperties) {
-            this._markPropertyModified(property);
-
-            // a snapshot of the removed box has nothing to compare to
-            if (!value) {
-                this._mutableProperties?.delete(property);
-            }
-        }
-    }
-
-    /**
-     * Gets the world space axis-aligned bounding box of the box-projection, or null. A change of
-     * its center or half extents is applied by {@link StandardMaterial#update}.
-     *
-     * @type {BoundingBox|null}
-     */
-    get cubeMapProjectionBox() {
-        const box = this._cubeMapProjectionBox;
-        if (box) {
-            for (const property of _envBoxProperties) {
-                this._markPropertyMutable(property, box);
-            }
-        }
-        return box;
-    }
-
-    /**
      * Sets the view projection matrix of the camera which renders the
      * {@link StandardMaterial#planarReflectionMap}, which projects the surface into the texture.
      * The matrix is copied into the material. Defaults to the identity matrix.
@@ -1904,18 +1812,14 @@ class StandardMaterial extends Material {
      *
      * The ambient light and the reflections each come from the sky of this environment when it
      * provides them, with its brightness, rotation and projection. What it does not provide comes
-     * from the scene, with the settings of {@link Scene#environment}, unless {@link useSkybox} is
-     * false. A sky without detail, such as {@link ConstantSky}, {@link HemisphereSky} or
-     * {@link ShSky}, changes the ambient light only, and is reflected only when the scene provides
-     * no reflections, and a {@link SphereMapSky} changes the reflections only. A
-     * {@link planarReflectionMap} replaces the reflections of both.
+     * from the scene, with the settings of {@link Scene#environment}. A sky without detail, such as
+     * {@link ConstantSky}, {@link HemisphereSky} or {@link ShSky}, changes the ambient light only, and
+     * is reflected only when the scene provides no reflections, and a {@link SphereMapSky} changes the
+     * reflections only. A {@link planarReflectionMap} replaces the reflections of both. With
+     * {@link useEnvironment} set to false, neither environment is used.
      *
      * An environment can be shared by several materials. Call {@link Material#update} on each of
      * them after changing it, or its sky, in place.
-     *
-     * When set, the environment textures of the material and their settings, which are
-     * {@link envAtlas}, {@link cubeMap}, {@link sphereMap}, {@link cubeMapProjection} and
-     * {@link cubeMapProjectionBox}, are not used.
      *
      * @type {Environment|null}
      * @example
@@ -1990,10 +1894,11 @@ class StandardMaterial extends Material {
         }
 
         // the environment is not tracked, and can need a different shader
-        if (this.environment) {
+        const environment = this.useEnvironment ? this.environment : null;
+        if (environment) {
             this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
         }
-        if (this._environmentUpdater?.updateShaderKey(this.environment)) {
+        if (this._environmentUpdater?.updateShaderKey(environment)) {
             this._dirtyShader = true;
         }
 
@@ -2043,35 +1948,6 @@ class StandardMaterial extends Material {
     }
 
     /**
-     * Returns the own environment of the material: {@link environment}, or the one made of its
-     * environment atlas and its cubemap, or null when it has none.
-     *
-     * @returns {Environment|null} The environment.
-     * @ignore
-     */
-    _getEnvironment() {
-        if (this.environment || !this.envAtlas) {
-            // drop the one of the atlas, so it keeps no removed texture alive
-            this._atlasEnvironment = null;
-            return this.environment;
-        }
-
-        let environment = this._atlasEnvironment;
-        if (!environment) {
-            environment = new Environment();
-            environment.sky = new ImageSky();
-
-            // the brightness of the atlas is used as it is, also with physical units
-            environment.luminance = 1;
-            this._atlasEnvironment = environment;
-        }
-        const sky = /** @type {ImageSky} */ (environment.sky);
-        sky.envLighting = this.envAtlas;
-        sky.skyCubemap = this.cubeMap;
-        return environment;
-    }
-
-    /**
      * Replaces the set of parameters published by the previous update with the parameters published
      * since, deleting the ones that were dropped.
      *
@@ -2114,27 +1990,14 @@ class StandardMaterial extends Material {
             this._updateMap(p);
         }
 
-        if (this.ambientSH) {
-            this._setParameter('ambientSH[0]', this.ambientSH, UNIFORMTYPE_VEC3);
-        }
-
-        // the own environment of the material, or its environment textures, of which an atlas, with
-        // the cubemap reflected sharp, is used as an environment
-        const environment = this._getEnvironment();
+        const environment = this.useEnvironment ? this.environment : null;
         if (environment) {
             this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
         }
         this._environmentUpdater?.updateParameters(environment, scene);
-        if (!environment) {
-            if (this.cubeMap) {
-                this._setParameter('texture_cubeMap', this.cubeMap);
-            } else if (this.sphereMap) {
-                this._setParameter('texture_sphereMap', this.sphereMap);
-            }
-        }
 
-        // the planar reflection replaces the reflections of the environment textures above, which
-        // can still provide the ambient lighting
+        // the planar reflection replaces the reflections of the environment, which can still provide
+        // the ambient lighting
         if (this.planarReflectionMap) {
             this._setParameter('texture_planarReflectionMap', this.planarReflectionMap);
             this._setParameter('planarReflectionMatrix', this._planarReflectionMatrix.data);
@@ -2430,23 +2293,6 @@ function _defineTex2D(name, channel = 'rgb', vertexColor = true, uv = 0) {
     }
 }
 
-// Adding or removing an object selects different shader code (e.g. the reflection or ambient
-// source), while replacing one object with another only changes uniform data.
-const dirtyShaderOnPresence = (oldValue, newValue) => !!oldValue !== !!newValue;
-
-// Environment textures additionally need a different decode when the encoding changes.
-const dirtyShaderOnEnvTexture = (oldValue, newValue) => {
-    return !!oldValue !== !!newValue || (!!oldValue && !!newValue && oldValue.encoding !== newValue.encoding);
-};
-
-function _defineObject(name, dirtyShaderFunc = dirtyShaderOnPresence) {
-    defineProp({
-        name: name,
-        defaultValue: null,
-        dirtyShaderFunc: dirtyShaderFunc
-    });
-}
-
 function _defineFlag(name, defaultValue) {
     defineProp({
         name: name,
@@ -2497,15 +2343,11 @@ function _defineMaterialProps() {
     registerProp('attenuationDistance', () => 0);
     registerProp('heightMapFactor', () => 1);
     registerProp('alphaDither', () => null);
-    registerProp('cubeMapProjectionBox', () => null, true);
     registerProp('planarReflectionMatrix', () => new Mat4(), true);
 
     registerProp('alphaTest', () => 0);
 
     registerProp('environment', () => null);
-
-    _defineObject('ambientSH');
-
 
     _defineFlag('useMetalness', false);
     _defineFlag('useMetalnessSpecularColor', false);
@@ -2523,11 +2365,10 @@ function _defineMaterialProps() {
     _defineFlag('opacityFadesSpecular', true);
     _defineFlag('occludeSpecular', SPECOCC_AO);
     _defineFlag('useDynamicRefraction', false);
-    _defineFlag('cubeMapProjection', CUBEPROJ_NONE);
     _defineFlag('useFog', true);
     _defineFlag('useLighting', true);
     _defineFlag('useTonemap', true);
-    _defineFlag('useSkybox', true);
+    _defineFlag('useEnvironment', true);
     _defineFlag('forceUv1', false);
     _defineFlag('pixelSnap', false);
     // a uniform, the shader always contains the flip of the normals of the back faces
@@ -2582,10 +2423,12 @@ function _defineMaterialProps() {
     _defineFlag('diffuseDetailMode', DETAILMODE_MUL);
     _defineFlag('aoDetailMode', DETAILMODE_MUL);
 
-    _defineObject('cubeMap', dirtyShaderOnEnvTexture);
-    _defineObject('sphereMap', dirtyShaderOnEnvTexture);
-    _defineObject('envAtlas', dirtyShaderOnEnvTexture);
-    _defineObject('planarReflectionMap', dirtyShaderOnEnvTexture);
+    // replacing the map changes the shader only when the encoding, which it is decoded by, changes
+    defineProp({
+        name: 'planarReflectionMap',
+        defaultValue: null,
+        dirtyShaderFunc: (oldValue, newValue) => oldValue?.encoding !== newValue?.encoding
+    });
 }
 
 _defineMaterialProps();
@@ -2629,19 +2472,12 @@ _defineRemovedTint('specularityFactorTint');
 _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
 
 // #if _DEBUG
-// The deprecated gloss API is only defined by featureLegacyMaterials. Without it, debug builds
-// define these stubs, which point at the roughness API and at the feature. The feature replaces
-// them, so they are configurable.
+// The deprecated gloss and environment APIs are only defined by featureLegacyMaterials. Without it,
+// debug builds define these stubs, which point at the current API and at the feature. The feature
+// replaces them, so they are configurable.
 (() => {
-    const names = ['shininess', 'sheenGlossiness', 'clearCoatGlossiness', 'glossMapVertexColor'];
-    ['gloss', 'clearCoatGloss', 'sheenGloss'].forEach((gloss) => {
-        ['', 'Invert', 'Map', 'MapUv', 'MapChannel', 'MapTiling', 'MapOffset', 'MapRotation', 'VertexColor', 'VertexColorChannel'].forEach((suffix) => {
-            names.push(`${gloss}${suffix}`);
-        });
-    });
-
-    names.forEach((name) => {
-        const message = `StandardMaterial#${name} is deprecated and ignored. ${glossReplacement(name)} Or add featureLegacyMaterials to AppOptions#features to keep using the gloss API.`;
+    const defineStub = (name, replacement, api) => {
+        const message = `StandardMaterial#${name} is deprecated and ignored. ${replacement} Or add featureLegacyMaterials to AppOptions#features to keep using the ${api} API.`;
         Object.defineProperty(StandardMaterial.prototype, name, {
             get: function () {
                 Debug.errorOnce(message);
@@ -2652,7 +2488,17 @@ _defineDeprecatedAlias('aoMapUv', 'aoUvSet');
             },
             configurable: true
         });
+    };
+
+    const names = ['shininess', 'sheenGlossiness', 'clearCoatGlossiness', 'glossMapVertexColor'];
+    ['gloss', 'clearCoatGloss', 'sheenGloss'].forEach((gloss) => {
+        ['', 'Invert', 'Map', 'MapUv', 'MapChannel', 'MapTiling', 'MapOffset', 'MapRotation', 'VertexColor', 'VertexColorChannel'].forEach((suffix) => {
+            names.push(`${gloss}${suffix}`);
+        });
     });
+
+    names.forEach(name => defineStub(name, glossReplacement(name), 'gloss'));
+    legacyEnvironmentProperties.forEach(name => defineStub(name, environmentReplacement(name), 'environment'));
 })();
 // #endif
 

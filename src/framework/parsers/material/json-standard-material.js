@@ -182,6 +182,25 @@ class JsonStandardMaterialParser {
             });
         }
 
+        // the environment properties of engine V2, loaded by featureLegacyMaterials
+        if (!legacyMaterialMigrations.bindCubemap) {
+            // without an own environment of the material, the two are the same
+            if (data.useSkybox !== undefined) {
+                data.useEnvironment ??= data.useSkybox;
+                delete data.useSkybox;
+            }
+
+            const names = ['envAtlas', 'cubeMap', 'sphereMap', 'cubeMapProjection', 'cubeMapProjectionBox'];
+            Debug.call(() => {
+                // all of them are saved, most of the time without a value
+                const name = names.find(key => data[key]);
+                if (name) {
+                    Debug.errorOnce(`Material data has the deprecated environment property ${name}, which is ignored. Assign an Environment to StandardMaterial#environment instead, or add featureLegacyMaterials to AppOptions#features to keep loading the environment properties.`);
+                }
+            });
+            names.forEach(name => delete data[name]);
+        }
+
         // Properties that may exist in input data, but are now ignored
         const DEPRECATED_PROPERTIES = [
             'fresnelFactor',

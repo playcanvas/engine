@@ -425,7 +425,7 @@ class ElementComponentSystem extends ComponentSystem {
         material.useLighting = false;
         material.useTonemap = false;
         material.useFog = false;
-        material.useSkybox = false;
+        material.useEnvironment = false;
         material.diffuse.set(0, 0, 0); // black diffuse color to prevent ambient light being included
         material.blendType = BLEND_PREMULTIPLIED;
         material.depthWrite = false;
@@ -449,7 +449,7 @@ class ElementComponentSystem extends ComponentSystem {
         material.useLighting = false;
         material.useTonemap = false;
         material.useFog = false;
-        material.useSkybox = false;
+        material.useEnvironment = false;
         material.blendType = BLEND_PREMULTIPLIED;
         material.depthWrite = false;
 

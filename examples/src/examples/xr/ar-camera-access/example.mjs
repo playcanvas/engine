@@ -316,7 +316,7 @@ const createPrint = (texture) => {
     // the photo shows the image as it was, unaffected by light and tone mapping
     const material = new StandardMaterial();
     material.useLighting = false;
-    material.useSkybox = false;
+    material.useEnvironment = false;
     material.useTonemap = false;
     material.diffuse = Color.BLACK;
     material.emissive = Color.WHITE;

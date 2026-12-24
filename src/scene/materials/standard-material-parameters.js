@@ -15,6 +15,7 @@ function _textureParameter(name, channel = true, vertexColor = true) {
     return result;
 }
 
+// featureLegacyMaterials adds the environment properties of engine V2 to these
 const standardMaterialParameterTypes = {
     name: 'string',
     chunks: 'chunks',
@@ -115,10 +116,6 @@ const standardMaterialParameterTypes = {
     attenuation: 'rgb',
     attenuationDistance: 'number',
     useDynamicRefraction: 'boolean',
-    sphereMap: 'texture',
-    cubeMap: 'cubemap',
-    cubeMapProjection: 'number',
-    cubeMapProjectionBox: 'boundingbox',
 
     useIridescence: 'boolean',
     iridescence: 'number',
@@ -143,10 +140,8 @@ const standardMaterialParameterTypes = {
 
     useFog: 'boolean',
     useLighting: 'boolean',
-    useSkybox: 'boolean',
+    useEnvironment: 'boolean',
     useTonemap: 'boolean',
-
-    envAtlas: 'texture',
 
     twoSidedLighting: 'boolean',
     flatShading: 'boolean',

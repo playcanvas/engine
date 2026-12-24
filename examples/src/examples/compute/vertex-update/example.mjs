@@ -169,7 +169,7 @@ wireMaterial.emissiveIntensity = 0.15;
 wireMaterial.blendType = BLEND_ADDITIVE;
 wireMaterial.depthWrite = false;
 wireMaterial.useLighting = false;
-wireMaterial.useSkybox = false;
+wireMaterial.useEnvironment = false;
 wireMaterial.update();
 
 const wireframe = new Entity('Wireframe');

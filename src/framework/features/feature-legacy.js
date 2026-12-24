@@ -6,7 +6,7 @@ import { featureLegacyTexture } from './feature-legacy-texture.js';
 
 /**
  * The deprecated APIs of the engine, for code and data written for earlier versions:
- * {@link featureLegacyMaterials}, the gloss API of {@link StandardMaterial},
+ * {@link featureLegacyMaterials}, the gloss and environment APIs of {@link StandardMaterial},
  * {@link featureLegacyLightDirection}, lights shining along the negative y-axis of their entity
  * as in engine V2, {@link featureLegacySky}, the sky and environment API of engine V2, and
  * {@link featureLegacyTexture}, the texture API of engine V2. Add it to

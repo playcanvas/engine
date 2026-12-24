@@ -1,6 +1,6 @@
 import { Debug } from '../core/debug.js';
 import { skyReplacement } from './scene-legacy-hints.js';
-import { ImageSky } from './sky/image-sky.js';
+import { LegacyImageSky } from './sky/legacy-image-sky.js';
 import { ENVATLAS_LEVELS } from './sky/sky.js';
 import { assignSkyboxSky, setSkyboxTextures } from './sky/skybox-sky.js';
 import { SkySettings } from './skybox/sky-settings.js';
@@ -16,12 +16,12 @@ import { SkySettings } from './skybox/sky-settings.js';
 // is used, whichever API it is set through.
 
 /**
- * The sky made of the skybox and the environment atlas. Unlike an image sky, it can light the scene
- * without being drawn, and its skybox is reflected when it has no environment atlas.
+ * The sky made of the skybox and the environment atlas, which can light the scene without being
+ * drawn.
  *
  * @ignore
  */
-class LegacySky extends ImageSky {
+class LegacySky extends LegacyImageSky {
     /**
      * Whether the sky is drawn, see {@link SkySettings#enabled}.
      */
@@ -29,10 +29,6 @@ class LegacySky extends ImageSky {
 
     get visible() {
         return this.enabled && super.visible;
-    }
-
-    get reflectedCubemap() {
-        return this.envLighting ? null : this.skyCubemap;
     }
 }
 

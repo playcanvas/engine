@@ -210,7 +210,7 @@ const createCanvasMaterial = (source) => {
 
     const material = new StandardMaterial();
     material.useLighting = false;
-    material.useSkybox = false;
+    material.useEnvironment = false;
     material.diffuse = Color.BLACK;
     material.emissive = Color.WHITE;
     material.emissiveMap = texture;

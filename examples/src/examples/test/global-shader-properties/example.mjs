@@ -151,7 +151,7 @@ app.root.addChild(box);
 const material = new LitMaterial();
 material.setParameter('texture_envAtlas', assets.helipad.resource);
 material.setParameter('material_reflectivity', 1.0);
-material.useSkybox = true;
+material.useEnvironment = true;
 material.hasSpecular = true;
 material.hasSpecularityFactor = true;
 material.hasNormals = true;

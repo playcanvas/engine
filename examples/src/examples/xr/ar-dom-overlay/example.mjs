@@ -259,7 +259,7 @@ const LOST_TIME = 0.15;
 
 const ringMaterial = new StandardMaterial();
 ringMaterial.useLighting = false;
-ringMaterial.useSkybox = false;
+ringMaterial.useEnvironment = false;
 ringMaterial.diffuse = Color.BLACK;
 ringMaterial.emissive = new Color(0.95, 0.95, 0.92);
 ringMaterial.update();

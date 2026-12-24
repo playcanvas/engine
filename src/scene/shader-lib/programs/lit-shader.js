@@ -14,7 +14,7 @@ import {
     SHADER_PICK,
     SPRITE_RENDERMODE_SLICED, SPRITE_RENDERMODE_TILED, shadowTypeInfo, SHADER_PREPASS,
     lightTypeNames, lightShapeNames, spriteRenderModeNames, blendNames, lightFalloffNames,
-    cubemaProjectionNames, specularOcclusionNames, reflectionSrcNames, ambientSrcNames,
+    specularOcclusionNames, reflectionSrcNames, ambientSrcNames,
     ditherNames, DITHER_NONE,
     AMBIENTSRC_SKY, REFLECTIONSRC_NONE
 } from '../../constants.js';
@@ -166,7 +166,6 @@ class LitShader {
             this.reflections ||
             options.useRefraction ||
             options.useSpecular ||
-            options.ambientSH ||
             options.ambientSource === AMBIENTSRC_SKY ||
             options.useHeights ||
             options.enableGGXSpecular ||
@@ -584,9 +583,8 @@ class LitShader {
         this.fDefineSet(options.shadowCatcher, 'LIT_SHADOW_CATCHER');
         this.fDefineSet(true, 'LIT_NONE_SLICE_MODE', spriteRenderModeNames[options.nineSlicedMode]);
         this.fDefineSet(true, 'LIT_BLEND_TYPE', blendNames[options.blendType]);
-        this.fDefineSet(true, 'LIT_CUBEMAP_PROJECTION', cubemaProjectionNames[options.cubeMapProjection]);
         this.fDefineSet(options.useEnvironmentBox, 'LIT_ENVIRONMENT_BOX');
-        this.fDefineSet(options.useEnvironmentBox, '{ENVIRONMENT_BOX}', options.useSceneReflections ? 'environmentBox' : 'material_environmentBox');
+        this.fDefineSet(options.useEnvironmentBox, '{ENVIRONMENT_BOX}', options.useSceneBox ? 'environmentBox' : 'material_environmentBox');
         this.fDefineSet(true, 'LIT_OCCLUDE_SPECULAR', specularOcclusionNames[options.occludeSpecular]);
         this.fDefineSet(true, 'LIT_REFLECTION_SOURCE', reflectionSrcNames[options.reflectionSource]);
         this.fDefineSet(true, 'LIT_AMBIENT_SOURCE', ambientSrcNames[options.ambientSource]);
@@ -595,9 +593,6 @@ class LitShader {
         this.fDefineSet(true, '{lightingUv}', lightingUv ?? ''); // example: vUV0_1
         this.fDefineSet(true, '{reflectionDecode}', ChunkUtils.decodeFunc(options.reflectionEncoding));
 
-        // a cubemap reflected alone is owned by the scene or by the material, under different uniform names
-        this.fDefineSet(true, '{LIT_ENV_CUBEMAP}', options.useSceneReflections ? 'scene_skybox' : 'texture_cubeMap');
-
         this._setupSkies();
 
         // lighting defines
@@ -605,9 +600,9 @@ class LitShader {
     }
 
     /**
-     * Adds the chunks of the skies providing the reflections and the ambient light: the sky of the
-     * scene environment, with its values under the names the renderer sets, the own sky of the
-     * material, with its values set by the material, or one for each.
+     * Adds the chunks of the skies providing the reflections and the ambient light, one sky for both or
+     * one for each: the sky of the scene environment, with its values under the names the renderer
+     * sets, or an own sky of the material, with its values set by the material.
      */
     _setupSkies() {
         const { reflectionSky, ambientSky, useSceneReflections, useSceneAmbient } = this.options;
@@ -623,10 +618,10 @@ class LitShader {
         this.fDefineSet(true, '{SKY}', useScene ? ENVIRONMENT_SKY_PREFIX : MATERIAL_SKY_PREFIX);
         this.fDefineSet(true, '{skyAmbient}', 'skyAmbient');
 
-        // each environment has one sky, so these are two skies when they are of two environments. Every
+        // with two skies, or one sky used by two environments, the second one is added as well. Every
         // sky defines the same functions, so those of the second one are renamed, and its prefix is
         // replaced here, as a define has one value in the whole shader
-        if (reflectionSky && ambientSky && useSceneReflections !== useSceneAmbient) {
+        if (reflectionSky && ambientSky && (reflectionSky !== ambientSky || useSceneReflections !== useSceneAmbient)) {
             const prefix = useSceneAmbient ? ENVIRONMENT_SKY_PREFIX : MATERIAL_SKY_PREFIX;
             this.chunks.set('ambientSkyPS', this._addSky(ambientSky)
             .replaceAll('{SKY}', prefix)
