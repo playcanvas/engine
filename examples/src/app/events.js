@@ -8,6 +8,7 @@
  * @property {boolean} showDeviceSelector - Show device selector
  * @property {boolean} showMiniStats - Show the MiniStats toggle
  * @property {boolean} showInspector - Show the Inspector toggle
+ * @property {string} defaultDevice - The device type the example uses until the user picks one
  *
  * @typedef {CustomEvent<LoadingEventDetail>} LoadingEvent.
  */

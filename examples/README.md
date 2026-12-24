@@ -233,10 +233,12 @@ Examples can also contain comments which allow you to define the default configu
 // @flag NO_MINISTATS
 // @flag WEBGPU_DISABLED
 // @flag WEBGL_DISABLED
-// @flag PREFERRED_DEVICE webgpu
+// @flag PREFERRED_DEVICE=webgpu
 import { AppBase } from 'playcanvas';
 ...
 ```
+
+The examples of a category can also share how they open. The `demos`, for example, start on WebGPU and with the code pane collapsed, see `src/app/category-defaults.mjs`.
 
 External ESM packages can be imported directly:
 

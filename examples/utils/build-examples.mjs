@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { isModuleWithExternalDependencies, parseConfig, stripConfig } from './example-source.mjs';
+import { categoryDefaults } from '../src/app/category-defaults.mjs';
 import { exampleRedirects } from '../src/app/redirects.mjs';
 
 /**
@@ -287,11 +288,13 @@ export const getFiles = ({ path: dir }) => {
 
 /**
  * @param {ExampleMetadata} item - example metadata.
- * @returns {Promise<ExampleConfig>} parsed example config.
+ * @returns {Promise<ExampleConfig>} parsed example config, on top of the defaults of its category.
  */
 export const readExampleConfig = async (item) => {
     const code = await fs.promises.readFile(getExamplePath(item, 'example.mjs'), 'utf8');
-    return parseConfig(code);
+    const config = parseConfig(code);
+    const { preferredDevice } = categoryDefaults[item.categoryKebab] ?? {};
+    return preferredDevice ? { PREFERRED_DEVICE: preferredDevice, ...config } : config;
 };
 
 /**
