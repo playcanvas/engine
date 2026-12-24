@@ -20,6 +20,7 @@ import { Environment } from '../../../src/scene/sky/environment.js';
 import { HemisphereSky } from '../../../src/scene/sky/hemisphere-sky.js';
 import { ImageSky } from '../../../src/scene/sky/image-sky.js';
 import { ShSky } from '../../../src/scene/sky/sh-sky.js';
+import { SphereMapSky } from '../../../src/scene/sky/sphere-map-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -105,6 +106,16 @@ describe('Material environment', function () {
                 expect(lit.useSceneAmbient).to.equal(false);
                 expect(lit.reflectionSky).to.equal(sceneSky);
                 expect(lit.useSceneReflections).to.equal(true);
+            });
+
+            it('takes the ambient light from the scene when its sky only provides reflections', function () {
+                const sky = new SphereMapSky(texture);
+                material.environment = createEnvironment(sky);
+                const lit = build(material, scene);
+                expect(lit.reflectionSky).to.equal(sky);
+                expect(lit.useSceneReflections).to.equal(false);
+                expect(lit.ambientSky).to.equal(sceneSky);
+                expect(lit.useSceneAmbient).to.equal(true);
             });
 
             it('takes nothing from the scene when it does not use it', function () {

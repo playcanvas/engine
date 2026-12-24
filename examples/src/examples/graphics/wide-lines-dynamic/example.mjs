@@ -14,6 +14,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLightingGenerator,
+    Environment,
     FILLMODE_FILL_WINDOW,
     ImageSky,
     LINECAP_ROUND,
@@ -77,10 +78,16 @@ await new Promise((resolve) => {
 
 app.start();
 
-const skyCubemap = EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 });
-app.scene.background.sky = new ImageSky({ skyCubemap });
-app.scene.ambientLight = new Color(0.16, 0.2, 0.3);
+const sky = new ImageSky({
+    envLighting: EnvLightingGenerator.createLighting(device, { source: assets.sky.resource }),
+    skyCubemap: EnvLightingGenerator.createSkyCubemap(assets.sky.resource, { size: 1024 })
+});
+app.scene.background.sky = sky;
 app.scene.exposure = 1.05;
+
+// The planet is lit by the sky drawn behind it
+const planetEnvironment = new Environment();
+planetEnvironment.sky = sky;
 
 const planetMaterial = new StandardMaterial();
 planetMaterial.diffuse = new Color(0.035, 0.18, 0.3);
@@ -90,7 +97,7 @@ planetMaterial.useMetalness = true;
 planetMaterial.roughness = 0.28;
 planetMaterial.clearCoat = 0.25;
 planetMaterial.clearCoatRoughness = 0.15;
-planetMaterial.cubeMap = skyCubemap;
+planetMaterial.environment = planetEnvironment;
 planetMaterial.update();
 
 const sphereRadius = 5;

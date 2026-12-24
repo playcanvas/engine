@@ -19,7 +19,8 @@ const skies = [
     { v: 'image', t: 'Image' },
     { v: 'constant', t: 'Constant' },
     { v: 'hemisphere', t: 'Hemisphere (Two Colors)' },
-    { v: 'sh', t: 'Spherical Harmonics' }
+    { v: 'sh', t: 'Spherical Harmonics' },
+    { v: 'sphereMap', t: 'Sphere Map' }
 ];
 
 /**

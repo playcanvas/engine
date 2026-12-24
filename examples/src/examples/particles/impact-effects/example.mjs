@@ -11,21 +11,23 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    BoundingBox,
-    CUBEPROJ_BOX,
     CameraFrame,
     Color,
     DEVICETYPE_NULL,
     Entity,
+    Environment,
     FILLMODE_FILL_WINDOW,
     GraphNode,
     ImageSky,
     Layer,
+    Mat4,
     MeshInstance,
     Model,
     Mouse,
     NullGraphicsDevice,
+    OrientedBox,
     RESOLUTION_AUTO,
+    SKYTYPE_BOX,
     StandardMaterial,
     TEXTURETYPE_RGBP,
     TONEMAP_ACES,
@@ -149,8 +151,11 @@ app.scene.exposure = 0.6;
 // mesh particles, such as the debris, are lit by the ambient light and directional lights only
 app.scene.ambientLight = new Color(0.25, 0.25, 0.28);
 
-// The box projection uses the inside of the room, the cubemap was rendered from its center
-const roomBox = new BoundingBox(new Vec3(0, 3.25, 0), new Vec3(8, 3.25, 9));
+// The environment of the room, projected onto its inside, from the center of which it was rendered
+const roomEnvironment = new Environment();
+roomEnvironment.sky = new ImageSky({ envLighting: assets.roomEnvAtlas.resource });
+roomEnvironment.projection = SKYTYPE_BOX;
+roomEnvironment.projectionBox = new OrientedBox(new Mat4().setTranslate(0, 3.25, 0), new Vec3(8, 3.25, 9));
 
 /**
  * Makes a material reflect the room, and be lit by it.
@@ -158,9 +163,7 @@ const roomBox = new BoundingBox(new Vec3(0, 3.25, 0), new Vec3(8, 3.25, 9));
  * @param {StandardMaterial} material - The material.
  */
 const addReflections = (material) => {
-    material.envAtlas = assets.roomEnvAtlas.resource;
-    material.cubeMapProjection = CUBEPROJ_BOX;
-    material.cubeMapProjectionBox = roomBox;
+    material.environment = roomEnvironment;
     material.update();
 };
 

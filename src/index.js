@@ -224,6 +224,7 @@ export { HemisphereSky } from './scene/sky/hemisphere-sky.js';
 export { ImageSky } from './scene/sky/image-sky.js';
 export { ShSky } from './scene/sky/sh-sky.js';
 export { Sky } from './scene/sky/sky.js';
+export { SphereMapSky } from './scene/sky/sphere-map-sky.js';
 
 // SCENE / SPLAT
 export { GSplatCompressedResource } from './scene/gsplat/gsplat-compressed-resource.js';

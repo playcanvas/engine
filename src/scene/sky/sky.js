@@ -40,6 +40,7 @@ const _noDefines = new Map();
  * - {@link ConstantSky} is one color.
  * - {@link HemisphereSky} is a vertical gradient between two colors.
  * - {@link ShSky} is ambient light stored as spherical harmonics.
+ * - {@link SphereMapSky} is an image of a mirror ball, which only provides reflections.
  *
  * @hideconstructor
  * @category Graphics
