@@ -22,6 +22,12 @@ const _vertexShaderBuiltins = new Set([
     'gl_BaseInstance'
 ]);
 
+// matches the directives enabling multi-draw where it is supported, as the vertex header does
+const ENABLE_MULTI_DRAW = /^[ \t]*#extension[ \t]+GL_ANGLE_multi_draw[ \t]*:[ \t]*enable\b.*\n?/gm;
+
+// matches what needs multi-draw to be enabled, once those directives are removed
+const USES_MULTI_DRAW = /gl_DrawID|GL_ANGLE_multi_draw/;
+
 // class used to hold compiled WebGL vertex or fragment shaders in the device cache
 class CompiledShaderCache {
     // maps shader source to a compiled WebGL shader
@@ -130,12 +136,14 @@ class WebglShader {
             });
         }
 
-        // gl_DrawID needs the multi-draw extension enabled on the context and in the shader. The
-        // other shaders do without the directive, which logs a warning if the extension is not
-        // enabled.
-        if (vsource.includes('gl_DrawID') && device.extMultiDraw) {
-            const directive = '#extension GL_ANGLE_multi_draw : enable';
-            vsource = vsource.replace(/^#version.*\n/, `$&${directive}\n`);
+        // The vertex header enables multi-draw in all shaders. Those using gl_DrawID, or requiring
+        // the extension themselves, need it enabled on the context as well. The others do without
+        // the directive, which would log a warning.
+        const vsourceWithoutMultiDraw = vsource.replace(ENABLE_MULTI_DRAW, '');
+        if (USES_MULTI_DRAW.test(vsourceWithoutMultiDraw)) {
+            device.getExtension('WEBGL_multi_draw');
+        } else {
+            vsource = vsourceWithoutMultiDraw;
         }
 
         // the directive of a shader using dual source blending needs the extension enabled

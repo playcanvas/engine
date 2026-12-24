@@ -181,8 +181,15 @@ class ShaderDefinitionUtils {
 
             Debug.assert(options.vertexCode);
 
+            // Enables gl_DrawID, and defines GL_ANGLE_multi_draw for the preprocessor, so that
+            // shaders can test for it. WebglShader removes it from the shaders which turn out not
+            // to need it.
+            const multiDrawCode = device.supportsMultiDraw ?
+                '#extension GL_ANGLE_multi_draw : enable\n' : '';
+
             // vertex code
             vertCode = `${ShaderDefinitionUtils.versionCode(device) +
+                multiDrawCode +
                 getDefines(vertexHeader, true, options) +
                 vertexDefinesCode +
                 ShaderDefinitionUtils.precisionCode(device)}

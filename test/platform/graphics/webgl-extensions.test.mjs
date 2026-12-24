@@ -4,8 +4,8 @@ import { BlendState } from '../../../src/platform/graphics/blend-state.js';
 import {
     BLENDEQUATION_ADD, BLENDMODE_ONE, BLENDMODE_ONE_MINUS_SRC1_ALPHA, BLENDMODE_SRC1_COLOR, BLENDMODE_ZERO,
     FILTER_LINEAR, FILTER_NEAREST, FILTER_NEAREST_MIPMAP_NEAREST,
-    PIXELFORMAT_DXT1, PIXELFORMAT_R32F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F,
-    PIXELFORMAT_RGBA8, PRIMITIVE_TRIANGLES, SEMANTIC_POSITION
+    PIXELFORMAT_DXT1, PIXELFORMAT_R32F, PIXELFORMAT_RG32F, PIXELFORMAT_RGB32F, PIXELFORMAT_RGBA16F,
+    PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8, PRIMITIVE_TRIANGLES, SEMANTIC_POSITION, SHADERLANGUAGE_GLSL
 } from '../../../src/platform/graphics/constants.js';
 import { ShaderDefinitionUtils } from '../../../src/platform/graphics/shader-definition-utils.js';
 import { Shader } from '../../../src/platform/graphics/shader.js';
@@ -87,6 +87,7 @@ const createGl = (extensions) => {
         getSupportedExtensions: () => (state.lost ? null : extensions.slice()),
         getExtension: (name) => {
             state.fetched.push(name);
+            calls.push(['getExtension', name]);
             return state.lost ? null : recorder({ extensionName: name });
         },
         getParameter: name => (name === constant('UNMASKED_RENDERER_WEBGL') || name === constant('UNMASKED_VENDOR_WEBGL') ? 'Test' : 16),
@@ -269,6 +270,31 @@ describe('WebglGraphicsDevice extensions', function () {
                 }), property).to.deep.equal(['OES_texture_float_linear']);
             }
         });
+
+        it('is fetched to generate the mipmaps of a rendered texture whose parameters are still pending', function () {
+            for (const format of [PIXELFORMAT_R32F, PIXELFORMAT_RG32F, PIXELFORMAT_RGBA32F]) {
+                const device = createDevice();
+                const texture = new Texture(device, { width: 4, height: 4, format, mipmaps: false, ...nearest });
+                device.setTexture(texture, 0);
+
+                // render passes generate the mipmaps without setting the texture first
+                device.gl.calls.length = 0;
+                texture.mipmaps = true;
+                device.generateMipmaps(texture);
+
+                const names = device.gl.calls.map(call => (call[0] === 'getExtension' ? call[1] : call[0]));
+                expect(names).to.include.members(['OES_texture_float_linear', 'generateMipmap']);
+                expect(names.indexOf('OES_texture_float_linear')).to.be.below(names.indexOf('generateMipmap'));
+            }
+        });
+
+        it('is not fetched to generate the mipmaps of other formats', function () {
+            const device = createDevice();
+            const texture = new Texture(device, { width: 4, height: 4, format: PIXELFORMAT_RGBA16F, mipmaps: true });
+            device.setTexture(texture, 0);
+            device.generateMipmaps(texture);
+            expect(device.gl.fetched).to.not.include('OES_texture_float_linear');
+        });
     });
 
     describe('compressed textures', function () {
@@ -392,6 +418,58 @@ describe('WebglGraphicsDevice extensions', function () {
             const shader = createShader(device, drawIdShader);
             expect(compiledSources(device)[0]).to.not.include('#extension');
             shader.destroy();
+        });
+
+        // a shader which only uses gl_DrawID if the preprocessor finds the extension
+        const optionalDrawIdShader = {
+            vertexCode: `
+                attribute vec4 aPosition;
+                void main(void) {
+                    #ifdef GL_ANGLE_multi_draw
+                        gl_Position = aPosition + vec4(gl_DrawID);
+                    #else
+                        gl_Position = aPosition;
+                    #endif
+                }`
+        };
+
+        it('can test for multi-draw with #ifdef GL_ANGLE_multi_draw', function () {
+            const device = createDevice();
+            let shader;
+            expect(fetchedBy(device, () => {
+                shader = createShader(device, optionalDrawIdShader);
+            })).to.deep.equal(['WEBGL_multi_draw']);
+            expect(compiledSources(device)[0]).to.include('gl_DrawID');
+            expect(compiledSources(device)[0]).to.include('#extension GL_ANGLE_multi_draw : enable');
+            shader.destroy();
+        });
+
+        it('use the fallback of #ifdef GL_ANGLE_multi_draw when it is not supported', function () {
+            const device = createDevice(without('WEBGL_multi_draw'));
+            const shader = createShader(device, optionalDrawIdShader);
+            expect(compiledSources(device)[0]).to.not.include('gl_DrawID');
+            expect(compiledSources(device)[0]).to.not.include('#extension');
+            shader.destroy();
+        });
+
+        it('fetch WEBGL_multi_draw for a source which requires it, and keep its directive', function () {
+            const directive = '#extension GL_ANGLE_multi_draw : require';
+            for (const position of ['aPosition', 'aPosition + vec4(gl_DrawID)']) {
+                const device = createDevice();
+                const shader = new Shader(device, {
+                    name: 'RequireTest',
+                    shaderLanguage: SHADERLANGUAGE_GLSL,
+                    attributes: { aPosition: SEMANTIC_POSITION },
+                    vshader: `#version 300 es\n${directive}\nin vec4 aPosition;\nvoid main(void) { gl_Position = ${position}; }`,
+                    fshader: '#version 300 es\nprecision highp float;\nout vec4 color;\nvoid main(void) { color = vec4(1.0); }'
+                });
+                expect(compiledSources(device)[0]).to.include(directive);
+                expect(compiledSources(device)[0].match(/#extension/g)).to.have.lengthOf(1);
+
+                const names = device.gl.calls.map(call => (call[0] === 'getExtension' ? call[1] : call[0]));
+                expect(names.indexOf('WEBGL_multi_draw')).to.be.within(0, names.indexOf('compileShader'));
+                shader.destroy();
+            }
         });
 
         it('fetch WEBGL_blend_func_extended before compiling a shader using dual source blending', function () {

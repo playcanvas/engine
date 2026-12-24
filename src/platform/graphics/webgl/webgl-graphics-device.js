@@ -2157,8 +2157,16 @@ class WebglGraphicsDevice extends GraphicsDevice {
      * @ignore
      */
     generateMipmaps(texture) {
+
+        // Generating mipmaps requires a filterable format. The parameters of the texture, which
+        // fetch the extension as well, can still be pending here.
+        const float32 = float32Formats.has(texture.format);
+        if (float32) {
+            this.getExtension('OES_texture_float_linear');
+        }
+
         if (texture.mipmapFilter === MIPMAPFILTER_GAUSSIAN && !texture.cubemap && !texture.array && !texture.volume &&
-            (this.textureFloatFilterable || !float32Formats.has(texture.format))) {
+            (this.textureFloatFilterable || !float32)) {
             this._mipmapRenderer ??= new WebglMipmapRenderer(this);
             this._mipmapRenderer.generate(texture);
         } else {
