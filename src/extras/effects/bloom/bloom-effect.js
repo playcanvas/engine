@@ -1,4 +1,4 @@
-import { PIXELFORMAT_RGBA8 } from '../../../platform/graphics/constants.js';
+import { pixelFormatInfo } from '../../../platform/graphics/constants.js';
 import glslComposeBloomPS from './glsl/compose-ps.js';
 import wgslComposeBloomPS from './wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
@@ -23,7 +23,7 @@ const fullResolutionRequires = [];
  * The bloom is generated from the scene by passes the effect owns, from a half resolution copy of
  * it or, with {@link BloomEffect#highQuality}, from the full resolution scene, and added to the
  * scene in linear HDR space, before tone mapping. It requires an HDR scene format, and is
- * disabled when the camera frame renders to {@link PIXELFORMAT_RGBA8}.
+ * disabled when the camera frame renders to an 8-bit format.
  *
  * Every {@link CameraFrame} constructs and registers one, available as {@link CameraFrame#bloom}.
  *
@@ -102,7 +102,8 @@ class BloomEffect extends CameraFrameEffect {
      * @type {boolean}
      */
     get active() {
-        return this.enabled && this.intensity > 0 && this.cameraFrame?.hdrFormat !== PIXELFORMAT_RGBA8;
+        const format = this.cameraFrame?.hdrFormat;
+        return this.enabled && this.intensity > 0 && format !== undefined && !pixelFormatInfo.get(format)?.ldr;
     }
 
     /**

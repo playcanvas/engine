@@ -1,5 +1,5 @@
 import { math } from '../../../core/math/math.js';
-import { PIXELFORMAT_RGBA8 } from '../../../platform/graphics/constants.js';
+import { pixelFormatInfo } from '../../../platform/graphics/constants.js';
 import glslComposeCasPS from './glsl/compose-ps.js';
 import wgslComposeCasPS from './wgsl/compose-ps.js';
 import { CameraFrameEffect } from '../../render-passes/camera-frame-effect.js';
@@ -58,7 +58,7 @@ class CasEffect extends CameraFrameEffect {
         // an HDR scene is mapped to LDR around the sharpening
         const format = this.cameraFrame?.hdrFormat;
         if (format !== undefined) {
-            this.setDefine('CAS_HDR', format !== PIXELFORMAT_RGBA8);
+            this.setDefine('CAS_HDR', !pixelFormatInfo.get(format)?.ldr);
         }
 
         this.setUniform('sharpness', math.lerp(-0.125, -0.2, this.sharpness));

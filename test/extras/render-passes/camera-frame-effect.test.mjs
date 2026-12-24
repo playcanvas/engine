@@ -23,7 +23,7 @@ import {
     FRAMERESOURCE_SCENECOLORHALF, FRAMERESOURCE_SCENETARGET, SSAOTYPE_COMBINE, SSAOTYPE_LIGHTING, SSAOTYPE_NONE
 } from '../../../src/extras/render-passes/constants.js';
 import { RenderPassCompose } from '../../../src/extras/render-passes/render-pass-compose.js';
-import { PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import { NullGraphicsDevice } from '../../../src/platform/graphics/null/null-graphics-device.js';
 import { RenderTarget } from '../../../src/platform/graphics/render-target.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -283,6 +283,11 @@ describe('CameraFrameEffect', function () {
             cas.cameraFrame = /** @type {any} */ ({ hdrFormat: PIXELFORMAT_RGBA16F });
             cas.update();
             expect(cas._defines.get('CAS_HDR')).to.equal(true);
+
+            // the 8-bit scene a camera frame falls back to is LDR, encoded as sRGB
+            cas.cameraFrame = /** @type {any} */ ({ hdrFormat: PIXELFORMAT_SRGBA8 });
+            cas.update();
+            expect(cas._defines.has('CAS_HDR')).to.equal(false);
         });
 
         it('samples the secondary LUT only while one is assigned', function () {
@@ -353,6 +358,11 @@ describe('CameraFrameEffect', function () {
             const ldr = createBloom(PIXELFORMAT_RGBA8);
             ldr.intensity = 0.05;
             expect(ldr.active).to.equal(false);
+
+            // the 8-bit scene a camera frame falls back to, encoded as sRGB
+            const srgb = createBloom(PIXELFORMAT_SRGBA8);
+            srgb.intensity = 0.05;
+            expect(srgb.active).to.equal(false);
         });
 
         it('creates its pass over the half resolution scene, and destroys it', function () {

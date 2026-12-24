@@ -17,7 +17,7 @@ import {
     FRAMERESOURCE_SCENETARGET, SSAOTYPE_COMBINE, SSAOTYPE_LIGHTING, SSAOTYPE_NONE
 } from '../../../src/extras/render-passes/constants.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8 } from '../../../src/platform/graphics/constants.js';
 import { FramePass } from '../../../src/platform/graphics/frame-pass.js';
 import { SceneDepthMapHandle } from '../../../src/platform/graphics/scene-depth-map-handle.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
@@ -446,13 +446,15 @@ describe('FramePassCameraFrame', function () {
             expect(cameraFrame.renderPassCamera.scenePassHalf).to.not.equal(null);
         });
 
-        it('has no passes, nor the half resolution scene, without an HDR format', function () {
+        it('has no passes, nor the half resolution scene, without an HDR format, rendering to sRGB 8 bits', function () {
             cameraFrame.dof.enabled = false;
             cameraFrame.rendering.renderFormats = [PIXELFORMAT_RGBA8];
             cameraFrame.update();
             const framePass = cameraFrame.renderPassCamera;
 
-            expect(cameraFrame.hdrFormat).to.equal(PIXELFORMAT_RGBA8);
+            // the linear scene is stored encoded as sRGB, which 8 bits store without banding
+            expect(cameraFrame.hdrFormat).to.equal(PIXELFORMAT_SRGBA8);
+            expect(framePass.sceneTexture.format).to.equal(PIXELFORMAT_SRGBA8);
             expect(cameraFrame.bloom.active).to.equal(false);
             expect(bloomPasses(framePass)).to.have.lengthOf(0);
             expect(framePass.scenePassHalf).to.equal(null);
