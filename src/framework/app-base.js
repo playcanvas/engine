@@ -279,13 +279,15 @@ class AppBase extends EventHandler {
         // Submit a request to queue up a new animation frame immediately
         this.requestAnimationFrame();
 
-        if (this.graphicsDevice.contextLost) {
+        // no frame is rendered while the device is lost, or restoring its content after a loss
+        const device = this.graphicsDevice;
+        if (device.contextLost || device.restoring) {
             return;
         }
 
         // set after the context lost check, which returns before the end of the frame where a
-        // deferred destroy runs. While the context is lost no frame work runs, so destroy() acts
-        // at once instead of waiting for a restore that may never come.
+        // deferred destroy runs. While the context is lost or restoring no frame work runs, so
+        // destroy() acts at once instead of waiting for a restore that may never come.
         this._inFrameUpdate = true;
 
         this.stats.updateBasic(currentTime, dt, ms, this.renderer, this.graphicsDevice);

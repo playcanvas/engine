@@ -83,10 +83,30 @@ class GraphicsDevice extends EventHandler {
     static EVENT_DEVICELOST = 'devicelost';
 
     /**
+     * Fired when the graphics context or device is back after a loss, once the engine has
+     * recreated its GPU resources and written the textures which keep a CPU copy, see
+     * {@link Texture#keepCpuCopy}. Content which is restored asynchronously, such as textures
+     * loaded again, is restored now: pass the promise of that work to the `waitUntil` function of
+     * the event. {@link GraphicsDevice#restoring} is true, and the application renders no frames,
+     * until all promises passed to it have settled, and the `devicerestored` event follows. A
+     * rejected promise does not stop the restore. `waitUntil` can only be called while the event
+     * is handled.
+     *
+     * @event
+     * @example
+     * graphicsDevice.on('devicerestoring', (event) => {
+     *     event.waitUntil(writeStreamedTextures());
+     * });
+     */
+    static EVENT_DEVICERESTORING = 'devicerestoring';
+
+    /**
      * Fired when the graphics context or device has been restored after a loss, and rendering
-     * resumes. The engine recreates its GPU resources, but content generated on the GPU, such as
-     * the contents of render targets and storage buffers, or runtime baked lightmaps, is lost and
-     * needs to be generated again.
+     * resumes: after the `devicerestoring` event, once all the work its handlers wait for has
+     * settled. The engine recreates its GPU resources and restores the textures, but content
+     * generated on the GPU, such as the contents of render targets and storage buffers, or runtime
+     * baked lightmaps, is lost and needs to be generated again. Textures are restored by now, so
+     * content generated from them sees them.
      *
      * @event
      * @example
@@ -882,6 +902,23 @@ class GraphicsDevice extends EventHandler {
     /** @ignore */
     _destroyed = false;
 
+    /**
+     * Whether the device is restoring after a loss, see {@link GraphicsDevice#restoring}.
+     *
+     * @type {boolean}
+     * @private
+     */
+    _restoring = false;
+
+    /**
+     * The number of the current restore, which a loss or a later restore changes, so that the work
+     * of an abandoned restore does not complete it.
+     *
+     * @type {number}
+     * @private
+     */
+    _restoreId = 0;
+
     defaultClearOptions = {
         color: [0, 0, 0, 1],
         depth: 1,
@@ -1158,6 +1195,10 @@ class GraphicsDevice extends EventHandler {
 
         this.contextLost = true;
 
+        // a restore in progress is abandoned, and starts again with the next one
+        this._restoring = false;
+        this._restoreId++;
+
         // force the back-buffer to be recreated on restore
         this.backBufferSize.set(-1, -1);
 
@@ -1221,6 +1262,69 @@ class GraphicsDevice extends EventHandler {
         for (const texture of Array.from(this.textures)) {
             texture.regenerate?.();
         }
+    }
+
+    /**
+     * Completes the restore of the device after a loss, once it has restored its resources and the
+     * content of the textures: fires the `devicerestoring` event, and once the work its handlers
+     * wait for has settled, the `devicerestored` event. Without such work, both fire at once.
+     *
+     * @ignore
+     */
+    completeRestore() {
+        const restoreId = ++this._restoreId;
+
+        // the work the handlers of devicerestoring wait for, which they can only add while handling it
+        /** @type {Promise<any>[]} */
+        const promises = [];
+        let handling = true;
+        const event = {
+            waitUntil: (promise) => {
+                if (handling) {
+                    promises.push(Promise.resolve(promise));
+                } else {
+                    Debug.error('GraphicsDevice: waitUntil of the devicerestoring event can only be called while the event is handled.');
+                }
+            }
+        };
+
+        this._restoring = true;
+        this.fire(GraphicsDevice.EVENT_DEVICERESTORING, event);
+        handling = false;
+
+        const finish = () => {
+            this._restoring = false;
+            this.fire(GraphicsDevice.EVENT_DEVICERESTORED);
+        };
+
+        if (promises.length === 0) {
+            finish();
+            return;
+        }
+
+        Promise.allSettled(promises).then((results) => {
+            results.forEach((result) => {
+                if (result.status === 'rejected') {
+                    Debug.warn('GraphicsDevice: work restoring the device failed, its content is not restored.', result.reason);
+                }
+            });
+
+            // unless the device was lost again, restored again, or destroyed meanwhile
+            if (restoreId === this._restoreId && !this._destroyed && !this.contextLost) {
+                finish();
+            }
+        });
+    }
+
+    /**
+     * Gets whether the device is restoring after a loss: true while the work the handlers of the
+     * `devicerestoring` event wait for is in progress, until the `devicerestored` event. Writes to
+     * the device work, and the application renders no frames, as the content is not complete.
+     *
+     * @type {boolean}
+     */
+    get restoring() {
+        return this._restoring;
     }
 
     /**

@@ -6,6 +6,7 @@ import { BindGroup } from '../../../../src/platform/graphics/bind-group.js';
 import { Compute } from '../../../../src/platform/graphics/compute.js';
 import { SHADERLANGUAGE_WGSL } from '../../../../src/platform/graphics/constants.js';
 import { GpuProfiler } from '../../../../src/platform/graphics/gpu-profiler.js';
+import { GraphicsDevice } from '../../../../src/platform/graphics/graphics-device.js';
 import { NullGraphicsDevice } from '../../../../src/platform/graphics/null/null-graphics-device.js';
 import { WebgpuBindGroupFormat } from '../../../../src/platform/graphics/webgpu/webgpu-bind-group-format.js';
 import { WebgpuBindGroup } from '../../../../src/platform/graphics/webgpu/webgpu-bind-group.js';
@@ -103,6 +104,8 @@ describe('WebGPU context restoration', function () {
                 },
                 restoreContext() {},
                 regenerateTextures() {},
+                _restoreId: 0,
+                completeRestore: GraphicsDevice.prototype.completeRestore,
                 fire(event) {
                     if (event === 'devicerestored') {
                         expect(this.gpuProfiler.enabled).to.equal(enabled);
@@ -127,6 +130,8 @@ describe('WebGPU context restoration', function () {
             },
             restoreContext() {},
             regenerateTextures: sinon.spy(),
+            _restoreId: 0,
+            completeRestore: GraphicsDevice.prototype.completeRestore,
             fire: sinon.spy()
         };
         await WebgpuGraphicsDevice.prototype.handleDeviceLost.call(device, { reason: 'unknown', message: 'test loss' });
