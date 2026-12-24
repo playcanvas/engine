@@ -369,22 +369,43 @@ describe('GltfExporter', function () {
 
         let app;
         let fetch;
+        let hadImageBitmap;
 
         beforeEach(function () {
             jsdomSetup();
             app = createApp();
             fetch = globalThis.fetch;
+
+            // Node has no ImageBitmap, the image a texture asset is loaded with
+            hadImageBitmap = typeof globalThis.ImageBitmap !== 'undefined';
+            if (!hadImageBitmap) {
+                globalThis.ImageBitmap = class {};
+            }
         });
 
         afterEach(function () {
             globalThis.fetch = fetch;
+            if (!hadImageBitmap) {
+                delete globalThis.ImageBitmap;
+            }
             app.destroy();
             jsdomTeardown();
         });
 
-        const PNG = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-        const JPEG = [0xFF, 0xD8, 0xFF, 0xE0];
-        const WEBP = [0x52, 0x49, 0x46, 0x46];
+        // the header of a PNG file: the signature and the IHDR chunk with the size
+        const png = (width, height) => [
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+            0, 0, width >> 8, width & 255, 0, 0, height >> 8, height & 255, 8, 6, 0, 0, 0
+        ];
+
+        // the header of a JPEG file: the start of image, an APP0 segment, and the start of frame
+        // with the size
+        const jpeg = (width, height) => [
+            0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 0, 0,
+            0xFF, 0xC0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255, 3
+        ];
+
+        const WEBP = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
 
         // a fetch serving files by URL, recording the URLs requested
         const serve = (files) => {
@@ -403,23 +424,25 @@ describe('GltfExporter', function () {
         // a root entity of an application holding the assets
         const rootOf = assets => ({ _app: { assets: { filter: callback => assets.filter(callback) } } });
 
-        // a texture asset of a file, whose texture is loaded
+        // a texture asset of a file, whose texture holds the image it was loaded with
         const createTextureAsset = (url, width = 4, height = 4) => {
             const texture = new Texture(app.graphicsDevice, { width, height, mipmaps: false });
+            const image = new globalThis.ImageBitmap();
+            texture.getSource = () => image;
             const asset = { type: 'texture', resource: texture, getFileUrl: () => url };
             return { texture, asset };
         };
 
         it('embeds the original PNG or JPEG file of a texture asset', async function () {
-            const png = createTextureAsset('a.png');
-            const jpeg = createTextureAsset('b.jpg');
-            const requested = serve({ 'a.png': PNG, 'b.jpg': JPEG });
+            const a = createTextureAsset('a.png', 4, 2);
+            const b = createTextureAsset('b.jpg', 4, 2);
+            const requested = serve({ 'a.png': png(4, 2), 'b.jpg': jpeg(4, 2) });
             const exporter = new GltfExporter();
             const encoded = stub(exporter, 'textureToCanvas').resolves(undefined);
 
-            const images = await Promise.all(exporter.convertTextures([png.texture, jpeg.texture], {}, rootOf([png.asset, jpeg.asset])));
+            const images = await Promise.all(exporter.convertTextures([a.texture, b.texture], {}, rootOf([a.asset, b.asset])));
             expect(images.map(image => image.mimeType)).to.deep.equal(['image/png', 'image/jpeg']);
-            expect(Array.from(new Uint8Array(images[0].data))).to.deep.equal(PNG);
+            expect(Array.from(new Uint8Array(images[0].data))).to.deep.equal(png(4, 2));
             expect(requested).to.deep.equal(['a.png', 'b.jpg']);
             expect(encoded.called).to.be.false;
         });
@@ -429,15 +452,24 @@ describe('GltfExporter', function () {
             const missing = createTextureAsset('missing.png');
             const large = createTextureAsset('large.png', 64, 64);
             const unregistered = createTextureAsset('d.png');
-            serve({ 'c.webp': WEBP, 'large.png': PNG, 'd.png': PNG });
+
+            // a texture downsampled when loaded, which holds a canvas, and one written with other
+            // data since it was loaded
+            const downsampled = createTextureAsset('e.jpg');
+            downsampled.texture.getSource = () => document.createElement('canvas');
+            const written = createTextureAsset('f.png');
+            written.texture.getSource = () => new Uint8Array(4 * 4 * 4);
+
+            serve({ 'c.webp': WEBP, 'large.png': png(64, 64), 'd.png': png(4, 4), 'e.jpg': jpeg(8, 8), 'f.png': png(4, 4) });
             const exporter = new GltfExporter();
             const canvas = { name: 'canvas' };
             const encoded = stub(exporter, 'textureToCanvas').resolves(canvas);
 
-            const textures = [webp.texture, missing.texture, large.texture, unregistered.texture];
-            const images = await Promise.all(exporter.convertTextures(textures, { maxTextureSize: 32 }, rootOf([webp.asset, missing.asset, large.asset])));
-            expect(images).to.deep.equal([canvas, canvas, canvas, canvas]);
-            expect(encoded.callCount).to.equal(4);
+            const all = [webp, missing, large, unregistered, downsampled, written];
+            const registered = all.filter(entry => entry !== unregistered).map(entry => entry.asset);
+            const images = await Promise.all(exporter.convertTextures(all.map(entry => entry.texture), { maxTextureSize: 32 }, rootOf(registered)));
+            expect(images).to.deep.equal(all.map(() => canvas));
+            expect(encoded.callCount).to.equal(all.length);
         });
 
         it('writes an original file as it is, with its type', async function () {
@@ -445,9 +477,10 @@ describe('GltfExporter', function () {
             const texture = { minFilter: 1, magFilter: 1, addressU: 0, addressV: 0 };
             const resources = { textures: [texture], buffers: [], bufferViewMap: new Map(), compressibleTexture: new Set() };
             const json = { images: [], samplers: [], textures: [], bufferViews: [] };
-            await exporter.writeTextures(resources, [{ data: new Uint8Array(JPEG).buffer, mimeType: 'image/jpeg' }], json, {});
+            const file = jpeg(4, 4);
+            await exporter.writeTextures(resources, [{ data: new Uint8Array(file).buffer, mimeType: 'image/jpeg' }], json, {});
             expect(json.images[0].mimeType).to.equal('image/jpeg');
-            expect(Array.from(new Uint8Array(resources.buffers[0])).slice(0, 4)).to.deep.equal(JPEG);
+            expect(Array.from(new Uint8Array(resources.buffers[0])).slice(0, file.length)).to.deep.equal(file);
         });
 
         it('reads back the pixels of an 8-bit RGBA texture without a source image as they are', async function () {

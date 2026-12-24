@@ -1044,8 +1044,9 @@ class GltfExporter extends CoreExporter {
 
     /**
      * Gets the original PNG or JPEG file a texture asset was loaded from, to embed it as it is:
-     * lossless, and smaller than encoding the texture again. Only for a texture not resized by the
-     * maximum texture size, and only when the file can be loaded again, else null.
+     * lossless, and smaller than encoding the texture again. Only while the texture holds the image
+     * it was loaded with, in its CPU copy, and is not resized by the maximum texture size, else
+     * null: also when the file cannot be loaded again.
      *
      * @param {Texture} texture - The texture.
      * @param {Asset|undefined} asset - The texture asset of the texture.
@@ -1056,8 +1057,15 @@ class GltfExporter extends CoreExporter {
      */
     getOriginalImage(texture, asset, options) {
         const url = asset?.getFileUrl();
+
+        // a texture written with other data since it was loaded no longer shows its file, nor does
+        // one downsampled when loaded, which holds a canvas, and one without a CPU copy can't tell
+        const source = texture.getSource();
+        const loadedImage = (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap) ||
+            (typeof HTMLImageElement !== 'undefined' && source instanceof HTMLImageElement);
+
         const { width, height } = this.calcTextureSize(texture.width, texture.height, options.maxTextureSize);
-        if (!url || width !== texture.width || height !== texture.height || typeof fetch === 'undefined') {
+        if (!url || !loadedImage || width !== texture.width || height !== texture.height || typeof fetch === 'undefined') {
             return Promise.resolve(null);
         }
 
