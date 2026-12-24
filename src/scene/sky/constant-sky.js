@@ -1,5 +1,5 @@
 import { Color } from '../../core/math/color.js';
-import { SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
+import { SHADERLANGUAGE_WGSL, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
 import glslConstantSky from '#glsl/scene/sky/glsl/constant-sky.js';
 import wgslConstantSky from '#wgsl/scene/sky/wgsl/constant-sky.js';
 import { Sky } from './sky.js';
@@ -13,6 +13,9 @@ const _linear = new Color();
 /**
  * A sky of one color in all directions. It lights the scene with a flat ambient light, and is
  * reflected as that color. It needs no texture.
+ *
+ * As the environment of a material, it changes the ambient light only, and the material reflects the
+ * scene, unless the scene provides no reflections.
  *
  * @category Graphics
  * @example
@@ -54,7 +57,7 @@ class ConstantSky extends Sky {
     }
 
     /** @ignore */
-    get providesBlur() {
+    get fallbackReflections() {
         return true;
     }
 
@@ -74,12 +77,12 @@ class ConstantSky extends Sky {
     }
 
     /**
-     * @param {{ setParameter: (name: string, value: any) => void }} target - Receives the values.
+     * @param {{ setParameter: (name: string, value: any, type: number) => void }} target - Receives the values.
      * @param {string} prefix - The prefix the chunk is included with.
      * @ignore
      */
     setParameters(target, prefix) {
-        target.setParameter(`${prefix}_constant`, _linear.linear(this.color).toArray(this._value, 0, false));
+        target.setParameter(`${prefix}_constant`, _linear.linear(this.color).toArray(this._value, 0, false), UNIFORMTYPE_VEC3);
     }
 }
 

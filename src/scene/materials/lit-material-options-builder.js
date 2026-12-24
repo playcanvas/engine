@@ -16,6 +16,7 @@ import { shaderDefsToLightMask } from '../light-mask.js';
  * @import { LightList } from '../lighting/light-list.js'
  * @import { Scene } from '../scene.js'
  * @import { LitShaderOptions } from '../shader-lib/programs/lit-shader-options.js'
+ * @import { Sky } from '../sky/sky.js'
  */
 
 class LitMaterialOptionsBuilder {
@@ -120,43 +121,65 @@ class LitMaterialOptionsBuilder {
         litOptions.useAo = material.hasAo;
     }
 
+    /**
+     * Returns whether a material reflects its own sky. Reflections without detail are used only when
+     * the scene provides none.
+     *
+     * @param {Sky|null|undefined} materialSky - The sky of the own environment of the material.
+     * @param {Sky|null} sceneSky - The sky of the scene environment, or null when it is not used.
+     * @returns {boolean} True if the own sky is reflected.
+     */
+    static reflectsOwnSky(materialSky, sceneSky) {
+        if (!materialSky?.providesReflections) {
+            return false;
+        }
+        return !materialSky.fallbackReflections || !(sceneSky?.providesReflections || sceneSky?.reflectedCubemap);
+    }
+
     static updateEnvOptions(litOptions, material, scene, renderParams) {
         litOptions.fog = material.useFog ? renderParams.fog : FOG_NONE;
         litOptions.gamma = renderParams.shaderOutputGamma;
         litOptions.toneMap = material.useTonemap ? renderParams.toneMapping : TONEMAP_NONE;
 
-        // source of reflections, the sky of the scene environment when it provides them
-        const environmentSky = scene.environment.sky;
-        if (material.useSkybox && environmentSky?.providesReflections) {
+        // the skies which can light the material: the one of its own environment, and the one of the
+        // scene environment, for what its own does not provide
+        const materialSky = material.environment?.sky;
+        const sceneSky = material.useSkybox ? scene.environment.sky : null;
+        const ownReflections = LitMaterialOptionsBuilder.reflectsOwnSky(materialSky, sceneSky);
+        const ownAmbient = !!materialSky?.providesAmbient;
+
+        // source of reflections
+        if (ownReflections || sceneSky?.providesReflections) {
             litOptions.reflectionSource = REFLECTIONSRC_SKY;
             litOptions.reflectionEncoding = null;
-        } else if (material.useSkybox && environmentSky?.reflectedCubemap) {
+        } else if (sceneSky?.reflectedCubemap) {
             litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            litOptions.reflectionEncoding = environmentSky.reflectedCubemap.encoding;
+            litOptions.reflectionEncoding = sceneSky.reflectedCubemap.encoding;
         } else {
             litOptions.reflectionSource = REFLECTIONSRC_NONE;
             litOptions.reflectionEncoding = null;
         }
 
         // source of environment ambient is as follows:
-        if (material.ambientSH) {
+        if (material.ambientSH && !material.environment) {
             litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
-        } else if (material.useSkybox && environmentSky?.providesAmbient) {
+        } else if (ownAmbient || sceneSky?.providesAmbient) {
             litOptions.ambientSource = AMBIENTSRC_SKY;
         } else {
             litOptions.ambientSource = AMBIENTSRC_CONSTANT;
         }
 
-        // the environment of a lit material is always the one of the scene, whose values the renderer
-        // sets. A sky can provide the ambient light alone. The spherical harmonics of the material
-        // follow the scene environment when it is reflected
+        // each of the two uses the values of the environment it comes from. The spherical harmonics of
+        // the material follow the scene environment when it is reflected
         const { reflectionSource, ambientSource } = litOptions;
         const hasReflections = reflectionSource !== REFLECTIONSRC_NONE;
-        litOptions.useSceneReflections = hasReflections;
-        litOptions.useSceneAmbient = ambientSource === AMBIENTSRC_SKY || (ambientSource === AMBIENTSRC_AMBIENTSH && hasReflections);
-        litOptions.reflectionSky = reflectionSource === REFLECTIONSRC_SKY ? environmentSky : null;
-        litOptions.ambientSky = ambientSource === AMBIENTSRC_SKY ? environmentSky : null;
-        litOptions.useEnvironmentBox = hasReflections && scene.environment.projection === SKYTYPE_BOX;
+        litOptions.useSceneReflections = hasReflections && !ownReflections;
+        litOptions.useSceneAmbient = (ambientSource === AMBIENTSRC_SKY && !ownAmbient) ||
+            (ambientSource === AMBIENTSRC_AMBIENTSH && hasReflections);
+        litOptions.reflectionSky = reflectionSource === REFLECTIONSRC_SKY ? (ownReflections ? materialSky : sceneSky) : null;
+        litOptions.ambientSky = ambientSource === AMBIENTSRC_SKY ? (ownAmbient ? materialSky : sceneSky) : null;
+        const reflected = ownReflections ? material.environment : scene.environment;
+        litOptions.useEnvironmentBox = hasReflections && reflected.projection === SKYTYPE_BOX;
     }
 
     static updateLightingOptions(litOptions, material, scene, objDefs, lightList) {

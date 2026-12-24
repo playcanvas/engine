@@ -1,5 +1,5 @@
 import { Debug } from '../../core/debug.js';
-import { SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
+import { SHADERLANGUAGE_WGSL, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
 import glslShSky from '#glsl/scene/sky/glsl/sh-sky.js';
 import wgslShSky from '#wgsl/scene/sky/wgsl/sh-sky.js';
 import { Sky } from './sky.js';
@@ -10,8 +10,10 @@ import { Sky } from './sky.js';
 
 /**
  * A sky of spherical harmonics, a compact form of the ambient light of an environment: 9 colors
- * instead of a texture. It lights the scene with ambient light only, and provides no reflections.
- * Drawn, it is a soft sky without detail.
+ * instead of a texture. It is reflected, and drawn, as a soft sky without detail.
+ *
+ * As the environment of a material, it changes the ambient light only, and the material reflects the
+ * scene, unless the scene provides no reflections.
  *
  * The light arriving at a surface with the world space normal `(x, y, z)` is:
  *
@@ -55,7 +57,12 @@ class ShSky extends Sky {
     }
 
     /** @ignore */
-    get providesBlur() {
+    get providesReflections() {
+        return true;
+    }
+
+    /** @ignore */
+    get fallbackReflections() {
         return true;
     }
 
@@ -75,12 +82,12 @@ class ShSky extends Sky {
     }
 
     /**
-     * @param {{ setParameter: (name: string, value: any) => void }} target - Receives the values.
+     * @param {{ setParameter: (name: string, value: any, type: number) => void }} target - Receives the values.
      * @param {string} prefix - The prefix the chunk is included with.
      * @ignore
      */
     setParameters(target, prefix) {
-        target.setParameter(`${prefix}_sh[0]`, this.coefficients);
+        target.setParameter(`${prefix}_sh[0]`, this.coefficients, UNIFORMTYPE_VEC3);
     }
 }
 

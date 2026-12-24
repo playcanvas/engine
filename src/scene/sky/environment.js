@@ -1,6 +1,7 @@
+import { Mat4 } from '../../core/math/mat4.js';
 import { Vec3 } from '../../core/math/vec3.js';
 import { OrientedBox } from '../../core/shape/oriented-box.js';
-import { SKYTYPE_INFINITE } from '../constants.js';
+import { SKYTYPE_BOX, SKYTYPE_INFINITE } from '../constants.js';
 import { SkyRotation } from './sky-rotation.js';
 
 /**
@@ -9,10 +10,14 @@ import { SkyRotation } from './sky-rotation.js';
  * @import { Sky } from './sky.js'
  */
 
+const _vec3 = new Vec3();
+const _mat4 = new Mat4();
+
 /**
  * The environment lighting: the sky that lights the materials with its ambient light and
  * reflections, with its brightness, rotation and projection. The scene has one at
- * {@link Scene#environment}.
+ * {@link Scene#environment}, and a material can have its own, see
+ * {@link StandardMaterial#environment}.
  *
  * It only lights, and draws nothing. The sky drawn behind the scene is {@link Scene#background},
  * which can be given the same sky.
@@ -33,8 +38,9 @@ import { SkyRotation } from './sky-rotation.js';
  */
 class Environment {
     /**
-     * The sky the scene is lit by. With null, the default, there is no environment lighting, and
-     * the materials are lit by {@link Scene#ambientLight} instead.
+     * The sky the light comes from. With null, the default, there is no environment lighting: the
+     * environment of the scene leaves the materials lit by {@link Scene#ambientLight}, and that of a
+     * material leaves it lit by the environment of the scene.
      *
      * @type {Sky|null}
      */
@@ -127,6 +133,34 @@ class Environment {
      */
     get rotationMatrix() {
         return this._rotation.matrix;
+    }
+
+    /**
+     * Identifies the shader code the lighting needs: a change of it rebuilds the materials lit by
+     * the environment. Values that are uniforms do not change it.
+     *
+     * @type {string}
+     * @ignore
+     */
+    get shaderKey() {
+        const { sky, projection } = this;
+        return sky ? `${sky.shaderKey}${sky.reflectedCubemap ? '_reflected' : ''}${projection === SKYTYPE_BOX ? '_box' : ''}` : '';
+    }
+
+    /**
+     * Calculates the values the shaders project the reflections onto {@link projectionBox} with.
+     *
+     * @param {Mat4} matrix - Receives the matrix from the world to the box, a cube from -1 to 1.
+     * @param {Float32Array} center - Receives the point the sky was captured from, in world space.
+     * @ignore
+     */
+    getBoxUniforms(matrix, center) {
+        const { worldTransform, halfExtents } = this.projectionBox;
+
+        // the transform of a cube from -1 to 1 into the box, inverted
+        matrix.mul2(worldTransform, _mat4.setScale(halfExtents.x, halfExtents.y, halfExtents.z)).invert();
+
+        worldTransform.transformPoint(_vec3.mul2(this.center, halfExtents), _vec3).toArray(center);
     }
 }
 

@@ -1,9 +1,11 @@
 // @config
 //
 // Shapes lit only by a sky: an image, a constant color, a gradient between two colors, or spherical
-// harmonics. The front row is metal, which shows the reflections, and the back one is matte, which
-// shows the ambient light. The spherical harmonics provide no reflections. The sky lighting the scene
-// and the one drawn behind it have their own settings.
+// harmonics. The front row is partly metal, which shows the reflections and some of the ambient
+// light, and the back one is matte, which shows the ambient light only. The sky lighting the scene
+// and the one drawn behind it have their own settings. The materials can also have an environment of
+// their own, whose image is a different one. Only an image replaces the reflections of the scene, and
+// the other skies are reflected when the scene has none.
 //
 // @flag HIDDEN
 //
@@ -11,6 +13,12 @@
 // title: St. Peter's Square Night
 // author: Poly Haven
 // source: https://polyhaven.com/a/st_peters_square_night
+// license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+//
+// @credit
+// title: Wide Street 02
+// author: Poly Haven
+// source: https://polyhaven.com/a/wide_street_02
 // license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 
 import {
@@ -26,6 +34,7 @@ import {
     DEVICETYPE_NULL,
     Entity,
     EnvLightingGenerator,
+    Environment,
     FILLMODE_FILL_WINDOW,
     HemisphereSky,
     ImageSky,
@@ -57,7 +66,7 @@ import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { data, deviceType } from 'examples/context';
 
 /**
- * @import { Background, Environment } from 'playcanvas'
+ * @import { Background, Sky, Texture } from 'playcanvas'
  */
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
@@ -94,7 +103,8 @@ app.on('destroy', () => {
 });
 
 const assets = {
-    hdri: new Asset('hdri', 'texture', { url: './assets/hdri/st-peters-square.hdr' })
+    square: new Asset('square', 'texture', { url: './assets/hdri/st-peters-square.hdr' }),
+    street: new Asset('street', 'texture', { url: './assets/hdri/wide-street.hdr' })
 };
 
 await new Promise((resolve) => {
@@ -109,17 +119,23 @@ const coefficients = [
     0.493, 0.491, -0.352, -0.317, -0.314, 0.096, 0.098, 0.1, 0.136, 0.144, 0.156
 ];
 
-// A sky of each type. The image one has a cubemap to draw, and the lighting generated from the image.
-const image = assets.hdri.resource;
-const skies = {
-    image: new ImageSky({
+// An image sky has a cubemap to draw and to reflect sharply, and the lighting generated from the image
+const createImageSky = (/** @type {Texture} */ image) =>
+    new ImageSky({
         envLighting: EnvLightingGenerator.createLighting(device, { source: image }),
         skyCubemap: EnvLightingGenerator.createSkyCubemap(image)
-    }),
+    });
+
+// A sky of each type
+const skies = {
+    image: createImageSky(assets.square.resource),
     constant: new ConstantSky(),
     hemisphere: new HemisphereSky(),
     sh: new ShSky(coefficients)
 };
+
+// The materials use another image, to be told apart from the one of the scene
+const materialSkies = { ...skies, image: createImageSky(assets.street.resource) };
 
 // The box a sky is projected onto, unless it is infinitely far away: its size, the middle of its floor,
 // and the point the image was captured from, from -1 to 1 along each axis of the box
@@ -141,6 +157,14 @@ data.set('data', {
         projection: SKYTYPE_INFINITE,
         ...box
     },
+    material: {
+        // Without a sky of their own, the materials are lit by the scene
+        sky: 'none',
+        intensity: 1,
+        rotation: 256,
+        projection: SKYTYPE_INFINITE,
+        ...box
+    },
     background: {
         sky: 'image',
         intensity: 1,
@@ -154,11 +178,12 @@ data.set('data', {
     }
 });
 
+// Not fully metal, which would show no ambient light
 const createMetal = (/** @type {Color} */ color) => {
     const material = new StandardMaterial();
     material.diffuse = color;
     material.useMetalness = true;
-    material.metalness = 1;
+    material.metalness = 0.6;
     material.roughness = 0.1;
     material.update();
     return material;
@@ -190,11 +215,20 @@ const rows = [
     { createMaterial: createMetal, spacing: 1.7, offset: -0.25, z: 0 },
     { createMaterial: createMatte, spacing: 2.1, offset: 0.25, z: -2.2 }
 ];
+
+// The environment all the materials share, used for what its sky provides, instead of the scene
+const materialEnvironment = new Environment();
+
+/** @type {StandardMaterial[]} */
+const materials = [];
 shapes.forEach(({ geometry, color }, index) => {
     const mesh = Mesh.fromGeometry(device, geometry);
     rows.forEach(({ createMaterial, spacing, offset, z }) => {
+        const material = createMaterial(color);
+        material.environment = materialEnvironment;
+        materials.push(material);
         const entity = new Entity();
-        entity.addComponent('render', { meshInstances: [new MeshInstance(mesh, createMaterial(color))] });
+        entity.addComponent('render', { meshInstances: [new MeshInstance(mesh, material)] });
         entity.setLocalPosition((index - (shapes.length - 1) / 2 + offset) * spacing, -mesh.aabb.getMin().y, z);
         app.root.addChild(entity);
     });
@@ -225,9 +259,10 @@ camera.script.create(CameraControls, {
  *
  * @param {Environment | Background} target - The environment or the background.
  * @param {any} settings - Its settings in the controls.
+ * @param {Record<string, Sky>} options - The skies to choose from.
  */
-const applyCommon = (target, settings) => {
-    target.sky = skies[settings.sky] ?? null;
+const applyCommon = (target, settings, options) => {
+    target.sky = options[settings.sky] ?? null;
     target.intensity = settings.intensity;
     target.rotation.setFromEulerAngles(0, settings.rotation, 0);
 
@@ -248,10 +283,14 @@ const applySettings = () => {
 
     // The environment lights the scene, and the background is drawn behind it
     const { environment, background } = app.scene;
-    applyCommon(environment, settings.environment);
-    applyCommon(background, settings.background);
+    applyCommon(environment, settings.environment, skies);
+    applyCommon(background, settings.background, skies);
     background.blur = settings.background.blur;
     background.fisheye = settings.background.fisheye;
+
+    // The environment of the materials is changed in place too, and is picked up when they update
+    applyCommon(materialEnvironment, settings.material, materialSkies);
+    materials.forEach((material) => material.update());
 };
 applySettings();
 

@@ -1,4 +1,6 @@
-import { ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR } from '../../platform/graphics/constants.js';
+import {
+    ADDRESS_CLAMP_TO_EDGE, FILTER_LINEAR, UNIFORMTYPE_TEXTURE2D, UNIFORMTYPE_TEXTURECUBE
+} from '../../platform/graphics/constants.js';
 import { ChunkUtils } from '../shader-lib/chunk-utils.js';
 import { ShaderChunks } from '../shader-lib/shader-chunks.js';
 import { Sky } from './sky.js';
@@ -113,7 +115,7 @@ class ImageSky extends Sky {
     }
 
     /** @ignore */
-    get providesRadiance() {
+    get visible() {
         return !!(this.envLighting || this.skyCubemap);
     }
 
@@ -125,11 +127,6 @@ class ImageSky extends Sky {
     /** @ignore */
     get providesReflections() {
         return !!this.envLighting;
-    }
-
-    /** @ignore */
-    get providesBlur() {
-        return true;
     }
 
     /** @ignore */
@@ -173,7 +170,7 @@ class ImageSky extends Sky {
     }
 
     /**
-     * @param {{ setParameter: (name: string, value: any) => void }} target - Receives the values,
+     * @param {{ setParameter: (name: string, value: any, type: number) => void }} target - Receives the values,
      * such as the material including the sky.
      * @param {string} prefix - The prefix the chunk of the sky is included with.
      * @ignore
@@ -187,10 +184,10 @@ class ImageSky extends Sky {
         // only the textures the chunk declares, which are the ones the sky has
         const { skyCubemap, envLighting } = this;
         if (skyCubemap) {
-            target.setParameter(names[0], skyCubemap);
+            target.setParameter(names[0], skyCubemap, UNIFORMTYPE_TEXTURECUBE);
         }
         if (envLighting) {
-            target.setParameter(names[1], envLighting);
+            target.setParameter(names[1], envLighting, UNIFORMTYPE_TEXTURE2D);
         }
     }
 

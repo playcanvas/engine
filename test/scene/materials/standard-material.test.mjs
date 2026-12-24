@@ -1141,7 +1141,7 @@ describe('StandardMaterial', function () {
             material.envAtlas = null;
             material.update();
             material.updateUniforms(null, scene);
-            expect(material._environmentSky, 'the sky of the removed atlas is dropped').to.equal(null);
+            expect(material._atlasEnvironment, 'the environment of the removed atlas is dropped').to.equal(null);
             expect(material.getParameter('material_envAtlas')).to.be.undefined;
             expect(material.getParameter('material_skybox')).to.be.undefined;
             expect(material.getParameter('texture_cubeMap').data).to.equal(cubemap);
@@ -1229,7 +1229,7 @@ describe('StandardMaterial', function () {
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
             expect(lit.useSceneReflections).to.equal(false);
             expect(lit.useSceneAmbient).to.equal(false);
-            expect(lit.reflectionSky).to.equal(material._getEnvironmentSky());
+            expect(lit.reflectionSky).to.equal(material._getEnvironment().sky);
             expect(lit.ambientSky).to.equal(lit.reflectionSky);
             expect(lit.reflectionSky).to.not.equal(environmentSky);
             expect(lit.reflectionSky.skyCubemap).to.equal(material.cubeMap);
@@ -1284,7 +1284,7 @@ describe('StandardMaterial', function () {
             lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
             expect(lit.ambientSource).to.equal(AMBIENTSRC_SKY);
-            expect(lit.ambientSky).to.equal(material._getEnvironmentSky());
+            expect(lit.ambientSky).to.equal(material._getEnvironment().sky);
             expect(lit.useSceneAmbient).to.equal(false);
 
             // or none at all

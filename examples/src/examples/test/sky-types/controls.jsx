@@ -145,6 +145,9 @@ export function Controls({ observer }) {
             <Panel headerText='Environment (Lighting)' collapsible>
                 <CommonControls observer={observer} path='data.environment' />
             </Panel>
+            <Panel headerText='Material Environment' collapsible>
+                <CommonControls observer={observer} path='data.material' />
+            </Panel>
             <Panel headerText='Background' collapsible>
                 <CommonControls observer={observer} path='data.background' dome />
                 <LabelGroup text='Blur'>

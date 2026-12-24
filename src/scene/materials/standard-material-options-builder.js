@@ -186,7 +186,8 @@ class StandardMaterialOptionsBuilder {
     }
 
     _updateMaterialOptions(options, stdMat, scene) {
-        const useSpecular = !!(stdMat.useMetalness || stdMat.specularMap || stdMat.sphereMap || stdMat.cubeMap ||
+        const useSpecular = !!(stdMat.useMetalness || stdMat.specularMap ||
+                            (!stdMat.environment && (stdMat.sphereMap || stdMat.cubeMap)) ||
                             stdMat.planarReflectionMap ||
                             notBlack(stdMat.specular) || (stdMat.specularityFactor > 0 && stdMat.useMetalness) ||
                             stdMat.enableGGXSpecular ||
@@ -249,8 +250,6 @@ class StandardMaterialOptionsBuilder {
         options.litOptions.opacityFadesSpecular = stdMat.opacityFadesSpecular;
         options.litOptions.opacityDither = stdMat.opacityDither;
 
-        options.litOptions.cubeMapProjection = stdMat.cubeMapProjection;
-
         options.litOptions.useSpecular = useSpecular;
         options.litOptions.useSpecularityFactor = (specularityFactorTint || !!stdMat.specularityFactorMap) && stdMat.useMetalnessSpecularColor;
         options.litOptions.enableGGXSpecular = stdMat.enableGGXSpecular;
@@ -277,14 +276,17 @@ class StandardMaterialOptionsBuilder {
         options.litOptions.gamma = cameraShaderParams.shaderOutputGamma;
         options.litOptions.toneMap = stdMat.useTonemap ? cameraShaderParams.toneMapping : TONEMAP_NONE;
 
-        // A material environment texture replaces the scene environment for every role (reflections,
-        // ambient, refraction); the scene environment is used only when the material has none.
-        const useSceneEnv = stdMat.useSkybox && !stdMat.envAtlas && !stdMat.cubeMap && !stdMat.sphereMap;
+        // the environment textures of the material are not used when it is given an environment
+        const useTextures = !stdMat.environment;
+        const cubeMap = useTextures ? stdMat.cubeMap : null;
+        const sphereMap = useTextures ? stdMat.sphereMap : null;
 
-        // the skies which can light the material: its own, made of its environment atlas, and the sky
-        // of the scene environment
-        const materialSky = stdMat._getEnvironmentSky();
-        const sceneSky = scene.environment.sky;
+        // the skies which can light the material: the one of its own environment, and the one of the
+        // scene environment, for what its own does not provide. An environment texture of the
+        // material replaces the scene environment for every role (reflections, ambient, refraction)
+        const materialEnvironment = stdMat._getEnvironment();
+        const materialSky = materialEnvironment?.sky;
+        const sceneSky = stdMat.useSkybox && !cubeMap && !sphereMap ? scene.environment.sky : null;
         let useSceneReflections = false;
         let useSceneAmbient = false;
         let reflectionSky = null;
@@ -295,24 +297,24 @@ class StandardMaterialOptionsBuilder {
         if (stdMat.planarReflectionMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_PLANAR;
             options.litOptions.reflectionEncoding = stdMat.planarReflectionMap.encoding;
-        } else if (materialSky) {
+        } else if (LitMaterialOptionsBuilder.reflectsOwnSky(materialSky, sceneSky)) {
             // the reflections of the sky of the material
             options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
             options.litOptions.reflectionEncoding = null;
             reflectionSky = materialSky;
-        } else if (stdMat.cubeMap) {
+        } else if (cubeMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
-            options.litOptions.reflectionEncoding = stdMat.cubeMap.encoding;
-        } else if (stdMat.sphereMap) {
+            options.litOptions.reflectionEncoding = cubeMap.encoding;
+        } else if (sphereMap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_SPHEREMAP;
-            options.litOptions.reflectionEncoding = stdMat.sphereMap.encoding;
-        } else if (useSceneEnv && sceneSky?.providesReflections) {
+            options.litOptions.reflectionEncoding = sphereMap.encoding;
+        } else if (sceneSky?.providesReflections) {
             // the reflections of the sky of the scene environment
             options.litOptions.reflectionSource = REFLECTIONSRC_SKY;
             options.litOptions.reflectionEncoding = null;
             reflectionSky = sceneSky;
             useSceneReflections = true;
-        } else if (useSceneEnv && sceneSky?.reflectedCubemap) {
+        } else if (sceneSky?.reflectedCubemap) {
             options.litOptions.reflectionSource = REFLECTIONSRC_CUBEMAP;
             options.litOptions.reflectionEncoding = sceneSky.reflectedCubemap.encoding;
             useSceneReflections = true;
@@ -322,15 +324,15 @@ class StandardMaterialOptionsBuilder {
         }
 
         // source of environment ambient is as follows:
-        if (stdMat.ambientSH) {
+        if (stdMat.ambientSH && useTextures) {
             // which follows the scene environment when it is reflected
             options.litOptions.ambientSource = AMBIENTSRC_AMBIENTSH;
             useSceneAmbient = useSceneReflections;
-        } else if (materialSky) {
+        } else if (materialSky?.providesAmbient) {
             // the ambient light of the sky of the material
             options.litOptions.ambientSource = AMBIENTSRC_SKY;
             ambientSky = materialSky;
-        } else if (useSceneEnv && sceneSky?.providesAmbient) {
+        } else if (sceneSky?.providesAmbient) {
             // the ambient light of the sky of the scene environment, also when a planar reflection
             // replaces the reflections
             options.litOptions.ambientSource = AMBIENTSRC_SKY;
@@ -343,16 +345,17 @@ class StandardMaterialOptionsBuilder {
         options.litOptions.reflectionSky = reflectionSky;
         options.litOptions.ambientSky = ambientSky;
 
-        // the intensity and the rotation of the scene environment apply to the lighting it provides,
-        // not to the environment textures of the material, and are always applied, so changing them
-        // does not rebuild shaders
+        // the intensity and the rotation of an environment apply to the lighting it provides, and are
+        // always applied, so changing them does not rebuild shaders
         options.litOptions.useSceneReflections = useSceneReflections;
         options.litOptions.useSceneAmbient = useSceneAmbient;
 
-        // the reflections of the scene environment are projected onto its box, unless the material
-        // has a projection of its own
-        options.litOptions.useEnvironmentBox = useSceneReflections &&
-            stdMat.cubeMapProjection === CUBEPROJ_NONE && scene.environment.projection === SKYTYPE_BOX;
+        // the reflections of a sky are projected onto the box of its environment, unless the material
+        // uses the projection of its environment textures
+        const cubeMapProjection = useTextures ? stdMat.cubeMapProjection : CUBEPROJ_NONE;
+        const reflected = useSceneReflections ? scene.environment : (reflectionSky && materialEnvironment);
+        options.litOptions.cubeMapProjection = cubeMapProjection;
+        options.litOptions.useEnvironmentBox = cubeMapProjection === CUBEPROJ_NONE && reflected?.projection === SKYTYPE_BOX;
     }
 
     _updateLightOptions(options, scene, stdMat, objDefs, lightList) {

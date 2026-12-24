@@ -6,11 +6,16 @@ import { DITHER_NONE, SPECOCC_AO } from '../constants.js';
 import { Material } from './material.js';
 import { LitMaterialOptions } from './lit-material-options.js';
 import { LitMaterialOptionsBuilder } from './lit-material-options-builder.js';
+import { MaterialEnvironmentUpdater } from './material-environment-updater.js';
 import { getProgramLibrary } from '../shader-lib/get-program-library.js';
 import { lit } from '../shader-lib/programs/lit.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
 import { addMaterialChunks } from '../shader-lib/add-material-chunks.js';
 import { getViewTextures } from '../renderer/view-textures.js';
+
+/**
+ * @import { Environment } from '../sky/environment.js'
+ */
 
 const options = new LitMaterialOptions();
 
@@ -41,6 +46,21 @@ class LitMaterial extends Material {
     useTonemap = true;
 
     useSkybox = true;
+
+    /**
+     * The own environment of the material, see {@link StandardMaterial#environment}.
+     *
+     * @type {Environment|null}
+     */
+    environment = null;
+
+    /**
+     * Applies {@link environment} to the shader and the parameters, created when first needed.
+     *
+     * @type {MaterialEnvironmentUpdater|null}
+     * @private
+     */
+    _environmentUpdater = null;
 
     ambientSH = null;
 
@@ -100,8 +120,26 @@ class LitMaterial extends Material {
     hasClearCoatNormals = false;
 
     /** @ignore */
+    update() {
+        // the environment is not tracked, and can need a different shader
+        if (this.environment) {
+            this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
+        }
+        if (this._environmentUpdater?.updateShaderKey(this.environment)) {
+            this._dirtyShader = true;
+        }
+
+        super.update();
+    }
+
+    /** @ignore */
     updateUniforms(device, scene) {
         super.updateUniforms(device, scene);
+
+        if (this.environment) {
+            this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
+        }
+        this._environmentUpdater?.updateParameters(this.environment, scene);
 
         // a uniform, the shader always contains both ways of applying the ambient occlusion
         this.setParameter('material_occludeDirect', this.occludeDirect ? 1 : 0, UNIFORMTYPE_FLOAT);

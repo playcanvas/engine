@@ -250,7 +250,8 @@ class LitShaderOptions {
     useSceneAmbient = false;
 
     /**
-     * If the reflections of the scene environment are projected onto {@link Environment#projectionBox}.
+     * If the reflections are projected onto the {@link Environment#projectionBox} of the
+     * environment they come from.
      */
     useEnvironmentBox = false;
 
