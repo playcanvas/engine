@@ -37,7 +37,18 @@ describe('ImageSky', function () {
         const sky = new ImageSky();
         expect(sky).to.be.an.instanceof(Sky);
         expect(sky.blurLevels).to.equal(ENVATLAS_LEVELS);
-        expect(sky.providesBlur).to.equal(true);
+        expect(sky.fallbackReflections).to.equal(false);
+    });
+
+    it('is visible while it has a texture', function () {
+        const sky = new ImageSky();
+        expect(sky.visible).to.equal(false);
+        sky.skyCubemap = cubemap;
+        expect(sky.visible).to.equal(true);
+        sky.skyCubemap = null;
+        expect(sky.visible).to.equal(false);
+        sky.envLighting = envAtlas;
+        expect(sky.visible).to.equal(true);
     });
 
     it('provides ambient light and reflections only with environment lighting', function () {

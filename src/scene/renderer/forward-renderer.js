@@ -2,7 +2,6 @@ import { now } from '../../core/time.js';
 import { Debug } from '../../core/debug.js';
 import { Color } from '../../core/math/color.js';
 import { Mat4 } from '../../core/math/mat4.js';
-import { Vec3 } from '../../core/math/vec3.js';
 import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import {
     LAYERID_DEPTH, SKYTYPE_BOX
@@ -34,8 +33,6 @@ import { warnViewUniformMaterialParameters, warnViewUniformMeshInstanceParameter
 
 const _noLights = new LightList();
 const tmpColor = new Color();
-const tmpVec3 = new Vec3();
-const tmpMat4 = new Mat4();
 
 const _drawCallList = {
     drawCalls: [],
@@ -207,15 +204,7 @@ class ForwardRenderer extends Renderer {
         const { _environmentBoxMatrix: matrix, _environmentBoxCenter: center } = this;
 
         if (environment.projection === SKYTYPE_BOX) {
-            const { worldTransform, halfExtents } = environment.projectionBox;
-
-            // the transform of a cube from -1 to 1 into the box, inverted
-            matrix.mul2(worldTransform, tmpMat4.setScale(halfExtents.x, halfExtents.y, halfExtents.z)).invert();
-
-            worldTransform.transformPoint(tmpVec3.mul2(environment.center, halfExtents), tmpVec3);
-            center[0] = tmpVec3.x;
-            center[1] = tmpVec3.y;
-            center[2] = tmpVec3.z;
+            environment.getBoxUniforms(matrix, center);
         }
 
         this.environmentBoxMatrixId.setValue(matrix.data);
@@ -882,9 +871,7 @@ class ForwardRenderer extends Renderer {
         // the sky of the environment, or its textures, can be replaced at any time. The materials
         // include its shader, or reflect its cubemap alone, and are rebuilt when that changes, or
         // when the projection of the reflections does
-        const { sky, projection } = scene.environment;
-        const projected = sky && projection === SKYTYPE_BOX;
-        const environmentShaderKey = `${sky?.shaderKey ?? ''}${sky?.reflectedCubemap ? '_reflected' : ''}${projected ? '_box' : ''}`;
+        const environmentShaderKey = scene.environment.shaderKey;
         if (this._environmentShaderKey !== environmentShaderKey) {
             this._environmentShaderKey = environmentShaderKey;
             scene.updateShaders = true;

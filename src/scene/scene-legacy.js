@@ -27,8 +27,8 @@ class LegacySky extends ImageSky {
      */
     enabled = true;
 
-    get drawn() {
-        return this.enabled && super.drawn;
+    get visible() {
+        return this.enabled && super.visible;
     }
 
     get reflectedCubemap() {

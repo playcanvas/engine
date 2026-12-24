@@ -556,6 +556,8 @@ class LitShader {
         this.fDefineSet(options.useSpecularityFactor, 'LIT_SPECULARITY_FACTOR');
         this.fDefineSet(options.useSceneReflections, 'LIT_SCENE_REFLECTIONS');
         this.fDefineSet(options.useSceneAmbient, 'LIT_SCENE_AMBIENT');
+        this.fDefineSet(options.reflectionSky && !options.useSceneReflections, 'LIT_MATERIAL_REFLECTIONS');
+        this.fDefineSet(options.ambientSky && !options.useSceneAmbient, 'LIT_MATERIAL_AMBIENT');
         this.fDefineSet(options.occludeSpecularFloat, 'LIT_OCCLUDE_SPECULAR_FLOAT');
         this.fDefineSet(options.separateAmbient, 'LIT_SEPARATE_AMBIENT');
         this.fDefineSet(options.lightMapEnabled, 'LIT_LIGHTMAP');
@@ -584,6 +586,7 @@ class LitShader {
         this.fDefineSet(true, 'LIT_BLEND_TYPE', blendNames[options.blendType]);
         this.fDefineSet(true, 'LIT_CUBEMAP_PROJECTION', cubemaProjectionNames[options.cubeMapProjection]);
         this.fDefineSet(options.useEnvironmentBox, 'LIT_ENVIRONMENT_BOX');
+        this.fDefineSet(options.useEnvironmentBox, '{ENVIRONMENT_BOX}', options.useSceneReflections ? 'environmentBox' : 'material_environmentBox');
         this.fDefineSet(true, 'LIT_OCCLUDE_SPECULAR', specularOcclusionNames[options.occludeSpecular]);
         this.fDefineSet(true, 'LIT_REFLECTION_SOURCE', reflectionSrcNames[options.reflectionSource]);
         this.fDefineSet(true, 'LIT_AMBIENT_SOURCE', ambientSrcNames[options.ambientSource]);

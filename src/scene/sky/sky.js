@@ -71,24 +71,13 @@ class Sky {
     // other sky has.
 
     /**
-     * Whether the sky can be drawn, which it cannot without its content, such as its textures.
+     * Whether there is anything to draw at the moment. An image sky has nothing without textures.
      *
      * @type {boolean}
      * @ignore
      */
-    get providesRadiance() {
+    get visible() {
         return true;
-    }
-
-    /**
-     * Whether a background given the sky draws it. Only the sky of {@link featureLegacySky} can opt
-     * out.
-     *
-     * @type {boolean}
-     * @ignore
-     */
-    get drawn() {
-        return this.providesRadiance;
     }
 
     /**
@@ -123,12 +112,13 @@ class Sky {
     }
 
     /**
-     * Whether `skyRadiance` handles the blur itself.
+     * Whether the reflections have no detail, such as those of a single color. The own sky of a
+     * material is then reflected only when the sky of the scene provides no reflections.
      *
      * @type {boolean}
      * @ignore
      */
-    get providesBlur() {
+    get fallbackReflections() {
         return false;
     }
 
@@ -177,9 +167,10 @@ class Sky {
     }
 
     /**
-     * Sets the values of the uniforms and textures of the sky, just before they are read.
+     * Sets the values of the uniforms and textures of the sky, just before they are read. Each has a
+     * type, one of UNIFORMTYPE_***, so a material stores it in its uniform buffer or bind group.
      *
-     * @param {{ setParameter: (name: string, value: any) => void }} target - Receives the values,
+     * @param {{ setParameter: (name: string, value: any, type: number) => void }} target - Receives the values,
      * such as the material including the sky.
      * @param {string} prefix - The prefix the chunk of the sky is included with, see {@link Sky}.
      * @ignore

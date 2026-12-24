@@ -1,5 +1,6 @@
 // The sky of an ShSky: the ambient light of each direction, stored as spherical harmonics of three
-// bands. It provides no reflections, and is drawn as the ambient light itself, a soft sky.
+// bands. It is reflected and drawn as the ambient light itself, a soft sky, which blur and roughness do
+// not change.
 export default /* wgsl */`
 
 uniform {SKY}_sh: array<vec3f, 9>;
@@ -25,6 +26,10 @@ fn skyRadiance(dir: vec3f, blur: f32) -> vec3f {
 
     fn skyAmbient(normal: vec3f, worldPos: vec3f) -> vec3f {
         return skyRadiance(normal, 0.0);
+    }
+
+    fn skyReflection(dir: vec3f, roughness: f32, worldPos: vec3f) -> vec3f {
+        return skyRadiance(dir, 0.0);
     }
 
 #endif

@@ -23,6 +23,7 @@ import { ShaderPass } from '../shader-pass.js';
 import { getProgramLibrary } from '../shader-lib/get-program-library.js';
 import { _matTex2D, standard } from '../shader-lib/programs/standard.js';
 import { Material } from './material.js';
+import { MaterialEnvironmentUpdater } from './material-environment-updater.js';
 import { MaterialProperty, convertBoolean, convertColorToLinear, convertFloat } from './material-property.js';
 import { getTextureDescriptors, getTextureIdentifiers, getTextureSharing } from './standard-material-textures.js';
 import { StandardMaterialMapTransforms } from './standard-material-map-transforms.js';
@@ -35,8 +36,8 @@ import { DebugGraphics } from '../../platform/graphics/debug-graphics.js';
 import { ShaderUtils } from '../shader-lib/shader-utils.js';
 import { addMaterialChunks } from '../shader-lib/add-material-chunks.js';
 import { getViewTextures } from '../renderer/view-textures.js';
+import { Environment } from '../sky/environment.js';
 import { ImageSky } from '../sky/image-sky.js';
-import { MATERIAL_SKY_PREFIX } from '../sky/sky.js';
 
 /**
  * @import { BoundingBox } from '../../core/shape/bounding-box.js'
@@ -731,6 +732,12 @@ class StandardMaterial extends Material {
     _planarReflectionMatrix;
 
     /**
+     * @type {Environment|null}
+     * @private
+     */
+    _environment = null;
+
+    /**
      * A custom function that will be called after all shader generator properties are collected
      * and before shader code is generated. This function will receive an object with shader
      * generator settings (based on current material and scene properties), that you can change and
@@ -782,21 +789,20 @@ class StandardMaterial extends Material {
         this._activeParams = new Set();
 
         /**
-         * The sky of the own environment of the material, created when first needed.
+         * The environment made of the environment atlas of the material, created when first needed.
          *
-         * @type {ImageSky|null}
+         * @type {Environment|null}
          * @private
          */
-        this._environmentSky = null;
+        this._atlasEnvironment = null;
 
         /**
-         * Receives the values of the sky of the material as its parameters.
+         * Applies the own environment to the shader and the parameters, created when first needed.
          *
+         * @type {MaterialEnvironmentUpdater|null}
          * @private
          */
-        this._skyParameters = {
-            setParameter: (name, value) => this._setParameter(name, value)
-        };
+        this._environmentUpdater = null;
 
         this.shaderOptBuilder = new StandardMaterialOptionsBuilder();
 
@@ -1893,6 +1899,46 @@ class StandardMaterial extends Material {
     }
 
     /**
+     * Sets the own environment of the material, or null to light it with {@link Scene#environment}.
+     * Defaults to null.
+     *
+     * The ambient light and the reflections each come from the sky of this environment when it
+     * provides them, with its brightness, rotation and projection. What it does not provide comes
+     * from the scene, with the settings of {@link Scene#environment}, unless {@link useSkybox} is
+     * false. A sky without detail, such as {@link ConstantSky}, {@link HemisphereSky} or
+     * {@link ShSky}, changes the ambient light only, and is reflected only when the scene provides
+     * no reflections. A {@link planarReflectionMap} replaces the reflections of both.
+     *
+     * An environment can be shared by several materials. Call {@link Material#update} on each of
+     * them after changing it, or its sky, in place.
+     *
+     * When set, the environment textures of the material and their settings, which are
+     * {@link envAtlas}, {@link cubeMap}, {@link sphereMap}, {@link cubeMapProjection} and
+     * {@link cubeMapProjectionBox}, are not used.
+     *
+     * @type {Environment|null}
+     * @example
+     * // light the material by the environment of a room, half as bright
+     * const environment = new Environment();
+     * environment.sky = new ImageSky({ envLighting: roomLighting });
+     * environment.intensity = 0.5;
+     * material.environment = environment;
+     * material.update();
+     */
+    set environment(value) {
+        this._environment = value;
+    }
+
+    /**
+     * Gets the own environment of the material, or null.
+     *
+     * @type {Environment|null}
+     */
+    get environment() {
+        return this._environment;
+    }
+
+    /**
      * Copy a `StandardMaterial`.
      *
      * @param {StandardMaterial} source - The material to copy from.
@@ -1942,6 +1988,14 @@ class StandardMaterial extends Material {
             this._dirtyShader = true;
         }
 
+        // the environment is not tracked, and can need a different shader
+        if (this.environment) {
+            this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
+        }
+        if (this._environmentUpdater?.updateShaderKey(this.environment)) {
+            this._dirtyShader = true;
+        }
+
         // maps pointing at one texture share its sampler in the shader, so pointing a map at
         // another texture changes the shader when it changes that sharing, even though the map
         // holds a texture of the same format before and after
@@ -1988,23 +2042,32 @@ class StandardMaterial extends Material {
     }
 
     /**
-     * Returns the sky of the own environment of the material, made of its environment atlas and
-     * its cubemap, which lights the material in place of the scene environment, or null without
-     * an atlas.
+     * Returns the own environment of the material: {@link environment}, or the one made of its
+     * environment atlas and its cubemap, or null when it has none.
      *
-     * @returns {ImageSky|null} The sky.
+     * @returns {Environment|null} The environment.
      * @ignore
      */
-    _getEnvironmentSky() {
-        if (!this.envAtlas) {
-            // drop the sky, so it keeps no removed texture alive
-            this._environmentSky = null;
-            return null;
+    _getEnvironment() {
+        if (this.environment || !this.envAtlas) {
+            // drop the one of the atlas, so it keeps no removed texture alive
+            this._atlasEnvironment = null;
+            return this.environment;
         }
-        const sky = this._environmentSky ??= new ImageSky();
+
+        let environment = this._atlasEnvironment;
+        if (!environment) {
+            environment = new Environment();
+            environment.sky = new ImageSky();
+
+            // the brightness of the atlas is used as it is, also with physical units
+            environment.luminance = 1;
+            this._atlasEnvironment = environment;
+        }
+        const sky = /** @type {ImageSky} */ (environment.sky);
         sky.envLighting = this.envAtlas;
         sky.skyCubemap = this.cubeMap;
-        return sky;
+        return environment;
     }
 
     /**
@@ -2054,15 +2117,19 @@ class StandardMaterial extends Material {
             this._setParameter('ambientSH[0]', this.ambientSH, UNIFORMTYPE_VEC3);
         }
 
-        // set overridden environment textures: an atlas, with the cubemap reflected sharp, through
-        // the sky of the material
-        const environmentSky = this._getEnvironmentSky();
-        if (environmentSky) {
-            environmentSky.setParameters(this._skyParameters, MATERIAL_SKY_PREFIX);
-        } else if (this.cubeMap) {
-            this._setParameter('texture_cubeMap', this.cubeMap);
-        } else if (this.sphereMap) {
-            this._setParameter('texture_sphereMap', this.sphereMap);
+        // the own environment of the material, or its environment textures, of which an atlas, with
+        // the cubemap reflected sharp, is used as an environment
+        const environment = this._getEnvironment();
+        if (environment) {
+            this._environmentUpdater ??= new MaterialEnvironmentUpdater(this);
+        }
+        this._environmentUpdater?.updateParameters(environment, scene);
+        if (!environment) {
+            if (this.cubeMap) {
+                this._setParameter('texture_cubeMap', this.cubeMap);
+            } else if (this.sphereMap) {
+                this._setParameter('texture_sphereMap', this.sphereMap);
+            }
         }
 
         // the planar reflection replaces the reflections of the environment textures above, which
@@ -2433,6 +2500,8 @@ function _defineMaterialProps() {
     registerProp('planarReflectionMatrix', () => new Mat4(), true);
 
     registerProp('alphaTest', () => 0);
+
+    registerProp('environment', () => null);
 
     _defineObject('ambientSH');
 

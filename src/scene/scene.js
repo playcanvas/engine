@@ -500,7 +500,7 @@ class Scene extends EventHandler {
      */
     get _drawnSky() {
         const { sky } = this._background;
-        return sky?.drawn ? sky : null;
+        return sky?.visible ? sky : null;
     }
 
     /**

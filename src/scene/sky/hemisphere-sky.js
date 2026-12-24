@@ -1,5 +1,5 @@
 import { Color } from '../../core/math/color.js';
-import { SHADERLANGUAGE_WGSL } from '../../platform/graphics/constants.js';
+import { SHADERLANGUAGE_WGSL, UNIFORMTYPE_VEC3 } from '../../platform/graphics/constants.js';
 import glslHemisphereSky from '#glsl/scene/sky/glsl/hemisphere-sky.js';
 import wgslHemisphereSky from '#wgsl/scene/sky/wgsl/hemisphere-sky.js';
 import { Sky } from './sky.js';
@@ -14,6 +14,9 @@ const _linear = new Color();
  * A sky of a vertical gradient between two colors, such as the blue of the sky and the brown of the
  * ground. It lights the surfaces facing up with one and those facing down with the other, and is
  * reflected as the gradient. It needs no texture.
+ *
+ * As the environment of a material, it changes the ambient light only, and the material reflects the
+ * scene, unless the scene provides no reflections.
  *
  * @category Graphics
  * @example
@@ -74,7 +77,7 @@ class HemisphereSky extends Sky {
     }
 
     /** @ignore */
-    get providesBlur() {
+    get fallbackReflections() {
         return true;
     }
 
@@ -94,13 +97,13 @@ class HemisphereSky extends Sky {
     }
 
     /**
-     * @param {{ setParameter: (name: string, value: any) => void }} target - Receives the values.
+     * @param {{ setParameter: (name: string, value: any, type: number) => void }} target - Receives the values.
      * @param {string} prefix - The prefix the chunk is included with.
      * @ignore
      */
     setParameters(target, prefix) {
-        target.setParameter(`${prefix}_hemisphereUp`, _linear.linear(this.up).toArray(this._upValue, 0, false));
-        target.setParameter(`${prefix}_hemisphereDown`, _linear.linear(this.down).toArray(this._downValue, 0, false));
+        target.setParameter(`${prefix}_hemisphereUp`, _linear.linear(this.up).toArray(this._upValue, 0, false), UNIFORMTYPE_VEC3);
+        target.setParameter(`${prefix}_hemisphereDown`, _linear.linear(this.down).toArray(this._downValue, 0, false), UNIFORMTYPE_VEC3);
     }
 }
 

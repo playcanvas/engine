@@ -27,9 +27,9 @@ describe('Analytic skies', function () {
     const coefficients = Array.from({ length: 27 }, (_, i) => i / 27);
 
     const skies = {
-        ConstantSky: { create: () => new ConstantSky(new Color(0.5, 0, 1)), reflections: true },
-        HemisphereSky: { create: () => new HemisphereSky({ up: new Color(0, 0, 1) }), reflections: true },
-        ShSky: { create: () => new ShSky(coefficients), reflections: false }
+        ConstantSky: { create: () => new ConstantSky(new Color(0.5, 0, 1)) },
+        HemisphereSky: { create: () => new HemisphereSky({ up: new Color(0, 0, 1) }) },
+        ShSky: { create: () => new ShSky(coefficients) }
     };
 
     // the values a sky sets
@@ -78,17 +78,17 @@ describe('Analytic skies', function () {
         jsdomTeardown();
     });
 
-    Object.entries(skies).forEach(([name, { create, reflections }]) => {
+    Object.entries(skies).forEach(([name, { create }]) => {
 
         describe(name, function () {
 
-            it('is a sky that is drawn at any blur, and lights the scene', function () {
+            it('is a sky that is drawn, and lights the scene', function () {
                 const sky = create();
                 expect(sky).to.be.an.instanceof(Sky);
-                expect(sky.providesRadiance).to.equal(true);
-                expect(sky.providesBlur).to.equal(true);
+                expect(sky.visible).to.equal(true);
                 expect(sky.providesAmbient).to.equal(true);
-                expect(sky.providesReflections).to.equal(reflections);
+                expect(sky.providesReflections).to.equal(true);
+                expect(sky.fallbackReflections).to.equal(true);
             });
 
             it('supplies a chunk in both languages, with the functions it provides', function () {
@@ -97,7 +97,7 @@ describe('Analytic skies', function () {
                     const chunk = sky.getChunk(app.graphicsDevice, language);
                     expect(chunk).to.contain('skyRadiance(');
                     expect(chunk).to.contain('skyAmbient(');
-                    expect(chunk.includes('skyReflection(')).to.equal(reflections);
+                    expect(chunk).to.contain('skyReflection(');
 
                     // each value it sets is declared
                     Object.keys(values(sky, '{SKY}')).forEach((uniform) => {
@@ -122,16 +122,15 @@ describe('Analytic skies', function () {
                 app.scene.environment.projection = SKYTYPE_BOX;
                 for (const options of [standardOptions(), litMaterialOptions()]) {
                     expect(options.ambientSource).to.equal(AMBIENTSRC_SKY);
-                    expect(options.reflectionSource).to.equal(reflections ? REFLECTIONSRC_SKY : REFLECTIONSRC_NONE);
+                    expect(options.reflectionSource).to.equal(REFLECTIONSRC_SKY);
                     expect(options.ambientSky).to.equal(app.scene.environment.sky);
-                    expect(options.reflectionSky).to.equal(reflections ? app.scene.environment.sky : null);
+                    expect(options.reflectionSky).to.equal(app.scene.environment.sky);
 
                     // with the brightness and the rotation of the scene environment
                     expect(options.useSceneAmbient).to.equal(true);
-                    expect(options.useSceneReflections).to.equal(reflections);
+                    expect(options.useSceneReflections).to.equal(true);
 
-                    // the box projects the reflections only
-                    expect(options.useEnvironmentBox).to.equal(reflections);
+                    expect(options.useEnvironmentBox).to.equal(true);
                 }
 
                 const optOut = (material) => {
