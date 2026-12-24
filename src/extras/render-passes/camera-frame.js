@@ -1,6 +1,6 @@
 import { Debug } from '../../core/debug.js';
 import { math } from '../../core/math/math.js';
-import { PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8 } from '../../platform/graphics/constants.js';
+import { PIXELFORMAT_RG11B10F, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_SRGBA8 } from '../../platform/graphics/constants.js';
 import { TONEMAP_LINEAR, tonemapNames } from '../../scene/constants.js';
 import { FRAMERESOURCE_DEPTH, FRAMERESOURCE_PREPASSDEPTH, FRAMERESOURCE_SCENECOLORGRAB } from './constants.js';
 import { BloomEffect } from '../effects/bloom/bloom-effect.js';
@@ -37,10 +37,11 @@ const builtinDebugViews = ['scene', 'depth', 'depthmissing'];
  * pixel format, multi-sampling for anti-aliasing, tone-mapping and similar.
  * @property {number[]} renderFormats - The preferred render formats of the frame buffer, in order of
  * preference. First format from this list that is supported by the hardware is used. When none of
- * the formats are supported, {@link PIXELFORMAT_RGBA8} is used, but this automatically disables
- * bloom effect, which requires HDR format. The list can contain the following formats:
- * {@link PIXELFORMAT_RG11B10F}, {@link PIXELFORMAT_RGBA16F}, {@link PIXELFORMAT_RGBA32F} and {@link
- * PIXELFORMAT_RGBA8}. Typically the default option should be used, which prefers the faster formats,
+ * the formats are supported, or the list is empty, {@link PIXELFORMAT_SRGBA8} is used - the scene
+ * renders in linear space, which 8 bits per channel only store without banding encoded as sRGB -
+ * but this automatically disables bloom effect, which requires HDR format. The list can contain
+ * the following formats: {@link PIXELFORMAT_RG11B10F}, {@link PIXELFORMAT_RGBA16F} and
+ * {@link PIXELFORMAT_RGBA32F}. Typically the default option should be used, which prefers the faster formats,
  * but if higher dynamic range is needed, the list can be adjusted to prefer higher precision formats.
  * Defaults to [{@link PIXELFORMAT_RG11B10F}, {@link PIXELFORMAT_RGBA16F}, {@link PIXELFORMAT_RGBA32F}].
  * @property {boolean} stencil - Whether the render buffer has a stencil buffer. Defaults to false.
@@ -181,7 +182,7 @@ class CameraFrame {
      * @type {number}
      * @private
      */
-    _hdrFormat = PIXELFORMAT_RGBA8;
+    _hdrFormat = PIXELFORMAT_SRGBA8;
 
     /**
      * The effects taking part in the frames, in registration order: the active ones, as of the
@@ -363,7 +364,7 @@ class CameraFrame {
 
     /**
      * The format of the render target the scene is rendered to: the first of the preferred render
-     * formats the device can render to, or {@link PIXELFORMAT_RGBA8} when none of them is
+     * formats the device can render to, or {@link PIXELFORMAT_SRGBA8} when none of them is
      * available. Chosen by {@link CameraFrame#update}, before the frame passes are built, so that
      * the effects can depend on it.
      *
@@ -590,7 +591,7 @@ class CameraFrame {
 
         // the scene format, chosen before the effects are asked whether they are active, as an
         // effect can depend on an HDR scene
-        this._hdrFormat = this.device.getRenderableHdrFormat(options.formats, true, options.samples) || PIXELFORMAT_RGBA8;
+        this._hdrFormat = this.device.getRenderableHdrFormat(options.formats, true, options.samples) || PIXELFORMAT_SRGBA8;
 
         // the active registered effects owning passes, the resources they require and what else
         // their passes depend on - the frame passes are rebuilt when this changes. The effects are
