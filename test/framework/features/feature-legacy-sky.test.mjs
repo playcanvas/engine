@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
+import { Color } from '../../../src/core/math/color.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { FEATURE_LEGACY_SKY } from '../../../src/framework/features/constants.js';
 import { featureAll } from '../../../src/framework/features/feature-all.js';
@@ -13,6 +14,7 @@ import { hasFeature } from '../../../src/scene/features/constants.js';
 import { EnvLightingGenerator } from '../../../src/scene/graphics/env-lighting-generator.js';
 import { EnvLighting } from '../../../src/scene/graphics/env-lighting.js';
 import { legacySkyAccessors } from '../../../src/scene/scene-legacy-hints.js';
+import { ConstantSky } from '../../../src/scene/sky/constant-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 import { useLegacyMaterials } from '../../legacy-materials.mjs';
@@ -100,6 +102,43 @@ describe('Legacy sky feature', function () {
             other.destroy();
         });
 
+        it('ambientLight lights the scene as a constant sky while there is no skybox', function () {
+            app.destroy();
+            app = createLegacySkyApp();
+            const { graphicsDevice, scene } = app;
+            const { environment } = scene;
+
+            // black by default, set in place or replaced, also before anything reads it
+            const { sky } = environment;
+            expect(sky).to.be.an.instanceof(ConstantSky);
+            expect(sky.color.equals(Color.BLACK)).to.equal(true);
+            scene.ambientLight.set(0.5, 0, 1);
+            expect(sky.color.equals(new Color(0.5, 0, 1))).to.equal(true);
+            scene.ambientLight = new Color(1, 1, 0);
+            expect(sky.color.equals(new Color(1, 1, 0))).to.equal(true);
+            scene.ambientLuminance = 100;
+            expect(environment.luminance).to.equal(100);
+
+            // a skybox lights the scene instead, with its own luminance
+            const envLighting = new Texture(graphicsDevice, { width: 4, height: 4, mipmaps: false });
+            scene.envAtlas = envLighting;
+            scene.skyboxLuminance = 500;
+            scene.ambientLuminance = 100;
+            expect(environment.sky.envLighting).to.equal(envLighting);
+            expect(environment.luminance).to.equal(500);
+
+            scene.envAtlas = null;
+            expect(environment.sky).to.equal(sky);
+
+            // which leaves a sky of the current API alone
+            const other = new ConstantSky();
+            environment.sky = other;
+            scene.ambientLight = new Color(0, 1, 0);
+            expect(environment.sky).to.equal(other);
+            expect(other.color.equals(Color.WHITE)).to.equal(true);
+            envLighting.destroy();
+        });
+
         it('app.setSkybox follows a cubemap asset, and removes it', function () {
             app.destroy();
             app = createLegacySkyApp();
@@ -117,7 +156,7 @@ describe('Legacy sky feature', function () {
             expect(app.scene.environment.sky.envLighting).to.equal(envLighting);
 
             app.setSkybox(null);
-            expect(app.scene.environment.sky).to.equal(null);
+            expect(app.scene.environment.sky.color).to.equal(app.scene.ambientLight);
             envLighting.destroy();
         });
     });

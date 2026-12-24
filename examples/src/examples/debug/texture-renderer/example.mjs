@@ -7,6 +7,7 @@ import {
     AppBase,
     AppOptions,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -52,7 +53,7 @@ const resize = () => app.resizeCanvas();
 window.addEventListener('resize', resize);
 
 // A moving sculpture gives the live color and depth previews recognizable silhouettes.
-app.scene.ambientLight = new Color(0.22, 0.25, 0.32);
+app.scene.environment.sky = new ConstantSky(new Color(0.22, 0.25, 0.32));
 const materials = [];
 const sculpture = new Entity('Sculpture');
 app.root.addChild(sculpture);

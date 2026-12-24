@@ -92,6 +92,17 @@ class Sky {
     }
 
     /**
+     * Whether the ambient light depends on the normal of the surface. Without it, the sky also lights
+     * meshes without normals, by materials which need them for nothing else.
+     *
+     * @type {boolean}
+     * @ignore
+     */
+    get ambientUsesNormal() {
+        return true;
+    }
+
+    /**
      * Whether the sky provides reflections.
      *
      * @type {boolean}

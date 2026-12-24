@@ -13,6 +13,7 @@ import {
     AssetListLoader,
     BAKE_COLOR,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -109,7 +110,7 @@ app.scene.background.intensity = 0.6;
 app.scene.background.blur = 0.6;
 
 // If skydome cubemap is disabled using HUD, a constant ambient color is used instead
-app.scene.ambientLight = new Color(0.1, 0.3, 0.4);
+const ambientSky = new ConstantSky(new Color(0.1, 0.3, 0.4));
 
 // Instantiate the house model, which has unwrapped texture coordinates for lightmap in UV1
 const house = assets.house.resource.instantiateRenderEntity();
@@ -228,7 +229,8 @@ data.on('*:set', (/** @type {string} */ path, value) => {
     if (pathArray[1] === 'ambient') {
         if (pathArray[2] === 'cubemap') {
             // Enable / disable cubemap
-            app.scene.environment.sky = value ? sky : null;
+            app.scene.environment.sky = value ? sky : ambientSky;
+            app.scene.environment.intensity = value ? 0.6 : 1;
             app.scene.background.sky = value ? sky : null;
         } else if (pathArray[2] === 'hemisphere') {
             // Switch between smaller upper hemisphere and full sphere

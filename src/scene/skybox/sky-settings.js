@@ -3,7 +3,10 @@ import { SKYTYPE_INFINITE } from '../constants.js';
 import { GraphNode } from '../graph-node.js';
 
 /**
+ * @import { Scene } from '../scene.js'
  * @import { Background } from '../sky/background.js'
+ * @import { ConstantSky } from '../sky/constant-sky.js'
+ * @import { Environment } from '../sky/environment.js'
  * @import { ImageSky } from '../sky/image-sky.js'
  */
 
@@ -22,7 +25,13 @@ class SkySettings {
     _background;
 
     /**
-     * @type {ImageSky & { enabled: boolean }}
+     * @type {Environment}
+     * @private
+     */
+    _environment;
+
+    /**
+     * @type {ImageSky & { enabled: boolean, ambientSky: ConstantSky }}
      * @private
      */
     _skyboxSky;
@@ -44,17 +53,18 @@ class SkySettings {
     node = new GraphNode('SkyMeshNode');
 
     /**
-     * @param {Background} background - The background of the scene.
-     * @param {ImageSky & { enabled: boolean }} skyboxSky - The sky made of the skybox and the
-     * environment atlas of the scene.
+     * @param {Scene} scene - The scene.
+     * @param {ImageSky & { enabled: boolean, ambientSky: ConstantSky }} skyboxSky - The sky made of
+     * the skybox and the environment atlas of the scene.
      */
-    constructor(background, skyboxSky) {
-        this._background = background;
+    constructor(scene, skyboxSky) {
+        this._background = scene.background;
+        this._environment = scene.environment;
         this._skyboxSky = skyboxSky;
     }
 
     /**
-     * Applies the render settings of a scene placing the sky.
+     * Applies the render settings of a scene placing the sky, and its ambient color.
      *
      * @param {object} render - The render settings.
      */
@@ -67,6 +77,13 @@ class SkySettings {
         if (render.skyCenter) {
             // keep the vector, which can be referenced through the center property
             this._center.set(render.skyCenter[0], render.skyCenter[1], render.skyCenter[2]);
+        }
+
+        // the color is that of Scene#ambientLight, and is kept for when the skybox is removed
+        const { ambientSky } = this._skyboxSky;
+        ambientSky.color.set(render.global_ambient[0], render.global_ambient[1], render.global_ambient[2]);
+        if (!render.skybox) {
+            this._environment.sky = ambientSky;
         }
     }
 

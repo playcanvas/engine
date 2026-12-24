@@ -3,8 +3,9 @@ import { Mat4 } from '../../core/math/mat4.js';
 import { BoundingBox } from '../../core/shape/bounding-box.js';
 import { OrientedBox } from '../../core/shape/oriented-box.js';
 import {
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, CUBEPROJ_BOX, CUBEPROJ_NONE, REFLECTIONSRC_NONE, SKYTYPE_BOX
+    AMBIENTSRC_NONE, AMBIENTSRC_SKY, CUBEPROJ_BOX, CUBEPROJ_NONE, REFLECTIONSRC_NONE, SKYTYPE_BOX
 } from '../constants.js';
+import { ConstantSky } from '../sky/constant-sky.js';
 import { Environment } from '../sky/environment.js';
 import { LegacyImageSky } from '../sky/legacy-image-sky.js';
 import { ShSky } from '../sky/sh-sky.js';
@@ -198,9 +199,9 @@ const updateOptions = (litOptions, material, scene) => {
         litOptions.useSceneAmbient = false;
     }
 
-    // what the scene would provide is not replaced by anything
-    if (replacesScene && litOptions.useSceneAmbient) {
-        litOptions.ambientSource = AMBIENTSRC_CONSTANT;
+    // what the scene would provide is not replaced by anything, except by its ambient color
+    if (replacesScene && litOptions.useSceneAmbient && !(litOptions.ambientSky instanceof ConstantSky)) {
+        litOptions.ambientSource = AMBIENTSRC_NONE;
         litOptions.ambientSky = null;
         litOptions.useSceneAmbient = false;
     }

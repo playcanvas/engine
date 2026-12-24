@@ -33,6 +33,7 @@ import {
     AssetListLoader,
     BAKE_COLOR,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -97,7 +98,7 @@ await new Promise((resolve) => {
 app.start();
 
 // keep it dark, so each light's contribution is unambiguous
-app.scene.ambientLight = new Color(0.05, 0.05, 0.06);
+app.scene.environment.sky = new ConstantSky(new Color(0.05, 0.05, 0.06));
 
 const material = new StandardMaterial();
 material.roughness = 0.5;

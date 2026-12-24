@@ -8,6 +8,7 @@ import {
     AssetListLoader,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -114,4 +115,4 @@ if (cameraFrame) {
     cameraFrame.update();
 }
 
-app.scene.ambientLight = new Color(0.9, 0.9, 0.9);
+app.scene.environment.sky = new ConstantSky(new Color(0.9, 0.9, 0.9));

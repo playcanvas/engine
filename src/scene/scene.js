@@ -7,6 +7,7 @@ import { PIXELFORMAT_RGBA8 } from '../platform/graphics/constants.js';
 import { BAKE_COLORDIR, LAYERID_IMMEDIATE } from './constants.js';
 import { LightingParams } from './lighting/lighting-params.js';
 import { Background } from './sky/background.js';
+import { ConstantSky } from './sky/constant-sky.js';
 import { Environment } from './sky/environment.js';
 import { ENVATLAS_LEVELS } from './sky/sky.js';
 import { Immediate } from './immediate/immediate.js';
@@ -33,8 +34,8 @@ import { legacySkyAccessors, skyReplacement } from './scene-legacy-hints.js';
  *
  * Each application has one at {@link AppBase#scene}. The scene owns the rendering setup that is
  * not tied to a single entity: the {@link layers} composition that decides render order; the
- * lighting environment through {@link environment} and {@link ambientLight}; the sky drawn behind
- * the scene, {@link background}; the {@link lighting} parameter object; {@link exposure}, or
+ * lighting environment through {@link environment}; the sky drawn behind the scene,
+ * {@link background}; the {@link lighting} parameter object; {@link exposure}, or
  * {@link physicalUnits} in its place, for overall brightness; the lightmapping settings; and the fog described below.
  *
  * The scene fires `prerender` and `postrender` for each camera that renders it, and `precull`
@@ -183,8 +184,7 @@ class Scene extends EventHandler {
 
     /**
      * If enabled, the ambient lighting will be baked into lightmaps. This will be the
-     * light of the {@link environment} if it has a sky, otherwise {@link ambientLight}. Defaults to
-     * false.
+     * light of the sky of the {@link environment}. Defaults to false.
      */
     ambientBake = false;
 
@@ -199,17 +199,6 @@ class Scene extends EventHandler {
      * range is -1 to 1. Defaults to 0, representing no change to contrast.
      */
     ambientBakeOcclusionContrast = 0;
-
-    /**
-     * The color of the scene's ambient light, specified in sRGB color space. Defaults to black
-     * (0, 0, 0).
-     */
-    ambientLight = new Color(0, 0, 0);
-
-    /**
-     * The luminosity of the scene's ambient light in lux (lm/m^2). Used if physicalUnits is true. Defaults to 0.
-     */
-    ambientLuminance = 0;
 
     /**
      * The exposure value tweaks the overall brightness of the scene. Ignored if physicalUnits is true. Defaults to 1.
@@ -284,7 +273,7 @@ class Scene extends EventHandler {
      * The sky made of the skybox of the scene settings, or of the skybox properties of
      * {@link featureLegacySky}, which create it.
      *
-     * @type {ImageSky|null}
+     * @type {(ImageSky & { ambientSky?: ConstantSky })|null}
      * @ignore
      */
     _skyboxSky = null;
@@ -637,8 +626,6 @@ class Scene extends EventHandler {
 
         // settings
         this._gravity.set(physics.gravity[0], physics.gravity[1], physics.gravity[2]);
-        this.ambientLight.set(render.global_ambient[0], render.global_ambient[1], render.global_ambient[2]);
-        this.ambientLuminance = render.ambientLuminance ?? 0;
         this.fog.type = render.fog;
         this.fog.color.set(render.fog_color[0], render.fog_color[1], render.fog_color[2]);
         this.fog.start = render.fog_start;
@@ -661,7 +648,18 @@ class Scene extends EventHandler {
         _background.blur = (render.skyboxMip ?? 0) / ENVATLAS_LEVELS;
         _background.applySettings(render);
 
-        // the API of engine V2 places the drawn sky by a node instead
+        // without a skybox, the ambient color lights the scene
+        if (!render.skybox) {
+            const [r, g, b] = render.global_ambient;
+            const hasAmbient = r > 0 || g > 0 || b > 0;
+            _environment.sky = hasAmbient ? new ConstantSky(new Color(r, g, b)) : null;
+            if (hasAmbient) {
+                _environment.intensity = 1;
+                _environment.luminance = render.ambientLuminance ?? 0;
+            }
+        }
+
+        // the API of engine V2 places the drawn sky by a node instead, and keeps the ambient color
         this._sky?.applySettings(render);
 
         this.lighting.applySettings(render);

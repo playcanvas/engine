@@ -9,7 +9,7 @@ import { Vec3 } from '../../../src/core/math/vec3.js';
 import { JsonStandardMaterialParser } from '../../../src/framework/parsers/material/json-standard-material.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
 import {
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, DETAILMODE_MUL, DITHER_NONE, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR,
+    AMBIENTSRC_NONE, AMBIENTSRC_SKY, DETAILMODE_MUL, DITHER_NONE, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR,
     REFLECTIONSRC_SKY, SHADER_FORWARD, SPECOCC_AO
 } from '../../../src/scene/constants.js';
 import { LightList } from '../../../src/scene/lighting/light-list.js';
@@ -1077,7 +1077,7 @@ describe('StandardMaterial', function () {
                 material.useEnvironment = false;
                 lit = resolve(material);
                 expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
-                expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+                expect(lit.ambientSource).to.equal(AMBIENTSRC_NONE);
                 expect(lit.reflectionSky).to.equal(null);
                 expect(lit.ambientSky).to.equal(null);
                 expect(lit.useSceneReflections).to.equal(false);
@@ -1145,7 +1145,7 @@ describe('StandardMaterial', function () {
             material.useEnvironment = false;
             lit = resolve(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_PLANAR);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+            expect(lit.ambientSource).to.equal(AMBIENTSRC_NONE);
             expect(lit.useSceneAmbient).to.equal(false);
             expect(lit.useSpecular).to.equal(true);
         });

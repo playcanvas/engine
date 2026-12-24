@@ -14,9 +14,8 @@ import { Sky } from './sky.js';
  * of stylized reflections. The reflected ball always faces the camera, so the reflections turn with
  * it, instead of staying in place in the world.
  *
- * It provides reflections only. The ambient light comes from elsewhere: for the environment of a
- * material from the scene, and for that of the scene from {@link Scene#ambientLight}. The reflections
- * are sharp at any roughness.
+ * It provides reflections only, sharp at any roughness. As the environment of a material, the ambient
+ * light comes from the scene. As that of the scene, there is no ambient light.
  *
  * When drawn by {@link Background}, it stays in place in the world, as any other sky, and is sharp at
  * any blur. It matches the reflections when the camera looks along the negative z axis. The image has

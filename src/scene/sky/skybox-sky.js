@@ -12,7 +12,7 @@ import { ImageSky } from './image-sky.js';
 /**
  * Assigns the sky made of the skybox to the environment and the background, after a texture of it
  * was set. Removing a texture leaves another sky given to either alone, and removing both leaves
- * them without a sky.
+ * them without a sky, or with the ambient light of engine V2 when the legacy sky feature is used.
  *
  * @param {Scene} scene - The scene.
  * @param {Texture|null} texture - The texture set.
@@ -25,7 +25,7 @@ const assignSkyboxSky = (scene, texture) => {
         background.sky = sky;
     } else if (!sky.envLighting && !sky.skyCubemap) {
         if (environment.sky === sky) {
-            environment.sky = null;
+            environment.sky = sky.ambientSky ?? null;
         }
         if (background.sky === sky) {
             background.sky = null;

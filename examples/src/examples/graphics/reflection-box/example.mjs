@@ -14,6 +14,7 @@ import {
     AssetListLoader,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     EnvLightingGenerator,
@@ -332,7 +333,7 @@ app.root.addChild(orb);
 const SKY_COLOR = new Color(0.45, 0.6, 0.8);
 
 // With the reflections off, the materials fall back to a constant ambient light, tinted by the sky
-app.scene.ambientLight = new Color(0.04, 0.045, 0.055);
+app.scene.environment.sky = new ConstantSky(new Color(0.04, 0.045, 0.055));
 
 // The camera standing at the front of the room, looking at the doors
 const camera = new Entity('Camera');

@@ -6,6 +6,7 @@ import { ShaderDefinitionUtils } from '../../../platform/graphics/shader-definit
 import { blendNames } from '../../constants.js';
 import { ShaderGenerator } from './shader-generator.js';
 import { ShaderChunks } from '../shader-chunks.js';
+import { ENVIRONMENT_SKY_PREFIX } from '../../sky/sky.js';
 
 const normalTypeNames = [
     'NONE',
@@ -19,7 +20,7 @@ class ShaderGeneratorParticle extends ShaderGenerator {
         let key = `particle_${definesHash}_`;
         for (const prop in options) {
             if (options.hasOwnProperty(prop)) {
-                key += options[prop];
+                key += prop === 'ambientSky' ? options.ambientSky?.shaderKey : options[prop];
             }
         }
         return key;
@@ -68,6 +69,14 @@ class ShaderGeneratorParticle extends ShaderGenerator {
         fDefines.set('NORMAL', normalTypeNames[options.normal]);
         fDefines.set('BLEND', blendNames[options.blend]);
 
+        // the sky of the scene environment, with its values under the names the renderer sets
+        if (options.ambientSky) {
+            fDefines.set('AMBIENT_SKY', '');
+            fDefines.set('SKY_LIGHTING', '');
+            fDefines.set('{SKY}', ENVIRONMENT_SKY_PREFIX);
+            options.ambientSky.defines.forEach((value, name) => fDefines.set(name, value));
+        }
+
         return fDefines;
     }
 
@@ -86,6 +95,9 @@ class ShaderGeneratorParticle extends ShaderGenerator {
         fDefines.set(executionDefine, '');
 
         const includes = new Map(engineChunks);
+        if (options.ambientSky) {
+            includes.set('ambientSkyPS', options.ambientSky.getChunk(device, shaderLanguage) ?? '');
+        }
 
         return ShaderDefinitionUtils.createDefinition(device, {
             name: 'ParticleShader',

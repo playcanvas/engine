@@ -15,6 +15,7 @@ import {
     BoundingBox,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     Entity,
@@ -298,8 +299,8 @@ lighting.shadowsEnabled = true;
 lighting.shadowType = SHADOW_PCF5_16F;
 lighting.shadowAtlasResolution = 2048;
 
-// The room is closed, so there is no environment lighting, only a little ambient light
-app.scene.ambientLight = new Color(0.03, 0.032, 0.04);
+// The room is closed, so there is only a little ambient light
+app.scene.environment.sky = new ConstantSky(new Color(0.03, 0.032, 0.04));
 
 // The room: floor plates, ribbed walls with three door recesses and a ceiling with a skylight
 const room = assets.room.resource.instantiateRenderEntity({

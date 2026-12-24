@@ -26,6 +26,7 @@ import {
     AssetListLoader,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -129,7 +130,7 @@ data.set('data', {
 // the color of the dusty sky in the panorama of the distant terrain, used for the light and the
 // haze, and as the clear color above the panorama
 const skyColor = new Color(0.7, 0.67, 0.51);
-app.scene.ambientLight = new Color(0.4, 0.34, 0.28);
+app.scene.environment.sky = new ConstantSky(new Color(0.4, 0.34, 0.28));
 app.scene.fog.type = FOG_EXP2;
 app.scene.fog.color = skyColor;
 

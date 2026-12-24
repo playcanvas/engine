@@ -103,7 +103,6 @@ class Lightmapper {
         this._lastBakeHDR = undefined;
 
         this.fog = '';
-        this.ambientLight = new Color();
 
         // dictionary of spare render targets with color buffer for each used size
         this.renderTargets = new Map();
@@ -754,25 +753,12 @@ class Lightmapper {
 
     setupScene() {
 
-        // backup
-        this.ambientLight.copy(this.scene.ambientLight);
-
-        // if not baking ambient, set it to black
-        if (!this.scene.ambientBake) {
-            this.scene.ambientLight.set(0, 0, 0);
-        }
-
         // apply scene settings
         this.renderer.setSceneConstants();
 
         // uniforms
         this.device.scope.resolve('ambientBakeOcclusionContrast').setValue(this.scene.ambientBakeOcclusionContrast);
         this.device.scope.resolve('ambientBakeOcclusionBrightness').setValue(this.scene.ambientBakeOcclusionBrightness);
-    }
-
-    restoreScene() {
-
-        this.scene.ambientLight.copy(this.ambientLight);
     }
 
     // compute bounding box for a single node
@@ -1229,7 +1215,6 @@ class Lightmapper {
         }
 
         this.restoreLights(allLights);
-        this.restoreScene();
 
         // empty cache to minimize persistent memory use .. if some cached textures are needed,
         // they will be allocated again as needed

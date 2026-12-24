@@ -39,8 +39,8 @@ const _mat4 = new Mat4();
 class Environment {
     /**
      * The sky the light comes from. With null, the default, there is no environment lighting: the
-     * environment of the scene leaves the materials lit by {@link Scene#ambientLight}, and that of a
-     * material leaves it lit by the environment of the scene.
+     * environment of the scene leaves the materials without ambient light and reflections, and that of
+     * a material leaves it lit by the environment of the scene.
      *
      * @type {Sky|null}
      */

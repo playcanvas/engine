@@ -10,6 +10,7 @@ import {
     AssetListLoader,
     CameraFrame,
     Color,
+    ConstantSky,
     Curve,
     CurveSet,
     DEVICETYPE_NULL,
@@ -79,7 +80,7 @@ app.on('destroy', () => {
 
 // Night scene: a dark blue sky lit only by the moon
 const nightColor = new Color(0.02, 0.03, 0.07);
-app.scene.ambientLight = new Color(0.06, 0.08, 0.14);
+app.scene.environment.sky = new ConstantSky(new Color(0.06, 0.08, 0.14));
 
 // Create an Entity with a camera component
 const cameraEntity = new Entity();

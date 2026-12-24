@@ -17,6 +17,7 @@ import {
     AssetListLoader,
     BoundingBox,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -81,7 +82,7 @@ data.set('settings', {
 
 // A warm sun, cool ambient fill and distant haze keep the foliage and its shadows readable.
 const skyColor = new Color(0.73, 0.8, 0.72);
-app.scene.ambientLight = new Color(0.58, 0.62, 0.68);
+app.scene.environment.sky = new ConstantSky(new Color(0.58, 0.62, 0.68));
 app.scene.fog.type = FOG_LINEAR;
 app.scene.fog.color = skyColor;
 app.scene.fog.start = 80;

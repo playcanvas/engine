@@ -10,6 +10,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
@@ -99,7 +100,7 @@ const createMaterial = (rgb) => {
 };
 
 // The arena: a floor, lit from above, and a camera looking down at it
-app.scene.ambientLight = new Color(0.3, 0.32, 0.38);
+app.scene.environment.sky = new ConstantSky(new Color(0.3, 0.32, 0.38));
 const floor = new Entity('floor');
 floor.addComponent('render', { type: 'plane', material: createMaterial([0.24, 0.26, 0.32]) });
 floor.setLocalScale(200, 1, 200);

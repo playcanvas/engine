@@ -1,8 +1,6 @@
 export default /* glsl */`
 uniform vec3 view_position;
 
-uniform vec3 light_globalAmbient;
-
 float square(float x) {
     return x*x;
 }

@@ -4,7 +4,8 @@
 // working on top of StandardMaterial#environment. The rules: the scene atlas and cubemap combine
 // (atlas = rough reflections + ambient, cubemap = sharp mirror term), and a scene cubemap alone is only
 // drawn; a material environment texture replaces the scene environment for every role, priority atlas +
-// cubemap > atlas > cubemap > sphere map, and roles it does not cover fall back to constant ambient;
+// cubemap > atlas > cubemap > sphere map, and roles it does not cover are not taken from the scene,
+// apart from the ambient color, a ConstantSky which lights the scene while it has no atlas;
 // useSkybox allows the scene environment when the material has none; ambient follows the atlas unless SH
 // is set; refraction reuses reflections.
 // Reference sphere: scene env (wide street, an HDR). Test spheres: material env from the controls (empty room; its
@@ -15,7 +16,7 @@
 // @flag ENGINE=debug
 
 import {
-    AMBIENTSRC_CONSTANT,
+    AMBIENTSRC_NONE,
     AMBIENTSRC_SKY,
     AppBase,
     AppOptions,
@@ -23,6 +24,7 @@ import {
     AssetListLoader,
     BoundingBox,
     Color,
+    ConstantSky,
     CUBEPROJ_BOX,
     CUBEPROJ_NONE,
     DEVICETYPE_NULL,
@@ -295,7 +297,7 @@ const reflectionNames = {
     [REFLECTIONSRC_SKY]: 'sky'
 };
 const ambientNames = {
-    [AMBIENTSRC_CONSTANT]: 'constant',
+    [AMBIENTSRC_NONE]: 'none',
     [AMBIENTSRC_SKY]: 'sky'
 };
 let shaderInfo = 'not compiled yet';
@@ -400,7 +402,7 @@ const hasAtlas = (env) => env === 'atlas' || env === 'atlas+cubemap';
 const hasCubemap = (env) => env === 'cubemap' || env === 'atlas+cubemap';
 
 const sky = new ImageSky();
-app.scene.environment.sky = sky;
+const ambientSky = new ConstantSky();
 app.scene.background.sky = sky;
 const projectionBox = new BoundingBox(new Vec3(0, 0, 0), new Vec3(6, 4, 8));
 
@@ -418,7 +420,8 @@ const applyState = () => {
     app.scene.background.intensity = scene.intensity;
     app.scene.background.rotation.setFromEulerAngles(0, scene.rotation, 0);
     app.scene.background.setBlurLevel(scene.blurLevel);
-    app.scene.ambientLight.set(scene.ambient, scene.ambient, scene.ambient);
+    ambientSky.color.set(scene.ambient, scene.ambient, scene.ambient);
+    app.scene.environment.sky = hasAtlas(scene.env) ? sky : ambientSky;
 
     for (const material of [testMaterial, matteMaterial]) {
         material.envAtlas = hasAtlas(mat.env) ? roomAtlas : null;
@@ -484,6 +487,7 @@ const describeSources = () => {
             blurred: true
         },
         { text: 'atlas', available: sceneUsable && sceneAtlasOn, source: 'scene ImageSky', blurred: true },
+        { text: 'color', available: sceneUsable && !sceneAtlasOn, source: 'scene ConstantSky', blurred: true },
         { text: 'none', available: true, source: REFLECTIONSRC_NONE, blurred: false }
     ];
     const reflection = pick([...reflectionMaterial, ...reflectionScene]);
@@ -493,7 +497,12 @@ const describeSources = () => {
         { text: 'material SH', available: mat.ambientSH, source: 'material ShSky' },
         { text: 'material atlas', available: matAtlas, source: 'material LegacyImageSky' },
         { text: 'scene atlas', available: sceneUsable && sceneAtlasOn, source: 'scene ImageSky' },
-        { text: 'constant ambientLight', available: true, source: AMBIENTSRC_CONSTANT }
+        {
+            text: 'scene color',
+            available: !sceneAtlasOn && (mat.useSkybox || materialEnv),
+            source: 'scene ConstantSky'
+        },
+        { text: 'none', available: true, source: AMBIENTSRC_NONE }
     ];
     const ambient = pick(ambientItems);
 
@@ -520,7 +529,7 @@ const describeSources = () => {
 
     const notes = [];
     if (materialEnv && !matAtlas && !mat.ambientSH) {
-        notes.push('the material environment has no atlas: ambient falls back to constant ambientLight');
+        notes.push('the material environment has no atlas: ambient comes from the scene color only');
     }
     if (matSphere) {
         notes.push('a sphere map is view-space: orbit the camera and its reflection follows the view');

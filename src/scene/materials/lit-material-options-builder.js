@@ -6,7 +6,7 @@ import {
     SHADERDEF_MORPH_TEXTURE_BASED_INT, SHADERDEF_CLIP,
     FOG_NONE,
     REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY,
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY,
+    AMBIENTSRC_NONE, AMBIENTSRC_SKY,
     SHADER_PREPASS, SCENETEXTURE_DEPTH
 } from '../constants.js';
 import { shaderDefsToLightMask } from '../light-mask.js';
@@ -167,7 +167,7 @@ class LitMaterialOptionsBuilder {
             ambientSky = sceneSky;
             useSceneAmbient = true;
         }
-        litOptions.ambientSource = ambientSky ? AMBIENTSRC_SKY : AMBIENTSRC_CONSTANT;
+        litOptions.ambientSource = ambientSky ? AMBIENTSRC_SKY : AMBIENTSRC_NONE;
 
         // each of the two uses the intensity and the rotation of the environment it comes from. They
         // are always applied, so changing them does not rebuild shaders

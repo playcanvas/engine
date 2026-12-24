@@ -3,6 +3,8 @@ import { expect } from 'chai';
 import { Entity } from '../../../src/framework/entity.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
 import { FOG_EXP, SHADER_FORWARD, TONEMAP_ACES } from '../../../src/scene/constants.js';
+import { ConstantSky } from '../../../src/scene/sky/constant-sky.js';
+import { SphereMapSky } from '../../../src/scene/sky/sphere-map-sky.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
 
@@ -109,6 +111,36 @@ describe('ParticleMaterial', function () {
         const source = fragmentSource({ useTonemap: false });
         expect(source).to.not.match(EXPOSURE_UNIFORM);
         expect(source).to.include('fog_color');
+    });
+
+    it('takes the ambient light of lit particles from the sky of the scene environment', function () {
+        expect(fragmentSource({ lighting: true })).to.not.contain('skyAmbient(');
+
+        app.scene.environment.sky = new ConstantSky();
+        const source = fragmentSource({ lighting: true });
+        expect(source).to.match(/skyAmbient\(normalize\(normal \* .*skyboxIntensity/);
+        expect(source).to.contain('scene_constant');
+        expect(fragmentSource({ lighting: false })).to.not.contain('skyAmbient(');
+
+        // a sky providing reflections only
+        app.scene.environment.sky = new SphereMapSky();
+        expect(fragmentSource({ lighting: true })).to.not.contain('skyAmbient(');
+    });
+
+    it('follows a change of the sky of the scene environment when lit', function () {
+        app.scene.environment.sky = new ConstantSky();
+        const drawn = [true, false].map((lighting) => {
+            createShader({ lighting });
+            const { emitter } = app.root.children[app.root.children.length - 1].particlesystem;
+            expect(emitter.material.variants.size).to.equal(0);
+            emitter.material.variants.set(1, {});
+            return emitter.material;
+        });
+        app.renderer.beginFrame(app.scene.layers);
+
+        // only the lit particles need new shaders
+        expect(drawn[0].variants.size).to.equal(0);
+        expect(drawn[1].variants.size).to.equal(1);
     });
 
     [true, false].forEach((gpu) => {

@@ -299,16 +299,22 @@ describe('SkySettings', function () {
 
         it('defaults the skybox luminance to 20000 and the ambient luminance to 0', function () {
             const { scene } = app;
+            const { environment } = scene;
             scene.skyboxLuminance = 5;
-            scene.ambientLuminance = 5;
 
-            scene.applySettings(settings({}));
+            // the environment has the luminance of what lights it, a skybox or the ambient color
+            const global_ambient = [1, 1, 1];
+            scene.applySettings(settings({ global_ambient }));
             expect(scene.skyboxLuminance).to.equal(20000);
-            expect(scene.ambientLuminance).to.equal(0);
+            expect(environment.luminance).to.equal(0);
+            scene.applySettings(settings({ global_ambient, skybox: 10 }));
+            expect(environment.luminance).to.equal(20000);
 
-            scene.applySettings(settings({ skyboxLuminance: 1000, ambientLuminance: 300 }));
+            scene.applySettings(settings({ global_ambient, skyboxLuminance: 1000, ambientLuminance: 300 }));
             expect(scene.skyboxLuminance).to.equal(1000);
             expect(scene.ambientLuminance).to.equal(300);
+            scene.applySettings(settings({ global_ambient, skybox: 10, skyboxLuminance: 1000, ambientLuminance: 300 }));
+            expect(environment.luminance).to.equal(1000);
         });
 
         it('applies the depth write of the sky', function () {

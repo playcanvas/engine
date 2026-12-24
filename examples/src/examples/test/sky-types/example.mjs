@@ -128,9 +128,6 @@ await new Promise((resolve) => {
 
 app.start();
 
-// Lights the materials when no sky provides ambient light, such as with a sphere map alone
-app.scene.ambientLight = new Color(0.75, 0.75, 0.75);
-
 // The ambient light of the image, as r, g, b of each of the 9 coefficients
 const coefficients = [
     0.969, 0.944, 0.944, -0.388, -0.342, -0.32, 0.468, 0.457, 0.514, 0.593, 0.53, 0.512, -0.745, -0.715, -0.768, 0.546,
@@ -309,6 +306,12 @@ const applySettings = () => {
 
     // The environment of the materials is changed in place too, and is picked up when they update
     applyCommon(materialEnvironment, settings.material, materialSkies);
+
+    // A sphere map provides no ambient light, so without a sky of their own, the materials take it from
+    // the spherical harmonics, and still reflect the scene
+    if (settings.environment.sky === 'sphereMap' && settings.material.sky === 'none') {
+        materialEnvironment.sky = skies.sh;
+    }
     materials.forEach((material) => material.update());
 };
 applySettings();

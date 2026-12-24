@@ -1,6 +1,6 @@
 import {
     BLEND_NONE, DITHER_NONE, FOG_NONE, GAMMA_NONE, LIGHTSHAPE_DISK, LIGHTSHAPE_RECT, LIGHTSHAPE_SPHERE,
-    REFLECTIONSRC_NONE
+    AMBIENTSRC_NONE, REFLECTIONSRC_NONE
 } from '../../constants.js';
 
 /**
@@ -224,7 +224,7 @@ class LitShaderOptions {
     /**
      * One of AMBIENTSRC_*** constants.
      */
-    ambientSource = 'constant';
+    ambientSource = AMBIENTSRC_NONE;
 
     /**
      * If the reflections come from the scene environment, with its intensity and rotation, instead

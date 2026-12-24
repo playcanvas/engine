@@ -77,7 +77,6 @@ describe('View uniform format with lights', function () {
 
         const format = app.renderer.getViewUniformFormat(true, list);
         expect(format.get('matrix_viewProjection')).to.exist;
-        expect(format.get('light_globalAmbient')).to.exist;
         expect(format.get(`light${casterSlot}_color`)).to.exist;
         expect(format.get(`light${casterSlot}_direction`)).to.exist;
         expect(format.get(`light${casterSlot}_shadowMatrix`)).to.exist;
@@ -104,7 +103,6 @@ describe('View uniform format with lights', function () {
         const lights = [omni, spot];
 
         const clustered = app.renderer.getViewUniformFormat(true, listOf(lights, true));
-        // no slot light - light_globalAmbient is a scene constant that is always present
         expect(clustered.uniforms.some(u => /^light\d+_/.test(u.name))).to.equal(false);
 
         const list = listOf(lights, false);

@@ -19,10 +19,25 @@ import { FEATURE_LEGACY_SKY } from './constants.js';
  * `skyboxHighlightMultiplier` and `sky` properties of {@link Scene}, and its `setSkybox` method.
  * {@link Scene#environment} and {@link Scene#background} replace them. They set both, and the last
  * one set is used.
+ * - The `ambientLight` and `ambientLuminance` properties of {@link Scene}. A {@link ConstantSky} as
+ * the sky of {@link Scene#environment} replaces them, and is what they set.
  * - The `setSkybox` method of {@link AppBase}, which an {@link ImageSky} made of the resources of the
  * cubemap asset replaces. It needs {@link featureCubemapAssets}.
  * - The `EnvLighting.generateSkyboxCubemap`, `EnvLighting.generateLightingSource` and
  * `EnvLighting.generateAtlas` calls, which {@link EnvLightingGenerator} replaces.
+ *
+ * The `ambientLight` differs from engine V2 in a few cases:
+ *
+ * - Shiny materials also reflect the color.
+ * - It lights the scene only without a skybox. With one, particles are lit by the skybox instead,
+ * and materials with `useSkybox` set to false or with their own `cubeMap` or `sphereMap` get no
+ * ambient light, nor does a scene with a `skybox` and no `envAtlas`.
+ * - Materials with `useSkybox` set to false get no ambient light without a skybox either.
+ * - It shares its brightness with the skybox: `skyboxIntensity` applies to it as well, and the last
+ * one set of `ambientLuminance` and `skyboxLuminance` is used.
+ *
+ * To light a material by a color regardless of the scene, set its {@link StandardMaterial#environment}
+ * to an {@link Environment} with a {@link ConstantSky}.
  *
  * Add it to {@link AppOptions#features} while an application moves to the current API.
  * {@link featureLegacy} brings it, with the other deprecated APIs. {@link featureAll} does not.

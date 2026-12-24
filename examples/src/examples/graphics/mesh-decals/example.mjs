@@ -5,6 +5,7 @@ import {
     AssetListLoader,
     BLEND_ADDITIVEALPHA,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     DISPLAYFORMAT_HDR,
     Entity,
@@ -71,7 +72,7 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 
 // Create material for the plane
 const planeMaterial = new StandardMaterial();
