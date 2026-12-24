@@ -247,8 +247,8 @@ const sampleAnimations = (entity, tracks, layout) => {
 
 /**
  * Resizes and encodes the base color texture of the character as a jpeg, from its source image (see
- * {@link Texture#getSource}). A texture without one, such as an asset texture loaded with
- * `keepCpuCopy: false`, gives no image, and the bake has no albedo.
+ * {@link Texture#getSource}). A texture which does not keep one gives no image, and the bake has
+ * no albedo.
  *
  * @param {GltfResource} container - The glTF resource.
  * @param {number} maxSize - The largest size the texture is resized to.

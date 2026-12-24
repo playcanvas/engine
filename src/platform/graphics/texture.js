@@ -404,9 +404,6 @@ class Texture {
      * of Uint8Array, other typed array or browser interface if options.arrayLength is defined and
      * greater than zero. A full mip chain is written as it is; otherwise the mipmaps are generated
      * from mip level 0 when the texture has them, and the supplied levels are written over them.
-     * @param {boolean} [options.keepCpuCopy] - Keep the data written to the texture in CPU memory,
-     * to write it again when the texture is created again, for example after a lost context. See
-     * {@link Texture#keepCpuCopy} for what it restores. Defaults to true.
      * @param {boolean} [options.storage] - Defines if texture can be used as a storage texture by
      * a compute shader. Defaults to false.
      * @param {number} [options.samples] - The number of MSAA samples. A value greater than 1
@@ -609,7 +606,11 @@ class Texture {
      * Setting this to false drops the copy, and the owner of the texture writes all of its content
      * again when it is created again.
      *
+     * Internal in engine V3, as the asset loader does not yet load the textures of assets again
+     * after a lost context, see https://github.com/playcanvas/engine/issues/10502.
+     *
      * @type {boolean}
+     * @ignore
      */
     set keepCpuCopy(value) {
         if (this._keepCpuCopy !== value) {
@@ -622,6 +623,7 @@ class Texture {
      * Gets whether the texture keeps the data written to it in CPU memory.
      *
      * @type {boolean}
+     * @ignore
      */
     get keepCpuCopy() {
         return this._keepCpuCopy;
@@ -1440,10 +1442,10 @@ class Texture {
      * It is returned by reference, so do not modify a returned typed array, use
      * {@link Texture#write} to change the texture. A canvas or a video holds its current content.
      *
-     * The source comes from the CPU copy of the texture (see {@link Texture#keepCpuCopy}), so this
-     * returns null for a texture without the copy, and for a mip level the copy does not hold: one
-     * last written only in part (a region, or one depth slice of a volume texture), one generated
-     * (mipmaps), or one rendered to.
+     * The source comes from the data the texture keeps in CPU memory to write it again after a lost
+     * context, so this returns null for a mip level it does not keep: one last written only in part
+     * (a region, or one depth slice of a volume texture), one generated (mipmaps), or one rendered
+     * to.
      *
      * @param {object} [options] - Object for passing optional arguments.
      * @param {number} [options.mipLevel] - The mip level. Defaults to 0.
@@ -1451,7 +1453,7 @@ class Texture {
      * @param {number} [options.layer] - If the texture is a 2D array texture, the array layer.
      * Defaults to 0.
      * @returns {Uint8Array|Uint8ClampedArray|Uint16Array|Uint32Array|Float32Array|Int8Array|Int16Array|Int32Array|HTMLImageElement|ImageBitmap|HTMLCanvasElement|OffscreenCanvas|HTMLVideoElement|VideoFrame|ImageData|HTMLElement|null} The
-     * source, or null when the CPU copy does not hold it.
+     * source, or null when the texture does not keep it.
      * @example
      * // the image a texture asset was loaded from
      * const image = asset.resource.getSource();
@@ -1565,9 +1567,11 @@ class Texture {
      * faces or layers. To write many faces or layers, write them with `mipLevel: 0`, and call
      * {@link Texture#generateMipmaps} once after the last one.
      *
-     * With {@link Texture#keepCpuCopy}, a write of a whole mip level is kept to write it again when
-     * the texture is created again, for example after a lost context. A write of a region or of one
-     * depth slice drops that mip level from the copy, and it is then not restored.
+     * A write of a whole mip level is kept in CPU memory, by reference, to write it again when the
+     * texture is created again, for example after a lost context. A write of a region or of one
+     * depth slice is not kept, and drops an earlier write of that mip level, which is then not
+     * restored. Neither is content rendered to the texture, or copied to it by {@link Texture#copy}:
+     * render or copy it again on {@link GraphicsDevice.EVENT_DEVICERESTORED}.
      *
      * A write cannot be issued inside a render pass. Compressed formats can only be written from
      * typed arrays, in regions aligned to their blocks. Depth and stencil formats, and
@@ -1693,9 +1697,8 @@ class Texture {
      * On WebGL, the mip levels of all faces of a cubemap and all layers of an array texture are
      * generated, also when a face or a layer is given.
      *
-     * The generated mip levels are not kept by the CPU copy of the texture (see
-     * {@link Texture#keepCpuCopy}). When the texture is created again, for example after a lost
-     * context, a texture which generates its mipmaps automatically generates them again from mip
+     * The generated mip levels are not kept in CPU memory, see {@link Texture#write}. When the
+     * texture is created again, for example after a lost context, a texture which generates its mipmaps automatically generates them again from mip
      * level 0 with its filter. Generate any other mip levels again: those generated from another
      * base mip level or with another filter, and those of a texture with the
      * {@link MIPMAPFILTER_NONE} filter.
