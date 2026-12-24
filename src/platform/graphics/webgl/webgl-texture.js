@@ -115,6 +115,12 @@ class WebglTexture {
 
         const gl = device.gl;
 
+        // A lost context does not provide the extensions of the compressed formats. The texture is
+        // initialized once the device is restored.
+        if (texture._compressed && gl.isContextLost()) {
+            return;
+        }
+
         this._glTexture = gl.createTexture();
 
         this._glTarget = texture._cubemap ? gl.TEXTURE_CUBE_MAP :

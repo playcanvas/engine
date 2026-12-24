@@ -109,9 +109,14 @@ const initDevice = (deviceType, params = fullCapabilities, extensions = allExten
     device.gl = createGl(params, extensions);
     device.getPrecision = () => 'highp';
     device.getExtension = proto.getExtension;
-    Object.defineProperty(device, 'bare', Object.getOwnPropertyDescriptor(proto, 'bare'));
-    Object.defineProperty(device, 'extDisjointTimerQuery',
-        Object.getOwnPropertyDescriptor(proto, 'extDisjointTimerQuery'));
+
+    // the getters, including those of the extensions fetched on first use
+    const descriptors = Object.getOwnPropertyDescriptors(proto);
+    for (const name in descriptors) {
+        if (name === 'bare' || name.startsWith('ext')) {
+            Object.defineProperty(device, name, descriptors[name]);
+        }
+    }
 
     proto.initializeExtensions.call(device);
     proto.initializeCapabilities.call(device);
