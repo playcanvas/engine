@@ -15,11 +15,21 @@ vec3 calcReflection(vec3 reflDir, float gloss) {
     float ilevel = floor(level);
     float flevel = level - ilevel;
 
-    vec3 sharp = {reflectionCubemapDecode}(textureCube({LIT_ENV_CUBEMAP}, dir));
     vec3 roughA = {reflectionDecode}(texture2D({LIT_ENV_ATLAS}, mapRoughnessUv(uv, ilevel)));
     vec3 roughB = {reflectionDecode}(texture2D({LIT_ENV_ATLAS}, mapRoughnessUv(uv, ilevel + 1.0)));
+    vec3 linear = mix(roughA, roughB, flevel);
 
-    return processEnvironment(mix(sharp, mix(roughA, roughB, flevel), min(level, 1.0)));
+    // the sharp reflection of the cubemap only contributes below level 1, so it is sampled only
+    // there, which skips this fetch for most surfaces. The gradients are taken before the branch,
+    // as derivatives are undefined in non-uniform control flow
+    vec3 dirDx = dFdx(dir);
+    vec3 dirDy = dFdy(dir);
+    if (level < 1.0) {
+        vec3 sharp = {reflectionCubemapDecode}(textureCubeGrad({LIT_ENV_CUBEMAP}, dir, dirDx, dirDy));
+        linear = mix(sharp, linear, level);
+    }
+
+    return processEnvironment(linear);
 }
 
 void addReflection(vec3 reflDir, float gloss) {   
