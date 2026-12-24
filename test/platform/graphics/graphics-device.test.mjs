@@ -244,6 +244,33 @@ describe('GraphicsDevice', function () {
             expect(events).to.deep.equal(['restored false']);
         });
 
+        it('does not complete a restore abandoned while the event is handled', function () {
+            device.on('devicerestoring', () => device.loseContext());
+            device.loseContext();
+            device.restoreContext();
+            device.completeRestore();
+            expect(events).to.deep.equal([]);
+            expect(device.restoring).to.be.false;
+        });
+
+        it('completes the restore when a handler throws, and throws its error on', async function () {
+            const work = deferred();
+            device.on('devicerestoring', (event) => {
+                event.waitUntil(work.promise);
+                throw new Error('handler failed');
+            });
+            device.loseContext();
+            device.restoreContext();
+            expect(() => device.completeRestore()).to.throw('handler failed');
+            expect(device.restoring).to.be.true;
+
+            work.resolve();
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(events).to.deep.equal(['restored false']);
+        });
+
         it('ignores work added after the event was handled, and reports it', function () {
             const error = sinon.stub(Debug, 'error');
             let restoringEvent;

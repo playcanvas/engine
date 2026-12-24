@@ -1288,32 +1288,43 @@ class GraphicsDevice extends EventHandler {
             }
         };
 
-        this._restoring = true;
-        this.fire(GraphicsDevice.EVENT_DEVICERESTORING, event);
-        handling = false;
-
+        // completes the restore, unless the device was lost again, restored again, or destroyed
+        // since it started
         const finish = () => {
-            this._restoring = false;
-            this.fire(GraphicsDevice.EVENT_DEVICERESTORED);
+            if (restoreId === this._restoreId && !this._destroyed && !this.contextLost) {
+                this._restoring = false;
+                this.fire(GraphicsDevice.EVENT_DEVICERESTORED);
+            }
         };
+
+        // a handler which throws does not leave the device restoring: the restore completes with
+        // the work added so far, and the error is thrown on
+        this._restoring = true;
+        let error = null;
+        try {
+            this.fire(GraphicsDevice.EVENT_DEVICERESTORING, event);
+        } catch (e) {
+            error = e;
+        } finally {
+            handling = false;
+        }
 
         if (promises.length === 0) {
             finish();
-            return;
+        } else {
+            Promise.allSettled(promises).then((results) => {
+                results.forEach((result) => {
+                    if (result.status === 'rejected') {
+                        Debug.warn('GraphicsDevice: work restoring the device failed, its content is not restored.', result.reason);
+                    }
+                });
+                finish();
+            });
         }
 
-        Promise.allSettled(promises).then((results) => {
-            results.forEach((result) => {
-                if (result.status === 'rejected') {
-                    Debug.warn('GraphicsDevice: work restoring the device failed, its content is not restored.', result.reason);
-                }
-            });
-
-            // unless the device was lost again, restored again, or destroyed meanwhile
-            if (restoreId === this._restoreId && !this._destroyed && !this.contextLost) {
-                finish();
-            }
-        });
+        if (error) {
+            throw error;
+        }
     }
 
     /**
