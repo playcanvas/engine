@@ -1,5 +1,7 @@
 import { expect } from 'chai';
+import { restore, stub } from 'sinon';
 
+import { Debug } from '../../../src/core/debug.js';
 import { Asset } from '../../../src/framework/asset/asset.js';
 import { DdsParser } from '../../../src/framework/parsers/texture/dds.js';
 import {
@@ -19,18 +21,20 @@ describe('CubemapHandler', function () {
         app = createApp();
 
         // images can't be decoded here, so the image parser skips the decode and creates the
-        // texture it would create for a PNG or JPG image
+        // texture it would create for a PNG or JPG image, with its pixels
         const imgParser = app.loader.getHandler('texture').imgParser;
         imgParser.load = (url, callback) => callback(null, {});
         imgParser.open = (url, data, device, textureOptions) => new Texture(device, {
             width: 4,
             height: 4,
             format: PIXELFORMAT_RGBA8,
+            levels: [new Uint8Array(4 * 4 * 4)],
             ...textureOptions
         });
     });
 
     afterEach(function () {
+        restore();
         app?.destroy();
         app = null;
         jsdomTeardown();
@@ -98,6 +102,19 @@ describe('CubemapHandler', function () {
     const setFile = (asset, file) => new Promise((resolve) => {
         asset.once('load', resolve);
         asset.file = file;
+    });
+
+    it('reports a face texture without the CPU copy the cubemap is built from', async function () {
+        const errorOnce = stub(Debug, 'errorOnce');
+        const imgParser = app.loader.getHandler('texture').imgParser;
+        const open = imgParser.open;
+        imgParser.open = (url, data, device, textureOptions) => {
+            const texture = open(url, data, device, textureOptions);
+            texture.keepCpuCopy = false;
+            return texture;
+        };
+        await loadCubemap(null, { textures: faceUrls });
+        expect(errorOnce.calledWithMatch(/is built from the CPU copy of its face textures/)).to.be.true;
     });
 
     it('keeps valid faces when the file is removed and set back', async function () {

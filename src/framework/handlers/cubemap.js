@@ -163,6 +163,15 @@ class CubemapHandler extends ResourceHandler {
                 const faceTextures = faceAssets.map((asset) => {
                     return asset.resource;
                 });
+
+                // the cubemap is built from the CPU copy of the face textures
+                Debug.call(() => {
+                    faceAssets.forEach((asset) => {
+                        if (!asset.resource.getSource()) {
+                            Debug.errorOnce(`Cubemap asset '${cubemapAsset.name}' is built from the CPU copy of its face textures, which face texture asset '${asset.name}' does not keep. Keep Texture#keepCpuCopy enabled on the face textures.`);
+                        }
+                    });
+                });
                 const faceLevels = [];
                 for (mip = 0; mip < faceTextures[0].cpuLevelCount; ++mip) {
                     faceLevels.push(faceTextures.map((faceTexture) => {  // eslint-disable-line no-loop-func

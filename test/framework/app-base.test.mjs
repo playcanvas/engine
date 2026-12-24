@@ -210,13 +210,14 @@ describe('AppBase', function () {
 
         beforeEach(function () {
             // images can't be decoded here, so the image parser skips the decode and creates the
-            // texture it would create for a PNG image
+            // texture it would create for a PNG image, with its pixels
             const imgParser = app.loader.getHandler('texture').imgParser;
             imgParser.load = (url, callback) => callback(null, {});
             imgParser.open = (url, data, device, textureOptions) => new Texture(device, {
                 width: 4,
                 height: 4,
                 format: PIXELFORMAT_RGBA8,
+                levels: [new Uint8Array(4 * 4 * 4)],
                 ...textureOptions
             });
         });

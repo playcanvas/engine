@@ -647,11 +647,11 @@ describe('MaterialHandler', function () {
             const textureHandler = app.loader.getHandler('texture');
 
             // images can't be decoded here, so the image parser skips the decode and creates the
-            // texture it would create for a PNG or JPG image
+            // texture it would create for a PNG or JPG image, with its pixels
             const imgParser = textureHandler.imgParser;
             imgParser.load = (url, callback) => callback(null, {});
             imgParser.open = (url, data, device, textureOptions) => new Texture(device, {
-                width: 4, height: 4, format: PIXELFORMAT_RGBA8, ...textureOptions
+                width: 4, height: 4, format: PIXELFORMAT_RGBA8, levels: [new Uint8Array(4 * 4 * 4)], ...textureOptions
             });
 
             // a dds file of legacy prefiltered data is a cubemap with a mip level for each

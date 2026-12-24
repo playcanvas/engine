@@ -8,7 +8,8 @@ import {
     KHR_materials_diffuse_transmission
 } from '../../../src/framework/parsers/glb/extensions/khr-materials-diffuse-transmission.js';
 import { GlbParser } from '../../../src/framework/parsers/glb-parser.js';
-import { PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { PIXELFORMAT_DXT1, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { Texture } from '../../../src/platform/graphics/texture.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
@@ -362,6 +363,123 @@ describe('GltfExporter', function () {
             expect(imported.diffuseTransmissionColor.r).to.be.closeTo(0.2, 1e-6);
             expect(imported.diffuseTransmissionColor.g).to.be.closeTo(0.4, 1e-6);
             expect(imported.diffuseTransmissionColor.b).to.be.closeTo(0.6, 1e-6);
+        });
+    });
+    describe('images', function () {
+
+        let app;
+        let fetch;
+
+        beforeEach(function () {
+            jsdomSetup();
+            app = createApp();
+            fetch = globalThis.fetch;
+        });
+
+        afterEach(function () {
+            globalThis.fetch = fetch;
+            app.destroy();
+            jsdomTeardown();
+        });
+
+        const PNG = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        const JPEG = [0xFF, 0xD8, 0xFF, 0xE0];
+        const WEBP = [0x52, 0x49, 0x46, 0x46];
+
+        // a fetch serving files by URL, recording the URLs requested
+        const serve = (files) => {
+            const requested = [];
+            globalThis.fetch = (url) => {
+                requested.push(url);
+                const bytes = files[url];
+                return Promise.resolve({
+                    ok: !!bytes,
+                    arrayBuffer: () => Promise.resolve(new Uint8Array(bytes ?? []).buffer)
+                });
+            };
+            return requested;
+        };
+
+        // a root entity of an application holding the assets
+        const rootOf = assets => ({ _app: { assets: { filter: callback => assets.filter(callback) } } });
+
+        // a texture asset of a file, whose texture is loaded
+        const createTextureAsset = (url, width = 4, height = 4) => {
+            const texture = new Texture(app.graphicsDevice, { width, height, mipmaps: false });
+            const asset = { type: 'texture', resource: texture, getFileUrl: () => url };
+            return { texture, asset };
+        };
+
+        it('embeds the original PNG or JPEG file of a texture asset', async function () {
+            const png = createTextureAsset('a.png');
+            const jpeg = createTextureAsset('b.jpg');
+            const requested = serve({ 'a.png': PNG, 'b.jpg': JPEG });
+            const exporter = new GltfExporter();
+            const encoded = stub(exporter, 'textureToCanvas').resolves(undefined);
+
+            const images = await Promise.all(exporter.convertTextures([png.texture, jpeg.texture], {}, rootOf([png.asset, jpeg.asset])));
+            expect(images.map(image => image.mimeType)).to.deep.equal(['image/png', 'image/jpeg']);
+            expect(Array.from(new Uint8Array(images[0].data))).to.deep.equal(PNG);
+            expect(requested).to.deep.equal(['a.png', 'b.jpg']);
+            expect(encoded.called).to.be.false;
+        });
+
+        it('encodes a texture without an original PNG or JPEG file it can embed', async function () {
+            const webp = createTextureAsset('c.webp');
+            const missing = createTextureAsset('missing.png');
+            const large = createTextureAsset('large.png', 64, 64);
+            const unregistered = createTextureAsset('d.png');
+            serve({ 'c.webp': WEBP, 'large.png': PNG, 'd.png': PNG });
+            const exporter = new GltfExporter();
+            const canvas = { name: 'canvas' };
+            const encoded = stub(exporter, 'textureToCanvas').resolves(canvas);
+
+            const textures = [webp.texture, missing.texture, large.texture, unregistered.texture];
+            const images = await Promise.all(exporter.convertTextures(textures, { maxTextureSize: 32 }, rootOf([webp.asset, missing.asset, large.asset])));
+            expect(images).to.deep.equal([canvas, canvas, canvas, canvas]);
+            expect(encoded.callCount).to.equal(4);
+        });
+
+        it('writes an original file as it is, with its type', async function () {
+            const exporter = new GltfExporter();
+            const texture = { minFilter: 1, magFilter: 1, addressU: 0, addressV: 0 };
+            const resources = { textures: [texture], buffers: [], bufferViewMap: new Map(), compressibleTexture: new Set() };
+            const json = { images: [], samplers: [], textures: [], bufferViews: [] };
+            await exporter.writeTextures(resources, [{ data: new Uint8Array(JPEG).buffer, mimeType: 'image/jpeg' }], json, {});
+            expect(json.images[0].mimeType).to.equal('image/jpeg');
+            expect(Array.from(new Uint8Array(resources.buffers[0])).slice(0, 4)).to.deep.equal(JPEG);
+        });
+
+        it('reads back the pixels of an 8-bit RGBA texture without a source image as they are', async function () {
+            const texture = new Texture(app.graphicsDevice, { width: 2, height: 1, mipmaps: false, keepCpuCopy: false });
+            const exporter = new GltfExporter();
+            const pixels = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+            const read = stub(texture, 'read').resolves(pixels);
+            const rendered = stub(exporter, 'readTexturePixels');
+            exporter.pixelsToCanvas = (data, width, height) => ({ data, width, height });
+
+            const canvas = await exporter.textureToCanvas(texture, {});
+            expect(read.calledOnce).to.be.true;
+            expect(rendered.called).to.be.false;
+            expect(Array.from(canvas.data)).to.deep.equal(Array.from(pixels));
+            texture.destroy();
+        });
+
+        it('renders a compressed or resized texture to read back its pixels', async function () {
+            const compressed = new Texture(app.graphicsDevice, { width: 4, height: 4, format: PIXELFORMAT_DXT1, mipmaps: false });
+            const large = new Texture(app.graphicsDevice, { width: 64, height: 64, mipmaps: false, keepCpuCopy: false });
+            const exporter = new GltfExporter();
+            const rendered = stub(exporter, 'readTexturePixels').callsFake((texture, width, height) => {
+                return Promise.resolve(new Uint8Array(width * height * 4));
+            });
+            exporter.pixelsToCanvas = (data, width, height) => ({ width, height });
+
+            await exporter.textureToCanvas(compressed, {});
+            const resized = await exporter.textureToCanvas(large, { maxTextureSize: 32 });
+            expect(rendered.callCount).to.equal(2);
+            expect([resized.width, resized.height]).to.deep.equal([32, 32]);
+            compressed.destroy();
+            large.destroy();
         });
     });
 });
