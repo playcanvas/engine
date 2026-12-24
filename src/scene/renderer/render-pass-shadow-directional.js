@@ -56,6 +56,7 @@ class RenderPassShadowDirectional extends RenderPass {
         // render as when the pass executes, into a precompile pass of the device, without
         // consuming the one-shot state of the light
         this.device.startPrecompilePass(this.renderTarget);
+        this.device.setReverseZ(this.reverseZ);
         this.renderCascades();
         this.device.endPrecompilePass();
         this.shadowRenderer.renderVsm(this.light, this.camera, this.cascadeMask, true);

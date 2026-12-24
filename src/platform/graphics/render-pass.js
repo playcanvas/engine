@@ -752,6 +752,7 @@ class RenderPass extends FramePass {
     precompileExecute() {
         const device = this.device;
         device.startPrecompilePass(this.renderTarget);
+        device.setReverseZ(this.reverseZ);
         this.execute();
         device.endPrecompilePass();
     }

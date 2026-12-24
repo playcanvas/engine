@@ -292,6 +292,30 @@ describe('Reverse-z', function () {
             expect(material.depthState.depthBias).to.equal(2);
         });
 
+        it('precompiles the render pipelines the frame renders with', function () {
+            requireReverseZ(this);
+            const reversedCamera = createCamera('reversed', true);
+            reversedCamera.priority = 0;
+            const standardCamera = createCamera('standard', false);
+            standardCamera.priority = 1;
+            addBox(createBiasedMaterial());
+
+            const light = new Entity('light');
+            light.addComponent('light', { type: 'directional', castShadows: true });
+            app.root.addChild(light);
+
+            const unique = states => Array.from(new Set(states.map(state => `${state.func}/${state.depthBias}`))).sort();
+            const states = capturePipelineDepthStates();
+            app.precompileScene({});
+            const precompiled = unique(states);
+            expect(precompiled).to.include(`${FUNC_GREATEREQUAL}/-2`);
+            expect(precompiled).to.include(`${FUNC_LESSEQUAL}/2`);
+
+            states.length = 0;
+            app.render();
+            expect(precompiled).to.deep.equal(unique(states));
+        });
+
         it('reverses the depth states only for the passes of a camera with reverse-z', function () {
             requireReverseZ(this);
 
