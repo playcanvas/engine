@@ -1,8 +1,13 @@
 import { expect } from 'chai';
+import { restore, stub } from 'sinon';
 
 import { Preprocessor } from '../../src/core/preprocessor.js';
 
 describe('Preprocessor', function () {
+
+    afterEach(function () {
+        restore();
+    });
 
     const includes = new Map([
         ['inc1', `
@@ -434,5 +439,155 @@ describe('Preprocessor', function () {
 
     it('returns false for EDGE3 (#if 5 > 3 is unsupported, must not parse "5" as truthy)', function () {
         expect(Preprocessor.run(srcData, includes).includes('EDGE3')).to.equal(false);
+    });
+
+    // The words left of a source, with its defines stripped
+    const words = (source, includes) => Preprocessor.run(source, new Map(includes), { stripDefines: true }).split(/\s+/).filter(Boolean).join(' ');
+
+    it('processes an include ending with a directive without a new line', function () {
+        expect(words('#include "a"\nafter\n#endif\nend', [['a', 'before\n#ifdef MISSING']])).to.equal('before end');
+        expect(words('#define B\n#ifdef B\n#include "a"\nafter', [['a', 'inside\n#endif']])).to.equal('inside after');
+        expect(words('#include "a"\n#ifdef C\nyes\n#endif', [['a', '#define C']])).to.equal('yes');
+    });
+
+    it('keeps the rest of the line of an include', function () {
+        expect(words('one #include "a" three\nfour', [['a', 'two']])).to.equal('one two three four');
+    });
+
+    it('processes nested includes, and returns to the line after each', function () {
+        const includes = [['a', 'a1\n#include "b"\na2\n'], ['b', 'b1\n#include "c"\nb2'], ['c', 'c1']];
+        expect(words('start\n#include "a"\nmiddle\n#include "b"\nend', includes)).to.equal('start a1 b1 c1 b2 a2 middle b1 c1 b2 end');
+    });
+
+    it('processes a repeated include ending with a directive without a new line', function () {
+        expect(words('#define COUNT 2\n#include "a, COUNT"\nend', [['a', '#ifdef COUNT\nx{i}\n#endif']])).to.equal('x0 x1 end');
+    });
+
+    it('ignores the directives of a removed block', function () {
+        const source = `
+            #ifdef MISSING
+                #define INNER
+                #include "unknown"
+                #ifndef MISSING
+                    a
+                #else
+                    b
+                #endif
+            #elif !defined(INNER)
+                c
+                #if defined(MISSING)
+                    d
+                #elif 1
+                    e
+                #else
+                    f
+                #endif
+            #else
+                g
+            #endif
+        `;
+        expect(words(source)).to.equal('c e');
+    });
+
+    it('ignores mistakes inside of a removed block', function () {
+        expect(words('#ifdef MISSING\n#if A + B\n#endif\n#include a\n#define\n#endif\nend')).to.equal('end');
+    });
+
+    it('removes all branches of the blocks inside of a removed block', function () {
+        const source = `
+            #ifdef MISSING
+                #if 1
+                    a
+                #elif 1
+                    b
+                #else
+                    c
+                #endif
+                d
+            #else
+                e
+            #endif
+            f
+        `;
+        expect(words(source)).to.equal('e f');
+    });
+
+    it('processes an include with carriage returns', function () {
+        const include = '#define A 2\r\n#if A == 2\r\nx[A]\r\n#else\r\ny\r\n#endif\r\nz\r\n';
+        expect(words('#include "a"\nend', [['a', include]])).to.equal('x[2] z end');
+    });
+
+    it('processes a directive on the last line', function () {
+        expect(words('#ifdef A\na\n#else\nb\n#endif')).to.equal('b');
+        expect(words('a\n#define B')).to.equal('a');
+    });
+
+    it('fails on a condition on the last line', function () {
+        stub(console, 'error');
+        expect(Preprocessor.run('text\n#ifdef A')).to.equal(null);
+        expect(Preprocessor.run('text\n#if')).to.equal(null);
+    });
+
+    it('fails on a missing condition', function () {
+        stub(console, 'error');
+        expect(Preprocessor.run('#if\na\n#else\nb\n#endif')).to.equal(null);
+        expect(Preprocessor.run('#if 0\na\n#elif\nb\n#endif')).to.equal(null);
+    });
+
+    it('fails on an unsupported condition each time', function () {
+        stub(console, 'error');
+        for (let i = 0; i < 3; i++) {
+            expect(Preprocessor.run('#ifndef A\n#if B + C\na\n#else\nb\n#endif\n#endif')).to.equal(null);
+        }
+    });
+
+    it('supports a condition directly following the keyword', function () {
+        expect(words('#define B\n#if(A)\na\n#elif(B)\nb\n#endif')).to.equal('b');
+        expect(words('#if!defined(A)\na\n#endif\n#if A\nb\n#elif!defined(B)\nc\n#endif')).to.equal('a c');
+    });
+
+    it('supports all behaviors of an extension', function () {
+        const check = behavior => words(`#extension GL_A : ${behavior}\n#ifdef GL_A\non\n#else\noff\n#endif`);
+        expect(check('enable')).to.equal('#extension GL_A : enable on');
+        expect(check('require')).to.equal('#extension GL_A : require on');
+        expect(check('warn')).to.equal('#extension GL_A : warn on');
+        expect(check('disable')).to.equal('#extension GL_A : disable off');
+        expect(words('#extension GL_A : enable\n#extension GL_A : disable\n#ifdef GL_A\non\n#endif\nend')).to.equal('#extension GL_A : enable #extension GL_A : disable end');
+    });
+
+    it('processes the directives between two extensions', function () {
+        const includes = [['a', '#extension all : disable']];
+        expect(words('#include "a"\n#ifdef A\na\n#endif\n#extension GL_A : enable\nend', includes)).to.equal('#extension all : disable #extension GL_A : enable end');
+    });
+
+    it('fails on an extension without a behavior', function () {
+        stub(console, 'error');
+        expect(Preprocessor.run('#extension GL_A\n#extension GL_B : enable\n')).to.equal(null);
+    });
+
+    it('processes an include with its count on another line', function () {
+        const includes = [['a', 'a{i}\n'], ['b', 'b #include "a,\n COUNT"']];
+        expect(words('#define COUNT 2\n#include "a,\n COUNT"\nend', includes)).to.equal('a0 a1 end');
+        expect(words('#define COUNT 2\n#include "b, COUNT"\nend', includes)).to.equal('b a0 a1 b a0 a1 end');
+    });
+
+    it('works in browsers without String#replaceAll', function () {
+        stub(String.prototype, 'replaceAll').throws();
+        expect(words('#define COUNT 2\n#include "a"', [['a', 'weight[COUNT]\r\nend']])).to.equal('weight[2] end');
+    });
+
+    it('fails on an include without a name', function () {
+        stub(console, 'error');
+        expect(Preprocessor.run('text\n#include a\n#include "b"\n', new Map([['b', 'text']]))).to.equal(null);
+    });
+
+    it('leaves the uses of # it does not handle', function () {
+        expect(Preprocessor.run('#version 300 es\n#define A\n#pragma B\n#ifdef A\n#line 1\n#endif\n')).to.equal('#version 300 es\n#define A\n#pragma B\n#line 1\n');
+    });
+
+    it('is not affected by an earlier source it failed to process', function () {
+        stub(console, 'error');
+        expect(Preprocessor.run('#include "missing"\n#define B\n#define C\n')).to.equal(null);
+        expect(words('#ifdef A\nremoved\n#endif\nkept')).to.equal('kept');
     });
 });

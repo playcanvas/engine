@@ -3,26 +3,16 @@ import { Debug } from './debug.js';
 // id for debug tracing
 const TRACEID = 'Preprocessor';
 
-// accepted keywords
-const KEYWORD = /[ \t]*#(ifn?def|if|endif|else|elif|define|undef|extension|include)/g;
+// accepted keywords by their first letter, the longer ones before those they start with
+const KEYWORDS = {
+    i: ['ifdef', 'ifndef', 'if', 'include'],
+    e: ['endif', 'else', 'elif', 'extension'],
+    d: ['define'],
+    u: ['undef']
+};
 
-// #define EXPRESSION
-// eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/optimal-quantifier-concatenation
-const DEFINE = /define[ \t]+([^\n]+)\r?(?:\n|$)/g;
-
-// #extension IDENTIFIER : enabled
-const EXTENSION = /extension[ \t]+([\w-]+)[ \t]*:[ \t]*(enable|require)/g;
-
-// #undef EXPRESSION
-// eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/optimal-quantifier-concatenation
-const UNDEF = /undef[ \t]+([^\n]+)\r?(?:\n|$)/g;
-
-// #ifdef/#ifndef SOMEDEFINE, #if EXPRESSION
-// eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/no-unused-capturing-group
-const IF = /(ifdef|ifndef|if)[ \t]*([^\r\n]+)\r?\n/g;
-
-// #endif/#else or #elif EXPRESSION
-const ENDIF = /(endif|else|elif)(?:[ \t]+([^\r\n]*))?\r?\n?/g;
+// #extension IDENTIFIER : BEHAVIOR
+const EXTENSION = /extension[ \t]+([\w-]+)[ \t]*:[ \t]*(enable|require|warn|disable)/y;
 
 // identifier in form of IDENTIFIER or {IDENTIFIER}
 const IDENTIFIER = /\{?[\w-]+\}?/;
@@ -40,11 +30,11 @@ const DEFINED_BEFORE_PAREN = /!?defined\s*$/;
 const COMPARISON = /([a-z_]\w*)\s*(==|!=|<|<=|>|>=)\s*([\w"']+)/i;
 
 // currently unsupported characters in the expression: + -
-const INVALID = /[+\-]/g;
+const INVALID = /[+\-]/;
 
 // #include "identifier" or optional second identifier #include "identifier1, identifier2"
 // Matches only up to the closing quote of the include directive
-const INCLUDE = /include[ \t]+"([\w-]+)(?:\s*,\s*([\w-]+))?"/g;
+const INCLUDE = /include[ \t]+"([\w-]+)(?:\s*,\s*([\w-]+))?"/y;
 
 // loop index to replace, in the format {i}
 const LOOP_INDEX = /\{i\}/g;
@@ -52,8 +42,35 @@ const LOOP_INDEX = /\{i\}/g;
 // matches color attachments, for example: pcFragColor1
 const FRAGCOLOR = /(pcFragColor[1-8])\b/g;
 
+// matches a single name, as in #ifdef SOMEDEFINE
+const NAME = /^[a-z_]\w*$/i;
+
 // matches a pure numeric literal (integer or decimal, no sign since - is blocked by INVALID)
 const NUMERIC_LITERAL = /^\d+(?:\.\d+)?$/;
+
+// the blocks inside of a removed block, which are removed with it
+const REMOVED_BLOCK = { anyKeep: true, parentKeep: false };
+
+/**
+ * Returns the keyword at a position of the source.
+ *
+ * @param {string} source - The source code.
+ * @param {number} position - The position.
+ * @returns {string|undefined} The keyword, or undefined if there is none.
+ */
+const getKeyword = (source, position) => {
+    const keywords = KEYWORDS[source[position]];
+    if (keywords) {
+        for (let i = 0; i < keywords.length; i++) {
+            if (source.startsWith(keywords[i], position)) {
+                return keywords[i];
+            }
+        }
+    }
+    return undefined;
+};
+
+const isBlank = character => character === ' ' || character === '\t';
 
 /**
  * Pure static class implementing subset of C-style preprocessor.
@@ -161,6 +178,11 @@ class Preprocessor {
     }
 
     static stripComments(source) {
+
+        // release builds strip the comments of the shader chunks, so there is usually nothing to do
+        if (!source.includes('//') && !source.includes('/*')) {
+            return source;
+        }
         return source.replace(/\/\*[\s\S]*?\*\/|([^\\:]|^)\/\/.*$/gm, '$1');
     }
 
@@ -182,18 +204,33 @@ class Preprocessor {
         if (source !== null && injectDefines.size > 0) {
 
             // replace all instances of the injected defines with the value itself
-            const lines = source.split('\n');
             injectDefines.forEach((value, key) => {
+
+                // most of the defines are only used by code which was removed by now
+                let index = source.indexOf(key);
+                if (index < 0) {
+                    return;
+                }
+
                 const regex = new RegExp(key, 'g');
-                for (let i = 0; i < lines.length; i++) {
+                let output = '';
+                let start = 0;
+                while (index >= 0) {
+
+                    // the line it is on
+                    const lineStart = source.lastIndexOf('\n', index) + 1;
+                    let lineEnd = source.indexOf('\n', index);
+                    if (lineEnd < 0) lineEnd = source.length;
+                    const line = source.substring(lineStart, lineEnd);
 
                     // replace them on lines that do not contain a preprocessor directive (the define itself for example)
-                    if (!lines[i].includes('#')) {
-                        lines[i] = lines[i].replace(regex, value);
-                    }
+                    output += source.substring(start, lineStart) + (line.includes('#') ? line : line.replace(regex, value));
+
+                    start = lineEnd;
+                    index = source.indexOf(key, lineEnd);
                 }
+                source = output + source.substring(start);
             });
-            source = lines.join('\n');
         }
 
         return source;
@@ -218,6 +255,9 @@ class Preprocessor {
     /**
      * Process source code, and resolves the code based on the defines and ifdefs.
      *
+     * The source is read once from the start to the end, and what is kept of it is appended to the
+     * output. Directives are not cut out of it, as that would copy all of it for each of them.
+     *
      * @param {string} source - The source code to work on.
      * @param {Map<string, string>} defines - Supplied defines which are used in addition to those
      * defined in the source code. Maps a define name to its value. Note that the map is modified
@@ -233,121 +273,139 @@ class Preprocessor {
 
         const originalSource = source;
 
+        // the processed code
+        let output = '';
+
+        // position in the source, everything before it was already copied to the output or dropped
+        let position = 0;
+
+        // position in the source to look for the next directive from
+        let cursor = 0;
+
         // stack, storing info about ifdef blocks
         const stack = [];
+
+        // true if we are inside if-blocks that are all accepted
+        let keep = true;
 
         // true if the function encounter a problem
         let error = false;
 
-        let match;
-        while ((match = KEYWORD.exec(source)) !== null && !error) {
+        while (!error) {
 
-            const keyword = match[1];
+            const hash = source.indexOf('#', cursor);
+            if (hash < 0) {
+
+                // the code after the last directive
+                if (keep) output += source.substring(position);
+                break;
+            }
+
+            const keyword = getKeyword(source, hash + 1);
+            if (keyword === undefined) {
+
+                // not a directive handled here, such as #version
+                cursor = hash + 1;
+                continue;
+            }
+
+            // a directive starts with its indentation
+            let start = hash;
+            while (start > cursor && isBlank(source[start - 1])) {
+                start--;
+            }
+
+            // the rest of the line follows the keyword
+            const keywordEnd = hash + 1 + keyword.length;
+            let lineEnd = source.indexOf('\n', keywordEnd);
+            if (lineEnd < 0) lineEnd = source.length;
+
             switch (keyword) {
                 case 'define': {
 
-                    // read the rest of the define line
-                    DEFINE.lastIndex = match.index;
-                    const define = DEFINE.exec(source);
-                    Debug.assert(define, `Invalid [${keyword}]: ${source.substring(match.index, match.index + 100)}...`);
-                    error ||= define === null;
-                    const expression = define[1];
-
-                    // split it to identifier name and a value
-                    IDENTIFIER.lastIndex = define.index;
-                    const identifierValue = IDENTIFIER.exec(expression);
-                    const identifier = identifierValue[0];
-                    let value = expression.substring(identifier.length).trim();
-                    if (value === '') value = 'true';
-
-                    // are we inside if-blocks that are accepted
-                    const keep = Preprocessor._keep(stack);
-                    let stripThisDefine = stripDefines;
-
                     if (keep) {
+
+                        // split the rest of the line to identifier name and a value
+                        const expression = source.substring(keywordEnd, lineEnd).trim();
+                        const identifier = IDENTIFIER.exec(expression)?.[0];
+                        Debug.assert(identifier, `Invalid [${keyword}]: ${source.substring(start, start + 100)}...`);
+                        if (!identifier) {
+                            error = true;
+                            continue;
+                        }
+                        let value = expression.substring(identifier.length).trim();
+                        if (value === '') value = 'true';
 
                         // replacement identifier (inside {}) - always remove it from code
                         const replacementDefine = identifier.startsWith('{') && identifier.endsWith('}');
-                        if (replacementDefine) {
-                            stripThisDefine = true;
-                        }
-
                         if (replacementDefine) {
                             injectDefines.set(identifier, value);
                         } else {
                             defines.set(identifier, value);
                         }
 
-                        if (stripThisDefine) {
+                        if (stripDefines || replacementDefine) {
                             // cut out the define line
-                            source = source.substring(0, define.index - 1) + source.substring(DEFINE.lastIndex);
-
-                            // continue processing on the next symbol
-                            KEYWORD.lastIndex = define.index - 1;
+                            output += source.substring(position, hash);
+                            position = lineEnd + 1;
                         }
-                    }
 
-                    Debug.trace(TRACEID, `${keyword}: [${identifier}] ${value} ${keep ? '' : 'IGNORED'}`);
+                        Debug.trace(TRACEID, `${keyword}: [${identifier}] ${value}`);
+                    }
 
                     // continue on the next line
-                    if (!stripThisDefine) {
-                        KEYWORD.lastIndex = define.index + define[0].length;
-                    }
+                    cursor = lineEnd + 1;
                     break;
                 }
 
                 case 'undef': {
 
-                    // read the rest of the define line
-                    UNDEF.lastIndex = match.index;
-                    const undef = UNDEF.exec(source);
-                    const identifier = undef[1].trim();
-
-                    // are we inside if-blocks that are accepted
-                    const keep = Preprocessor._keep(stack);
-
                     // remove it from defines
                     if (keep) {
+                        const identifier = source.substring(keywordEnd, lineEnd).trim();
                         defines.delete(identifier);
 
                         if (stripDefines) {
                             // cut out the undef line
-                            source = source.substring(0, undef.index - 1) + source.substring(UNDEF.lastIndex);
-
-                            // continue processing on the next symbol
-                            KEYWORD.lastIndex = undef.index - 1;
+                            output += source.substring(position, hash);
+                            position = lineEnd + 1;
                         }
-                    }
 
-                    Debug.trace(TRACEID, `${keyword}: [${identifier}] ${keep ? '' : 'IGNORED'}`);
+                        Debug.trace(TRACEID, `${keyword}: [${identifier}]`);
+                    }
 
                     // continue on the next line
-                    if (!stripDefines) {
-                        KEYWORD.lastIndex = undef.index + undef[0].length;
-                    }
+                    cursor = lineEnd + 1;
                     break;
                 }
 
                 case 'extension': {
-                    EXTENSION.lastIndex = match.index;
-                    const extension = EXTENSION.exec(source);
-                    Debug.assert(extension, `Invalid [${keyword}]: ${source.substring(match.index, match.index + 100)}...`);
-                    error ||= extension === null;
-                    if (extension) {
-                        const identifier = extension[1];
 
-                        // are we inside if-blocks that are accepted
-                        const keep = Preprocessor._keep(stack);
-
-                        if (keep) {
-                            defines.set(identifier, 'true');
-                        }
-
-                        Debug.trace(TRACEID, `${keyword}: [${identifier}] ${keep ? '' : 'IGNORED'}`);
+                    if (!keep) {
+                        cursor = keywordEnd;
+                        break;
                     }
 
-                    // continue on the next line
-                    KEYWORD.lastIndex = extension.index + extension[0].length;
+                    EXTENSION.lastIndex = hash + 1;
+                    const extension = EXTENSION.exec(source);
+                    Debug.assert(extension, `Invalid [${keyword}]: ${source.substring(start, start + 100)}...`);
+                    if (!extension) {
+                        error = true;
+                        continue;
+                    }
+
+                    // an extension is defined while it is enabled
+                    const [, identifier, behavior] = extension;
+                    if (behavior === 'disable') {
+                        defines.delete(identifier);
+                    } else {
+                        defines.set(identifier, 'true');
+                    }
+
+                    Debug.trace(TRACEID, `${keyword}: [${identifier}] ${behavior}`);
+
+                    // continue on the same line, as an include repeated after it can start with a directive
+                    cursor = EXTENSION.lastIndex;
                     break;
                 }
 
@@ -355,31 +413,35 @@ class Preprocessor {
                 case 'ifndef':
                 case 'if': {
 
-                    // read the if line
-                    IF.lastIndex = match.index;
-                    const iff = IF.exec(source);
-                    const expression = iff[2];
+                    if (keep) {
 
-                    // evaluate expression
-                    const evaluated = Preprocessor.evaluate(expression, defines);
-                    error ||= evaluated.error;
-                    let result = evaluated.result;
-                    if (keyword === 'ifndef') {
-                        result = !result;
+                        // the code before the block
+                        output += source.substring(position, start);
+
+                        // evaluate expression
+                        const expression = source.substring(keywordEnd, lineEnd).trim();
+                        const evaluated = Preprocessor.evaluate(expression, defines);
+                        error ||= evaluated.error || (keyword === 'if' && expression === '');
+                        const result = keyword === 'ifndef' ? !evaluated.result : evaluated.result;
+
+                        // add info to the stack (to be handled later)
+                        stack.push({
+                            anyKeep: result,        // true if any branch was already accepted
+                            parentKeep: true        // true if the code around the block is kept
+                        });
+                        keep = result;
+
+                        Debug.trace(TRACEID, `${keyword}: [${expression}] => ${result}`);
+
+                    } else {
+
+                        // a block inside a removed block is removed with it
+                        stack.push(REMOVED_BLOCK);
                     }
 
-                    // add info to the stack (to be handled later)
-                    stack.push({
-                        anyKeep: result,        // true if any branch was already accepted
-                        keep: result,           // true if this branch is being taken
-                        start: match.index,     // start index if IF line
-                        end: IF.lastIndex       // end index of IF line
-                    });
-
-                    Debug.trace(TRACEID, `${keyword}: [${expression}] => ${result}`);
-
                     // continue on the next line
-                    KEYWORD.lastIndex = iff.index + iff[0].length;
+                    position = lineEnd + 1;
+                    cursor = position;
                     break;
                 }
 
@@ -387,110 +449,110 @@ class Preprocessor {
                 case 'else':
                 case 'elif': {
 
-                    // match the endif
-                    ENDIF.lastIndex = match.index;
-                    const endif = ENDIF.exec(source);
-
-                    const blockInfo = stack.pop();
+                    const blockInfo = stack[stack.length - 1];
                     if (!blockInfo) {
-                        console.error(`Shader preprocessing encountered "#${endif[1]}" without a preceding #if #ifdef #ifndef while preprocessing ${Preprocessor.sourceName} on line:\n ${source.substring(match.index, match.index + 100)}...`, { source: originalSource });
+                        console.error(`Shader preprocessing encountered "#${keyword}" without a preceding #if #ifdef #ifndef while preprocessing ${Preprocessor.sourceName} on line:\n ${source.substring(start, start + 100)}...`, { source: originalSource });
                         error = true;
                         continue;
                     }
 
-                    // code between if and endif
-                    const blockCode = blockInfo.keep ? source.substring(blockInfo.end, match.index) : '';
-                    Debug.trace(TRACEID, `${keyword}: [previous block] => ${blockCode !== ''}`);
+                    // the code of the block, leave it if required
+                    Debug.trace(TRACEID, `${keyword}: [previous block] => ${keep}`);
+                    if (keep) output += source.substring(position, start);
 
-                    // cut out the IF and ENDIF lines, leave block if required
-                    source = source.substring(0, blockInfo.start) + blockCode + source.substring(ENDIF.lastIndex);
-                    KEYWORD.lastIndex = blockInfo.start + blockCode.length;
+                    // cut out the line, but not the code directly following #else or #endif
+                    position = keyword === 'elif' || keywordEnd === lineEnd || isBlank(source[keywordEnd]) ? lineEnd + 1 : keywordEnd;
+                    cursor = position;
 
-                    // handle else if
-                    const endifCommand = endif[1];
-                    if (endifCommand === 'else' || endifCommand === 'elif') {
+                    if (keyword === 'endif') {
+
+                        stack.pop();
+                        keep = blockInfo.parentKeep;
+
+                    } else {
 
                         // if any branch was already accepted, all else branches need to fail regardless of the result
-                        let result = false;
+                        keep = false;
                         if (!blockInfo.anyKeep) {
-                            if (endifCommand === 'else') {
-                                result = !blockInfo.keep;
+                            if (keyword === 'else') {
+                                keep = true;
                             } else {
-                                const evaluated = Preprocessor.evaluate(endif[2], defines);
-                                result = evaluated.result;
-                                error ||= evaluated.error;
-                            }
-                        }
+                                const expression = source.substring(keywordEnd, lineEnd).trim();
+                                const evaluated = Preprocessor.evaluate(expression, defines);
+                                keep = evaluated.result;
+                                error ||= evaluated.error || expression === '';
 
-                        // add back to stack
-                        stack.push({
-                            anyKeep: blockInfo.anyKeep || result,
-                            keep: result,
-                            start: KEYWORD.lastIndex,
-                            end: KEYWORD.lastIndex
-                        });
-                        Debug.trace(TRACEID, `${keyword}: [${endif[2]}] => ${result}`);
+                                Debug.trace(TRACEID, `${keyword}: [${expression}] => ${keep}`);
+                            }
+                            blockInfo.anyKeep = keep;
+                        }
                     }
 
                     break;
                 }
 
                 case 'include': {
+
+                    if (!keep) {
+                        cursor = keywordEnd;
+                        break;
+                    }
+
                     // match the include
-                    INCLUDE.lastIndex = match.index;
+                    INCLUDE.lastIndex = hash + 1;
                     const include = INCLUDE.exec(source);
-                    error ||= include === null;
                     if (!include) {
-                        Debug.assert(include, `Invalid [${keyword}] while preprocessing ${Preprocessor.sourceName}:\n${source.substring(match.index, match.index + 100)}...`);
+                        Debug.assert(include, `Invalid [${keyword}] while preprocessing ${Preprocessor.sourceName}:\n${source.substring(start, start + 100)}...`);
                         error = true;
                         continue;
                     }
                     const identifier = include[1].trim();
                     const countIdentifier = include[2]?.trim();
 
-                    // are we inside if-blocks that are accepted
-                    const keep = Preprocessor._keep(stack);
+                    Debug.trace(TRACEID, `${keyword}: [${identifier}]`);
 
-                    if (keep) {
+                    // cut out the include line and replace it with the included string
+                    let includeSource = includes?.get(identifier);
+                    if (includeSource === undefined) {
+                        console.error(`Include "${identifier}" not resolved while preprocessing ${Preprocessor.sourceName}. The shader chunk may belong to a feature that is not installed.`, { originalSource: originalSource, source: source });
+                        error = true;
+                        continue;
+                    }
 
-                        // cut out the include line and replace it with the included string
-                        let includeSource = includes?.get(identifier);
-                        if (includeSource !== undefined) {
+                    includeSource = this.stripComments(includeSource);
 
-                            includeSource = this.stripComments(includeSource);
+                    // the directives are read up to the end of their line
+                    if (includeSource.includes('\r')) {
+                        includeSource = includeSource.replace(/\r\n/g, '\n');
+                    }
 
-                            // handle second identifier specifying loop count
-                            if (countIdentifier) {
-                                const countString = defines.get(countIdentifier);
-                                const count = parseFloat(countString);
-                                if (Number.isInteger(count)) {
+                    // handle second identifier specifying loop count
+                    if (countIdentifier) {
+                        const countString = defines.get(countIdentifier);
+                        const count = parseFloat(countString);
+                        if (Number.isInteger(count)) {
 
-                                    // add the include count times
-                                    let result = '';
-                                    for (let i = 0; i < count; i++) {
-                                        result += includeSource.replace(LOOP_INDEX, String(i));
-                                    }
-                                    includeSource = result;
-
-                                } else {
-                                    console.error(`Include Count identifier "${countIdentifier}" not resolved while preprocessing ${Preprocessor.sourceName} on line:\n ${source.substring(match.index, match.index + 100)}...`, { originalSource: originalSource, source: source });
-                                    error = true;
-                                }
+                            // add the include count times
+                            let result = '';
+                            for (let i = 0; i < count; i++) {
+                                result += includeSource.replace(LOOP_INDEX, String(i));
                             }
+                            includeSource = result;
 
-                            // replace the include by the included string
-                            source = source.substring(0, include.index - 1) + includeSource + source.substring(INCLUDE.lastIndex);
-
-                            // process the just included test
-                            KEYWORD.lastIndex = include.index - 1;
                         } else {
-                            console.error(`Include "${identifier}" not resolved while preprocessing ${Preprocessor.sourceName}. The shader chunk may belong to a feature that is not installed.`, { originalSource: originalSource, source: source });
+                            console.error(`Include Count identifier "${countIdentifier}" not resolved while preprocessing ${Preprocessor.sourceName} on line:\n ${source.substring(start, start + 100)}...`, { originalSource: originalSource, source: source });
                             error = true;
-                            continue;
                         }
                     }
 
-                    Debug.trace(TRACEID, `${keyword}: [${identifier}] ${keep ? '' : 'IGNORED'}`);
+                    // the code before the include
+                    output += source.substring(position, hash);
+
+                    // continue with the included string, followed by the rest of the source
+                    source = includeSource + source.substring(INCLUDE.lastIndex);
+                    position = 0;
+                    cursor = 0;
+
                     break;
                 }
             }
@@ -506,18 +568,7 @@ class Preprocessor {
             return null;
         }
 
-        return source;
-    }
-
-    // function returns true if the evaluation is inside keep branches
-    static _keep(stack) {
-        for (let i = 0; i < stack.length; i++) {
-            if (!stack[i].keep) {
-                return false;
-            }
-        }
-
-        return true;
+        return output;
     }
 
     /**
@@ -680,6 +731,12 @@ class Preprocessor {
      * @returns {object} Returns an object containing the result of the evaluation and an error flag.
      */
     static evaluate(expression, defines) {
+
+        // a single name needs no parsing, and most of the expressions are one
+        if (NAME.test(expression) && expression !== 'true' && expression !== 'false') {
+            return { result: defines.has(expression), error: false };
+        }
+
         const correct = INVALID.exec(expression) === null;
         Debug.assert(correct, `Resolving expression like this is not supported: ${expression}`);
 
