@@ -84,8 +84,8 @@ class GraphicsDevice extends EventHandler {
 
     /**
      * Fired when the graphics context or device is back after a loss, once the engine has
-     * recreated its GPU resources and written the textures which keep a CPU copy, see
-     * {@link Texture#keepCpuCopy}. Content which is restored asynchronously, such as textures
+     * recreated its GPU resources and written the data the textures keep in CPU memory back to
+     * them, see {@link Texture#write}. Content which is restored asynchronously, such as textures
      * loaded again, is restored now: pass the promise of that work to the `waitUntil` function of
      * the event. {@link GraphicsDevice#restoring} is true, and the application renders no frames,
      * until all promises passed to it have settled, and the `devicerestored` event follows. A

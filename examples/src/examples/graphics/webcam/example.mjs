@@ -155,10 +155,7 @@ const createEchoTextures = () => {
                 format: PIXELFORMAT_SRGBA8,
                 mipmaps: false,
                 minFilter: FILTER_LINEAR,
-                magFilter: FILTER_LINEAR,
-
-                // the content is copied on the GPU, and a past frame is not worth keeping on the CPU
-                keepCpuCopy: false
+                magFilter: FILTER_LINEAR
             })
     );
 };
