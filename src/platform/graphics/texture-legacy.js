@@ -254,10 +254,12 @@ const installLegacyTexture = () => {
     });
 
     // getSource(mipLevel) returns the source set by setSource, or the data of each face of a
-    // cubemap or each layer of an array texture as an array
+    // cubemap or each layer of an array texture as an array. Without an argument, it returns the
+    // source set by setSource for mip level 0 as engine V2 did, also without a CPU copy
     wrapMethod('getSource', core => function (options) {
         if (typeof options !== 'number') {
-            return core.call(this, options);
+            const source = options === undefined ? states.get(this)?.sources?.[0] : null;
+            return source ?? core.call(this, options);
         }
         deprecated('getSource', 'getSource(mipLevel)');
         const mipLevel = options;

@@ -256,6 +256,15 @@ describe('Texture: featureLegacyTexture', function () {
             texture.destroy();
         });
 
+        it('returns the source from getSource without an argument, also without a CPU copy', function () {
+            const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, mipmaps: false, keepCpuCopy: false });
+            const canvas = createCanvas(16, 16);
+            texture.setSource(canvas);
+            expect(texture.getSource()).to.equal(canvas);
+            expect(texture.getSource({ mipLevel: 0 })).to.equal(null);
+            texture.destroy();
+        });
+
         it('writes the source again when a texture without a CPU copy is restored', function () {
             const texture = new Texture(device, { format: PIXELFORMAT_RGBA8, mipmaps: false, keepCpuCopy: false });
             const canvas = createCanvas(16, 16);
