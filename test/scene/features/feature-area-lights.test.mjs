@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -73,6 +75,10 @@ describe('Area lights feature', function () {
             const offset = (64 * 32 + 32) * 4;
             expect(Array.from(texture1.getSource().subarray(offset, offset + 4))).to.deep.equal([0x3902, 0xb307, 0x3841, 0x34ff]);
             expect(Array.from(texture2.getSource().subarray(offset, offset + 4))).to.deep.equal([0x3b0f, 0x1a13, 0x0000, 0x3224]);
+
+            // the checksum of both tables, as the LUT data has to decode to them without any loss
+            const hash = createHash('sha256').update(texture1.getSource()).update(texture2.getSource());
+            expect(hash.digest('hex')).to.equal('3aa517f6fab0f1bfb585c2c9206690a3f274a1758ecb2de92de2d52ddd30e6aa');
             sinon.restore();
         });
 
