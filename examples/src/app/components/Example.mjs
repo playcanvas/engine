@@ -11,7 +11,7 @@ import { ErrorBoundary } from './ErrorBoundary.mjs';
 import { SelectInput as OverlaySelectInput } from './OverlaySelectInput.mjs';
 import { COLOR_NAMES, INLINE_MD_PATTERN, SAFE_URL_PATTERN } from '../../../utils/inline-markdown.mjs';
 import { getFirstExample } from '../categories.mjs';
-import { CLOSE_SELECTS_EVENT } from '../constants.mjs';
+import { CLOSE_SELECTS_EVENT, DEVICETYPE_WEBGL2 } from '../constants.mjs';
 import { setExampleSnapshotProvider } from '../example-snapshot.mjs';
 import { iframe } from '../iframe.mjs';
 import { jsx, fragment } from '../jsx.mjs';
@@ -183,6 +183,7 @@ const createState = () => {
         loadError: null,
         controls: () => null,
         showDeviceSelector: true,
+        defaultDevice: DEVICETYPE_WEBGL2,
         files: { 'example.mjs': '// loading' },
         observer: null,
         description: '',
@@ -234,6 +235,7 @@ const createState = () => {
  * @property {Control | null} controls - Controls function from example.
  * @property {Observer | null} observer - The PCUI observer
  * @property {boolean} showDeviceSelector - Show device selector.
+ * @property {string} defaultDevice - The device type the example uses until the user picks one.
  * @property {Record<string, string>} files - Files of example (controls, shaders, example itself)
  * @property {string} description - Description of example.
  * @property {Credit[]} credits - Credits for the example.
@@ -325,7 +327,7 @@ class Example extends TypedComponent {
      * @param {LoadingEvent} event - The event
      */
     _handleExampleLoading(event) {
-        const { showDeviceSelector } = event.detail;
+        const { showDeviceSelector, defaultDevice } = event.detail;
         this.bindObserver(null);
         this.mergeState({
             exampleLoaded: false,
@@ -333,6 +335,7 @@ class Example extends TypedComponent {
             loadError: null,
             controls: null,
             showDeviceSelector: showDeviceSelector,
+            defaultDevice,
             description: '',
             credits: []
         });
@@ -573,13 +576,14 @@ class Example extends TypedComponent {
     }
 
     renderDeviceSelector() {
-        const { showDeviceSelector } = this.state;
+        const { showDeviceSelector, defaultDevice } = this.state;
 
         if (!showDeviceSelector) {
             return null;
         }
 
         return jsx(DeviceSelector, {
+            defaultDevice,
             onSelect: this._reloadIframe
         });
     }
