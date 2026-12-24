@@ -13,6 +13,7 @@ import {
     CULLFACE_NONE,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -204,7 +205,7 @@ light.addComponent('light', {
 app.root.addChild(light);
 light.setLocalEulerAngles(-40, 30, 0);
 
-app.scene.ambientLight = new Color(0.25, 0.25, 0.28);
+app.scene.environment.sky = new ConstantSky(new Color(0.25, 0.25, 0.28));
 
 const sceneColorTex = new Texture(device, {
     name: 'TaaAlphaReproSceneColor',

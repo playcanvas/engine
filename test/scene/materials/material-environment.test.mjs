@@ -7,7 +7,7 @@ import { Vec3 } from '../../../src/core/math/vec3.js';
 import { OrientedBox } from '../../../src/core/shape/oriented-box.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import {
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY, SKYTYPE_BOX
+    AMBIENTSRC_NONE, AMBIENTSRC_SKY, REFLECTIONSRC_NONE, REFLECTIONSRC_PLANAR, REFLECTIONSRC_SKY, SKYTYPE_BOX
 } from '../../../src/scene/constants.js';
 import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
 import { LitMaterial } from '../../../src/scene/materials/lit-material.js';
@@ -112,7 +112,7 @@ describe('Material environment', function () {
                 for (const environment of [null, createEnvironment(createImageSky())]) {
                     material.environment = environment;
                     const lit = build(material, scene);
-                    expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+                    expect(lit.ambientSource).to.equal(AMBIENTSRC_NONE);
                     expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
                     expect(lit.ambientSky).to.equal(null);
                     expect(lit.reflectionSky).to.equal(null);

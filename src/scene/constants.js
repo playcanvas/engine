@@ -769,12 +769,12 @@ export const reflectionSrcNames = {
 };
 
 // ambient source used by the shader generation
-export const AMBIENTSRC_CONSTANT = 'constant';
+export const AMBIENTSRC_NONE = 'none';
 // the ambient light of the sky lighting the material, through its skyAmbient
 export const AMBIENTSRC_SKY = 'sky';
 
 export const ambientSrcNames = {
-    [AMBIENTSRC_CONSTANT]: 'CONSTANT',
+    [AMBIENTSRC_NONE]: 'NONE',
     [AMBIENTSRC_SKY]: 'SKY'
 };
 

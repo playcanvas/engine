@@ -12,12 +12,6 @@ void addAmbient(vec3 worldNormal) {
 
     #endif
 
-    #if LIT_AMBIENT_SOURCE == CONSTANT
-
-        ambient = light_globalAmbient;
-
-    #endif
-
     dDiffuseLight += modifyAmbient(ambient, worldNormal);
 }
 `;

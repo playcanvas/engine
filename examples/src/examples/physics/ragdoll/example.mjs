@@ -4,6 +4,7 @@ import {
     BODYMASK_NONE,
     BODYTYPE_DYNAMIC,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     EVENT_MOUSEDOWN,
     EVENT_MOUSEMOVE,
@@ -75,7 +76,7 @@ app.on('destroy', () => {
 
 app.start();
 
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 
 app.systems.rigidbody.gravity.set(0, -9.81, 0);
 

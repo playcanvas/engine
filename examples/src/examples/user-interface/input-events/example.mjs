@@ -10,6 +10,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     ELEMENTTYPE_GROUP,
     ELEMENTTYPE_IMAGE,
@@ -109,7 +110,7 @@ const materials = TOOLS.map(({ color }) => createMaterial(color));
 let tool = 0;
 
 // The map: the ground, a light, and a camera looking down at it
-app.scene.ambientLight = new Color(0.35, 0.37, 0.42);
+app.scene.environment.sky = new ConstantSky(new Color(0.35, 0.37, 0.42));
 const ground = new Entity('ground');
 ground.addComponent('render', { type: 'plane', material: createMaterial(new Color(0.3, 0.45, 0.35)) });
 ground.setLocalScale(200, 1, 200);

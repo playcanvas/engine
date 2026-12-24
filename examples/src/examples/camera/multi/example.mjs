@@ -91,8 +91,6 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.ambientLight.set(0.4, 0.4, 0.4);
-
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
 app.scene.environment.sky = sky;
 app.scene.environment.intensity = 0.4;

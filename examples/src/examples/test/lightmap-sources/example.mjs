@@ -8,6 +8,7 @@ import {
     AssetListLoader,
     BAKE_COLOR,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     Entity,
@@ -84,7 +85,7 @@ app.start();
 // a dim sky ambient. A lightmap is taken to carry the ambient light already, so none of these
 // groups adds it at runtime: the baked groups get it baked in below, and the material-only group is
 // lit by its assigned lightmap alone.
-app.scene.ambientLight = new Color(0.16, 0.18, 0.24);
+app.scene.environment.sky = new ConstantSky(new Color(0.16, 0.18, 0.24));
 
 // lightmap baking settings for the runtime bake, with enough resolution and filtering for the soft
 // shadow of the box to read as a gradient rather than a hard edge

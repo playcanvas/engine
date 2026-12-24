@@ -8,7 +8,6 @@ import {
     AppOptions,
     Asset,
     AssetListLoader,
-    Color,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -82,8 +81,6 @@ app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
 app.scene.background.blur = 0.4;
 app.scene.exposure = 0.3;
-
-app.scene.ambientLight = new Color(0.1, 0.1, 0.1);
 
 // Create an Entity with a camera component
 const camera = new Entity();

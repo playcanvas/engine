@@ -12,6 +12,14 @@ export default /* wgsl */`
         #endif
 
         uniform lightCube: array<vec3f, 6>;
+
+        // the sky of the scene environment
+        #ifdef AMBIENT_SKY
+            uniform skyboxIntensity: f32;
+            uniform cubeMapRotationMatrix: mat3x3f;
+            uniform textureBias: f32;
+            #include "ambientSkyPS"
+        #endif
     #endif
 
     #ifdef SOFT

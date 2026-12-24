@@ -2,6 +2,7 @@ import {
     AppBase,
     AppOptions,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -77,7 +78,7 @@ app.on('destroy', () => {
     window.removeEventListener('resize', resize);
 });
 
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 /**
  * @param {Color} color - The diffuse color.
  * @returns {StandardMaterial} The standard material.

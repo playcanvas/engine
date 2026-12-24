@@ -13,6 +13,7 @@ import {
     AppOptions,
     BoundingBox,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -161,7 +162,7 @@ light.addComponent('light', {
 light.setEulerAngles(-55, 0, 0);
 app.root.addChild(light);
 
-app.scene.ambientLight = new Color(0.4, 0.4, 0.4);
+app.scene.environment.sky = new ConstantSky(new Color(0.4, 0.4, 0.4));
 
 // camera looks at the needles from a 45 degree elevation
 const camera = new Entity('camera');

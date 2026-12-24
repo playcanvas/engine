@@ -7,6 +7,7 @@ import {
     AppOptions,
     CameraGizmo,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -62,7 +63,7 @@ app.setCanvasResolution(RESOLUTION_AUTO);
 app.start();
 
 // Scene settings
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 
 // Create entities
 const box = new Entity('box');

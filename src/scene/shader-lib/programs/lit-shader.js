@@ -16,7 +16,7 @@ import {
     lightTypeNames, lightShapeNames, spriteRenderModeNames, blendNames, lightFalloffNames,
     specularOcclusionNames, reflectionSrcNames, ambientSrcNames,
     ditherNames, DITHER_NONE,
-    AMBIENTSRC_SKY, REFLECTIONSRC_NONE
+    REFLECTIONSRC_NONE
 } from '../../constants.js';
 import { ChunkUtils } from '../chunk-utils.js';
 import { ShaderPass } from '../../shader-pass.js';
@@ -161,12 +161,13 @@ class LitShader {
         this.lighting = (options.lights.length > 0) || options.dirLightMapEnabled || options.clusteredLightingEnabled;
         Debug.assert(!this.lighting || hasFeature(device, FEATURE_LIGHTS), 'Lights, and lightmaps baked with the direction of lights, need featureLights, listed in AppOptions#features.');
         this.reflections = options.reflectionSource !== REFLECTIONSRC_NONE;
+
+        // the reflections are only used with specular or refraction
         this.needsNormal =
             this.lighting ||
-            this.reflections ||
             options.useRefraction ||
             options.useSpecular ||
-            options.ambientSource === AMBIENTSRC_SKY ||
+            options.ambientSky?.ambientUsesNormal ||
             options.useHeights ||
             options.enableGGXSpecular ||
             (options.clusteredLightingEnabled && !this.shadowPass) ||

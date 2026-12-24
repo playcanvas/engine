@@ -4,6 +4,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -90,7 +91,7 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 
 // Set the gravity for our rigid bodies
 app.systems.rigidbody.gravity.set(0, -9.81, 0);

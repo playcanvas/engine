@@ -52,6 +52,11 @@ class ConstantSky extends Sky {
     }
 
     /** @ignore */
+    get ambientUsesNormal() {
+        return false;
+    }
+
+    /** @ignore */
     get providesReflections() {
         return true;
     }

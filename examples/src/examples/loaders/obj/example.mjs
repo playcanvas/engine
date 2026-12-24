@@ -2,6 +2,7 @@ import {
     AppBase,
     AppOptions,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -58,7 +59,7 @@ app.on('destroy', () => {
     window.removeEventListener('resize', resize);
 });
 
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 
 // OBJ Parser is not enabled by default in engine. Add the parser to the model resource handler
 app.loader.getHandler('model').addParser(new ObjModelParser(app.graphicsDevice));

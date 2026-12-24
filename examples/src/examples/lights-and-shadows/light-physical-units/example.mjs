@@ -16,6 +16,7 @@ import {
     CULLFACE_NONE,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -105,8 +106,6 @@ app.start();
 
 // Dark gallery look: the environment only provides soft ambient light, and is not drawn
 const backgroundColor = new Color(0.02, 0.022, 0.03);
-app.scene.ambientLight.set(0.5, 0.55, 0.7);
-app.scene.ambientLuminance = 4000;
 
 // Fade the floor into the background
 app.scene.fog.type = FOG_EXP2;
@@ -190,8 +189,15 @@ data.set('script', {
 
 app.scene.physicalUnits = data.get('script.scene.physicalUnits');
 const sky = new ImageSky({ envLighting: assets.helipad.resource });
-app.scene.environment.sky = sky;
-app.scene.environment.luminance = data.get('script.sky.luminance');
+const ambientSky = new ConstantSky(new Color(0.5, 0.55, 0.7));
+
+// Lights the scene by the sky, or by an ambient color when it is disabled
+const applyEnvironment = () => {
+    const enabled = data.get('script.scene.sky');
+    app.scene.environment.sky = enabled ? sky : ambientSky;
+    app.scene.environment.luminance = enabled ? data.get('script.sky.luminance') : 4000;
+};
+applyEnvironment();
 
 const directionalLight = new Entity();
 directionalLight.addComponent('light', {
@@ -309,7 +315,7 @@ data.on('*:set', (/** @type {string} */ path, value) => {
     if (path === 'script.sun.luminance') {
         directionalLight.light.luminance = value;
     } else if (path === 'script.sky.luminance') {
-        app.scene.environment.luminance = value;
+        applyEnvironment();
     } else if (path === 'script.spot.luminance') {
         spotLight.light.luminance = value;
     } else if (path === 'script.spot.aperture') {
@@ -336,7 +342,7 @@ data.on('*:set', (/** @type {string} */ path, value) => {
     } else if (path === 'script.scene.physicalUnits') {
         app.scene.physicalUnits = value;
     } else if (path === 'script.scene.sky') {
-        app.scene.environment.sky = value ? sky : null;
+        applyEnvironment();
     }
 });
 

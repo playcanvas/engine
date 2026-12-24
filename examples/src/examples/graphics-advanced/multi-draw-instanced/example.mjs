@@ -92,7 +92,6 @@ app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
 app.scene.background.blur = 0.4;
 app.scene.exposure = 0.3;
-app.scene.ambientLight = new Color(0.1, 0.1, 0.1);
 
 // Camera
 const camera = new Entity();

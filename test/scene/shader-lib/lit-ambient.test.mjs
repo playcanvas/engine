@@ -119,6 +119,6 @@ describe('Lit shader ambient tint', function () {
         // than replacing the albedo of the ambient lighting as the removed legacy combine did
         const source = forwardShader(lit).definition.fshader;
         expect(source).to.match(/dDiffuseLight (\*= |= dDiffuseLight \* )litArgs_ambient;/);
-        expect(source).not.to.match(/\(dDiffuseLight - \S*light_globalAmbient\) \* albedo/);
+        expect(source).not.to.match(/\(dDiffuseLight - [^)]*\) \* albedo/);
     });
 });

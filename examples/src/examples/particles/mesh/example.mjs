@@ -117,9 +117,6 @@ app.scene.environment.intensity = 0.4;
 app.scene.background.sky = sky;
 app.scene.background.intensity = 0.4;
 
-// Mesh particles are not lit by the environment, only by the ambient light and directional lights
-app.scene.ambientLight = new Color(0.16, 0.12, 0.22);
-
 // Create an Entity with a camera component
 const cameraEntity = new Entity('Camera');
 cameraEntity.addComponent('camera', {

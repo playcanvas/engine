@@ -15,6 +15,7 @@ import {
     BLEND_NORMAL,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     Entity,
@@ -76,7 +77,7 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.ambientLight = new Color(0.4, 0.4, 0.4);
+app.scene.environment.sky = new ConstantSky(new Color(0.4, 0.4, 0.4));
 app.scene.lighting.shadowsEnabled = false;
 
 // a checkerboard backdrop, so anything showing through the spheres is obvious

@@ -327,11 +327,12 @@ describe('Environment', function () {
             scene.envAtlas = atlas;
             expect(environment.sky).to.equal(skyboxSky);
 
-            // removing one texture keeps the sky with the other, and removing both removes it
+            // removing one texture keeps the sky with the other, and removing both leaves the scene
+            // lit by its ambientLight
             scene.skybox = null;
             expect(environment.sky).to.equal(skyboxSky);
             scene.envAtlas = null;
-            expect(environment.sky).to.equal(null);
+            expect(environment.sky.color).to.equal(scene.ambientLight);
 
             // removing them leaves another sky alone
             scene.setSkybox([skybox, atlas]);

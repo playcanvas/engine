@@ -41,7 +41,7 @@ class ParticleMaterial extends Material {
     /** @ignore */
     getShaderVariant(params) {
 
-        const { device, objDefs } = params;
+        const { device, objDefs, scene } = params;
         const { emitter } = this;
 
         // the camera's fog and tonemapping arrive as defines which take precedence over the
@@ -50,8 +50,12 @@ class ParticleMaterial extends Material {
         if (!emitter.useFog) defines.set('FOG', 'NONE');
         if (!emitter.useTonemap) defines.set('TONEMAP', 'NONE');
 
+        // the sky lighting the particles, by its ambient light
+        const { sky } = scene.environment;
+
         const options = {
             defines,
+            ambientSky: emitter.lighting && sky?.providesAmbient ? sky : null,
             pass: SHADER_FORWARD,
             useCpu: this.emitter.useCpu,
             normal: emitter.lighting ? ((emitter.normalMap !== null) ? 2 : 1) : 0,

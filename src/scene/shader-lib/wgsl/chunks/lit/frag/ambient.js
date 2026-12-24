@@ -12,12 +12,6 @@ fn addAmbient(worldNormal: vec3f) {
 
     #endif
 
-    #if LIT_AMBIENT_SOURCE == CONSTANT
-
-        ambient = uniform.light_globalAmbient;
-
-    #endif
-
     dDiffuseLight += modifyAmbient(ambient, worldNormal);
 }
 `;

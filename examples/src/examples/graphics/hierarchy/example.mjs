@@ -2,6 +2,7 @@ import {
     AppBase,
     AppOptions,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -53,7 +54,7 @@ app.on('destroy', () => {
 
 app.start();
 
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 
 /**
  * helper function to create a primitive with shape type, position, scale

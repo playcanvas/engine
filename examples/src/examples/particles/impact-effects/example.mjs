@@ -148,9 +148,6 @@ app.scene.environment.sky = sky;
 app.scene.background.sky = sky;
 app.scene.exposure = 0.6;
 
-// mesh particles, such as the debris, are lit by the ambient light and directional lights only
-app.scene.ambientLight = new Color(0.25, 0.25, 0.28);
-
 // The environment of the room, projected onto its inside, from the center of which it was rendered
 const roomEnvironment = new Environment();
 roomEnvironment.sky = new ImageSky({ envLighting: assets.roomEnvAtlas.resource });

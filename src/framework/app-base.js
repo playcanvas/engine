@@ -1763,7 +1763,9 @@ class AppBase extends EventHandler {
      * gravity in the physics simulation. Must be a fixed size array with three number elements,
      * corresponding to each axis [ X, Y, Z ].
      * @param {object} settings.render - The rendering settings to be applied.
-     * @param {number[]} settings.render.global_ambient - The color of the scene's ambient light.
+     * @param {number[]} settings.render.global_ambient - The color of the scene's ambient light. Without
+     * a skybox, the sky of {@link Scene#environment} is set to a {@link ConstantSky} of this color, or
+     * to null when it is black.
      * Must be a fixed size array with three number elements, corresponding to each color channel
      * [ R, G, B ].
      * @param {string} settings.render.fog - The type of fog used by the scene. Can be:

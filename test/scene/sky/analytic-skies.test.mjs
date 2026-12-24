@@ -4,7 +4,7 @@ import { Color } from '../../../src/core/math/color.js';
 import { Entity } from '../../../src/framework/entity.js';
 import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL } from '../../../src/platform/graphics/constants.js';
 import {
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY, SKYTYPE_BOX
+    AMBIENTSRC_NONE, AMBIENTSRC_SKY, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY, SKYTYPE_BOX
 } from '../../../src/scene/constants.js';
 import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
 import { LitMaterial } from '../../../src/scene/materials/lit-material.js';
@@ -137,7 +137,7 @@ describe('Analytic skies', function () {
                     material.useEnvironment = false;
                 };
                 for (const options of [standardOptions(optOut), litMaterialOptions(optOut)]) {
-                    expect(options.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+                    expect(options.ambientSource).to.equal(AMBIENTSRC_NONE);
                     expect(options.reflectionSource).to.equal(REFLECTIONSRC_NONE);
                     expect(options.ambientSky).to.equal(null);
                     expect(options.reflectionSky).to.equal(null);
@@ -185,13 +185,48 @@ describe('Analytic skies', function () {
         expect(new Set(keys).size).to.equal(3);
     });
 
-    it('need the normal of a mesh lit by their ambient light alone', function () {
+    it('need the normal of a mesh lit by their ambient light alone, unless of a single color', function () {
         const options = new LitShaderOptions();
         options.clusteredLightingEnabled = false;
         options.reflectionSource = REFLECTIONSRC_NONE;
         expect(new LitShader(app.graphicsDevice, options).needsNormal).to.equal(false);
         options.ambientSource = AMBIENTSRC_SKY;
+        for (const [name, { create }] of Object.entries(skies)) {
+            options.ambientSky = create();
+            expect(new LitShader(app.graphicsDevice, options).needsNormal, name).to.equal(name !== 'ConstantSky');
+        }
+
+        // the sky is also set as the reflections of materials without specular, which do not use it
+        options.ambientSky = options.reflectionSky = new ConstantSky();
+        options.reflectionSource = REFLECTIONSRC_SKY;
+        expect(new LitShader(app.graphicsDevice, options).needsNormal).to.equal(false);
+        options.useSpecular = true;
         expect(new LitShader(app.graphicsDevice, options).needsNormal).to.equal(true);
+    });
+
+    it('update the shaders of materials without lighting, unless they do not use the environment', function () {
+        const [lit, unlit] = [true, false].map((useEnvironment) => {
+            const material = new StandardMaterial();
+            material.useLighting = false;
+            material.useEnvironment = useEnvironment;
+            const box = new Entity();
+            box.addComponent('render', { type: 'box', material });
+            box.setPosition(0, 0, -5);
+            app.root.addChild(box);
+            return box.render.meshInstances[0];
+        });
+        const source = (meshInstance) => {
+            const shaders = Array.from(meshInstance._shaderCache.values()).map(({ shader }) => shader);
+            return shaders.map(({ definition }) => definition.fshader).join('');
+        };
+        app.render();
+        expect(source(lit)).to.contain('combineColor').and.to.not.contain('scene_constant');
+        const unlitSource = source(unlit);
+
+        app.scene.environment.sky = new ConstantSky();
+        app.render();
+        expect(source(lit)).to.contain('scene_constant');
+        expect(source(unlit)).to.equal(unlitSource).and.to.contain('combineColor');
     });
 
     describe('colors', function () {

@@ -22,6 +22,7 @@ import {
     BoxGeometry,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -171,7 +172,7 @@ app.scene.lighting.areaLightDiskEnabled = false;
 app.scene.lighting.areaLightSphereEnabled = false;
 
 // A dark space, the floor fading into the distance
-app.scene.ambientLight = new Color(0.01, 0.01, 0.012);
+app.scene.environment.sky = new ConstantSky(new Color(0.01, 0.01, 0.012));
 app.scene.fog.type = FOG_LINEAR;
 app.scene.fog.color = Color.BLACK;
 app.scene.fog.start = 8;

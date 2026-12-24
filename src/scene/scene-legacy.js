@@ -1,5 +1,7 @@
 import { Debug } from '../core/debug.js';
+import { Color } from '../core/math/color.js';
 import { skyReplacement } from './scene-legacy-hints.js';
+import { ConstantSky } from './sky/constant-sky.js';
 import { LegacyImageSky } from './sky/legacy-image-sky.js';
 import { ENVATLAS_LEVELS } from './sky/sky.js';
 import { assignSkyboxSky, setSkyboxTextures } from './sky/skybox-sky.js';
@@ -26,6 +28,11 @@ class LegacySky extends LegacyImageSky {
      * Whether the sky is drawn, see {@link SkySettings#enabled}.
      */
     enabled = true;
+
+    /**
+     * The sky lighting the scene while there is no skybox, of the ambientLight color of the scene.
+     */
+    ambientSky = new ConstantSky(Color.BLACK);
 
     get visible() {
         return this.enabled && super.visible;
@@ -72,6 +79,21 @@ const accessors = {
             scene.background.highlightMultiplier = value;
         }
     },
+    ambientLight: {
+        get: scene => scene._skyboxSky.ambientSky.color,
+        set: (scene, value) => {
+            scene._skyboxSky.ambientSky.color = value;
+        }
+    },
+    ambientLuminance: {
+        get: scene => scene.environment.luminance,
+        set: (scene, value) => {
+            // the luminance is that of the skybox when there is one
+            if (scene.environment.sky === scene._skyboxSky.ambientSky) {
+                scene.environment.luminance = value;
+            }
+        }
+    },
     sky: {
         get: scene => scene._sky
     }
@@ -79,7 +101,7 @@ const accessors = {
 
 /**
  * Defines the sky API of engine V2 on a scene: the envAtlas, skybox and sky properties, those
- * starting with `skybox`, and setSkybox.
+ * starting with `skybox` and `ambient`, and setSkybox.
  *
  * @param {Scene} scene - The scene.
  * @ignore
@@ -87,7 +109,8 @@ const accessors = {
 const installLegacySky = (scene) => {
     const sky = new LegacySky();
     scene._skyboxSky = sky;
-    scene._sky = new SkySettings(scene.background, sky);
+    scene._sky = new SkySettings(scene, sky);
+    scene.environment.sky = sky.ambientSky;
 
     // on the scene itself, so that the scenes of other applications are left alone
     for (const name in accessors) {

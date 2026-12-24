@@ -10,6 +10,14 @@ export default /* glsl */`
         #endif
 
         uniform vec3 lightCube[6];
+
+        // the sky of the scene environment
+        #ifdef AMBIENT_SKY
+            uniform float skyboxIntensity;
+            uniform mat3 cubeMapRotationMatrix;
+            uniform float textureBias;
+            #include "ambientSkyPS"
+        #endif
     #endif
 
     #ifdef SOFT

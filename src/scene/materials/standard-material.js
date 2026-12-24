@@ -611,7 +611,7 @@ const isBlack = (color) => {
  * @property {boolean} useLighting Apply lighting
  * @property {boolean} useEnvironment Apply the environment lighting, of the {@link environment} of
  * the material and of {@link Scene#environment}. Without it, the material is lit by
- * {@link Scene#ambientLight}, and reflects only its {@link planarReflectionMap}. Defaults to true.
+ * lights only, and reflects only its {@link planarReflectionMap}. Defaults to true.
  * @property {boolean} useTonemap Apply tonemapping (as configured via
  * {@link CameraComponent#toneMapping}). Defaults to true.
  * @property {boolean} pixelSnap Align vertices to pixel coordinates when rendering. Useful for

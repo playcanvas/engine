@@ -17,6 +17,7 @@ import {
     BUFFER_STATIC,
     BoxGeometry,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -74,7 +75,7 @@ app.on('destroy', () => {
 
 app.start();
 
-app.scene.ambientLight = new Color(0.3, 0.3, 0.3);
+app.scene.environment.sky = new ConstantSky(new Color(0.3, 0.3, 0.3));
 
 // the atlas: a 4x2 grid of colored cells, cell N showing the digit N
 const columns = 4;

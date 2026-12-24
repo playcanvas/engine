@@ -5,7 +5,7 @@ import {
     SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL, UNIFORMTYPE_TEXTURE2D
 } from '../../../src/platform/graphics/constants.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
-import { AMBIENTSRC_CONSTANT, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY } from '../../../src/scene/constants.js';
+import { AMBIENTSRC_NONE, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY } from '../../../src/scene/constants.js';
 import { LitMaterialOptionsBuilder } from '../../../src/scene/materials/lit-material-options-builder.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { Sky } from '../../../src/scene/sky/sky.js';
@@ -118,7 +118,7 @@ describe('SphereMapSky', function () {
         let lit = build();
         expect(lit.reflectionSource).to.equal(REFLECTIONSRC_SKY);
         expect(lit.reflectionSky).to.equal(sky);
-        expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+        expect(lit.ambientSource).to.equal(AMBIENTSRC_NONE);
         expect(lit.ambientSky).to.equal(null);
 
         sky.texture = null;

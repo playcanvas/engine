@@ -14,6 +14,7 @@ import {
     AppOptions,
     BUFFER_GPUDYNAMIC,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -77,7 +78,7 @@ app.on('destroy', () => {
     window.removeEventListener('resize', resize);
 });
 
-app.scene.ambientLight = new Color(0.12, 0.13, 0.18);
+app.scene.environment.sky = new ConstantSky(new Color(0.12, 0.13, 0.18));
 
 // Create main camera, with orbit controls
 const camera = new Entity();

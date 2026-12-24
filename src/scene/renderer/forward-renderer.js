@@ -121,7 +121,6 @@ class ForwardRenderer extends Renderer {
         this.fogEndId = scope.resolve('fog_end');
         this.fogDensityId = scope.resolve('fog_density');
 
-        this.ambientId = scope.resolve('light_globalAmbient');
         this.skyboxIntensityId = scope.resolve('skyboxIntensity');
         this.cubeMapRotationMatrixId = scope.resolve('cubeMapRotationMatrix');
         this.environmentBoxMatrixId = scope.resolve('environmentBoxMatrix');
@@ -146,7 +145,6 @@ class ForwardRenderer extends Renderer {
         this.meshInstanceIdId = scope.resolve('meshInstanceId');
 
         this.fogColor = new Float32Array(3);
-        this.ambientColor = new Float32Array(3);
         this._environmentBoxMatrix = new Mat4();
         this._environmentBoxCenter = new Float32Array(3);
 
@@ -165,21 +163,6 @@ class ForwardRenderer extends Renderer {
      * @param {Scene} scene - The scene.
      */
     dispatchGlobalLights(scene) {
-        const ambientUniform = this.ambientColor;
-
-        // color in linear space
-        tmpColor.linear(scene.ambientLight);
-        ambientUniform[0] = tmpColor.r;
-        ambientUniform[1] = tmpColor.g;
-        ambientUniform[2] = tmpColor.b;
-
-        if (scene.physicalUnits) {
-            for (let i = 0; i < 3; i++) {
-                ambientUniform[i] *= scene.ambientLuminance;
-            }
-        }
-        this.ambientId.setValue(ambientUniform);
-
         const { environment } = scene;
         this.skyboxIntensityId.setValue(scene.physicalUnits ? environment.luminance : environment.intensity);
         this.cubeMapRotationMatrixId.setValue(environment.rotationMatrix.data);
@@ -551,7 +534,7 @@ class ForwardRenderer extends Renderer {
 
             // set up layer uniforms
             if (layer.requiresLightCube) {
-                this.lightCube.update(scene.ambientLight, layer._lights);
+                this.lightCube.update(layer._lights);
                 this.constantLightCube.setValue(this.lightCube.colors);
             }
 

@@ -1,7 +1,7 @@
 // backend shader implementation code which executes after the front end code.
 export default /* wgsl */`
 
-#ifdef LIT_NEEDS_NORMAL
+#if defined(LIT_NEEDS_NORMAL) || defined(LIT_ENVIRONMENT_SKY)
     #include "cubeMapRotatePS"
     #include "cubeMapProjectPS"
     #include "envProcPS"

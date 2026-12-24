@@ -18,6 +18,7 @@ import {
     AssetListLoader,
     CameraFrame,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -119,8 +120,8 @@ app.scene.lighting.shadowAtlasResolution = 4096;
 app.scene.lighting.cookieAtlasResolution = 2048;
 app.scene.lighting.cookiesEnabled = true;
 
-// no environment lighting, the sphere is lit by the local lights alone
-app.scene.ambientLight = new Color(0.02, 0.022, 0.03);
+// only a little ambient light, the sphere is lit by the local lights
+app.scene.environment.sky = new ConstantSky(new Color(0.02, 0.022, 0.03));
 
 // The carbon 60 sphere, a cage of hexagons and pentagons the light shines through. The model is
 // roughly 52 units in radius, so it is scaled to the size the scene is built around.

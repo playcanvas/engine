@@ -7,7 +7,7 @@ import { Vec3 } from '../../../src/core/math/vec3.js';
 import { BoundingBox } from '../../../src/core/shape/bounding-box.js';
 import { CameraShaderParams } from '../../../src/scene/camera-shader-params.js';
 import {
-    AMBIENTSRC_CONSTANT, AMBIENTSRC_SKY, CUBEPROJ_BOX, CUBEPROJ_NONE, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY,
+    AMBIENTSRC_NONE, AMBIENTSRC_SKY, CUBEPROJ_BOX, CUBEPROJ_NONE, REFLECTIONSRC_NONE, REFLECTIONSRC_SKY,
     SHADER_FORWARD
 } from '../../../src/scene/constants.js';
 import { LightList } from '../../../src/scene/lighting/light-list.js';
@@ -175,7 +175,7 @@ describe('Environment properties of engine V2', function () {
                 const lit = build(material);
                 expect(lit.reflectionSource, name).to.equal(REFLECTIONSRC_SKY);
                 expect(lit.useSceneReflections, name).to.equal(false);
-                expect(lit.ambientSource, name).to.equal(AMBIENTSRC_CONSTANT);
+                expect(lit.ambientSource, name).to.equal(AMBIENTSRC_NONE);
             }
         });
 
@@ -220,13 +220,27 @@ describe('Environment properties of engine V2', function () {
             expect(value(material, 'material_sh[0]') ?? value(material, 'material_sh')).to.not.equal(undefined);
         });
 
+        it('keep the ambient color of the scene with a cubemap or a sphere map', function () {
+            const ambientSky = new ConstantSky();
+            scene.environment.sky = ambientSky;
+            for (const name of ['cubeMap', 'sphereMap']) {
+                material[name] = texture();
+                const options = build(material);
+                expect(options.ambientSky, name).to.equal(ambientSky);
+                expect(options.useSceneAmbient, name).to.equal(true);
+                expect(options.reflectionSky, name).to.equal(material.environment.sky);
+                material[name] = null;
+            }
+            scene.environment.sky = sceneSky;
+        });
+
         it('turn off only the scene environment with useSkybox', function () {
             material.useSkybox = false;
             expect(material.useSkybox).to.equal(false);
             expect(material.useEnvironment).to.equal(false);
             let lit = build(material);
             expect(lit.reflectionSource).to.equal(REFLECTIONSRC_NONE);
-            expect(lit.ambientSource).to.equal(AMBIENTSRC_CONSTANT);
+            expect(lit.ambientSource).to.equal(AMBIENTSRC_NONE);
 
             // the own environment is used, without what the scene would add
             material.ambientSH = new Float32Array(27);

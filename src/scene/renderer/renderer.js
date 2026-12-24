@@ -908,7 +908,6 @@ class Renderer {
                 new UniformFormat('blueNoiseJitter', UNIFORMTYPE_VEC4),
                 new UniformFormat('exposure', UNIFORMTYPE_FLOAT),
                 new UniformFormat('view_index', UNIFORMTYPE_UINT),
-                new UniformFormat('light_globalAmbient', UNIFORMTYPE_VEC3),
                 new UniformFormat('textureBias', UNIFORMTYPE_FLOAT),
                 new UniformFormat('projectionFlipY', UNIFORMTYPE_FLOAT),
                 new UniformFormat('tbnBasis', UNIFORMTYPE_FLOAT),
@@ -1396,8 +1395,10 @@ class Renderer {
                     if (mat.getShaderVariant !== Material.prototype.getShaderVariant) {
 
                         if (onlyLitShaders) {
-                            // skip materials not using lighting
-                            if (!mat.useLighting || (mat.emitter && !mat.emitter.lighting)) {
+                            // skip materials lit by neither the lights nor the environment, and
+                            // particles which are not lit
+                            const lit = mat.emitter ? mat.emitter.lighting : (mat.useLighting || mat.useEnvironment);
+                            if (!lit) {
                                 continue;
                             }
                         }

@@ -8,6 +8,7 @@ import {
     AppBase,
     AppOptions,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     Entity,
     FILLMODE_FILL_WINDOW,
@@ -191,7 +192,7 @@ const palette = [
     new Color(0.51, 0.47, 0.68)
 ];
 const accent = new Color(0.96, 0.66, 0.39);
-app.scene.ambientLight = new Color(0.2, 0.24, 0.3);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.24, 0.3));
 
 const light = new Entity('Key light');
 light.addComponent('light', {

@@ -4,6 +4,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     ELEMENTTYPE_TEXT,
     Entity,
@@ -98,7 +99,7 @@ await new Promise((resolve) => {
 
 app.start();
 
-app.scene.ambientLight = new Color(0.2, 0.2, 0.2);
+app.scene.environment.sky = new ConstantSky(new Color(0.2, 0.2, 0.2));
 
 /**
  * @param {Color} color - The color.

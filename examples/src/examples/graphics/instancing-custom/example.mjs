@@ -88,9 +88,6 @@ app.scene.background.sky = sky;
 app.scene.background.blur = 0.4;
 app.scene.exposure = 0.8;
 
-// Set up some general scene rendering properties
-app.scene.ambientLight = new Color(0.1, 0.1, 0.1);
-
 // Create an Entity with a camera component
 const camera = new Entity();
 camera.addComponent('camera', {

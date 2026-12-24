@@ -10,6 +10,7 @@ import {
     Asset,
     AssetListLoader,
     Color,
+    ConstantSky,
     DEVICETYPE_NULL,
     ELEMENTTYPE_IMAGE,
     ELEMENTTYPE_TEXT,
@@ -111,7 +112,7 @@ const createBox = (name, color, position, size) => {
 };
 
 // The hangar: a floor, and a wall with an opening that the door slides up into
-app.scene.ambientLight = new Color(0.25, 0.27, 0.32);
+app.scene.environment.sky = new ConstantSky(new Color(0.25, 0.27, 0.32));
 createBox('floor', [0.2, 0.22, 0.26], [0, -0.05, 0], [20, 0.1, 16]);
 createBox('back wall', [0.5, 0.42, 0.35], [0, 3, -6], [20, 6, 0.2]);
 createBox('wall left', [0.32, 0.34, 0.4], [-5.2, 3, -0.2], [8, 6, 0.4]);
