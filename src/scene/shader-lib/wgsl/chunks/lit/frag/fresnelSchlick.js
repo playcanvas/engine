@@ -18,9 +18,10 @@ fn getFresnel(
     let fresnel: f32 = pow5(1.0 - saturate(cosTheta));
     let glossSq: f32 = gloss * gloss;
 
-    // Scale gloss contribution by specularity intensity to ensure F90 approaches 0 when F0 is 0
-    let specIntensity: f32 = max(specularity.r, max(specularity.g, specularity.b));
-    let ret: vec3f = specularity + (max(vec3f(glossSq * specIntensity), specularity) - specularity) * fresnel;
+    // F90 is gloss squared for any F0 above about 0.02 (every real dielectric), and falls to
+    // 0 as F0 goes to 0 so that a black specular map gives no reflection (Filament's F90)
+    let f90: f32 = glossSq * saturate(dot(specularity, vec3f(50.0 * 0.33)));
+    let ret: vec3f = specularity + (max(vec3f(f90), specularity) - specularity) * fresnel;
 
     #if defined(LIT_IRIDESCENCE)
         return mix(ret, iridescenceFresnel, iridescenceIntensity);
