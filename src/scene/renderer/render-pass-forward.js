@@ -1,4 +1,5 @@
 import { TRACEID_RENDER_PASS_DETAIL } from '../../core/constants.js';
+import { Color } from '../../core/math/color.js';
 import { Debug } from '../../core/debug.js';
 import { now } from '../../core/time.js';
 import { Tracing } from '../../core/tracing.js';
@@ -7,7 +8,7 @@ import { RenderPass } from '../../platform/graphics/render-pass.js';
 import { SceneDepthMapHandle } from '../../platform/graphics/scene-depth-map-handle.js';
 import { Layer } from '../layer.js';
 import { LayerRenderStep } from './layer-render-step.js';
-import { EVENT_POSTRENDER, EVENT_POSTRENDER_LAYER, EVENT_PRERENDER, EVENT_PRERENDER_LAYER, SCENETEXTURE_DEPTH, SHADER_FORWARD, sceneTextureUniformNames } from '../constants.js';
+import { EVENT_POSTRENDER, EVENT_POSTRENDER_LAYER, EVENT_PRERENDER, EVENT_PRERENDER_LAYER, GAMMA_NONE, SCENETEXTURE_DEPTH, SHADER_FORWARD, sceneTextureUniformNames } from '../constants.js';
 
 /**
  * @import { CameraComponent } from '../../framework/components/camera/component.js'
@@ -19,6 +20,9 @@ import { EVENT_POSTRENDER, EVENT_POSTRENDER_LAYER, EVENT_PRERENDER, EVENT_PREREN
  * @import { Renderer } from './renderer.js'
  * @import { Scene } from '../scene.js'
  */
+
+// the linear clear color of a pass rendering linear values, see RenderPassForward#clearColorFor
+const _linearClearColor = new Color();
 
 /**
  * A render pass rendering layers of the scene with a single camera. The engine renders the scene
@@ -368,16 +372,36 @@ class RenderPassForward extends RenderPass {
             // render target clears to the color the camera specifies for it.
             const clearColor = fullSizeClearRect && step.clearColor;
             if (this.sceneTextures?.length) {
-                this.setClearColor(clearColor ? camera.clearColor : undefined, 0);
+                this.setClearColor(clearColor ? this.clearColorFor(camera.clearColor, 0) : undefined, 0);
             } else {
                 const count = this.colorArrayOps.length;
                 for (let i = 0; i < count; i++) {
-                    this.setClearColor(clearColor ? camera.getClearColor(i) : undefined, i);
+                    this.setClearColor(clearColor ? this.clearColorFor(camera.getClearColor(i), i) : undefined, i);
                 }
             }
             this.setClearDepth(fullSizeClearRect && step.clearDepth && !this.noDepthClear ? camera.clearDepth : undefined);
             this.setClearStencil(fullSizeClearRect && step.clearStencil ? camera.clearStencil : undefined);
         }
+    }
+
+    /**
+     * The value a color attachment is cleared to for the camera's clear color, which is in sRGB space.
+     * A pass rendering linear values ({@link GAMMA_NONE}, as the scene passes of a camera frame do)
+     * into an attachment which does not encode them clears it to the linear value, so that the color
+     * shows as set once the frame is encoded for display. An attachment of an sRGB format encodes
+     * what it stores, which the linear clear value of the render pass already accounts for.
+     *
+     * @param {Color} color - The camera's clear color.
+     * @param {number} index - The index of the color attachment.
+     * @returns {Color} The color to clear the attachment to.
+     * @private
+     */
+    clearColorFor(color, index) {
+        const renderTarget = this.renderTarget ?? this.device.backBuffer;
+        if (this.gammaCorrection === GAMMA_NONE && !renderTarget?.isColorBufferSrgb(index)) {
+            return _linearClearColor.linear(color);
+        }
+        return color;
     }
 
     frameUpdate() {
