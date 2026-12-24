@@ -1,4 +1,4 @@
-import { Debug } from '../core/debug.js';
+import { Debug, DebugHelper } from '../core/debug.js';
 import { RefCountedObject } from '../core/ref-counted-object.js';
 import { Vec3 } from '../core/math/vec3.js';
 import { BoundingBox } from '../core/shape/bounding-box.js';
@@ -128,6 +128,22 @@ class GeometryVertexStream {
  * {@link BoxGeometry} in one call. Meshes are reference counted: every {@link MeshInstance} holds
  * a reference to its mesh, so call {@link destroy} on a mesh you created only once no instance
  * uses it.
+ *
+ * A {@link MeshInstance} that releases the last reference to its mesh destroys the mesh, for
+ * example when the entity whose render component holds the instance is destroyed. Code that keeps
+ * a mesh to use again later, such as a pool or a cache of meshes, must hold its own reference:
+ *
+ * ```javascript
+ * // keep the mesh alive while it is in the pool
+ * mesh.incRefCount();
+ * pool.push(mesh);
+ *
+ * // when the pool releases the mesh, destroy it once nothing else uses it
+ * mesh.decRefCount();
+ * if (mesh.refCount < 1) {
+ *     mesh.destroy();
+ * }
+ * ```
  *
  * ## Mesh APIs
  * There are two ways a mesh can be generated or updated.
@@ -431,9 +447,14 @@ class Mesh extends RefCountedObject {
 
     /**
      * Destroys the {@link VertexBuffer} and {@link IndexBuffer}s associated with the mesh. This is
-     * normally called by {@link Model#destroy} and does not need to be called manually.
+     * normally called by {@link Model#destroy} and does not need to be called manually. A
+     * {@link MeshInstance} also calls it when it releases the last reference to the mesh, see
+     * {@link RefCountedObject#incRefCount} to keep the mesh alive.
      */
     destroy() {
+
+        // lets debug builds report a destroyed mesh given to a mesh instance
+        DebugHelper.setDestroyed(this);
 
         const morph = this.morph;
         if (morph) {
