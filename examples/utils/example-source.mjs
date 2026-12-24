@@ -154,7 +154,8 @@ export const stripConfig = (source) => {
  * @property {boolean} [WEBGL_DISABLED] - If webgl is disabled.
  * @property {'webgpu' | 'webgl2'} [PREFERRED_DEVICE] - First-time default graphics device when
  * the user has no stored preference (no localStorage entry, no URL state). Ignored once the user
- * has explicitly picked a device — their choice always wins. Defaults to 'webgl2' when unset.
+ * has explicitly picked a device — their choice always wins. Defaults to the device of the category
+ * in `src/app/category-defaults.mjs`, or to 'webgl2'.
  */
 
 /**

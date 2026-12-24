@@ -36,6 +36,7 @@ const validDeviceType = value => (value && deviceTypeNames[value] ? value : unde
 
 /**
  * @typedef {object} Props
+ * @property {string} defaultDevice - The device type the example uses until the user picks one.
  * @property {Function} onSelect - On select handler.
  */
 
@@ -109,7 +110,7 @@ class DeviceSelector extends TypedComponent {
         return validDeviceType(window.preferredGraphicsDevice) ??
             validDeviceType(readState().device) ??
             validDeviceType(localStorage.getItem('preferredGraphicsDevice')) ??
-            DEVICETYPE_WEBGL2;
+            this.props.defaultDevice;
     }
 
     /**

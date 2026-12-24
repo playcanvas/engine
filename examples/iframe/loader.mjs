@@ -229,7 +229,8 @@ class ExampleLoader {
                 showDeviceSelector: !this._config.NO_DEVICE_SELECTOR,
                 showMiniStats: !this._config.NO_MINISTATS,
                 showInspector: !this._config.NO_INSPECTOR,
-                hideCredits: !!this._config.CREDITS_HIDDEN
+                hideCredits: !!this._config.CREDITS_HIDDEN,
+                defaultDevice: this._config.PREFERRED_DEVICE ?? 'webgl2'
             });
         }
 

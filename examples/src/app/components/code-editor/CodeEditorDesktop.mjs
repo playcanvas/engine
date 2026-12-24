@@ -1,8 +1,10 @@
 import MonacoEditor, { loader } from '@monaco-editor/react';
 import { Button, Container, Panel } from '@playcanvas/pcui/react';
+import { useParams } from 'react-router-dom';
 
 import { CodeEditorBase, getShowMinimap } from './CodeEditorBase.mjs';
 import { getFirstExample } from '../../categories.mjs';
+import { categoryDefaults } from '../../category-defaults.mjs';
 import { downloadExampleProject } from '../../download-project.mjs';
 import { iframe } from '../../iframe.mjs';
 import { jsx } from '../../jsx.mjs';
@@ -101,12 +103,19 @@ let monacoEditor;
  * @typedef {Record<string, any>} Props
  */
 
-class CodeEditorDesktop extends CodeEditorBase {
-    _codePaneCollapsed = (() => {
-        const value = readState().ui?.codePaneCollapsed;
-        return typeof value === 'boolean' ? value : localStorage.getItem('codePaneCollapsed') === 'true';
-    })();
+/**
+ * @param {string} category - Category name.
+ * @returns {boolean} Whether the examples of the category open with the code pane collapsed.
+ */
+const opensCollapsed = category => !!categoryDefaults[category]?.codeCollapsed;
 
+/**
+ * @param {string} category - Category name.
+ * @returns {boolean} Whether the code pane is collapsed as an example of the category opens.
+ */
+const getCodePaneCollapsed = category => opensCollapsed(category) || localStorage.getItem('codePaneCollapsed') === 'true';
+
+class CodeEditorDesktop extends CodeEditorBase {
     /** @type {string[]} */
     _decorators = [];
 
@@ -127,6 +136,10 @@ class CodeEditorDesktop extends CodeEditorBase {
      */
     constructor(props) {
         super(props);
+        this.state = {
+            ...this.state,
+            codePaneCollapsed: readState().ui?.codePaneCollapsed ?? getCodePaneCollapsed(props.category)
+        };
         this._handleExampleHotReload = this._handleExampleHotReload.bind(this);
         this._handleExampleError = this._handleExampleError.bind(this);
         this._handleRequestedFiles = this._handleRequestedFiles.bind(this);
@@ -269,6 +282,13 @@ class CodeEditorDesktop extends CodeEditorBase {
      * @param {State} prevState - Previous state.
      */
     componentDidUpdate(prevProps, prevState) {
+        const { category, example } = this.props;
+        if (prevProps.category !== category || prevProps.example !== example) {
+            // between other examples the pane stays the way it is
+            if (opensCollapsed(category) || opensCollapsed(prevProps.category)) {
+                this._setCodePaneCollapsed(getCodePaneCollapsed(category));
+            }
+        }
         if (prevState.files !== this.state.files) {
             this._syncModels();
             this._loadScripts();
@@ -277,6 +297,14 @@ class CodeEditorDesktop extends CodeEditorBase {
                 this.mergeState({ selectedScript: null });
             }
         }
+    }
+
+    /**
+     * @param {boolean} codePaneCollapsed - Whether to collapse the code pane.
+     */
+    _setCodePaneCollapsed(codePaneCollapsed) {
+        this.mergeState({ codePaneCollapsed });
+        patchState({ ui: { codePaneCollapsed } });
     }
 
     // give every inactive script file its own model so sibling imports resolve before its tab is
@@ -503,11 +531,12 @@ class CodeEditorDesktop extends CodeEditorBase {
             return;
         }
         panelToggleDiv.addEventListener('click', () => {
-            codePane.classList.toggle('collapsed');
-            const collapsed = codePane.classList.contains('collapsed');
-            this._codePaneCollapsed = collapsed;
-            localStorage.setItem('codePaneCollapsed', collapsed ? 'true' : 'false');
-            patchState({ ui: { codePaneCollapsed: collapsed } });
+            const collapsed = !this.state.codePaneCollapsed;
+            this._setCodePaneCollapsed(collapsed);
+            // opening the code of a demo is about that demo only
+            if (!opensCollapsed(this.props.category)) {
+                localStorage.setItem('codePaneCollapsed', collapsed ? 'true' : 'false');
+            }
         });
         // register Monaco commands (you can access them by pressing f1)
         // Toggling minimap is only six key strokes: F1 mini enter (even "F1 mi enter" works)
@@ -634,7 +663,7 @@ class CodeEditorDesktop extends CodeEditorBase {
             iframe.fire('resize');
             this._refreshDecorators();
         }, 50);
-        const { files, selectedFile, selectedScript, showMinimap } = this.state;
+        const { files, selectedFile, selectedScript, showMinimap, codePaneCollapsed } = this.state;
         const language = FILE_TYPE_LANGUAGES[(selectedScript ?? selectedFile).split('.').pop() || 'text'];
         // a script tab shows its fetched model as is: with no value the wrapper keeps the model's
         // content instead of overwriting it
@@ -681,7 +710,7 @@ class CodeEditorDesktop extends CodeEditorBase {
                 headerText: 'Code',
                 headerSize: 44,
                 id: 'codePane',
-                class: this._codePaneCollapsed ? 'collapsed' : undefined,
+                class: codePaneCollapsed ? 'collapsed' : undefined,
                 resizable: 'left',
                 resizeMax: 2000
             },
@@ -754,4 +783,13 @@ class CodeEditorDesktop extends CodeEditorBase {
     }
 }
 
-export { CodeEditorDesktop };
+/**
+ * @param {Omit<Props, 'category'|'example'>} props - Component properties.
+ * @returns {ReactElement} The code pane of the example in the route.
+ */
+function CodeEditorDesktopWithRouter(props) {
+    const { category = '', example = getFirstExample(category) } = useParams();
+    return jsx(CodeEditorDesktop, { ...props, category, example });
+}
+
+export { CodeEditorDesktopWithRouter as CodeEditorDesktop };

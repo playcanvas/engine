@@ -2,8 +2,6 @@
 //
 // Drive a jet buggy through the dunes of the Sahara at sunset. The sand gives way under the wheels, holds their
 // tracks and flies off them. Left alone, the car drives on its own.
-//
-// @flag PREFERRED_DEVICE=webgpu
 
 import {
     AppBase,
