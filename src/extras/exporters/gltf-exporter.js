@@ -23,6 +23,7 @@ import { StandardMaterial } from '../../scene/materials/standard-material.js';
 import { BLEND_NONE, BLEND_NORMAL, PROJECTION_ORTHOGRAPHIC } from '../../scene/constants.js';
 
 /**
+ * @import { Asset } from '../../framework/asset/asset.js'
  * @import { Entity } from '../../framework/entity.js'
  * @import { Texture } from '../../platform/graphics/texture.js'
  */
@@ -1007,24 +1008,76 @@ class GltfExporter extends CoreExporter {
         }
     }
 
-    convertTextures(srcTextures, options) {
+    /**
+     * Converts the textures to images: the original PNG or JPEG file of a texture asset when
+     * available, else a canvas.
+     *
+     * @param {Array<Texture|ChannelCopy>} srcTextures - The textures.
+     * @param {object} options - The options of the export.
+     * @param {Entity} [root] - The root of the exported entities, whose application holds the texture
+     * assets.
+     * @returns {Promise<HTMLCanvasElement|{ data: ArrayBuffer, mimeType: string }|undefined>[]} The
+     * images.
+     * @private
+     */
+    convertTextures(srcTextures, options, root) {
 
         const textureOptions = {
             maxTextureSize: options.maxTextureSize
         };
 
-        const promises = [];
-        srcTextures.forEach((srcTexture) => {
-            const promise = srcTexture instanceof ChannelCopy ?
-                this.channelCopyToCanvas(srcTexture, textureOptions) :
-                this.textureToCanvas(srcTexture, textureOptions);
-            promise.then((canvas) => {
-                // eslint-disable-next-line no-promise-executor-return
-                return new Promise(resolve => resolve(canvas));
-            });
-            promises.push(promise);
+        // the texture assets of the textures, by texture, from the application of the entities
+        const assets = /** @type {any} */ (root)?._app?.assets;
+        const textureAssets = new Map();
+        assets?.filter(asset => asset.type === 'texture' && asset.resource).forEach((asset) => {
+            textureAssets.set(asset.resource, asset);
         });
-        return promises;
+
+        return srcTextures.map((srcTexture) => {
+            if (srcTexture instanceof ChannelCopy) {
+                return this.channelCopyToCanvas(srcTexture, textureOptions);
+            }
+            return this.getOriginalImage(srcTexture, textureAssets.get(srcTexture), textureOptions)
+            .then(image => image ?? this.textureToCanvas(srcTexture, textureOptions));
+        });
+    }
+
+    /**
+     * Gets the original PNG or JPEG file a texture asset was loaded from, to embed it as it is:
+     * lossless, and smaller than encoding the texture again. Only while the texture holds the image
+     * it was loaded with, in its CPU copy, and is not resized by the maximum texture size, else
+     * null: also when the file cannot be loaded again.
+     *
+     * @param {Texture} texture - The texture.
+     * @param {Asset|undefined} asset - The texture asset of the texture.
+     * @param {object} options - The texture options.
+     * @param {number} [options.maxTextureSize] - The maximum size of the texture.
+     * @returns {Promise<{ data: ArrayBuffer, mimeType: string }|null>} The file and its type, or null.
+     * @private
+     */
+    getOriginalImage(texture, asset, options) {
+        const url = asset?.getFileUrl();
+
+        // a texture written with other data since it was loaded no longer shows its file, nor does
+        // one downsampled when loaded, which holds a canvas, and one without a CPU copy can't tell
+        const source = texture.getSource();
+        const loadedImage = (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap) ||
+            (typeof HTMLImageElement !== 'undefined' && source instanceof HTMLImageElement);
+
+        const { width, height } = this.calcTextureSize(texture.width, texture.height, options.maxTextureSize);
+        if (!url || !loadedImage || width !== texture.width || height !== texture.height || typeof fetch === 'undefined') {
+            return Promise.resolve(null);
+        }
+
+        return fetch(url)
+        .then(response => (response.ok ? response.arrayBuffer() : null))
+        .then((data) => {
+            // the type of the file, from its signature
+            const bytes = data ? new Uint8Array(data, 0, Math.min(data.byteLength, 4)) : [];
+            const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;
+            const jpeg = bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+            return (png || jpeg) ? { data, mimeType: png ? 'image/png' : 'image/jpeg' } : null;
+        }, () => null);
     }
 
     /**
@@ -1059,34 +1112,43 @@ class GltfExporter extends CoreExporter {
         });
     }
 
-    writeTextures(resources, textureCanvases, json, options) {
+    writeTextures(resources, textureImages, json, options) {
         const textures = resources.textures;
 
         const promises = [];
 
-        for (let i = 0; i < textureCanvases.length; i++) {
+        for (let i = 0; i < textureImages.length; i++) {
 
-            // convert texture data to uri
             const texture = textures[i];
-            const canvas = textureCanvases[i];
+            const image = textureImages[i];
 
-            const isRGBA = isCanvasTransparent(canvas) || !resources.compressibleTexture.has(texture);
-            const mimeType = isRGBA ? 'image/png' : 'image/jpeg';
-
-            promises.push(
-                this.getBlob(canvas, mimeType)
+            // an original file is embedded as it is, a canvas is encoded
+            let mimeType;
+            let encoded;
+            if (image && 'data' in image) {
+                mimeType = image.mimeType;
+                encoded = Promise.resolve(image.data);
+            } else {
+                const canvas = /** @type {HTMLCanvasElement} */ (image);
+                const isRGBA = isCanvasTransparent(canvas) || !resources.compressibleTexture.has(texture);
+                mimeType = isRGBA ? 'image/png' : 'image/jpeg';
+                encoded = this.getBlob(canvas, mimeType)
                 .then((blob) => {
                     const reader = new FileReader();
                     reader.readAsArrayBuffer(blob);
 
                     return new Promise((resolve) => {
                         reader.onloadend = () => {
-                            resolve(reader);
+                            resolve(reader.result);
                         };
                     });
-                })
-                .then((reader) => {
-                    const buffer = this.getPaddedArrayBuffer(reader.result);
+                });
+            }
+
+            promises.push(
+                encoded
+                .then((data) => {
+                    const buffer = this.getPaddedArrayBuffer(data);
 
                     GltfExporter.writeBufferView(resources, json, buffer);
                     resources.buffers.push(buffer);
@@ -1153,8 +1215,8 @@ class GltfExporter extends CoreExporter {
 
     buildJson(resources, options) {
 
-        const promises = this.convertTextures(resources.textures, options);
-        return Promise.all(promises).then(async (textureCanvases) => {
+        const promises = this.convertTextures(resources.textures, options, resources.entities[0]);
+        return Promise.all(promises).then(async (textureImages) => {
 
             const json = {
                 asset: {
@@ -1183,7 +1245,7 @@ class GltfExporter extends CoreExporter {
             this.writeMaterials(resources, json);
             this.writeNodes(resources, json, options);
             this.writeSkins(resources, json);
-            await this.writeTextures(resources, textureCanvases, json, options);
+            await this.writeTextures(resources, textureImages, json, options);
 
             // delete unused properties
             if (!json.images.length) delete json.images;
@@ -1195,7 +1257,11 @@ class GltfExporter extends CoreExporter {
     }
 
     /**
-     * Converts a hierarchy of entities to GLB format. Clearcoat and sheen roughness maps are
+     * Converts a hierarchy of entities to GLB format. A texture of a texture asset loaded from a PNG
+     * or JPEG file, not resized by `maxTextureSize`, is exported as its original file, loaded again
+     * from its URL: lossless, and smaller than encoding the texture again. Other textures, and those
+     * whose file cannot be loaded, are encoded from their source image or their pixels. Clearcoat
+     * and sheen roughness maps are
      * exported unchanged as roughness textures, which is only correct for materials that read them
      * as roughness with a roughness of at most 1, such as materials imported from glTF. See
      * {@link StandardMaterial#clearCoatRoughnessFromGloss} and

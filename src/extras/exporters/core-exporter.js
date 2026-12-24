@@ -4,7 +4,7 @@ import { BlendState } from '../../platform/graphics/blend-state.js';
 import { drawQuadWithShader } from '../../scene/graphics/quad-render-utils.js';
 import { RenderTarget } from '../../platform/graphics/render-target.js';
 import {
-    FILTER_LINEAR, ADDRESS_CLAMP_TO_EDGE, isCompressedPixelFormat, PIXELFORMAT_RGBA8,
+    FILTER_LINEAR, ADDRESS_CLAMP_TO_EDGE, isCompressedPixelFormat, PIXELFORMAT_RGBA8, PIXELFORMAT_SRGBA8,
     SEMANTIC_POSITION
 } from '../../platform/graphics/constants.js';
 
@@ -65,11 +65,9 @@ class CoreExporter {
 
     /**
      * Converts a texture to a canvas: directly from its source image (see
-     * {@link Texture#getSource}), or otherwise, for a texture without a CPU copy, or whose source is
-     * typed array data or of a compressed format, by rendering the texture to a render target and
-     * reading its pixels back.
-     *
-     * TODO: embed the original file of an asset texture, see the texture data API (#10119).
+     * {@link Texture#getSource}), or otherwise, for a texture without a CPU copy or whose source is
+     * typed array data, by reading its pixels back: as they are for an 8-bit RGBA texture kept at
+     * its size, else by rendering the texture to a render target, which converts and resizes them.
      *
      * @param {Texture} texture - The source texture to be converted.
      * @param {object} options - Object for passing optional arguments.
@@ -120,8 +118,20 @@ class CoreExporter {
             return Promise.resolve(canvas);
         }
 
-        // for other image sources, for example compressed textures, we extract the data by rendering the texture to a render target
         const { width, height } = this.calcTextureSize(texture.width, texture.height, options.maxTextureSize);
+
+        // the pixels of an 8-bit RGBA texture kept at its size are read back as they are, as a
+        // canvas holds them
+        const rgba8 = texture.format === PIXELFORMAT_RGBA8 || texture.format === PIXELFORMAT_SRGBA8;
+        if (rgba8 && width === texture.width && height === texture.height) {
+            return texture.read({ immediate: true }).then((textureData) => {
+                const pixels = new Uint8ClampedArray(width * height * 4);
+                pixels.set(textureData);
+                return this.pixelsToCanvas(pixels, width, height);
+            });
+        }
+
+        // other textures, for example compressed or resized ones, are rendered to a render target
         const format = isCompressedPixelFormat(texture.format) ? PIXELFORMAT_RGBA8 : texture.format;
 
         return this.readTexturePixels(texture, width, height, format).then((textureData) => {
