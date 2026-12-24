@@ -29,6 +29,28 @@ const HAVE_CURRENT_DATA = 2;
  * `playsInline` set. A webcam is shown by setting the stream of `getUserMedia` as the `srcObject`
  * of the video.
  *
+ * The video is controlled through the video element, and the texture follows it:
+ *
+ * ```javascript
+ * // pause and resume: a paused video costs no uploads, and the texture keeps its last frame
+ * video.pause();
+ * video.play();
+ *
+ * // jump to another time, also while paused: the texture shows the frame the video lands on
+ * // once the seek completes, as seeking is asynchronous
+ * video.currentTime = 12.5;
+ *
+ * // play at another speed: the texture shows the frames the video presents
+ * video.playbackRate = 0.5;
+ *
+ * // stop updating the texture and destroy it, which leaves the video element as it is
+ * videoTexture.destroy();
+ * ```
+ *
+ * A frame is written only when the video presents a new one, so a 30 fps video is uploaded 30
+ * times a second, whatever the frame rate of the application, and frames the browser drops are
+ * skipped.
+ *
  * Relevant Engine API examples:
  *
  * - [Video Texture](https://playcanvas.github.io/#/graphics/video-texture)
