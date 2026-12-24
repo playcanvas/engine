@@ -149,6 +149,18 @@ describe('WebGPU context restoration', function () {
         expect(descriptor.timestampWrites).to.be.undefined;
     });
 
+    it('skips timestamp writes while the lost device has no profiler', function () {
+        // loseContext() destroys the profiler, and the application can still start a compute pass
+        // before the device is restored, as SuperSplat does when it computes splat bounds
+        const device = { gpuProfiler: null };
+        const setup = descriptor => WebgpuGraphicsDevice.prototype.setupTimeStampWrites.call(device, descriptor, 'calc-bound');
+        expect(setup(undefined)).to.be.undefined;
+
+        const descriptor = { timestampWrites: { querySet: {} } };
+        expect(setup(descriptor)).to.equal(descriptor);
+        expect(descriptor.timestampWrites).to.be.undefined;
+    });
+
     it('rebuilds unchanged bind groups and layouts against the replacement device', function () {
         const device = new NullGraphicsDevice({ width: 1, height: 1 });
         const createDevice = () => ({

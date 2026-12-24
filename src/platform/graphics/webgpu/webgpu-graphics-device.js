@@ -1772,15 +1772,18 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         if (passDesc) {
             passDesc.timestampWrites = undefined;
         }
-        if (this.gpuProfiler._enabled) {
-            if (this.gpuProfiler.timestampQueriesSet) {
-                const slot = this.gpuProfiler.getSlot(name);
+        // The profiler is null while a lost device is being restored, and a compute pass started
+        // by the application in that window must not throw
+        const gpuProfiler = this.gpuProfiler;
+        if (gpuProfiler?._enabled) {
+            if (gpuProfiler.timestampQueriesSet) {
+                const slot = gpuProfiler.getSlot(name);
                 if (slot === -1) {
                     Debug.warnOnce('Too many GPU profiler slots allocated during the frame, ignoring timestamp writes');
                 } else {
                     passDesc = passDesc ?? {};
                     passDesc.timestampWrites = {
-                        querySet: this.gpuProfiler.timestampQueriesSet.querySet,
+                        querySet: gpuProfiler.timestampQueriesSet.querySet,
                         beginningOfPassWriteIndex: slot * 2,
                         endOfPassWriteIndex: slot * 2 + 1
                     };
