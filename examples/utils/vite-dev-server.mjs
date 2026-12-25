@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import {
     createExampleHtml,
@@ -451,6 +452,12 @@ const serveExampleFile = async (url, res) => {
         return false;
     }
     const code = file === 'example.mjs' ? transformSource(source) : source;
+    if (file.endsWith('.mjs')) {
+        // The editor omits the leading @config block. Restore its lines only in the debugger.
+        const prefix = source.slice(0, source.length - code.length);
+        res.setHeader('X-Example-Source', pathToFileURL(src).href);
+        res.setHeader('X-Example-Line-Offset', prefix.split('\n').length - 1);
+    }
     sendText(res, code, 'text/javascript; charset=utf-8');
     return true;
 };
