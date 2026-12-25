@@ -24,16 +24,22 @@ uniform float material_heightMapBase;
     const int parallaxRefineSteps = 5;
 #endif
 
+vec2 parallaxDirUv(vec3 dir) {
+    // Vertex binormals point along increasing v; the derivative frame points along decreasing v.
+    #ifdef LIT_TANGENTS
+        return vec2(dir.x, dir.y);
+    #else
+        return vec2(dir.x, -dir.y);
+    #endif
+}
+
 void getParallax() {
     float parallaxScale = material_heightMapFactor;
 
     // view direction in tangent space, pointing from the surface towards the camera
     vec3 viewDirT = normalize(dViewDirW * dTBN);
 
-    // The y axis of the tangent frame points along decreasing v, which is the tangent space
-    // convention normal maps are authored in, so the v component is negated to give the direction
-    // the surface is viewed from in uv space.
-    vec2 viewDirUv = vec2(viewDirT.x, -viewDirT.y);
+    vec2 viewDirUv = parallaxDirUv(viewDirT);
 
     #if STD_PARALLAX == OCCLUSION
 
@@ -207,7 +213,7 @@ void getParallax() {
         // The light direction in tangent space, pointing from the surface towards the light. Its v
         // component is negated to match the uv convention of the view march.
         vec3 lightDirT = normalize(-lightDirNormW * dTBN);
-        vec2 lightDirUv = vec2(lightDirT.x, -lightDirT.y);
+        vec2 lightDirUv = parallaxDirUv(lightDirT);
 
         // the light is below the surface, so the relief cannot shadow anything the light reaches
         if (lightDirT.z <= 0.0) {
