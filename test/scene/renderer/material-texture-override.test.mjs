@@ -91,6 +91,33 @@ describe('mesh instance texture overrides', function () {
         expect(material.uniformBufferBindGroup.textures[0].name).to.equal('material');
     });
 
+    it('builds the copy of the bind group once, and again only when a texture of it changes', function () {
+        const material = materialWithTextureSlot();
+        const meshInstance = addBox(material, 0);
+        meshInstance.setParameter('texture_overridden', texture('override'));
+
+        app.render();
+
+        const update = sinon.spy(meshInstance._materialBindGroup.impl, 'update');
+        app.render();
+        app.render();
+        expect(update.callCount).to.equal(0);
+
+        // another override
+        meshInstance.setParameter('texture_overridden', texture('another'));
+        app.render();
+        app.render();
+        expect(update.callCount).to.equal(1);
+        expect(meshInstance._materialBindGroup.textures[0].name).to.equal('another');
+
+        // an override without a value leaves the slot to the material
+        meshInstance.setParameter('texture_overridden', null);
+        app.render();
+        app.render();
+        expect(update.callCount).to.equal(2);
+        expect(meshInstance._materialBindGroup.textures[0].name).to.equal('material');
+    });
+
     it('binds the material bind group back after a draw whose only override is a texture', function () {
         const material = materialWithTextureSlot();
         const overriding = addBox(material, -1);

@@ -2136,22 +2136,26 @@ class MeshInstance {
             this._syncedOverridesVersion = this._materialOverridesVersion;
         }
 
-        // the textures of the material, with the overriding ones on top. Assigning a texture is
-        // comparing a reference, so there is nothing to gain from tracking a version for it, and
-        // the bind group is only rebuilt when one of them actually changed
+        // the overriding textures, and those of the material in the remaining slots. Assigning a
+        // texture is comparing a reference, so there is nothing to gain from tracking a version for
+        // it, and the bind group is only rebuilt when one of them actually changed. For that a slot
+        // is assigned once, the texture it ends up with - assigning the texture of the material
+        // before the overriding one would change the slot, and rebuild the bind group, every draw
         const bindGroup = this._materialBindGroup;
         const materialTextures = material.uniformBufferBindGroup.textures;
-        for (let i = 0; i < materialTextures.length; i++) {
-            const texture = materialTextures[i];
-            if (texture) {
-                bindGroup.setTextureAt(i, texture);
-            }
-        }
-
+        let overriddenSlots = 0;
         for (let i = 0; i < textureOverrides.length; i++) {
             const override = textureOverrides[i];
             if (override.data) {
                 bindGroup.setTextureAt(override.textureSlot, override.data);
+                overriddenSlots |= 1 << override.textureSlot;
+            }
+        }
+
+        for (let i = 0; i < materialTextures.length; i++) {
+            const texture = materialTextures[i];
+            if (texture && (overriddenSlots & (1 << i)) === 0) {
+                bindGroup.setTextureAt(i, texture);
             }
         }
 
