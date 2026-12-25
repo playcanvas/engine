@@ -880,7 +880,7 @@ class ElementInput {
             }
         }
 
-        inputSource._elementEntity = element || null;
+        inputSource._elementEntity = element?.entity ?? null;
 
         if (element) {
             this._selectedElements[inputSource.id] = element;
