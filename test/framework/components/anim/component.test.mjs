@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 
-import { INTERPOLATION_LINEAR } from '../../../../src/framework/anim/constants.js';
+import { INTERPOLATION_LINEAR, INTERPOLATION_STEP } from '../../../../src/framework/anim/constants.js';
 import {
     ANIM_BLEND_1D, ANIM_LAYER_ADDITIVE, ANIM_LAYER_OVERWRITE, ANIM_PARAMETER_FLOAT,
     OFFSCREENUPDATE_FULL, OFFSCREENUPDATE_NONE, OFFSCREENUPDATE_STATE
@@ -1022,6 +1022,64 @@ describe('AnimComponent', function () {
 
             expect(calls).to.be.above(0);
             expect(root.getLocalScale().x).to.be.closeTo(2, 1e-5);
+        });
+    });
+
+    describe('visible target', function () {
+
+        // steps the visible flag of each entity path through the values given per key time
+        const visibleTrack = (entityPaths, values) => {
+            const curves = entityPaths.map((entityPath, i) => new AnimCurve([{
+                entityPath: entityPath,
+                component: 'graph',
+                propertyPath: ['visible']
+            }], 0, i, INTERPOLATION_STEP));
+            return new AnimTrack('Visible', 1, [new AnimData(1, [0, 0.5, 1])],
+                values.map(v => new AnimData(1, v)), curves);
+        };
+
+        const createFrames = () => {
+            const root = new Entity('root', app);
+            ['frame0', 'frame1'].forEach((name) => {
+                const frame = new Entity(name, app);
+                frame.addComponent('render', { type: 'box' });
+                root.addChild(frame);
+            });
+            app.root.addChild(root);
+            return root;
+        };
+
+        it('switches the render components of the animated nodes', function () {
+            const root = createFrames();
+            const frame0 = root.findByName('frame0');
+            const frame1 = root.findByName('frame1');
+
+            root.addComponent('anim', { activate: true });
+            root.anim.assignAnimation('Visible', visibleTrack([['root', 'frame0'], ['root', 'frame1']], [[1, 0, 1], [0, 1, 0]]));
+
+            app.systems.anim.onAnimationUpdate(0);
+            expect(frame0.render.enabled).to.equal(true);
+            expect(frame1.render.enabled).to.equal(false);
+
+            app.systems.anim.onAnimationUpdate(0.6);
+            expect(frame0.render.enabled).to.equal(false);
+            expect(frame1.render.enabled).to.equal(true);
+            expect(frame0.enabled).to.equal(true);
+        });
+
+        it('keeps playing when its own entity is hidden', function () {
+            const root = createFrames();
+            const frame0 = root.findByName('frame0');
+
+            root.addComponent('anim', { activate: true });
+            root.anim.assignAnimation('Visible', visibleTrack([['root']], [[1, 0, 1]]));
+
+            app.systems.anim.onAnimationUpdate(0.6);
+            expect(frame0.render.enabled).to.equal(false);
+            expect(root.anim.enabled).to.equal(true);
+
+            app.systems.anim.onAnimationUpdate(0.5);
+            expect(frame0.render.enabled).to.equal(true);
         });
     });
 });

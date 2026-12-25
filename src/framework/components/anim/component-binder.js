@@ -262,6 +262,9 @@ class AnimComponentBinder extends DefaultAnimBinder {
 
         if (this.handlers && propertyHierarchy[0].startsWith('weight.')) {
             return this.handlers.weight(propertyComponent, propertyHierarchy[0].replace('weight.', ''));
+        } else if (this.handlers && propertyHierarchy[0] === 'visible' && propertyHierarchy.length === 1 && propertyComponent instanceof GraphNode) {
+            // graph nodes have no visible property, the visibility of the node hierarchy is bound
+            return this.handlers.visible(propertyComponent);
         } else if (this.handlers && propertyHierarchy[0] === 'material' && propertyHierarchy.length === 2) {
             const materialPropertyName = propertyHierarchy[1];
             // if the property name ends in Map then we're binding a material texture
