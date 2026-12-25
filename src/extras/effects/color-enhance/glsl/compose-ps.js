@@ -3,6 +3,13 @@ export default /* glsl */`
     uniform float colorEnhanceMidtones;
 
     vec3 applyColorEnhance(vec3 color, vec2 uv) {
+        // The adjustments are defined on the exposed color, the midtones around middle gray at 0.18
+        // and the shadows and highlights around 1, so they are evaluated on it and give the same
+        // result at any exposure. The guard only avoids a division by a zero exposure, as physical
+        // camera settings reach exposures well below 1e-6.
+        float e = max(getExposure(), 1e-20);
+        color *= e;
+
         float maxChannel = max(color.r, max(color.g, color.b));
         float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
 
@@ -39,12 +46,10 @@ export default /* glsl */`
             maxChannel = max(color.r, max(color.g, color.b));
             float sat = (maxChannel - minChannel) / max(maxChannel, 0.001);
 
+            // saturate around the luminance, which leaves neutral colors and the luminance unchanged
             lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
-            float normalizedLum = lum / max(1.0, maxChannel);
-            vec3 gray = vec3(normalizedLum) * maxChannel;
-
             float satBoost = colorEnhanceParams.z * (1.0 - sat);
-            color = mix(gray, color, 1.0 + satBoost);
+            color = mix(vec3(lum), color, 1.0 + satBoost);
         }
 
         // Dehaze - skip if zero (coherent branch)
@@ -71,6 +76,6 @@ export default /* glsl */`
             color = dehazed * scale;
         }
 
-        return max(vec3(0.0), color);
+        return max(vec3(0.0), color) / e;
     }
 `;

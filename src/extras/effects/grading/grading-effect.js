@@ -19,8 +19,9 @@ import { COMPOSESLOT_HDR } from '../../render-passes/constants.js';
  * weights, swap channels, or simulate color vision deficiencies. The mixer is applied first,
  * followed by the tint, brightness, saturation and contrast.
  *
- * Applied in linear HDR space, before tone mapping. As the channel mixer is linear, its result
- * does not depend on the exposure, so it works the same with {@link AutoExposureEffect}.
+ * Applied in linear HDR space, before tone mapping. The contrast pivots around middle gray of
+ * the exposed image and the other adjustments don't depend on the exposure, so the grading looks
+ * the same at any exposure, also with physical units or {@link AutoExposureEffect}.
  *
  * Every {@link CameraFrame} constructs and registers one, available as {@link CameraFrame#grading}.
  *
@@ -42,14 +43,19 @@ class GradingEffect extends CameraFrameEffect {
     brightness = 1;
 
     /**
-     * The contrast of the grading effect, 0.5-1.5 range. Defaults to 1.
+     * The contrast of the grading effect, 0.5-1.5 range. It is applied in log space around
+     * middle gray of the exposed image (0.18), which it keeps: values above 1 darken the shadows
+     * and brighten the highlights, values below 1 do the opposite. The saturation is unchanged.
+     * Defaults to 1.
      *
      * @type {number}
      */
     contrast = 1;
 
     /**
-     * The saturation of the grading effect, 0-2 range. Defaults to 1.
+     * The saturation of the grading effect, 0-2 range. 0 converts the image to its luminance,
+     * keeping its brightness. Values above 1 saturate a color only until its lowest channel
+     * reaches zero, which keeps its hue. Defaults to 1.
      *
      * @type {number}
      */
