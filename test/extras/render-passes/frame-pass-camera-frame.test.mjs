@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { restore, spy, stub } from 'sinon';
 
 import { Debug } from '../../../src/core/debug.js';
+import { Color } from '../../../src/core/math/color.js';
 import { Vec3 } from '../../../src/core/math/vec3.js';
 import { BloomEffect } from '../../../src/extras/effects/bloom/bloom-effect.js';
 import { FramePassBloom } from '../../../src/extras/effects/bloom/passes/frame-pass-bloom.js';
@@ -17,17 +18,24 @@ import {
     FRAMERESOURCE_SCENETARGET, SSAOTYPE_COMBINE, SSAOTYPE_LIGHTING, SSAOTYPE_NONE
 } from '../../../src/extras/render-passes/constants.js';
 import { Entity } from '../../../src/framework/entity.js';
-import { PIXELFORMAT_R32F, PIXELFORMAT_RGBA8 } from '../../../src/platform/graphics/constants.js';
+import { CULLFACE_NONE, PIXELFORMAT_R32F, PIXELFORMAT_RGBA8, SEMANTIC_POSITION } from '../../../src/platform/graphics/constants.js';
 import { FramePass } from '../../../src/platform/graphics/frame-pass.js';
+import { RenderTarget } from '../../../src/platform/graphics/render-target.js';
 import { SceneDepthMapHandle } from '../../../src/platform/graphics/scene-depth-map-handle.js';
 import { Texture } from '../../../src/platform/graphics/texture.js';
 import {
-    ASPECT_MANUAL, LAYERID_IMMEDIATE, LAYERID_WORLD, PROJECTION_ORTHOGRAPHIC, TONEMAP_ACES, TONEMAP_LINEAR, TONEMAP_NEUTRAL,
-    TONEMAP_NONE
+    ASPECT_MANUAL, BLEND_NORMAL, LAYERID_IMMEDIATE, LAYERID_WORLD, PROJECTION_ORTHOGRAPHIC, TONEMAP_ACES, TONEMAP_LINEAR,
+    TONEMAP_NEUTRAL, TONEMAP_NONE
 } from '../../../src/scene/constants.js';
+import { ShaderMaterial } from '../../../src/scene/materials/shader-material.js';
+import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
 import { ShaderUtils } from '../../../src/scene/shader-lib/shader-utils.js';
 import { createApp } from '../../app.mjs';
 import { jsdomSetup, jsdomTeardown } from '../../jsdom.mjs';
+
+// Dawn's null backend validates the API and compiles the shaders, but executes no GPU work, so the
+// values the shaders compute are only checked on a backend which runs them
+const executesGpuWork = !!process.env.PC_WEBGPU_BACKEND && process.env.PC_WEBGPU_BACKEND !== 'null';
 
 // an effect owning a pass, as a user would write one
 class PassEffect extends CameraFrameEffect {
@@ -1166,6 +1174,223 @@ describe('FramePassCameraFrame', function () {
             first.destroy();
             second.destroy();
             cameraFrame.update();
+        });
+    });
+
+    describe('scene maps the camera requests', function () {
+
+        // the scene renders the depth the TAA needs, without a prepass, on a device capable of it,
+        // which the null device is made
+        beforeEach(function () {
+            const device = app.graphicsDevice;
+            if (device.isNull) {
+                device.supportsIndependentBlending = true;
+                device.textureFloatBlendable = true;
+            }
+            cameraFrame.bloom.intensity = 0;
+            cameraFrame.dof.enabled = false;
+            cameraFrame.update();
+        });
+
+        const depthMap = () => app.graphicsDevice.scope.resolve(SceneDepthMapHandle.uniformName).value;
+
+        it('renders the depth with the prepass while the camera requests it, for the materials of the scene', function () {
+            const { cameraComponent } = cameraFrame;
+            const framePass = cameraFrame.renderPassCamera;
+            expect(framePass.prePass).to.not.exist;
+            if (app.graphicsDevice.isNull) {
+                expect(framePass.options.sceneTextureDepth).to.equal(true);
+            }
+
+            // the frame updates itself on the next frame, as a request can be made at any time
+            cameraComponent.requestSceneDepthMap(true);
+            framePass.frameUpdate();
+            expect(framePass.options.prepassEnabled).to.equal(true);
+            expect(framePass.options.sceneTextureDepth).to.equal(false);
+
+            // the prepass publishes the depth before the scene renders, and the scene leaves it
+            // published for its materials
+            const { prePass, scenePass } = framePass;
+            prePass.after();
+            scenePass.before();
+            expect(depthMap()).to.equal(prePass.linearDepthTexture);
+
+            cameraComponent.requestSceneDepthMap(false);
+            framePass.frameUpdate();
+            expect(framePass.prePass).to.not.exist;
+            if (app.graphicsDevice.isNull) {
+                expect(framePass.options.sceneTextureDepth).to.equal(true);
+            }
+        });
+
+        it('copies the scene color while the camera requests it', function () {
+            const { cameraComponent } = cameraFrame;
+            const framePass = cameraFrame.renderPassCamera;
+            expect(framePass.colorGrabPass).to.not.exist;
+
+            cameraComponent.requestSceneColorMap(true);
+            framePass.frameUpdate();
+            expect(framePass.options.sceneColorMap).to.equal(true);
+            expect(framePass.colorGrabPass).to.exist;
+
+            cameraComponent.requestSceneColorMap(false);
+            framePass.frameUpdate();
+            expect(framePass.colorGrabPass).to.not.exist;
+        });
+
+        it('updates once when the requests change, and not on the frames after', function () {
+            const framePass = cameraFrame.renderPassCamera;
+            const update = spy(cameraFrame, 'update');
+            framePass.frameUpdate();
+            expect(update.called).to.equal(false);
+
+            cameraFrame.cameraComponent.requestSceneDepthMap(true);
+            framePass.frameUpdate();
+            framePass.frameUpdate();
+            expect(update.calledOnce).to.equal(true);
+            cameraFrame.cameraComponent.requestSceneDepthMap(false);
+        });
+
+        it('renders the maps the camera requested before it was created', function () {
+            const entity = new Entity('RequestingCamera');
+            entity.addComponent('camera');
+            app.root.addChild(entity);
+            entity.camera.requestSceneDepthMap(true);
+            entity.camera.requestSceneColorMap(true);
+
+            const frame = new CameraFrame(app, entity.camera);
+            frame.taa.enabled = true;
+            frame.update();
+            const framePass = frame.renderPassCamera;
+            expect(framePass.prePass).to.exist;
+            expect(framePass.colorGrabPass).to.exist;
+
+            frame.destroy();
+            entity.destroy();
+        });
+
+        it('has a transparent material read the depth of the scene where the camera requests it, and the far clip where not', async function () {
+
+            // the scene depth a transparent quad samples, over a plane at a depth of 5, written as a
+            // fraction of 128 to the red channel, which the composition encodes to sRGB
+            const vertexGLSL = /* glsl */`
+                attribute vec3 vertex_position;
+                uniform mat4 matrix_model;
+                uniform mat4 matrix_viewProjection;
+                void main(void) {
+                    gl_Position = matrix_viewProjection * matrix_model * vec4(vertex_position, 1.0);
+                }
+            `;
+            const fragmentGLSL = /* glsl */`
+                #include "screenDepthPS"
+                void main(void) {
+                    gl_FragColor = vec4(getLinearScreenDepth() / 128.0, 0.0, 0.0, 1.0);
+                }
+            `;
+            const vertexWGSL = /* wgsl */`
+                attribute vertex_position: vec3f;
+                uniform matrix_model: mat4x4f;
+                uniform matrix_viewProjection: mat4x4f;
+                @vertex fn vertexMain(input: VertexInput) -> VertexOutput {
+                    var output: VertexOutput;
+                    output.position = uniform.matrix_viewProjection * uniform.matrix_model * vec4f(input.vertex_position, 1.0);
+                    return output;
+                }
+            `;
+            const fragmentWGSL = /* wgsl */`
+                #include "screenDepthPS"
+                @fragment fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+                    var output: FragmentOutput;
+                    output.color = vec4f(getLinearScreenDepthFrag() / 128.0, 0.0, 0.0, 1.0);
+                    return output;
+                }
+            `;
+            const probe = new ShaderMaterial({
+                uniqueName: 'SceneDepthProbe',
+                vertexGLSL,
+                fragmentGLSL,
+                vertexWGSL,
+                fragmentWGSL,
+                attributes: { vertex_position: SEMANTIC_POSITION }
+            });
+            probe.blendType = BLEND_NORMAL;
+            probe.depthWrite = false;
+            probe.cull = CULLFACE_NONE;
+            probe.update();
+
+            const background = new StandardMaterial();
+            background.useLighting = false;
+            background.diffuse = Color.BLACK;
+            background.emissive = Color.GRAY;
+            background.update();
+
+            const addPlane = (z, scale, material) => {
+                const plane = new Entity('Plane');
+                plane.addComponent('render', { type: 'plane', material });
+                plane.setLocalEulerAngles(90, 0, 0);
+                plane.setLocalPosition(0, 0, z);
+                plane.setLocalScale(scale, 1, scale);
+                app.root.addChild(plane);
+                return plane;
+            };
+            const planes = [addPlane(-5, 20, background), addPlane(-2, 1, probe)];
+
+            // a camera rendering to a texture for each case, in place of the one rendering to the
+            // back buffer: the TAA renders the depth for itself, which the scene renders without the
+            // request, and with a prepass with it
+            cameraFrame.cameraComponent.entity.enabled = false;
+            const size = 16;
+            const views = [
+                { taa: true, request: true, expected: 5 },
+                { taa: true, request: false, expected: 100 },
+                { taa: false, request: true, expected: 5 }
+            ].map((config) => {
+                const output = new Texture(app.graphicsDevice, { name: 'Output', width: size, height: size, format: PIXELFORMAT_RGBA8, mipmaps: false });
+                const renderTarget = new RenderTarget({ colorBuffer: output, depth: true });
+                const entity = new Entity('ProbeCamera');
+                entity.addComponent('camera', { clearColor: Color.BLACK, renderTarget, nearClip: 0.1, farClip: 100 });
+                app.root.addChild(entity);
+                if (config.request) {
+                    entity.camera.requestSceneDepthMap(true);
+                }
+                const frame = new CameraFrame(app, entity.camera);
+                frame.rendering.toneMapping = TONEMAP_NONE;
+                frame.taa.enabled = config.taa;
+                frame.update();
+                return { ...config, output, renderTarget, entity, frame };
+            });
+
+            const errorOnce = stub(Debug, 'errorOnce');
+            for (let i = 0; i < 3; i++) {
+                app.render();
+            }
+
+            // the quad of the camera which does not request the depth samples it while it is not
+            // available, which is reported as the substitute is bound in its place
+            if (app.graphicsDevice.isWebGPU) {
+                expect(errorOnce.args.some(([message]) => message.includes(SceneDepthMapHandle.uniformName))).to.equal(true);
+            }
+
+            if (executesGpuWork) {
+                const reads = await Promise.all(views.map(({ output, renderTarget }) => output.read(0, 0, size, size, { renderTarget, immediate: true })));
+                const center = ((size / 2) * size + size / 2) * 4;
+                const depths = reads.map((pixels) => {
+                    const encoded = pixels[center] / 255;
+                    const linear = encoded <= 0.04045 ? encoded / 12.92 : ((encoded + 0.055) / 1.055) ** 2.4;
+                    return linear * 128;
+                });
+                views.forEach(({ expected }, i) => expect(depths[i]).to.be.closeTo(expected, 1.5));
+            }
+
+            views.forEach(({ output, renderTarget, entity, frame }) => {
+                frame.destroy();
+                entity.destroy();
+                renderTarget.destroy();
+                output.destroy();
+            });
+            planes.forEach(plane => plane.destroy());
+            probe.destroy();
+            background.destroy();
         });
     });
 

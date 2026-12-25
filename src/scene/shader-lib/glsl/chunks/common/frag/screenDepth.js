@@ -55,8 +55,12 @@ float getLinearScreenDepth(vec2 uv) {
         #elif defined(SCENE_DEPTHMAP_RECIPROCAL)
 
             // a coverage weighted average of the reciprocals of the depths, inverted back into a
-            // depth. Zero is a pixel nothing was rendered to, which reads as the far clip.
-            float recip = texture2D(uSceneDepthMap, uv).r;
+            // depth. Zero is a pixel nothing was rendered to, which reads as the far clip, and so
+            // does the white texture bound in place of the depth where it is not available, such
+            // as for the materials of the scene pass rendering it. The depth is stored in a single
+            // channel, and so reads no green, which tells that texture apart.
+            vec2 value = texture2D(uSceneDepthMap, uv).rg;
+            float recip = value.g == 0.0 ? value.r : 0.0;
             return recip > 0.0 ? 1.0 / recip : camera_params.y;
         #else
             return texture2D(uSceneDepthMap, uv).r;

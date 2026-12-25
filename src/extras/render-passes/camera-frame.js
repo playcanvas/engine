@@ -53,8 +53,12 @@ const builtinDebugViews = ['scene', 'depth', 'depthmissing'];
  * rendering, in 1-4 range. Value of 1 disables multisample anti-aliasing, other values enable
  * anti-aliasing, Typically set to 1 when TAA is used, even though both anti-aliasing options can be
  * used together at a higher cost. Defaults to 1.
- * @property {boolean} sceneColorMap - Whether rendering generates a scene color map. Defaults to false.
- * @property {boolean} sceneDepthMap - Whether rendering generates a scene depth map. Defaults to false.
+ * @property {boolean} sceneColorMap - Whether rendering generates a scene color map. It is also
+ * generated while the camera requests it, see {@link CameraComponent#requestSceneColorMap}.
+ * Defaults to false.
+ * @property {boolean} sceneDepthMap - Whether rendering generates a scene depth map. It is also
+ * generated while the camera requests it, see {@link CameraComponent#requestSceneDepthMap}.
+ * Defaults to false.
  * @property {number} toneMapping - The tone mapping. Can be:
  *
  * - {@link TONEMAP_LINEAR}
@@ -582,11 +586,17 @@ class CameraFrame {
 
     updateOptions() {
 
-        const { options, rendering } = this;
+        const { options, rendering, cameraComponent } = this;
         options.stencil = rendering.stencil;
         options.samples = rendering.samples;
-        options.prepassEnabled = rendering.sceneDepthMap;
         options.formats = rendering.renderFormats.slice();
+
+        // the scene depth and color maps are rendered while the camera requests them, as materials
+        // and scripts do, and as the rendering settings ask for them. The frame updates itself when
+        // the requests change, see FramePassCameraFrame#frameUpdate
+        options.sceneDepthRequested = cameraComponent.renderSceneDepthMap;
+        options.sceneColorRequested = cameraComponent.renderSceneColorMap;
+        options.prepassEnabled = rendering.sceneDepthMap || options.sceneDepthRequested;
 
         // the scene format, chosen before the effects are asked whether they are active, as an
         // effect can depend on an HDR scene
@@ -617,7 +627,7 @@ class CameraFrame {
         options.effectPasses = effectPasses;
         options.depthRequired = depthRequired;
         options.prepassDepthRequired = prepassDepthRequired;
-        options.sceneColorMap = rendering.sceneColorMap || colorGrabRequired;
+        options.sceneColorMap = rendering.sceneColorMap || options.sceneColorRequested || colorGrabRequired;
     }
 
     /**

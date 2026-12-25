@@ -57,6 +57,13 @@ class CameraFrameOptions {
 
     prepassEnabled = false;
 
+    // Whether the camera requests the scene depth and color maps, which the frame then renders - see
+    // CameraFrame#updateOptions. Materials and scripts make the requests at any time, so the frame
+    // updates itself when they change.
+    sceneDepthRequested = false;
+
+    sceneColorRequested = false;
+
     // Whether the scene depth is rendered by the scene pass into an additional attachment of the
     // scene render target, instead of, or in addition to, by the depth prepass. This is not a user
     // setting - sanitizeOptions derives it from what needs the depth and what the device supports.
@@ -950,8 +957,12 @@ class FramePassCameraFrame extends FramePass {
 
     frameUpdate() {
 
-        // trigger update if layers were added or removed
-        if (this.layersDirty) {
+        // trigger update if layers were added or removed, or if the camera's requests for the scene
+        // depth and color maps changed
+        const { cameraComponent } = this;
+        if (this.layersDirty ||
+            cameraComponent.renderSceneDepthMap !== this.options.sceneDepthRequested ||
+            cameraComponent.renderSceneColorMap !== this.options.sceneColorRequested) {
             this.cameraFrame.update();
         }
 

@@ -290,7 +290,6 @@ camera.addComponent('camera', {
 });
 camera.setLocalPosition(11, 4, 13);
 
-camera.camera.requestSceneColorMap(true);
 camera.addComponent('script');
 camera.script.create(CameraControls, {
     properties: {
