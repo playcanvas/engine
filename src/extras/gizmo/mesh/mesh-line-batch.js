@@ -169,6 +169,37 @@ class MeshLineBatch {
     }
 
     /**
+     * The contrast strength.
+     *
+     * @private
+     */
+    _contrast = 0;
+
+    /**
+     * Sets how far the line colors move toward black over light parts of the scene and white over
+     * dark ones, from 0 to 1. Needs the scene color map.
+     *
+     * @type {number}
+     */
+    set contrast(value) {
+        this._contrast = value;
+        for (const material of [this._material, this._occludedMaterial]) {
+            material.setDefine('CONTRAST', value > 0);
+            material.setParameter('uContrast', value);
+            material.update();
+        }
+    }
+
+    /**
+     * Gets the contrast strength.
+     *
+     * @type {number}
+     */
+    get contrast() {
+        return this._contrast;
+    }
+
+    /**
      * @param {boolean} occluded - Whether the material draws the occluded pass.
      * @returns {ShaderMaterial} The material.
      * @private
