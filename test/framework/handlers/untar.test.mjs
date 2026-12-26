@@ -10,9 +10,10 @@ import { Untar } from '../../../src/framework/handlers/untar.js';
  * @param {string} name - The file name.
  * @param {number} size - The file size in bytes.
  * @param {string} type - The entry type flag.
+ * @param {string} folder - The start of a path that is too long for the name field.
  * @returns {Uint8Array} The header block.
  */
-const tarHeader = (name, size, type) => {
+const tarHeader = (name, size, type, folder) => {
     const header = new Uint8Array(512);
     const write = (offset, str) => {
         for (let i = 0; i < str.length; i++) {
@@ -30,6 +31,7 @@ const tarHeader = (name, size, type) => {
     write(156, type);
     write(257, 'ustar\0');
     write(263, '00');
+    write(345, folder);
 
     let checksum = 0;
     for (let i = 0; i < 512; i++) {
@@ -43,13 +45,13 @@ const tarHeader = (name, size, type) => {
 /**
  * Build a tar archive, ending with the two zero blocks of the end-of-archive marker.
  *
- * @param {{ name: string, data?: Uint8Array, type?: string }[]} entries - The archive entries.
+ * @param {{ name: string, data?: Uint8Array, type?: string, folder?: string }[]} entries - The archive entries.
  * @returns {Uint8Array} The archive.
  */
 const buildTar = (entries) => {
     const parts = [];
-    for (const { name, data = new Uint8Array(0), type = '0' } of entries) {
-        parts.push(tarHeader(name, data.byteLength, type));
+    for (const { name, data = new Uint8Array(0), type = '0', folder = '' } of entries) {
+        parts.push(tarHeader(name, data.byteLength, type, folder));
         parts.push(data);
         const padding = (512 - (data.byteLength % 512)) % 512;
         parts.push(new Uint8Array(padding));
@@ -175,6 +177,18 @@ describe('Untar', function () {
             const files = await untar(buildTar([{ name: 'file.bin', data: pattern(20, 1) }]), 100, 'prefix/');
 
             expect(files.map(file => file.name)).to.deep.equal(['prefix/file.bin']);
+        });
+
+        it('joins the two parts of a long path with a slash', async function () {
+            const files = await untar(buildTar([
+                { folder: 'files/assets/1', name: '1/file.bin', data: pattern(20, 1) },
+                { folder: 'files/assets/2/', name: '1/file.bin', data: pattern(20, 2) }
+            ]), 100);
+
+            expect(files.map(file => file.name)).to.deep.equal([
+                'files/assets/1/1/file.bin',
+                'files/assets/2/1/file.bin'
+            ]);
         });
 
         it('ignores data after the end-of-archive marker', async function () {
