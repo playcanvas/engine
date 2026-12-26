@@ -67,6 +67,70 @@ describe('AssetListLoader', function () {
 
     });
 
+    describe('#destroy', function () {
+
+        it('preserves another list loading assets on the same registry', async function () {
+            const firstAsset = new Asset('first', 'binary', { url: `${assetPath}test.bin` });
+            const secondAsset = new Asset('second', 'binary', { url: `${assetPath}test.bin` });
+            const first = new AssetListLoader([firstAsset], app.assets);
+            const second = new AssetListLoader([secondAsset], app.assets);
+            const loaded = new Promise((resolve) => {
+                secondAsset.once('load', resolve);
+            });
+            let completions = 0;
+            first.load();
+            second.load(() => completions++);
+            first.destroy();
+
+            await loaded;
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(completions).to.equal(1);
+            second.destroy();
+        });
+
+        it('preserves another list waiting for the same asset id', async function () {
+            const asset = new Asset('late', 'json', null, {});
+            const first = new AssetListLoader([asset.id], app.assets);
+            const second = new AssetListLoader([asset.id], app.assets);
+            let completions = 0;
+            second.load(() => completions++);
+            first.destroy();
+
+            app.assets.add(asset);
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(asset.loaded).to.equal(true);
+            expect(completions).to.equal(1);
+            second.destroy();
+        });
+
+        it('preserves error reporting for another list', async function () {
+            const asset = new Asset('missing', 'binary', { url: `${assetPath}missing-destroy-scope.bin` });
+            const first = new AssetListLoader([asset], app.assets);
+            const second = new AssetListLoader([asset], app.assets);
+            const failed = new Promise((resolve) => {
+                asset.once('error', resolve);
+            });
+            let result;
+            first.load();
+            second.load((err, assets) => {
+                result = { err, assets };
+            });
+            first.destroy();
+
+            await failed;
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(result).to.deep.equal({ err: 'Failed to load some assets', assets: [asset] });
+            second.destroy();
+        });
+
+    });
+
     describe('#ready', function () {
 
         it('can return a single loaded asset', (done) => {
