@@ -27,7 +27,6 @@ const path = {
         let result = sections[0];
 
         for (let i = 0; i < sections.length - 1; i++) {
-            const one = sections[i];
             const two = sections[i + 1];
 
             if (two[0] === path.delimiter) {
@@ -35,7 +34,7 @@ const path = {
                 continue;
             }
 
-            if (one && two && one[one.length - 1] !== path.delimiter && two[0] !== path.delimiter) {
+            if (result && two && result[result.length - 1] !== path.delimiter) {
                 result += (path.delimiter + two);
             } else {
                 result += two;
