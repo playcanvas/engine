@@ -1,12 +1,14 @@
 import { EventHandler } from '../core/event-handler.js';
 import { Vec2 } from '../core/math/vec2.js';
+import { Vec4 } from '../core/math/vec4.js';
 import { SPRITE_RENDERMODE_SIMPLE, SPRITE_RENDERMODE_SLICED, SPRITE_RENDERMODE_TILED } from './constants.js';
 import { Mesh } from './mesh.js';
 import { Geometry } from './geometry/geometry.js';
+import { TextureAtlas } from './texture-atlas.js';
 
 /**
  * @import { GraphicsDevice } from '../platform/graphics/graphics-device.js'
- * @import { TextureAtlas } from './texture-atlas.js'
+ * @import { Texture } from '../platform/graphics/texture.js'
  */
 
 // normals are the same for every mesh
@@ -22,6 +24,29 @@ const spriteIndices = [
     0, 1, 3,
     2, 3, 1
 ];
+
+// sprites handed out by fromAtlas, per atlas and per run of frames
+const sharedSprites = new WeakMap();
+
+/**
+ * Collects the keys of the numbered frames in an atlas that start with the given prefix and sorts
+ * them by their numeric suffix.
+ *
+ * @param {TextureAtlas} atlas - The atlas holding the frames.
+ * @param {string} prefix - The prefix shared by the frames, without the trailing separator.
+ * @returns {string[]} The matching frame keys.
+ */
+const frameRunKeys = (atlas, prefix) => {
+    const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`^${escaped}-\\d+$`);
+    const frames = atlas.frames ?? {};
+
+    const suffix = key => parseInt(key.slice(prefix.length + 1), 10);
+    const keys = Object.keys(frames).filter(key => pattern.test(key));
+    keys.sort((a, b) => suffix(a) - suffix(b));
+
+    return keys;
+};
 
 /**
  * A Sprite contains references to one or more frames of a {@link TextureAtlas}. It can be used by
@@ -213,6 +238,90 @@ class Sprite extends EventHandler {
      */
     get meshes() {
         return this._meshes;
+    }
+
+    /**
+     * Creates a sprite that shows a whole texture as a single frame. This saves callers from
+     * building a {@link TextureAtlas} by hand with one frame whose rect covers the texture, which
+     * is what showing a render target as a sprite otherwise takes.
+     *
+     * @param {GraphicsDevice} device - The graphics device of the application.
+     * @param {Texture} texture - The texture to show. Its pixels are the frame.
+     * @param {object} [options] - Options for creating the sprite.
+     * @param {number} [options.pixelsPerUnit] - The number of pixels that map to one PlayCanvas
+     * unit. Defaults to 1.
+     * @param {number} [options.renderMode] - The rendering mode of the sprite. See the
+     * {@link Sprite} constructor for the accepted values. Defaults to
+     * {@link SPRITE_RENDERMODE_SIMPLE}.
+     * @returns {Sprite} The sprite, holding an atlas of its own around the texture.
+     * @example
+     * const sprite = Sprite.fromTexture(app.graphicsDevice, renderTarget.colorBuffer);
+     */
+    static fromTexture(device, texture, options) {
+        const atlas = new TextureAtlas();
+        atlas.texture = texture;
+        atlas.frames = {
+            all: {
+                rect: new Vec4(0, 0, texture.width, texture.height),
+                pivot: new Vec2(0.5, 0.5),
+                border: new Vec4()
+            }
+        };
+
+        return new Sprite(device, {
+            ...options,
+            atlas,
+            frameKeys: ['all']
+        });
+    }
+
+    /**
+     * Creates a sprite from frames of an atlas, shared between callers that ask for the same
+     * frames. The frames are named by an array of keys, or collected as a numbered run by passing
+     * the prefix of the run, such as 'walk' for 'walk-0', 'walk-1' and so on. A run is ordered by
+     * its numeric suffix, so 'walk-10' follows 'walk-9'.
+     *
+     * @param {GraphicsDevice} device - The graphics device of the application.
+     * @param {TextureAtlas} atlas - The atlas holding the frames.
+     * @param {string[]|string} frames - Either an array of frame keys in playback order, or the
+     * prefix of a numbered run of frames.
+     * @param {object} [options] - Options for creating the sprite.
+     * @param {number} [options.pixelsPerUnit] - The number of pixels that map to one PlayCanvas
+     * unit. Defaults to 1.
+     * @param {number} [options.renderMode] - The rendering mode of the sprite. See the
+     * {@link Sprite} constructor for the accepted values. Defaults to
+     * {@link SPRITE_RENDERMODE_SIMPLE}.
+     * @returns {Sprite} The sprite showing the frames.
+     * @example
+     * const walk = Sprite.fromAtlas(app.graphicsDevice, atlas, 'walk');
+     * const idle = Sprite.fromAtlas(app.graphicsDevice, atlas, ['idle-0', 'idle-1']);
+     */
+    static fromAtlas(device, atlas, frames, options) {
+        const frameKeys = typeof frames === 'string' ? frameRunKeys(atlas, frames) : frames;
+        if (!frameKeys.length) {
+            throw new Error(`Sprite.fromAtlas: no frames matched ${frames}`);
+        }
+
+        // keyed by the atlas rather than stored on it, so this module stays the only one that
+        // knows about the cache
+        let cache = sharedSprites.get(atlas);
+        if (!cache) {
+            cache = new Map();
+            sharedSprites.set(atlas, cache);
+        }
+
+        const cacheKey = frameKeys.join('\n');
+        let sprite = cache.get(cacheKey);
+        if (!sprite) {
+            sprite = new Sprite(device, {
+                ...options,
+                atlas,
+                frameKeys: frameKeys.slice()
+            });
+            cache.set(cacheKey, sprite);
+        }
+
+        return sprite;
     }
 
     _createMeshes() {
