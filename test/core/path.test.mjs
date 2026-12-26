@@ -132,6 +132,13 @@ describe('path', function () {
             expect(path.join('a', 'b', 'c', 'd')).to.equal('a/b/c/d');
         });
 
+        it('skips empty sections between other sections', function () {
+            expect(path.join('a', '', 'b')).to.equal('a/b');
+            expect(path.join('a/', '', 'b')).to.equal('a/b');
+            expect(path.join('a', '', '', 'b')).to.equal('a/b');
+            expect(path.join('a', '', '/b')).to.equal('/b');
+        });
+
         it('handles invalid values', function () {
             expect(() => {
                 path.join('a', undefined);
