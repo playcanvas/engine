@@ -1572,7 +1572,7 @@ const createTextures = (gltf, images, options) => {
     // Map of sampling state key to the promise of its texture asset.
     const imageTextures = new Map();
 
-    return gltf.textures.map((gltfTexture) => {
+    return gltf.textures.map((gltfTexture, textureIndex) => {
         if (preprocess) {
             preprocess(gltfTexture);
         }
@@ -1599,6 +1599,11 @@ const createTextures = (gltf, images, options) => {
             // resolve image index
             gltfImageIndex = gltfImageIndex ??
                 getTextureSource(gltfTexture);
+
+            if (gltfImageIndex === undefined) {
+                const extensions = Object.keys(gltfTexture.extensions ?? {}).join(', ') || 'none';
+                throw new Error(`Texture without a supported image source found in gltf. index=${textureIndex}, extensions=${extensions}`);
+            }
 
             // key on the resolved state rather than the sampler index, as different samplers
             // (or none) can resolve to the same state

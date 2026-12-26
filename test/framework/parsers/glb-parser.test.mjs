@@ -319,6 +319,24 @@ describe('GlbParser', function () {
             expect(calls[0][1]).to.equal(result.textures[0]);
             expect(calls[1][1]).to.equal(result.textures[0]);
         });
+
+        it('names the extensions of a texture without a supported source in the error', async function () {
+            const errorOf = textures => parseTextures([], textures).then(() => null, err => err.message);
+
+            expect(await errorOf([
+                { source: 0 },
+                { extensions: { EXT_unknown_image: { source: 0 } } }
+            ])).to.equal('Texture without a supported image source found in gltf. index=1, extensions=EXT_unknown_image');
+            expect(await errorOf([{}])).to.equal('Texture without a supported image source found in gltf. index=0, extensions=none');
+        });
+
+        it('uses the source of a texture as the fallback for an extension it does not know', async function () {
+            const { result, imageAsset } = await parseTextures([], [
+                { source: 0, extensions: { EXT_unknown_image: { source: 1 } } }
+            ]);
+
+            expect(result.textures[0]).to.equal(imageAsset);
+        });
     });
 
     describe('flat shading of primitives without normals', function () {
