@@ -773,8 +773,16 @@ class BatchManager {
                                     subarray[j + 2] = x * m2 + y * m6 + z * m10 + m14;
                                 }
                             } else if (semantic === SEMANTIC_NORMAL || semantic === SEMANTIC_TANGENT) {
-                                // handle non-uniform scale by using transposed inverse matrix to transform vectors
-                                mat3.invertMat4(transform).transpose();
+                                let flipHandedness = false;
+                                if (semantic === SEMANTIC_NORMAL) {
+                                    // handle non-uniform scale by using transposed inverse matrix to transform vectors
+                                    mat3.invertMat4(transform).transpose();
+                                } else {
+                                    // a tangent is a direction along the surface, so it is transformed by the matrix
+                                    // itself, and a matrix which mirrors the mesh flips the handedness stored in w
+                                    mat3.setFromMat4(transform);
+                                    flipHandedness = stream.numComponents > 3 && transform.scaleSign < 0;
+                                }
 
                                 const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = mat3.data;
                                 let x, y, z;
@@ -788,6 +796,10 @@ class BatchManager {
                                     subarray[j] = x * m0 + y * m3 + z * m6;
                                     subarray[j + 1] = x * m1 + y * m4 + z * m7;
                                     subarray[j + 2] = x * m2 + y * m5 + z * m8;
+
+                                    if (flipHandedness) {
+                                        subarray[j + 3] = -subarray[j + 3];
+                                    }
                                 }
                             }
                         }
