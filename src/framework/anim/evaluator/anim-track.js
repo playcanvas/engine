@@ -132,7 +132,7 @@ class AnimTrack {
             const curve = curves[i];
             const output = outputs[curve._output];
             const result = results[i];
-            cache[curve._input].eval(result, curve._interpolation, output);
+            cache[curve._input].eval(result, curve._interpolation, output, curve._isRotation);
         }
     }
 }

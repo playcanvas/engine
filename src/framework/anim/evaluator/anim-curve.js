@@ -40,6 +40,8 @@ class AnimCurve {
         this._input = input;
         this._output = output;
         this._interpolation = interpolation;
+        // the whole path, because ['localRotation', 'y'] drives a single number
+        this._isRotation = String(paths[0]?.propertyPath) === 'localRotation';
     }
 
     /**

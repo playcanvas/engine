@@ -6,7 +6,7 @@
 export const INTERPOLATION_STEP = 0;
 
 /**
- * A linear interpolation scheme.
+ * A linear interpolation scheme. Rotations are interpolated along the shortest arc at constant speed.
  *
  * @category Animation
  */

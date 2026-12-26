@@ -1,6 +1,14 @@
 import { math } from '../../../core/math/math.js';
+import { Quat } from '../../../core/math/quat.js';
 
 import { INTERPOLATION_CUBIC, INTERPOLATION_LINEAR, INTERPOLATION_STEP } from '../constants.js';
+
+// Rotation keys up to 30 degrees apart are interpolated with the cheaper lerp, which is less than 0.04
+// degrees off slerp there. The value is the dot product of two quaternions 30 degrees apart.
+const SLERP_MAX_DOT = Math.cos(15 * math.DEG_TO_RAD);
+
+const quat0 = new Quat();
+const quat1 = new Quat();
 
 /**
  * Internal cache data for the evaluation of a single curve timeline.
@@ -86,7 +94,7 @@ class AnimCache {
     }
 
     // evaluate the output anim data at the current time
-    eval(result, interpolation, output) {
+    eval(result, interpolation, output, isRotation = false) {
         const data = output._data;
         const comp = output._components;
         const idx0 = this._p0 * comp;
@@ -101,6 +109,20 @@ class AnimCache {
 
             switch (interpolation) {
                 case INTERPOLATION_LINEAR:
+                    if (isRotation) {
+                        const dot = data[idx0] * data[idx1] + data[idx0 + 1] * data[idx1 + 1] +
+                                    data[idx0 + 2] * data[idx1 + 2] + data[idx0 + 3] * data[idx1 + 3];
+                        if (dot < SLERP_MAX_DOT) {
+                            quat0.set(data[idx0], data[idx0 + 1], data[idx0 + 2], data[idx0 + 3]);
+                            quat1.set(data[idx1], data[idx1 + 1], data[idx1 + 2], data[idx1 + 3]);
+                            quat0.slerp(quat0, quat1, t);
+                            result[0] = quat0.x;
+                            result[1] = quat0.y;
+                            result[2] = quat0.z;
+                            result[3] = quat0.w;
+                            break;
+                        }
+                    }
                     for (let i = 0; i < comp; ++i) {
                         result[i] = math.lerp(data[idx0 + i], data[idx1 + i], t);
                     }
