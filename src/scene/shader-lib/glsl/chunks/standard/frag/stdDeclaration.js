@@ -5,6 +5,7 @@ export default /* glsl */`
     #ifdef MESH_COLOR
         // Linear RGB replaces material emission; alpha replaces material opacity.
         uniform vec4 mesh_color;
+        uniform vec3 mesh_addColor;
     #endif
 
     // globals

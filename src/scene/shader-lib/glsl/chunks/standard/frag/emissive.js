@@ -15,6 +15,10 @@ void getEmission() {
     dEmission *= {STD_EMISSIVE_TEXTURE_DECODE}(texture2DBias({STD_EMISSIVE_TEXTURE_NAME}, {STD_EMISSIVE_TEXTURE_UV}, {STD_TEXTURE_BIAS})).{STD_EMISSIVE_TEXTURE_CHANNEL};
     #endif
 
+    #ifdef MESH_COLOR
+        dEmission += mesh_addColor;
+    #endif
+
     #ifdef STD_EMISSIVE_VERTEX
     dEmission *= saturate(vVertexColor.{STD_EMISSIVE_VERTEX_CHANNEL});
     #endif

@@ -129,6 +129,53 @@ describe('SpriteComponent', function () {
         });
     });
 
+    [true, false].forEach((addColorBeforeSprite) => {
+        it(`Converts sRGB additive color set ${addColorBeforeSprite ? 'before' : 'after'} the sprite is assigned`, function () {
+            const e = new Entity();
+            app.root.addChild(e);
+            e.addComponent('sprite');
+
+            if (!addColorBeforeSprite) {
+                e.sprite.spriteAsset = spriteAsset;
+            }
+
+            e.sprite.addColor = new Color(0.5, 0.25, 0.75);
+
+            if (addColorBeforeSprite) {
+                e.sprite.spriteAsset = spriteAsset;
+            }
+
+            const meshAddColor = e.sprite._meshInstance.getParameter('mesh_addColor').data;
+
+            expect(meshAddColor[0]).to.be.closeTo(0.214041, 0.000001);
+            expect(meshAddColor[1]).to.be.closeTo(0.050876, 0.000001);
+            expect(meshAddColor[2]).to.be.closeTo(0.522522, 0.000001);
+        });
+    });
+
+    it('Updates additive color independently for each sprite without changing the shared material', function () {
+        const a = new Entity();
+        const b = new Entity();
+        app.root.addChild(a);
+        app.root.addChild(b);
+        a.addComponent('sprite', { spriteAsset });
+        b.addComponent('sprite', { spriteAsset });
+
+        const material = a.sprite._meshInstance.material;
+        expect(b.sprite._meshInstance.material).to.equal(material);
+
+        a.sprite.addColor = new Color(0.5, 0.25, 0.75);
+
+        const aAddColor = a.sprite._meshInstance.getParameter('mesh_addColor').data;
+        const bAddColor = b.sprite._meshInstance.getParameter('mesh_addColor').data;
+
+        expect(aAddColor[0]).to.be.closeTo(0.214041, 0.000001);
+        expect(aAddColor[1]).to.be.closeTo(0.050876, 0.000001);
+        expect(aAddColor[2]).to.be.closeTo(0.522522, 0.000001);
+        expect(Array.from(bAddColor)).to.deep.equal([0, 0, 0]);
+        expect(material.getParameter('mesh_addColor')).to.be.undefined;
+    });
+
     it('Updates color and opacity independently without changing another sprite or the shared material', function () {
         const a = new Entity();
         const b = new Entity();
