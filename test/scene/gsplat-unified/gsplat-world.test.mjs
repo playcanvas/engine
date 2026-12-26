@@ -86,3 +86,44 @@ describe('GSplatWorld#calculateColorCameraDeltas', function () {
         expect(perspectiveWorld.calculateColorCameraDeltas(camera).refreshAll).to.equal(true);
     });
 });
+
+describe('GSplatWorld#applyWorkBufferUpdates', function () {
+
+    // A splat whose transform changed this frame.
+    const makeSplat = () => ({
+        update: () => true,
+        intervalAllocIds: [0],
+        nodeInfos: null,
+        hasSphericalHarmonics: false,
+        colorAccumulatedTranslation: 0
+    });
+
+    // A world with only the members the update reads, rendering through `render`.
+    const makeWorld = (render) => {
+        const world = Object.create(GSplatWorld.prototype);
+        world._gsplat = { colorUpdateAngle: 2 };
+        world._bufferCopyUploaded = 0;
+        world._allocationMap = new Map();
+        world._workBuffer = { render, renderColor: () => {} };
+        world.getDebugColors = () => undefined;
+        world.calculateColorCameraDeltas = () => ({ translationDelta: 0, refreshAll: false });
+        return world;
+    };
+
+    it('does not render splats left over from a render that threw', function () {
+        const camera = new GraphNode();
+        const failed = makeWorld(() => {
+            throw new Error('device lost');
+        });
+        expect(() => failed.applyWorkBufferUpdates({ splats: [makeSplat()] }, camera)).to.throw('device lost');
+
+        let rendered = null;
+        const world = makeWorld((splats) => {
+            rendered = splats.slice();
+        });
+        const splat = makeSplat();
+        world.applyWorkBufferUpdates({ splats: [splat] }, camera);
+        expect(rendered).to.have.lengthOf(1);
+        expect(rendered[0]).to.equal(splat);
+    });
+});
