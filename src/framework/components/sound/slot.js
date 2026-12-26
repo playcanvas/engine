@@ -215,16 +215,32 @@ class SoundSlot extends EventHandler {
         // if not loaded then load first
         // and then set sound resource on the created instance
         if (!this.isLoaded) {
-            const onLoad = function (sound) {
+            // wait for the asset assigned now, as the slot asset can change before it loads
+            const assetId = this._asset;
+
+            const onLoad = function (asset) {
                 const playWhenLoaded = instance._playWhenLoaded;
-                instance.sound = sound;
+                instance.sound = asset.resource;
                 if (playWhenLoaded) {
                     instance.play();
                 }
             };
 
-            this.off('load', onLoad);
-            this.once('load', onLoad);
+            const onAdd = function (asset) {
+                if (asset.resource) {
+                    onLoad(asset);
+                } else {
+                    asset.once('load', onLoad);
+                }
+            };
+
+            const asset = this._assets.get(assetId);
+            if (asset) {
+                asset.once('load', onLoad);
+            } else {
+                this._assets.once(`add:${assetId}`, onAdd);
+            }
+
             this.load();
         } else {
             instance.play();
