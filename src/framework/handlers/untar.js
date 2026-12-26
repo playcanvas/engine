@@ -180,9 +180,11 @@ class Untar extends EventHandler {
 
             const ustarFormat = headers.substring(257, 263);
             if (ustarFormat.indexOf('ustar') !== -1) {
-                const prefix = headers.substring(345, 500).replace(/\0/g, '');
+                // a path that is too long for the name field starts in the prefix field, and is
+                // split at a slash, which neither field holds
+                const prefix = headers.substring(345, 500).replace(/\0/g, '').trim();
                 if (prefix.length > 0) {
-                    this.fileName = prefix.trim() + this.fileName.trim();
+                    this.fileName = `${prefix.replace(/\/$/, '')}/${this.fileName.trim()}`;
                 }
             }
 
