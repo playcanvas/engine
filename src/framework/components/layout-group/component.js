@@ -392,6 +392,11 @@ class LayoutGroupComponent extends Component {
         }
     }
 
+    /**
+     * Recalculates the layout of the group immediately and applies the resulting positions and
+     * sizes to its enabled child elements. The `reflow` event is fired after the layout has been
+     * calculated.
+     */
     reflow() {
         const container = getElement(this.entity);
         const elements = this.entity.children.filter(isEnabledAndHasEnabledElement).map(getElement);
