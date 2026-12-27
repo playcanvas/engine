@@ -20,7 +20,7 @@ class AnimBlendTreeCartesian2D extends AnimBlendTree {
     static _pip = new Vec2();
 
     pointDistanceCache(i, j) {
-        const pointKey = `${i}${j}`;
+        const pointKey = i * this._children.length + j;
         if (!this._pointCache[pointKey]) {
             this._pointCache[pointKey] = this._children[j].point.clone().sub(this._children[i].point);
         }

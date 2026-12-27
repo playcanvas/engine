@@ -2,7 +2,7 @@ import { expect } from 'chai';
 
 import { INTERPOLATION_LINEAR } from '../../../../src/framework/anim/constants.js';
 import {
-    ANIM_BLEND_1D, ANIM_LAYER_ADDITIVE, ANIM_LAYER_OVERWRITE, ANIM_PARAMETER_FLOAT,
+    ANIM_BLEND_1D, ANIM_BLEND_2D_CARTESIAN, ANIM_BLEND_2D_DIRECTIONAL, ANIM_LAYER_ADDITIVE, ANIM_LAYER_OVERWRITE, ANIM_PARAMETER_FLOAT,
     OFFSCREENUPDATE_FULL, OFFSCREENUPDATE_NONE, OFFSCREENUPDATE_STATE
 } from '../../../../src/framework/anim/controller/constants.js';
 import { AnimCurve } from '../../../../src/framework/anim/evaluator/anim-curve.js';
@@ -306,6 +306,40 @@ describe('AnimComponent', function () {
             expect(root.anim.baseLayer.activeState).to.equal('Move');
             app.systems.anim.onAnimationUpdate(0.125);
             expect(root.anim.baseLayer.activeState).to.equal('Other');
+        });
+    });
+
+    describe('2D blend trees', function () {
+        [ANIM_BLEND_2D_CARTESIAN, ANIM_BLEND_2D_DIRECTIONAL].forEach((type) => {
+            it(`plays only the matching clip in an eight-way walk/run ${type} tree`, function () {
+                const walk = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+                const run = walk.map(([x, y]) => [2 * x, 2 * y]);
+                const children = [...walk, ...run].map((point, i) => ({ name: `clip${i}`, point }));
+
+                const root = new Entity('root', app);
+                app.root.addChild(root);
+                root.addComponent('anim', { activate: true });
+                root.anim.loadStateGraph({
+                    layers: [{
+                        name: 'Base',
+                        states: [{ name: 'START' }, { name: 'Move', blendTree: { type, parameters: ['x', 'y'], children } }],
+                        transitions: [{ from: 'START', to: 'Move' }]
+                    }],
+                    parameters: {
+                        x: { type: ANIM_PARAMETER_FLOAT, value: -1 },
+                        y: { type: ANIM_PARAMETER_FLOAT, value: 1 }
+                    }
+                });
+
+                const curve = new AnimCurve([{ entityPath: ['root'], component: 'graph', propertyPath: ['localPosition'] }], 0, 0, INTERPOLATION_LINEAR);
+                children.forEach(({ name }, i) => {
+                    const clip = new AnimTrack(name, 1, [new AnimData(1, [0])], [new AnimData(3, [i, 0, 0])], [curve]);
+                    root.anim.baseLayer.assignAnimation(`Move.${name}`, clip);
+                });
+
+                app.systems.anim.onAnimationUpdate(0);
+                expect(root.getLocalPosition().x).to.be.closeTo(3, 1e-6);
+            });
         });
     });
 
