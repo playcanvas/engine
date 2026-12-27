@@ -98,6 +98,129 @@ describe('ElementInput', function () {
         expect(received.event).to.equal(mouseEvent);
     });
 
+    describe('touchenter', function () {
+        let other;
+
+        beforeEach(function () {
+            // Two buttons with a gap in the middle of the canvas.
+            element.right = 200;
+            element.entity.addComponent('button');
+            const entity = new Entity('other', app);
+            other = entity.addComponent('element', {
+                type: 'group',
+                anchor: [0, 0, 1, 1],
+                margin: [200, 0, 0, 0],
+                useInput: true
+            });
+            entity.addComponent('button');
+            element.entity.parent.addChild(entity);
+        });
+
+        const touch = (pageX, identifier = 0) => ({ identifier, target: canvas, pageX, pageY: 60 });
+
+        const send = (type, changedTouches, touches = changedTouches) => {
+            const event = new window.TouchEvent(type, { changedTouches, touches, cancelable: true });
+            canvas.dispatchEvent(event);
+            return event;
+        };
+
+        it('enters on each crossing without transferring the press or repeating touchleave', function () {
+            const events = [];
+            for (const target of [element, other]) {
+                for (const type of ['touchstart', 'touchmove', 'touchenter', 'touchleave', 'touchend', 'click']) {
+                    target.on(type, () => events.push(`${target.entity.name} ${type}`));
+                }
+                target.entity.button.on('pressedstart', () => events.push(`${target.entity.name} pressed`));
+            }
+
+            send('touchstart', [touch(50)]);
+            send('touchmove', [touch(60)]);
+            send('touchmove', [touch(250)]);
+            send('touchmove', [touch(260)]);
+            send('touchmove', [touch(50)]);
+            send('touchmove', [touch(250)]);
+            send('touchend', [touch(250)], []);
+
+            expect(events).to.deep.equal([
+                'element pressed', 'element touchstart', 'element touchmove',
+                'element touchleave', 'element touchmove', 'other touchenter',
+                'element touchmove',
+                'element touchmove', 'element touchenter',
+                'element touchmove', 'other touchenter',
+                'element touchend'
+            ]);
+        });
+
+        it('reports the current hit even when the touch started in empty space', function () {
+            const enter = spy();
+            const action = spy();
+            other.on('touchenter', enter);
+            other.on('touchend', action);
+            other.on('click', action);
+
+            send('touchstart', [touch(150)]);
+            const point = touch(250);
+            const move = send('touchmove', [point]);
+            send('touchmove', [touch(150)]);
+            send('touchmove', [touch(270)]);
+            send('touchend', [touch(270)], []);
+
+            expect(action.called).to.be.false;
+            expect(move.defaultPrevented).to.be.true;
+            expect(enter.callCount).to.equal(2);
+            const event = enter.firstCall.args[0];
+            expect(event).to.be.an.instanceof(ElementTouchEvent);
+            expect(event.event).to.equal(move);
+            expect(event.touch).to.equal(point);
+            expect(event.touches).to.equal(move.touches);
+            expect(event.changedTouches).to.equal(move.changedTouches);
+            expect(event.element).to.equal(other);
+            expect(event.camera).to.equal(app.root.findByName('camera').camera);
+            expect([event.x, event.y]).to.deep.equal([250, 60]);
+        });
+
+        it('tracks fingers independently through cancellation and identifier reuse', function () {
+            const ids = [];
+            other.on('touchenter', event => ids.push(event.touch.identifier));
+            const cancel = spy();
+            element.on('touchcancel', cancel);
+
+            send('touchstart', [touch(50), touch(150, 1)]);
+            send('touchmove', [touch(250), touch(250, 1)]);
+            send('touchcancel', [touch(250)], [touch(250, 1)]);
+            send('touchstart', [touch(150)], [touch(150), touch(250, 1)]);
+            send('touchmove', [touch(250), touch(260, 1)]);
+            send('touchend', [touch(250), touch(260, 1)], []);
+
+            expect(cancel.calledOnce).to.be.true;
+            expect(ids).to.deep.equal([0, 1, 0]);
+            expect(app.elementInput._touchTargets.size).to.equal(0);
+        });
+
+        it('skips a target disabled during the move and forgets removed targets', function () {
+            const enter = spy();
+            other.on('touchenter', enter);
+            element.once('touchleave', () => {
+                other.enabled = false;
+            });
+
+            send('touchstart', [touch(50)]);
+            send('touchmove', [touch(250)]);
+            expect(enter.called).to.be.false;
+            other.enabled = true;
+            send('touchmove', [touch(260)]);
+            expect(enter.calledOnce).to.be.true;
+            other.useInput = false;
+            other.useInput = true;
+            send('touchmove', [touch(265)]);
+            expect(enter.calledTwice).to.be.true;
+            other.entity.removeComponent('element');
+            send('touchmove', [touch(270)]);
+            send('touchend', [touch(270)], []);
+            expect(enter.calledTwice).to.be.true;
+        });
+    });
+
     describe('in XR sessions', function () {
         let xr;
 

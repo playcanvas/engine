@@ -391,6 +391,15 @@ class ElementInput {
         this._pressedElement = null;
         this._touchedElements = {};
         this._touchesForWhichTouchLeaveHasFired = {};
+
+        /**
+         * The current hit for each touch, separate from the start element in _touchedElements.
+         *
+         * @type {Map<number, ElementComponent|null>}
+         * @private
+         */
+        this._touchTargets = new Map();
+
         this._selectedElements = {};
         this._selectedPressedElements = {};
 
@@ -408,6 +417,9 @@ class ElementInput {
 
     set enabled(value) {
         this._enabled = value;
+        if (!value) {
+            this._touchTargets.clear();
+        }
     }
 
     get enabled() {
@@ -501,6 +513,7 @@ class ElementInput {
      */
     _detachDomEvents() {
         this._attached = false;
+        this._touchTargets.clear();
 
         /** @type {AddEventListenerOptions} */
         const options = { passive: true };
@@ -548,6 +561,11 @@ class ElementInput {
         const idx = this._elements.indexOf(element);
         if (idx !== -1) {
             this._elements.splice(idx, 1);
+            for (const [id, target] of this._touchTargets) {
+                if (target === element) {
+                    this._touchTargets.set(id, null);
+                }
+            }
         }
     }
 
@@ -644,6 +662,7 @@ class ElementInput {
             const newTouchInfo = newTouchedElements[touch.identifier];
             const oldTouchInfo = this._touchedElements[touch.identifier];
 
+            this._touchTargets.set(touch.identifier, newTouchInfo?.element ?? null);
             if (newTouchInfo && (!oldTouchInfo || newTouchInfo.element !== oldTouchInfo.element)) {
                 this._fireEvent(event.type, new ElementTouchEvent(event, newTouchInfo.element, newTouchInfo.camera, newTouchInfo.x, newTouchInfo.y, touch));
                 this._touchesForWhichTouchLeaveHasFired[touch.identifier] = false;
@@ -670,6 +689,7 @@ class ElementInput {
 
         for (let i = 0, len = event.changedTouches.length; i < len; i++) {
             const touch = event.changedTouches[i];
+            this._touchTargets.delete(touch.identifier);
             const touchInfo = this._touchedElements[touch.identifier];
             if (!touchInfo) {
                 continue;
@@ -736,6 +756,21 @@ class ElementInput {
                 }
 
                 this._fireEvent('touchmove', new ElementTouchEvent(event, oldTouchInfo.element, oldTouchInfo.camera, coords.x, coords.y, touch));
+            }
+
+            // A touch can start outside any element (null) or move without a tracked start (undefined).
+            const previous = this._touchTargets.get(touch.identifier);
+            const target = newTouchInfo?.element ?? null;
+            if (previous === undefined || target === previous) {
+                continue;
+            }
+
+            // A touchleave or touchmove handler may have removed the target since the hit test.
+            if (target && this._elements.includes(target)) {
+                this._touchTargets.set(touch.identifier, target);
+                this._fireEvent('touchenter', new ElementTouchEvent(event, target, newTouchInfo.camera, newTouchInfo.x, newTouchInfo.y, touch));
+            } else {
+                this._touchTargets.set(touch.identifier, null);
             }
         }
     }

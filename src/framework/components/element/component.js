@@ -217,6 +217,22 @@ class ElementComponent extends Component {
     static EVENT_TOUCHMOVE = 'touchmove';
 
     /**
+     * Fired when a touch moves onto the component from another element or empty space. Only
+     * fired when useInput is true. Each touch can enter repeatedly, including returning to the
+     * element where it started. Touching down does not fire this event.
+     *
+     * The start element remains the target of touchmove, touchend and touchcancel. Only the first
+     * exit from that element fires touchleave. The handler is passed an {@link ElementTouchEvent}.
+     *
+     * @event
+     * @example
+     * entity.element.on('touchenter', (event) => {
+     *     console.log(`Touch ${event.touch.identifier} entered ${entity.name}`);
+     * });
+     */
+    static EVENT_TOUCHENTER = 'touchenter';
+
+    /**
      * Fired when a touch is canceled on the component. Only fired when useInput is true. The
      * handler is passed an {@link ElementTouchEvent}.
      *
