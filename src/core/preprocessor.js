@@ -689,6 +689,7 @@ class Preprocessor {
                         if (depth > maxDepth) {
                             maxDepth = depth;
                             deepestStart = i;
+                            deepestEnd = -1;
                         }
                         foundParen = true;
                     }
@@ -696,7 +697,9 @@ class Preprocessor {
                     if (inDefinedParen > 0) {
                         inDefinedParen--;
                     } else if (depth > 0) {
-                        if (depth === maxDepth && deepestStart !== -1) {
+                        // Keep the matching close of the selected group, not a
+                        // later sibling at the same level.
+                        if (depth === maxDepth && deepestStart !== -1 && deepestEnd === -1) {
                             deepestEnd = i;
                         }
                         depth--;
@@ -713,9 +716,18 @@ class Preprocessor {
             const { result, error: subError } = Preprocessor.evaluate(subExpr, defines);
             error = error || subError;
 
-            // Replace the parentheses expression with its result
-            processed = processed.substring(0, deepestStart) +
-                       (result ? 'true' : 'false') +
+            // A leading negation belongs to this group, including when separated
+            // by whitespace. Leave unrelated whitespace intact.
+            let replaceStart = deepestStart;
+            while (replaceStart > 0 && isBlank(processed[replaceStart - 1])) {
+                replaceStart--;
+            }
+            const negate = processed[replaceStart - 1] === '!';
+            replaceStart = negate ? replaceStart - 1 : deepestStart;
+
+            // Replace just the selected group, reducing the number of parentheses.
+            processed = processed.substring(0, replaceStart) +
+                       (result !== negate ? 'true' : 'false') +
                        processed.substring(deepestEnd + 1);
         }
 

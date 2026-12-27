@@ -402,6 +402,48 @@ describe('Preprocessor', function () {
         expect(Preprocessor.run(srcData, includes).includes('PREC9')).to.equal(true);
     });
 
+    const groupedConditions = [
+        ['(A) && (B)', ['A', 'B'], true],
+        ['(A) && (B)', ['A'], false],
+        ['(A && B) || (C && D)', ['A', 'B'], true],
+        ['(A && B) || (C && D)', ['C', 'D'], true],
+        ['(defined(A) || defined(B)) && (defined(C) || defined(D))', ['A'], false],
+        ['(defined(A) || defined(B)) && (defined(C) || defined(D))', ['B', 'D'], true],
+        ['!(defined(A) || defined(B))', [], true],
+        ['! (defined(A) || defined(B))', ['A'], false],
+        ['(A) || !(B && C)', ['A', 'B', 'C'], true],
+        ['(A) || !(B && C)', ['B', 'C'], false]
+    ];
+
+    groupedConditions.forEach(([condition, names, expected]) => {
+        it(`evaluates grouped condition ${condition} with defines ${names.join(',')}`, function () {
+            const prefix = names.map(name => `#define ${name}`).join('\n');
+            const source = `${prefix}\n#if ${condition}\nkept\n#else\nrejected\n#endif`;
+            const result = Preprocessor.run(source);
+            expect(result.includes('kept')).to.equal(expected);
+            expect(result.includes('rejected')).to.equal(!expected);
+        });
+    });
+
+    it('evaluates nested sibling comparison groups in an elif', function () {
+        const source = `
+            #define A 1
+            #define B 0
+            #define C 0
+            #define D 2
+            #if false
+                rejected
+            #elif ((A == 1) || (B == 2)) && ((C == 1) || (D == 2))
+                kept
+            #else
+                rejected
+            #endif
+        `;
+        const result = Preprocessor.run(source);
+        expect(result.includes('kept')).to.equal(true);
+        expect(result.includes('rejected')).to.equal(false);
+    });
+
     // Numeric literal tests
     it('returns true for NUM1 (#if 1 is truthy)', function () {
         expect(Preprocessor.run(srcData, includes).includes('NUM1')).to.equal(true);
