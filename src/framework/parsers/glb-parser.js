@@ -411,8 +411,15 @@ const createVertexBuffer = (device, attributes, indices, accessors, bufferViews,
 };
 
 const createSkin = (device, gltfSkin, accessors, bufferViews, nodes, glbSkins) => {
-    let i, j, bindMatrix;
+    // Joint names need not be unique, and the same joints can use different bind poses.
     const joints = gltfSkin.joints;
+    const key = `${joints.join(',')}:${gltfSkin.inverseBindMatrices}`;
+    const cached = glbSkins.get(key);
+    if (cached) {
+        return cached;
+    }
+
+    let i, j, bindMatrix;
     const numJoints = joints.length;
     const ibp = [];
     if (gltfSkin.hasOwnProperty('inverseBindMatrices')) {
@@ -440,16 +447,8 @@ const createSkin = (device, gltfSkin, accessors, bufferViews, nodes, glbSkins) =
         boneNames[i] = nodes[joints[i]].name;
     }
 
-    // create a cache key from bone names and see if we have matching skin
-    const key = boneNames.join('#');
-    let skin = glbSkins.get(key);
-    if (!skin) {
-
-        // create the skin and add it to the cache
-        skin = new Skin(device, ibp, boneNames);
-        glbSkins.set(key, skin);
-    }
-
+    const skin = new Skin(device, ibp, boneNames);
+    glbSkins.set(key, skin);
     return skin;
 };
 

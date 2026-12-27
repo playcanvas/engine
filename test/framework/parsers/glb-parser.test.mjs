@@ -69,6 +69,43 @@ describe('GlbParser', function () {
         expect(material.aoIntensity).to.equal(1);
     });
 
+    it('shares skins only when joint indices and inverse bind matrices match', async function () {
+        const matrix = new Float32Array([
+            1, 0, 0, 0,
+            0, 1, 0, 0,
+            0, 0, 1, 0,
+            -2, 0, 0, 1
+        ]);
+        const uri = `data:application/octet-stream;base64,${Buffer.from(matrix.buffer).toString('base64')}`;
+        const gltf = {
+            asset: { version: '2.0' },
+            scene: 0,
+            scenes: [{ nodes: [0, 1] }],
+            nodes: [{ name: 'joint' }, { name: 'joint' }],
+            skins: [
+                { joints: [0] },
+                { joints: [1] },
+                { joints: [0], inverseBindMatrices: 0 },
+                { joints: [0], inverseBindMatrices: 0 }
+            ],
+            accessors: [{ bufferView: 0, componentType: 5126, count: 1, type: 'MAT4' }],
+            bufferViews: [{ buffer: 0, byteLength: matrix.byteLength }],
+            buffers: [{ uri, byteLength: matrix.byteLength }]
+        };
+        const data = new TextEncoder().encode(JSON.stringify(gltf));
+        const { skins } = await new Promise((resolve, reject) => {
+            GlbParser.parse('skins.gltf', '', data, app.graphicsDevice, app.assets, {}, [], (err, result) => {
+                if (err) reject(err);
+                else resolve(result);
+            });
+        });
+
+        expect(skins[0]).not.to.equal(skins[1]);
+        expect(skins[0].inverseBindPose[0].data[12]).to.equal(0);
+        expect(skins[2].inverseBindPose[0].data[12]).to.equal(-2);
+        expect(skins[2]).to.equal(skins[3]);
+    });
+
     it('uses the asset registry application for cameras and lights', async function () {
         const gltf = {
             asset: { version: '2.0' },
