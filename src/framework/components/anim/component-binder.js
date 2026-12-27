@@ -172,10 +172,9 @@ class AnimComponentBinder extends DefaultAnimBinder {
         }
 
         if (obj[setterFuncName]) {
-            // if the object has a setter function, use it
-            const getterFunc = obj[`get${key.substring(0, 1).toUpperCase()}${key.substring(1)}`].bind(obj);
-            let baseValues = getterFunc();
-            baseValues = [baseValues.x, baseValues.y, baseValues.z, baseValues.w];
+            // Snapshot the initial components before the setter can change the value.
+            const value = obj[`get${key.substring(0, 1).toUpperCase()}${key.substring(1)}`]();
+            const baseValues = typeof value === 'object' ? value.toArray() : [Number(value)];
             const setterFunc = obj[setterFuncName].bind(obj);
             return {
                 set: (values) => {
