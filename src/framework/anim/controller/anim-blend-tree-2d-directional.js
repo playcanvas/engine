@@ -19,7 +19,7 @@ class AnimBlendTreeDirectional2D extends AnimBlendTree {
     static _pip = new Vec2();
 
     pointCache(i, j) {
-        const pointKey = `${i}${j}`;
+        const pointKey = i * this._children.length + j;
         if (!this._pointCache[pointKey]) {
             this._pointCache[pointKey] = new Vec2(
                 (this._children[j].pointLength - this._children[i].pointLength) / ((this._children[j].pointLength + this._children[i].pointLength) / 2),
