@@ -1517,7 +1517,8 @@ class Texture {
      * @returns {Promise<Uint8Array|Uint16Array|Uint32Array|Float32Array>} A promise that resolves
      * with the pixel data of the texture. On WebGPU the promise rejects with a `RangeError` if the
      * read coordinates, dimensions, mip level or layer indices are not integers or are out of bounds
-     * for the selected mip level.
+     * for the selected mip level. WebGPU supports single-sampled uncompressed color textures and
+     * full depth subresources. Combined depth-stencil textures cannot be read directly.
      */
     read(x, y, width, height, options = {}) {
         Debug.assert(this._samples === 1, 'Cannot read back a multisampled texture.', this);

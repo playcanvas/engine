@@ -1,7 +1,10 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, BUFFERUSAGE_READ, PIXELFORMAT_RGBA8 } from '../../../../src/platform/graphics/constants.js';
+import {
+    BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, BUFFERUSAGE_READ,
+    PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL, PIXELFORMAT_RGBA8
+} from '../../../../src/platform/graphics/constants.js';
 import { StorageBuffer } from '../../../../src/platform/graphics/storage-buffer.js';
 import { Texture } from '../../../../src/platform/graphics/texture.js';
 import { WebgpuBuffer } from '../../../../src/platform/graphics/webgpu/webgpu-buffer.js';
@@ -239,6 +242,41 @@ describe('WebGPU readback staging buffers', function () {
         } finally {
             texture.destroy();
         }
+    });
+
+    it('rejects unsupported texture copies before recording any commands', async function () {
+        const multi = new Texture(device, { width: 1, height: 1, samples: 4, mipmaps: false, format: PIXELFORMAT_RGBA8 });
+        const stencil = new Texture(device, { width: 1, height: 1, mipmaps: false, format: PIXELFORMAT_DEPTHSTENCIL });
+        try {
+            await source.read(0, 256, null, true);
+            const encode = sinon.spy(device, 'getCommandEncoder');
+            const target = new Uint8Array(4).fill(55);
+            const read = texture => texture.impl.read(0, 0, 1, 1, { immediate: true, data: target }).catch(e => e);
+            expect(await read(multi)).to.be.instanceOf(Error);
+            expect(await read(stencil)).to.be.instanceOf(Error);
+            expect(encode.called).to.be.false;
+            expect([...target]).to.deep.equal([55, 55, 55, 55]);
+        } finally {
+            multi.destroy();
+            stencil.destroy();
+        }
+    });
+
+    it('rejects partial depth copies but allows full depth subresources', async function () {
+        const check = async (format) => {
+            const texture = new Texture(device, { width: 2, height: 2, format, mipmaps: false });
+            try {
+                await source.read(0, 256, null, true);
+                const failed = await texture.read(0, 0, 1, 1, { immediate: true }).catch(e => e);
+                expect(failed).to.be.instanceOf(RangeError);
+                const result = await texture.read(0, 0, 2, 2, { immediate: true });
+                expect(result.byteLength).to.equal(format === PIXELFORMAT_DEPTH16 ? 8 : 16);
+            } finally {
+                texture.destroy();
+            }
+        };
+        await check(PIXELFORMAT_DEPTH);
+        await check(PIXELFORMAT_DEPTH16);
     });
 
     it('can read the last array layer at a smaller mip level', async function () {

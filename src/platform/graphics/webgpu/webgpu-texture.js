@@ -4,7 +4,7 @@ import { math } from '../../../core/math/math.js';
 import {
     pixelFormatInfo, isCompressedPixelFormat, getPixelFormatArrayType,
     ADDRESS_REPEAT, ADDRESS_CLAMP_TO_EDGE, ADDRESS_MIRRORED_REPEAT,
-    PIXELFORMAT_DEPTHSTENCIL, isFloat32PixelFormat,
+    PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL, isFloat32PixelFormat,
     SAMPLETYPE_UNFILTERABLE_FLOAT, SAMPLETYPE_DEPTH,
     FILTER_NEAREST, FILTER_LINEAR, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR,
     FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR, isIntegerPixelFormat, SAMPLETYPE_INT, SAMPLETYPE_UINT
@@ -681,12 +681,13 @@ class WebgpuTexture {
 
         const texture = this.texture;
         const formatInfo = pixelFormatInfo.get(texture.format);
-        Debug.assert(formatInfo);
-        Debug.assert(formatInfo.size);
 
         // A failed copy can invalidate the whole encoder without throwing, leaving old pixels
         // in a pooled buffer. Reject invalid ranges before recording any commands.
         const gpuTexture = this.gpuTexture;
+        if (!gpuTexture || gpuTexture.sampleCount > 1 || !formatInfo?.size || texture.format === PIXELFORMAT_DEPTHSTENCIL) {
+            return Promise.reject(new Error('Texture.read: a single-sampled, uncompressed color or depth texture is required.'));
+        }
         if (!Number.isInteger(mipLevel) || mipLevel < 0 || mipLevel >= gpuTexture.mipLevelCount) {
             return Promise.reject(new RangeError('Texture.read: mip level is out of range.'));
         }
@@ -704,6 +705,12 @@ class WebgpuTexture {
         const layerCount = texture.volume && options.slice === undefined ? layers : 1;
         if (!Number.isInteger(layer) || layer < 0 || layer + layerCount > layers) {
             return Promise.reject(new RangeError('Texture.read: layer, face or slice is out of range.'));
+        }
+
+        // Depth copies must cover the entire selected subresource.
+        if ((texture.format === PIXELFORMAT_DEPTH || texture.format === PIXELFORMAT_DEPTH16) &&
+            (width !== mipWidth || height !== mipHeight)) {
+            return Promise.reject(new RangeError('Texture.read: depth copies must cover the entire mip level.'));
         }
 
         const bytesPerRow = width * formatInfo.size;
