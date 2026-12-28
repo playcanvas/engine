@@ -2268,7 +2268,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
      * @ignore
      */
     /**
-     * @template {ArrayBufferView|null|undefined} T
+     * @template {(ArrayBufferView & { BYTES_PER_ELEMENT: number })|null|undefined} T
      * @overload
      * @param {WebgpuBuffer} stagingBuffer - The staging buffer to consume.
      * @param {number} size - The byte count to map and copy.

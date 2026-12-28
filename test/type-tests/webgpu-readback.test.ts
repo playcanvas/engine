@@ -22,3 +22,6 @@ const alwaysWords: Promise<Uint32Array> = result;
 
 // @ts-expect-error Selecting an explicit destination type requires passing a destination.
 device.readBuffer<Uint32Array>(staging, 4);
+
+// @ts-expect-error DataView does not support the typed array set operation used for readback.
+device.readBuffer(staging, 4, new DataView(new ArrayBuffer(4)));
