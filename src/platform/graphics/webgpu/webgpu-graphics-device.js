@@ -2243,13 +2243,12 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
      * readbacks keep their exact size and are discarded after use.
      *
      * @param {number} size - The number of bytes to copy.
-     * @param {boolean} [reuse] - Whether the copy can safely target a previously used buffer.
      * @returns {WebgpuBuffer} The staging buffer, exclusively held until readBuffer settles.
      * @ignore
      */
-    getReadbackBuffer(size, reuse = true) {
+    getReadbackBuffer(size) {
         const pool = this._readbackBuffers ??= new Map();
-        if (reuse && size >= 4 && size <= MAX_READBACK_BUFFER_SIZE) {
+        if (size >= 4 && size <= MAX_READBACK_BUFFER_SIZE) {
             size = math.nextPowerOfTwo(size);
             const buffers = pool.get(size);
             if (buffers?.length) {
@@ -2266,13 +2265,13 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     }
 
     /**
-     * Read a content of a storage buffer.
+     * Read the contents of a storage buffer.
      *
      * @param {WebgpuBuffer} storageBuffer - The storage buffer.
      * @param {number} [offset] - The byte offset of data to read. Defaults to 0.
      * @param {number} [size] - The byte size of data to read. Defaults to the full size of the
      * buffer minus the offset.
-     * @param {ArrayBufferView} [data] - Typed array to populate with the data read from the storage
+     * @param {ArrayBufferView|null} [data] - Typed array to populate with the data read from the storage
      * buffer. When typed array is supplied, enough space needs to be reserved, otherwise only
      * partial data is copied. If not specified, the data is returned in an Uint8Array. Defaults to
      * null.
@@ -2283,13 +2282,21 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
      * buffer.
      * @ignore
      */
-    readStorageBuffer(storageBuffer, offset = 0, size = storageBuffer.byteSize - offset, data = null, immediate = false) {
+    readStorageBuffer(storageBuffer, offset = 0, size = undefined, data = null, immediate = false) {
+
+        const source = /** @type {GPUBuffer} */ (storageBuffer.buffer);
+        // An invalid copy would invalidate other reads recorded on the same encoder.
+        if (!source || !(source.usage & BUFFERUSAGE_COPY_SRC)) {
+            return Promise.reject(new Error('StorageBuffer.read: a live buffer with COPY_SRC usage is required.'));
+        }
+        size ??= source.size - offset;
+        if (!Number.isInteger(offset) || !Number.isInteger(size) || offset < 0 || size < 0 ||
+            offset % 4 !== 0 || size % 4 !== 0 || offset + size > source.size) {
+            return Promise.reject(new RangeError('StorageBuffer.read: the byte range must be in bounds and aligned to 4 bytes.'));
+        }
 
         const commandEncoder = this.getCommandEncoder();
-        const source = /** @type {GPUBuffer} */ (storageBuffer.buffer);
-        // An out-of-range copy can fail validation without throwing. Never expose an older read.
-        const reuse = offset >= 0 && offset + size <= source.size && offset % 4 === 0 && size % 4 === 0;
-        const stagingBuffer = this.getReadbackBuffer(size, reuse);
+        const stagingBuffer = this.getReadbackBuffer(size);
         const destBuffer = /** @type {GPUBuffer} */ (stagingBuffer.buffer);
         let recorded = false;
         try {
@@ -2301,7 +2308,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             }
         }
 
-        return this.readBuffer(stagingBuffer, size, data, immediate, reuse);
+        return this.readBuffer(stagingBuffer, size, data, immediate, true);
     }
 
     // Only recycle buffers borrowed from getReadbackBuffer, never an arbitrary caller's buffer.

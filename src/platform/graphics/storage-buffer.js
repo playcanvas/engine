@@ -101,9 +101,10 @@ class StorageBuffer {
      * to false.
      * @returns {Promise<ArrayBufferView>} A promise that resolves with the data read from the
      * storage buffer. Rejects with an `AbortError` if the read is canceled, for example by device
-     * loss. Other read failures also reject the promise.
+     * loss. An invalid or unaligned byte range rejects with a `RangeError`. The buffer must have
+     * been created with {@link BUFFERUSAGE_COPY_SRC}.
      */
-    read(offset = 0, size = this.byteSize, data = null, immediate = false) {
+    read(offset = 0, size = this.byteSize - offset, data = null, immediate = false) {
         Debug.call(() => {
             if (!(this.bufferUsage & BUFFERUSAGE_COPY_SRC)) Debug.errorOnce(`StorageBuffer ${this.name ?? this.id}: reading the buffer requires it to be created with BUFFERUSAGE_COPY_SRC.`, this);
         });

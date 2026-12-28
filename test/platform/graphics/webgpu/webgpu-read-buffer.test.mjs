@@ -119,7 +119,7 @@ describe('WebGPU buffer readback', function () {
         device.createBufferImpl.onFirstCall().returns({ buffer: pending, allocate() {} });
         device.createBufferImpl.onSecondCall().returns({ buffer: replacement, allocate() {} });
         device.getCommandEncoder = () => ({ copyBufferToBuffer() {} });
-        const read = device.readStorageBuffer({ buffer: { size: 4 } }, 0, 4, null, true);
+        const read = device.readStorageBuffer({ buffer: { size: 4, usage: BUFFERUSAGE_COPY_SRC } }, 0, 4, null, true);
         device.destroyDeviceResources();
         const fresh = device.getReadbackBuffer(4);
         await read;
@@ -135,7 +135,7 @@ describe('WebGPU buffer readback', function () {
         const buffer = { destroy: sinon.spy() };
         device.createBufferImpl = () => ({ buffer, allocate() {} });
         device.getCommandEncoder = () => ({ copyBufferToBuffer: sinon.stub().throws(error) });
-        expect(() => device.readStorageBuffer({ buffer: { size: 4 } }, 0, 4)).to.throw(error);
+        expect(() => device.readStorageBuffer({ buffer: { size: 4, usage: BUFFERUSAGE_COPY_SRC } }, 0, 4)).to.throw(error);
         expect(buffer.destroy.calledOnce).to.be.true;
         device.destroy();
     });
@@ -146,7 +146,7 @@ describe('WebGPU buffer readback', function () {
         const buffer = { size: 4, mapAsync: sinon.stub().rejects(error), unmap: sinon.spy(), destroy: sinon.spy() };
         device.createBufferImpl = () => ({ buffer, allocate() {} });
         device.getCommandEncoder = () => ({ copyBufferToBuffer() {} });
-        const result = await device.readStorageBuffer({ buffer: { size: 4 } }, 0, 4, null, true).catch(e => e);
+        const result = await device.readStorageBuffer({ buffer: { size: 4, usage: BUFFERUSAGE_COPY_SRC } }, 0, 4, null, true).catch(e => e);
         expect(result).to.equal(error);
         expect(buffer.unmap.calledBefore(buffer.destroy)).to.be.true;
         expect(buffer.destroy.calledOnce).to.be.true;
@@ -290,16 +290,44 @@ describe('WebGPU readback staging buffers', function () {
         expect(device.submitVersion).to.equal(version);
     });
 
-    it('does not expose a previous read when an out-of-range copy writes nothing', async function () {
-        source.write(0, new Uint32Array([42]));
+    it('rejects invalid storage reads without invalidating valid copies in the same batch', async function () {
+        source.write(0, new Uint32Array([111, 222]));
         await source.read(0, 4, null, true);
-
-        // Simulate a rejected copy without submitting an invalid command to the test device.
-        sinon.stub(device.getCommandEncoder(), 'copyBufferToBuffer');
-        const result = await source.read(256, 4, new Uint32Array(1), true);
-        expect(allocations()).to.equal(2);
+        const pending = source.read(4, 4, new Uint32Array(1));
+        const target = new Uint32Array([99]);
+        const ranges = [[256, 4], [0, 260], [-4, 4], [0, -4], [2, 4], [0, 3], [NaN, 4], [0, Infinity]];
+        const invalid = ranges.map(([offset, size]) => source.read(offset, size, target).catch(e => e));
+        device.submit();
+        const [result, ...errors] = await Promise.all([pending, ...invalid]);
+        for (const error of errors) {
+            expect(error).to.be.instanceOf(RangeError);
+        }
+        expect(target[0]).to.equal(99);
+        expect(allocations()).to.equal(1);
         if (executesGpuWork) {
-            expect(result[0]).to.equal(0);
+            expect(result[0]).to.equal(222);
+        }
+    });
+
+    it('reads the remaining bytes when only an offset is specified', async function () {
+        source.write(252, new Uint32Array([42]));
+        const result = await source.read(252);
+        expect(result.byteLength).to.equal(4);
+        if (executesGpuWork) {
+            expect(new Uint32Array(result.buffer)[0]).to.equal(42);
+        }
+    });
+
+    it('rejects a buffer without COPY_SRC before borrowing a staging buffer', async function () {
+        const writeOnly = new StorageBuffer(device, 4, BUFFERUSAGE_COPY_DST);
+        try {
+            await source.read(0, 4, null, true);
+            const encode = sinon.spy(device, 'getCommandEncoder');
+            const error = await device.readStorageBuffer(writeOnly.impl, 0, 4, null, true).catch(e => e);
+            expect(error).to.be.instanceOf(Error);
+            expect(encode.called).to.be.false;
+        } finally {
+            writeOnly.destroy();
         }
     });
 
