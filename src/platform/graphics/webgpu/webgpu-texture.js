@@ -694,8 +694,14 @@ class WebgpuTexture {
 
         const mipWidth = TextureUtils.calcLevelDimension(gpuTexture.width, mipLevel);
         const mipHeight = TextureUtils.calcLevelDimension(gpuTexture.height, mipLevel);
-        if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(width) || !Number.isInteger(height) ||
-            x < 0 || y < 0 || width < 0 || height < 0 || x + width > mipWidth || y + height > mipHeight) {
+        // WebGPU converts non-negative fractional origins to the containing texel.
+        if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0) {
+            return Promise.reject(new RangeError('Texture.read: the origin must be finite and non-negative.'));
+        }
+        x = Math.floor(x);
+        y = Math.floor(y);
+        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 0 || height < 0 ||
+            x + width > mipWidth || y + height > mipHeight) {
             return Promise.reject(new RangeError('Texture.read: region is out of bounds for the mip level.'));
         }
 

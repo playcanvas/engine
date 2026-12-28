@@ -167,6 +167,10 @@ describe('WebgpuTexture', function () {
             await expectOutOfRange(texture, { mipLevel: 1 }, 2, 0, 2, 1);
             await expectOutOfRange(texture, { mipLevel: 1 }, 0, 1, 1, 2);
             await expectOutOfRange(texture, {}, -1, 0);
+            await expectOutOfRange(texture, {}, -0.5, 0);
+            await expectOutOfRange(texture, {}, 0, Infinity);
+            await expectOutOfRange(texture, {}, NaN, 0);
+            await expectOutOfRange(texture, { mipLevel: 1 }, 3.25, 0);
             await expectOutOfRange(texture, {}, 0, 0, 1.5, 1);
         });
 

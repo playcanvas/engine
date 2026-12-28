@@ -287,6 +287,23 @@ describe('WebGPU readback staging buffers', function () {
         await check(PIXELFORMAT_DEPTH16);
     });
 
+    it('truncates fractional texture origins before checking the right and bottom edges', async function () {
+        const pixels = Uint8Array.from({ length: 16 }, (_, i) => i + 1);
+        const texture = new Texture(device, { width: 2, height: 2, format: PIXELFORMAT_RGBA8, mipmaps: false, levels: [pixels] });
+        try {
+            texture.upload();
+            const first = await texture.read(0.5, 0.25, 1, 1, { immediate: true });
+            const last = await texture.read(1.25, 1.75, 1, 1, { immediate: true });
+            expect(allocations()).to.equal(1);
+            if (executesGpuWork) {
+                expect([...first]).to.deep.equal([1, 2, 3, 4]);
+                expect([...last]).to.deep.equal([13, 14, 15, 16]);
+            }
+        } finally {
+            texture.destroy();
+        }
+    });
+
     it('can read the last array layer at a smaller mip level', async function () {
         const pixels = new Uint8Array([62, 61, 63, 255]);
         const texture = new Texture(device, {
