@@ -167,6 +167,11 @@ class WebgpuReadback {
                 throw new DOMException('Readback was not submitted', 'OperationError');
             }
             const error = batch && await batch.validation;
+            // Device loss can detach a successful mapping while queue validation is pending,
+            // even before the device's loss notification reaches the engine.
+            if (batch && (!WebgpuReadback.isCurrent(batch, gpu, device) || buffer.mapState === 'unmapped')) {
+                throw new DOMException('Device lost during readback', 'AbortError');
+            }
             if (error) {
                 throw new DOMException(error.message, 'OperationError');
             }

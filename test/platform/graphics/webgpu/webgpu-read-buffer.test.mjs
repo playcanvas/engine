@@ -99,33 +99,51 @@ describe('WebGPU buffer readback', function () {
         expect(staging.destroy.calledOnce).to.be.true;
     });
 
-    it('keeps a late mapping out of the pool after device resources are recreated', async function () {
-        const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
-        device.wgpu = {
-            queue: { submit() {} },
-            pushErrorScope() {},
-            popErrorScope: () => Promise.resolve(null),
-            destroy() {}
-        };
-        device.dynamicBuffers = { submit() {}, onCommandBuffersSubmitted() {}, destroy() {} };
-        device.addCommandBuffer({});
-        const pending = {
-            size: 4,
-            mapAsync: sinon.stub().resolves(),
-            getMappedRange: () => new ArrayBuffer(4),
-            unmap: sinon.spy(),
-            destroy: sinon.spy()
-        };
-        device.createBufferImpl = sinon.stub();
-        device.createBufferImpl.onFirstCall().returns({ buffer: pending, allocate() {} });
-        device.getCommandEncoder = () => ({ copyBufferToBuffer() {} });
-        const read = device.readStorageBuffer({ buffer: { size: 4, usage: BUFFERUSAGE_COPY_SRC } }, 0, 4, null, true);
-        device.destroyDeviceResources();
-        await read;
-        expect(pending.unmap.calledBefore(pending.destroy)).to.be.true;
-        expect(pending.destroy.calledOnce).to.be.true;
-        device.destroy();
-    });
+    for (const [reason, cancel] of [
+        ['the context is lost', device => device.debugLoseContext()],
+        ['device resources are released', device => device.destroyDeviceResources()],
+        ['the mapping is detached before the loss notification', (device, buffer) => {
+            buffer.mapState = 'unmapped';
+        }]
+    ]) {
+        it(`aborts a mapped read if ${reason} during submission validation`, async function () {
+            const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
+            const validation = Promise.withResolvers();
+            device.wgpu = {
+                queue: { submit() {} },
+                pushErrorScope() {},
+                popErrorScope: sinon.stub().onFirstCall().returns(validation.promise).onSecondCall().resolves(null),
+                destroy() {}
+            };
+            device.dynamicBuffers = { submit() {}, onCommandBuffersSubmitted() {}, destroy() {} };
+            device.addCommandBuffer({});
+            const pending = {
+                size: 4,
+                mapState: 'mapped',
+                mapAsync: sinon.stub().resolves(),
+                getMappedRange: sinon.stub().returns(new ArrayBuffer(4)),
+                unmap: sinon.spy(),
+                destroy: sinon.spy()
+            };
+            device.createBufferImpl = sinon.stub();
+            device.createBufferImpl.onFirstCall().returns({ buffer: pending, allocate() {} });
+            device.getCommandEncoder = () => ({ copyBufferToBuffer() {} });
+            const target = new Uint32Array([111]);
+            const source = { buffer: { size: 4, usage: BUFFERUSAGE_COPY_SRC } };
+            const read = device.readStorageBuffer(source, 0, 4, target, true).catch(e => e);
+            // Let mapAsync resolve while the queue's validation scope is still pending.
+            await Promise.resolve();
+            cancel(device, pending);
+            validation.resolve(null);
+            const error = await read;
+            expect(error.name).to.equal('AbortError');
+            expect(target[0]).to.equal(111);
+            expect(pending.getMappedRange.called).to.be.false;
+            expect(pending.unmap.calledBefore(pending.destroy)).to.be.true;
+            expect(pending.destroy.calledOnce).to.be.true;
+            device.destroy();
+        });
+    }
 
     it('discards the borrowed buffer when recording the copy throws', function () {
         const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
