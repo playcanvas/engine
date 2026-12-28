@@ -1515,7 +1515,9 @@ class Texture {
      * read would not want. Only utilized on the WebGL platform, where a readback has a blocking
      * step; ignored on WebGPU, whose readback does not block. Defaults to false.
      * @returns {Promise<Uint8Array|Uint16Array|Uint32Array|Float32Array>} A promise that resolves
-     * with the pixel data of the texture.
+     * with the pixel data of the texture. On WebGPU the promise rejects with a `RangeError` if the
+     * read coordinates, dimensions, mip level or layer indices are not integers or are out of bounds
+     * for the selected mip level.
      */
     read(x, y, width, height, options = {}) {
         Debug.assert(this._samples === 1, 'Cannot read back a multisampled texture.', this);

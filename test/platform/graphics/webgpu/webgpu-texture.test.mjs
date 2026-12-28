@@ -27,6 +27,8 @@ const createMockDevice = (created) => {
             createTexture(desc) {
                 created.push(desc);
                 return {
+                    ...desc.size,
+                    mipLevelCount: desc.mipLevelCount,
                     createView() {
                         return {};
                     }
@@ -145,6 +147,37 @@ describe('WebgpuTexture', function () {
         expect(impl.gpuTexture).to.not.equal(null);
         expect(created[0].format).to.equal('rgba16uint');
         expect(created[0].sampleCount).to.equal(4);
+    });
+
+    describe('#read', function () {
+        const makeTexture = options => new WebgpuTexture(createMockTexture(createMockDevice([]), options));
+        const expectOutOfRange = async (texture, options, x = 0, y = 0, width = 1, height = 1) => {
+            const error = await texture.read(x, y, width, height, options).catch(e => e);
+            expect(error).to.be.instanceOf(RangeError);
+        };
+
+        it('rejects mip levels outside the allocated chain', async function () {
+            const texture = makeTexture({ numLevels: 2 });
+            await Promise.all([-1, 0.5, 2, 32].map(mipLevel => expectOutOfRange(texture, { mipLevel })));
+        });
+
+        it('checks the entire rectangle against the selected mip dimensions', async function () {
+            const texture = makeTexture({ width: 7, height: 5, numLevels: 2 });
+            // Mip 1 is 3 x 2. In particular, checking just the origin is not enough.
+            await expectOutOfRange(texture, { mipLevel: 1 }, 2, 0, 2, 1);
+            await expectOutOfRange(texture, { mipLevel: 1 }, 0, 1, 1, 2);
+            await expectOutOfRange(texture, {}, -1, 0);
+            await expectOutOfRange(texture, {}, 0, 0, 1.5, 1);
+        });
+
+        it('checks array layers, cubemap faces and mip-relative volume slices', async function () {
+            const array = makeTexture({ array: true, arrayLength: 3 });
+            const cube = makeTexture({ cubemap: true });
+            const volume = makeTexture({ volume: true, depth: 4, numLevels: 2 });
+            await expectOutOfRange(array, { layer: 3 });
+            await expectOutOfRange(cube, { face: 6 });
+            await expectOutOfRange(volume, { mipLevel: 1, slice: 2 });
+        });
     });
 
     describe('#getSampler', function () {

@@ -218,6 +218,69 @@ describe('WebGPU readback staging buffers', function () {
         }
     });
 
+    it('rejects an out-of-bounds texture read before borrowing a previous readback', async function () {
+        const pixels = new Uint8Array([21, 53, 81, 255]);
+        const texture = new Texture(device, { width: 1, height: 1, format: PIXELFORMAT_RGBA8, mipmaps: false, levels: [pixels] });
+        texture.upload();
+        try {
+            await texture.read(0, 0, 1, 1, { immediate: true });
+            const borrow = sinon.spy(device, 'getReadbackBuffer');
+            const target = new Uint8Array(4).fill(99);
+            const error = await texture.read(1, 0, 1, 1, { immediate: true, data: target }).catch(e => e);
+            expect(error).to.be.instanceOf(RangeError);
+            expect(borrow.called).to.be.false;
+            expect([...target]).to.deep.equal([99, 99, 99, 99]);
+
+            const result = await texture.read(0, 0, 1, 1, { immediate: true });
+            expect(allocations()).to.equal(1);
+            if (executesGpuWork) {
+                expect([...result]).to.deep.equal([...pixels]);
+            }
+        } finally {
+            texture.destroy();
+        }
+    });
+
+    it('can read the last array layer at a smaller mip level', async function () {
+        const pixels = new Uint8Array([62, 61, 63, 255]);
+        const texture = new Texture(device, {
+            width: 2,
+            height: 2,
+            arrayLength: 2,
+            format: PIXELFORMAT_RGBA8,
+            numLevels: 2,
+            levels: [[new Uint8Array(16), new Uint8Array(16)], [new Uint8Array(4), pixels]]
+        });
+        try {
+            texture.upload();
+            const result = await texture.read(0, 0, 1, 1, { mipLevel: 1, layer: 1, immediate: true });
+            expect(result.byteLength).to.equal(4);
+            if (executesGpuWork) {
+                expect([...result]).to.deep.equal([...pixels]);
+            }
+        } finally {
+            texture.destroy();
+        }
+    });
+
+    it('keeps a valid deferred copy intact when a texture read in the same batch is invalid', async function () {
+        const texture = new Texture(device, { width: 2, height: 2, format: PIXELFORMAT_RGBA8, mipmaps: false });
+        try {
+            source.write(0, new Uint32Array([42]));
+            const pending = source.read(0, 4, new Uint32Array(1));
+            const invalid = texture.read(0, 1, 1, 2).catch(e => e);
+            device.submit();
+            const [result, error] = await Promise.all([pending, invalid]);
+            expect(error).to.be.instanceOf(RangeError);
+            expect(allocations()).to.equal(1);
+            if (executesGpuWork) {
+                expect(result[0]).to.equal(42);
+            }
+        } finally {
+            texture.destroy();
+        }
+    });
+
     it('does not submit a new encoder after the copy has already been submitted', async function () {
         const result = source.read(0, 4);
         device.submit();

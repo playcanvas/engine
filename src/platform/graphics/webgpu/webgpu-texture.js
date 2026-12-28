@@ -684,10 +684,27 @@ class WebgpuTexture {
         Debug.assert(formatInfo);
         Debug.assert(formatInfo.size);
 
-        // the cubemap face or array layer, or the depth slices of a volume texture - a single
-        // slice, or all slices of the mip level
+        // A failed copy can invalidate the whole encoder without throwing, leaving old pixels
+        // in a pooled buffer. Reject invalid ranges before recording any commands.
+        const gpuTexture = this.gpuTexture;
+        if (!Number.isInteger(mipLevel) || mipLevel < 0 || mipLevel >= gpuTexture.mipLevelCount) {
+            return Promise.reject(new RangeError('Texture.read: mip level is out of range.'));
+        }
+
+        const mipWidth = TextureUtils.calcLevelDimension(gpuTexture.width, mipLevel);
+        const mipHeight = TextureUtils.calcLevelDimension(gpuTexture.height, mipLevel);
+        if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(width) || !Number.isInteger(height) ||
+            x < 0 || y < 0 || width < 0 || height < 0 || x + width > mipWidth || y + height > mipHeight) {
+            return Promise.reject(new RangeError('Texture.read: region is out of bounds for the mip level.'));
+        }
+
+        // Only volume depth shrinks with the mip level. Array layers and cubemap faces do not.
+        const layers = texture.volume ? TextureUtils.calcLevelDimension(gpuTexture.depthOrArrayLayers, mipLevel) : gpuTexture.depthOrArrayLayers;
         const layer = texture.volume ? (options.slice ?? 0) : (options.layer ?? options.face ?? 0);
-        const layerCount = texture.volume && options.slice === undefined ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) : 1;
+        const layerCount = texture.volume && options.slice === undefined ? layers : 1;
+        if (!Number.isInteger(layer) || layer < 0 || layer + layerCount > layers) {
+            return Promise.reject(new RangeError('Texture.read: layer, face or slice is out of range.'));
+        }
 
         const bytesPerRow = width * formatInfo.size;
 
@@ -701,7 +718,7 @@ class WebgpuTexture {
         const stagingBuffer = device.getReadbackBuffer(size);
 
         const src = {
-            texture: this.gpuTexture,
+            texture: gpuTexture,
             mipLevel: mipLevel,
             origin: [x, y, layer]
         };
