@@ -321,6 +321,55 @@ describe('GlbParser', function () {
         });
     });
 
+    describe('texture source extensions', function () {
+
+        const parseTexture = (texture) => {
+            const gltf = {
+                asset: { version: '2.0' },
+                scenes: [],
+                nodes: [],
+                images: [{ uri: 'image.avif' }],
+                textures: [texture]
+            };
+            const data = new TextEncoder().encode(JSON.stringify(gltf));
+
+            const imageAsset = new Asset('image', 'texture', { url: 'image.avif' });
+            imageAsset.resource = new Texture(app.graphicsDevice, { width: 4, height: 4 });
+            imageAsset.loaded = true;
+            app.assets.add(imageAsset);
+
+            const options = {
+                image: {
+                    processAsync: (gltfImage, callback) => callback(null, imageAsset)
+                }
+            };
+
+            return new Promise((resolve, reject) => {
+                GlbParser.parse('texture.gltf', '', data, app.graphicsDevice, app.assets, options, [], (err, result) => {
+                    if (err) reject(err);
+                    else resolve({ result, imageAsset });
+                });
+            });
+        };
+
+        it('uses the image of the EXT_texture_avif extension', async function () {
+            const { result, imageAsset } = await parseTexture({ extensions: { EXT_texture_avif: { source: 0 } } });
+
+            expect(result.textures[0]).to.equal(imageAsset);
+        });
+
+        it('fails with an error naming the extensions of a texture with no supported source', async function () {
+            let error;
+            try {
+                await parseTexture({ extensions: { EXT_texture_unknown: { source: 0 } } });
+            } catch (err) {
+                error = err;
+            }
+
+            expect(String(error?.message ?? error)).to.include('glTF texture 0 has no supported image source (extensions: EXT_texture_unknown)');
+        });
+    });
+
     describe('flat shading of primitives without normals', function () {
 
         // three vertices, and indices referencing all three of them - enough to form a single
