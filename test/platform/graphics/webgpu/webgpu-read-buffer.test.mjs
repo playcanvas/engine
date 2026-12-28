@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC } from '../../../../src/platform/graphics/constants.js';
+import { BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, BUFFERUSAGE_READ } from '../../../../src/platform/graphics/constants.js';
 import { StorageBuffer } from '../../../../src/platform/graphics/storage-buffer.js';
 import { WebgpuBuffer } from '../../../../src/platform/graphics/webgpu/webgpu-buffer.js';
 import { WebgpuGraphicsDevice } from '../../../../src/platform/graphics/webgpu/webgpu-graphics-device.js';
@@ -103,11 +103,60 @@ describe('WebGPU buffer readback', function () {
         expect(buffer.unmap.calledOnce).to.be.true;
         expect(staging.destroy.calledOnce).to.be.true;
     });
+
+    it('keeps a late mapping out of the pool after device resources are recreated', async function () {
+        const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
+        const pending = {
+            size: 4,
+            mapAsync: sinon.stub().resolves(),
+            getMappedRange: () => new ArrayBuffer(4),
+            unmap: sinon.spy(),
+            destroy: sinon.spy()
+        };
+        const replacement = { size: 4, destroy: sinon.spy() };
+        device.createBufferImpl = sinon.stub();
+        device.createBufferImpl.onFirstCall().returns({ buffer: pending, allocate() {} });
+        device.createBufferImpl.onSecondCall().returns({ buffer: replacement, allocate() {} });
+        device.getCommandEncoder = () => ({ copyBufferToBuffer() {} });
+        const read = device.readStorageBuffer({ buffer: { size: 4 } }, 0, 4, null, true);
+        device.destroyDeviceResources();
+        const fresh = device.getReadbackBuffer(4);
+        await read;
+        expect(pending.unmap.calledBefore(pending.destroy)).to.be.true;
+        expect(pending.destroy.calledOnce).to.be.true;
+        fresh.buffer.destroy();
+        device.destroy();
+    });
+
+    it('discards the borrowed buffer when recording the copy throws', function () {
+        const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
+        const error = new TypeError('Invalid copy source');
+        const buffer = { destroy: sinon.spy() };
+        device.createBufferImpl = () => ({ buffer, allocate() {} });
+        device.getCommandEncoder = () => ({ copyBufferToBuffer: sinon.stub().throws(error) });
+        expect(() => device.readStorageBuffer({ buffer: { size: 4 } }, 0, 4)).to.throw(error);
+        expect(buffer.destroy.calledOnce).to.be.true;
+        device.destroy();
+    });
+
+    it('propagates the mapping error and never lends the failed buffer again', async function () {
+        const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
+        const error = new DOMException('Mapping canceled', 'AbortError');
+        const buffer = { size: 4, mapAsync: sinon.stub().rejects(error), unmap: sinon.spy(), destroy: sinon.spy() };
+        device.createBufferImpl = () => ({ buffer, allocate() {} });
+        device.getCommandEncoder = () => ({ copyBufferToBuffer() {} });
+        const result = await device.readStorageBuffer({ buffer: { size: 4 } }, 0, 4, null, true).catch(e => e);
+        expect(result).to.equal(error);
+        expect(buffer.unmap.calledBefore(buffer.destroy)).to.be.true;
+        expect(buffer.destroy.calledOnce).to.be.true;
+        device.destroy();
+    });
 });
 
 describe('WebGPU readback staging buffers', function () {
     let device;
     let source;
+    let create;
 
     beforeEach(function () {
         if (getTestDeviceType() !== 'webgpu') {
@@ -115,12 +164,28 @@ describe('WebGPU readback staging buffers', function () {
         }
         device = createGraphicsDevice({ width: 8, height: 8 });
         source = new StorageBuffer(device, 256, BUFFERUSAGE_COPY_SRC | BUFFERUSAGE_COPY_DST);
+        create = sinon.spy(device, 'createBufferImpl');
     });
 
     afterEach(function () {
         sinon.restore();
         source?.destroy();
         device?.destroy();
+    });
+
+    const allocations = () => create.withArgs(BUFFERUSAGE_READ | BUFFERUSAGE_COPY_DST).callCount;
+
+    it('reuses a size class but copies only the requested bytes and preserves earlier results', async function () {
+        source.write(0, new Uint32Array([1, 2, 3, 4]));
+        const first = await source.read(0, 16, new Uint32Array(4), true);
+        const next = new Uint32Array(5).fill(99);
+        const slice = next.subarray(1, 4);
+        expect(await source.read(4, 12, slice, true)).to.equal(slice);
+        expect(allocations()).to.equal(1);
+        if (executesGpuWork) {
+            expect([...first]).to.deep.equal([1, 2, 3, 4]);
+            expect([...next]).to.deep.equal([99, 2, 3, 4, 99]);
+        }
     });
 
     it('batches deferred copies and submits them before mapping even outside a frame', async function () {
@@ -132,6 +197,7 @@ describe('WebGPU readback staging buffers', function () {
         expect(device.submitVersion).to.equal(version);
         const [a, b] = await Promise.all([first, second]);
         expect(device.submitVersion).to.equal(version + 1);
+        expect(allocations()).to.equal(2);
         if (executesGpuWork) {
             expect([a[0], b[0]]).to.deep.equal([222, 111]);
         }
@@ -144,6 +210,44 @@ describe('WebGPU readback staging buffers', function () {
         device.getCommandEncoder();
         await result;
         expect(device.submitVersion).to.equal(version);
+    });
+
+    it('does not expose a previous read when an out-of-range copy writes nothing', async function () {
+        source.write(0, new Uint32Array([42]));
+        await source.read(0, 4, null, true);
+
+        // Simulate a rejected copy without submitting an invalid command to the test device.
+        sinon.stub(device.getCommandEncoder(), 'copyBufferToBuffer');
+        const result = await source.read(256, 4, new Uint32Array(1), true);
+        expect(allocations()).to.equal(2);
+        if (executesGpuWork) {
+            expect(result[0]).to.equal(0);
+        }
+    });
+
+    it('releases excess buffers without waiting for another frame', async function () {
+        const reads = Array.from({ length: 5 }, () => source.read(0, 4));
+        device.submit();
+        await Promise.all(reads);
+        expect(device._deferredDestroys).to.be.empty;
+        await Promise.all(Array.from({ length: 5 }, () => source.read(0, 4, null, true)));
+        expect(allocations()).to.equal(6);
+    });
+
+    it('does not cache large one-off reads', async function () {
+        const size = 1024 * 1024 + 4;
+        const large = new StorageBuffer(device, size, BUFFERUSAGE_COPY_SRC);
+        await large.read(0, size, null, true);
+        await large.read(0, size, null, true);
+        expect(allocations()).to.equal(2);
+        large.destroy();
+    });
+
+    it('does not reuse a buffer after a failed copy to the caller', async function () {
+        const error = await source.read(0, 16, new Uint8Array(4), true).catch(e => e);
+        expect(error).to.be.instanceOf(RangeError);
+        await source.read(0, 16, null, true);
+        expect(allocations()).to.equal(2);
     });
 
     it('rejects a pending deferred read on destruction without submitting it', async function () {
