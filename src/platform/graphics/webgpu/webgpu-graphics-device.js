@@ -2066,14 +2066,16 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
                 }
             });
 
-            this._readback.submit(this.wgpu, this.commandBuffers);
+            const validation = this._readback.submit(this.wgpu, this.commandBuffers);
             this.commandBuffers.length = 0;
             this.submitVersion++;
 
             // notify dynamic buffers
             this.dynamicBuffers.onCommandBuffersSubmitted();
 
-            WebgpuDebug.end(this, 'Command submission');
+            // #if _DEBUG
+            WebgpuDebug.endWithFallback(this, 'Command submission', validation);
+            // #endif
         }
 
         // destroy deferred resources after submit to ensure they're no longer referenced

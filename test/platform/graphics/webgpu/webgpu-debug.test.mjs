@@ -28,6 +28,30 @@ describe('WebgpuDebug', function () {
         });
     });
 
+    describe('#endWithFallback', function () {
+        it('does not log a second scope failure on device loss', async function () {
+            const report = sinon.stub(console, 'error');
+            const device = createLostDevice();
+            WebgpuDebug.validate(device);
+            await WebgpuDebug.endWithFallback(device, 'test', Promise.resolve(lostError()));
+            expect(report.called).to.be.false;
+        });
+
+        it('reports the encoder error only once when submission also fails', async function () {
+            const report = sinon.stub(console, 'error');
+            const device = {
+                wgpu: {
+                    pushErrorScope() {},
+                    popErrorScope: () => Promise.resolve({ message: 'invalid encoder' })
+                }
+            };
+            WebgpuDebug.validate(device);
+            await WebgpuDebug.endWithFallback(device, 'test', Promise.resolve({ message: 'invalid submission' }));
+            expect(report.calledOnce).to.be.true;
+            expect(report.firstCall.args[0]).to.include('invalid encoder');
+        });
+    });
+
     describe('#endShader', function () {
         it('resolves without logging when the device is lost', async function () {
             const consoleError = sinon.stub(console, 'error');

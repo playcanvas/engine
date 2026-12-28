@@ -71,8 +71,15 @@ class WebgpuDebug {
      * @param {WebgpuGraphicsDevice} device - The graphics device.
      * @param {string} label - The label for the error scope.
      * @param {...any} args - Additional parameters that form the error message.
+     * @returns {Promise<void>} Resolves once the scope has been checked.
      */
-    static async end(device, label, ...args) {
+    static end(device, label, ...args) {
+        return WebgpuDebug.endWithFallback(device, label, null, ...args);
+    }
+
+    // A nested scope can capture a submit-only error. Report it once if the outer scope
+    // did not already report the underlying encoder error.
+    static async endWithFallback(device, label, fallback, ...args) {
         if (WebgpuDebug.skipValidation) return;
         const header = WebgpuDebug._scopes.pop();
         const marker = WebgpuDebug._markers.pop();
@@ -80,7 +87,9 @@ class WebgpuDebug {
 
         // The pop rejects when the device is lost, which is not an error to report. A mismatched
         // scope is caught by the assert above.
-        const error = await device.wgpu.popErrorScope().catch(() => null);
+        const outerError = await device.wgpu.popErrorScope().catch(() => undefined);
+        if (outerError === undefined) return;
+        const error = outerError ?? (fallback && await fallback);
         if (error) {
             const count = WebgpuDebug._loggedMessages.get(error.message) ?? 0;
             if (count < MAX_DUPLICATES) {

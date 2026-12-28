@@ -68,7 +68,7 @@ class WebgpuReadback {
         const batch = this._batch;
         if (!batch) {
             gpu.queue.submit(commands);
-            return;
+            return null;
         }
 
         this._batch = null;
@@ -84,6 +84,7 @@ class WebgpuReadback {
                 batch.validation = validation;
             }
         }
+        return batch.validation;
     }
 
     /**

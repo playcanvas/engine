@@ -213,6 +213,8 @@ describe('WebGPU readback staging buffers', function () {
         device.addCommandBuffer(encoder.finish());
         buffer.destroy();
 
+        // The readback scope must not hide the queue error from the debug build.
+        const report = sinon.stub(console, 'error');
         const target = new Uint32Array([99]);
         const failed = Promise.allSettled([source.read(4, 4, target), source.read(0, 4)]);
         device.submit();
@@ -222,6 +224,8 @@ describe('WebGPU readback staging buffers', function () {
             expect(result.status).to.equal('rejected');
             expect(result.reason.name).to.equal('OperationError');
         }
+        expect(report.calledOnce).to.be.true;
+        expect(report.firstCall.args[0]).to.include('WebGPU Command submission validation error');
         expect(target[0]).to.equal(99);
         if (executesGpuWork) {
             expect(valid[0]).to.equal(222);
