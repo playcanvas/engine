@@ -15,7 +15,7 @@ const executesGpuWork = !!process.env.PC_WEBGPU_BACKEND && process.env.PC_WEBGPU
 describe('WebGPU readback staging buffers', function () {
     let device;
     let source;
-    let create;
+    let createBufferSpy;
 
     beforeEach(function () {
         if (getTestDeviceType() !== 'webgpu') {
@@ -23,7 +23,7 @@ describe('WebGPU readback staging buffers', function () {
         }
         device = createGraphicsDevice({ width: 8, height: 8 });
         source = new StorageBuffer(device, 256, BUFFERUSAGE_COPY_SRC | BUFFERUSAGE_COPY_DST);
-        create = sinon.spy(device, 'createBufferImpl');
+        createBufferSpy = sinon.spy(device, 'createBufferImpl');
     });
 
     afterEach(function () {
@@ -32,7 +32,7 @@ describe('WebGPU readback staging buffers', function () {
         device?.destroy();
     });
 
-    const allocations = () => create.withArgs(BUFFERUSAGE_READ | BUFFERUSAGE_COPY_DST).callCount;
+    const allocations = () => createBufferSpy.withArgs(BUFFERUSAGE_READ | BUFFERUSAGE_COPY_DST).callCount;
 
     it('reuses a size class but copies only the requested bytes and preserves earlier results', async function () {
         source.write(0, new Uint32Array([1, 2, 3, 4]));

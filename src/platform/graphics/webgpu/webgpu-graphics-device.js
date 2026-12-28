@@ -2066,7 +2066,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
                 }
             });
 
-            const validation = this._readback.submit(this.wgpu, this.commandBuffers);
+            const validation = this._readback.submit(this.commandBuffers);
             this.commandBuffers.length = 0;
             this.submitVersion++;
 
@@ -2232,8 +2232,8 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
      * @param {number} [size] - The byte size of data to read. Defaults to the full size of the
      * buffer minus the offset.
      * @param {ArrayBufferView|null} [data] - Typed array to populate with the data read from the storage
-     * buffer. The array must hold the entire range or the promise rejects with a `RangeError`.
-     * If omitted, a new Uint8Array is returned.
+     * buffer. The array must hold the entire range in whole elements or the promise rejects with a
+     * `RangeError`. If omitted, a new Uint8Array is returned.
      * @param {boolean} [immediate] - If true, the read operation will be executed as soon as
      * possible. This has a performance impact, so it should be used only when necessary. Defaults
      * to false.

@@ -28,6 +28,17 @@ describe('WebgpuDebug', function () {
         });
     });
 
+    describe('#endShader', function () {
+        it('resolves without logging when the device is lost', async function () {
+            const consoleError = sinon.stub(console, 'error');
+            const device = createLostDevice();
+            const shaderModule = { getCompilationInfo: () => Promise.reject(lostError()) };
+            WebgpuDebug.validate(device);
+            await WebgpuDebug.endShader(device, shaderModule, 'source');
+            expect(consoleError.called).to.be.false;
+        });
+    });
+
     describe('#endWithFallback', function () {
         it('does not log a second scope failure on device loss', async function () {
             const report = sinon.stub(console, 'error');
@@ -49,17 +60,6 @@ describe('WebgpuDebug', function () {
             await WebgpuDebug.endWithFallback(device, 'test', Promise.resolve({ message: 'invalid submission' }));
             expect(report.calledOnce).to.be.true;
             expect(report.firstCall.args[0]).to.include('invalid encoder');
-        });
-    });
-
-    describe('#endShader', function () {
-        it('resolves without logging when the device is lost', async function () {
-            const consoleError = sinon.stub(console, 'error');
-            const device = createLostDevice();
-            const shaderModule = { getCompilationInfo: () => Promise.reject(lostError()) };
-            WebgpuDebug.validate(device);
-            await WebgpuDebug.endShader(device, shaderModule, 'source');
-            expect(consoleError.called).to.be.false;
         });
     });
 });

@@ -46,7 +46,8 @@ class WebgpuReadback {
     _batch = null;
 
     constructor(device) {
-        this.device = device;
+        /** @private */
+        this._device = device;
     }
 
     destroy() {
@@ -54,7 +55,7 @@ class WebgpuReadback {
         if (this._pool) {
             for (const buffers of this._pool.values()) {
                 for (const buffer of buffers) {
-                    buffer.destroy(this.device);
+                    buffer.destroy(this._device);
                 }
             }
             // In-flight reads keep the old pool identity across device restoration.
@@ -62,9 +63,15 @@ class WebgpuReadback {
         }
     }
 
-    // Scope only submissions containing reads. An invalid command elsewhere in the batch
-    // can leave the staging buffer mappable even though none of the copies ran.
-    submit(gpu, commands) {
+    /**
+     * Scope only submissions containing reads. An invalid command elsewhere in the batch
+     * can leave the staging buffer mappable even though none of the copies ran.
+     *
+     * @param {GPUCommandBuffer[]} commands - The commands to submit.
+     * @returns {Promise<GPUError|Error|null>|null} The validation result, or null for batches without reads.
+     */
+    submit(commands) {
+        const gpu = this._device.wgpu;
         const batch = this._batch;
         if (!batch) {
             gpu.queue.submit(commands);
@@ -101,7 +108,7 @@ class WebgpuReadback {
      * @returns {Promise<T extends ArrayBufferView ? T : Uint8Array>} The copied data.
      */
     read(source, size, data, immediate, offset, extent, bytesPerRow) {
-        const device = this.device;
+        const device = this._device;
         const encoder = device.getCommandEncoder();
         const pool = this._pool ??= new Map();
         const staging = acquire(device, pool, size);
@@ -124,7 +131,10 @@ class WebgpuReadback {
         return WebgpuReadback.map(device, staging, size, data, immediate, batch);
     }
 
-    // Only the original device generation can submit or recycle these buffers.
+    /**
+     * Only the original device generation can submit or recycle these buffers.
+     * @private
+     */
     static isCurrent(batch, gpu, device) {
         return (!batch || batch.owner._pool === batch.pool) && gpu === device.wgpu && !device.isContextLost?.();
     }
