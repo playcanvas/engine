@@ -110,6 +110,14 @@ describe('WebGPU buffer readback', function () {
 
     it('keeps a late mapping out of the pool after device resources are recreated', async function () {
         const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
+        device.wgpu = {
+            queue: { submit() {} },
+            pushErrorScope() {},
+            popErrorScope: () => Promise.resolve(null),
+            destroy() {}
+        };
+        device.dynamicBuffers = { submit() {}, onCommandBuffersSubmitted() {}, destroy() {} };
+        device.addCommandBuffer({});
         const pending = {
             size: 4,
             mapAsync: sinon.stub().resolves(),
@@ -326,6 +334,34 @@ describe('WebGPU readback staging buffers', function () {
         device.getCommandEncoder();
         await result;
         expect(device.submitVersion).to.equal(version);
+    });
+
+    it('rejects only the reads belonging to a failed queue submission', async function () {
+        source.write(0, new Uint32Array([111, 222]));
+        await source.read(0, 4, null, true);
+
+        // This command buffer is valid until its resource is destroyed. The queue rejects
+        // the entire submission, even though the readback copies are themselves valid.
+        const gpu = device.wgpu;
+        const buffer = gpu.createBuffer({ size: 4, usage: GPUBufferUsage.COPY_DST });
+        const encoder = gpu.createCommandEncoder();
+        encoder.clearBuffer(buffer);
+        device.addCommandBuffer(encoder.finish());
+        buffer.destroy();
+
+        const target = new Uint32Array([99]);
+        const failed = Promise.allSettled([source.read(4, 4, target), source.read(0, 4)]);
+        device.submit();
+        const next = source.read(4, 4, new Uint32Array(1), true);
+        const [results, valid] = await Promise.all([failed, next]);
+        for (const result of results) {
+            expect(result.status).to.equal('rejected');
+            expect(result.reason.name).to.equal('OperationError');
+        }
+        expect(target[0]).to.equal(99);
+        if (executesGpuWork) {
+            expect(valid[0]).to.equal(222);
+        }
     });
 
     it('rejects invalid storage reads without invalidating valid copies in the same batch', async function () {

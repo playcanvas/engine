@@ -97,6 +97,15 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     _readbackBuffers = null;
 
     /**
+     * All reads queued before the next submit share one validation result. Each read keeps
+     * its batch even if more submissions happen before its mapping completes.
+     *
+     * @type {{ validation: Promise<GPUError|Error|null>|null }|null}
+     * @private
+     */
+    _readbackBatch = null;
+
+    /**
      * @type {GPUAdapter|null}
      * @private
      */
@@ -538,6 +547,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     /** @private */
     destroyDeviceResources() {
 
+        this._readbackBatch = null;
         if (this._readbackBuffers) {
             for (const buffers of this._readbackBuffers.values()) {
                 for (const buffer of buffers) {
@@ -2082,7 +2092,25 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
                 }
             });
 
-            this.wgpu.queue.submit(this.commandBuffers);
+            const batch = this._readbackBatch;
+            if (batch) {
+                this._readbackBatch = null;
+                // A rejected submission leaves the destination mappable with its old data.
+                // Scope only the submit, not validation of unrelated encoder commands.
+                this.wgpu.pushErrorScope('validation');
+                let submitted = false;
+                try {
+                    this.wgpu.queue.submit(this.commandBuffers);
+                    submitted = true;
+                } finally {
+                    const validation = this.wgpu.popErrorScope().catch(error => error);
+                    if (submitted) {
+                        batch.validation = validation;
+                    }
+                }
+            } else {
+                this.wgpu.queue.submit(this.commandBuffers);
+            }
             this.commandBuffers.length = 0;
             this.submitVersion++;
 
@@ -2314,6 +2342,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     // Only recycle buffers borrowed from getReadbackBuffer, never an arbitrary caller's buffer.
     async readBuffer(stagingBuffer, size, data = null, immediate = false, pooled = false) {
         const pool = pooled ? this._readbackBuffers : null;
+        const batch = pooled ? (this._readbackBatch ??= { validation: null }) : null;
         const wgpu = this.wgpu;
         const destBuffer = stagingBuffer.buffer;
         let copied = false;
@@ -2323,14 +2352,13 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             } else {
                 // Let frameEnd batch the copies. Outside a frame the encoder might still be
                 // pending, in which case mapping now would read the previous buffer contents.
-                const version = this.submitVersion;
                 await new Promise((resolve) => {
                     setTimeout(resolve);
                 });
                 if ((pool && pool !== this._readbackBuffers) || wgpu !== this.wgpu || this.contextLost || this._destroyed) {
                     throw new DOMException('Device lost during readback', 'AbortError');
                 }
-                if (pooled && this.submitVersion === version) {
+                if (batch && this._readbackBatch === batch) {
                     this.submit();
                 }
             }
@@ -2338,6 +2366,13 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             // Preserve the native AbortError so callers can distinguish interrupted reads,
             // even when mapping rejects before the device-lost event arrives.
             await destBuffer.mapAsync(GPUMapMode.READ, 0, size);
+
+            if (batch) {
+                const error = await batch.validation;
+                if (!batch.validation || error) {
+                    throw new DOMException(error?.message ?? 'Readback was not submitted', 'OperationError');
+                }
+            }
 
             data ??= new Uint8Array(size);
             const copySrc = destBuffer.getMappedRange(0, size);
