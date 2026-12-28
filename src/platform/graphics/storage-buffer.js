@@ -93,17 +93,17 @@ class StorageBuffer {
      * @param {number} [size] - The byte size of data to read. Defaults to the full size of the
      * buffer minus the offset.
      * @param {ArrayBufferView|null} [data] - Typed array to populate with the data read from the
-     * storage buffer. When typed array is supplied, enough space needs to be reserved, otherwise
-     * only partial data is copied. If not specified, the data is returned in an Uint8Array.
-     * Defaults to null.
+     * storage buffer. The array must hold the entire range in whole elements or the promise rejects
+     * with a `RangeError`. If omitted, a new Uint8Array is returned.
      * @param {boolean} [immediate] - If true, the read operation will be executed as soon as
      * possible. This has a performance impact, so it should be used only when necessary. Defaults
      * to false.
      * @returns {Promise<ArrayBufferView>} A promise that resolves with the data read from the
      * storage buffer. Rejects with an `AbortError` if the read is canceled, for example by device
-     * loss. Other read failures also reject the promise.
+     * loss. An invalid or unaligned byte range rejects with a `RangeError`. The buffer must have
+     * been created with {@link BUFFERUSAGE_COPY_SRC}.
      */
-    read(offset = 0, size = this.byteSize, data = null, immediate = false) {
+    read(offset = 0, size = this.byteSize - offset, data = null, immediate = false) {
         Debug.call(() => {
             if (!(this.bufferUsage & BUFFERUSAGE_COPY_SRC)) Debug.errorOnce(`StorageBuffer ${this.name ?? this.id}: reading the buffer requires it to be created with BUFFERUSAGE_COPY_SRC.`, this);
         });

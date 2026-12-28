@@ -4,12 +4,10 @@ import { math } from '../../../core/math/math.js';
 import {
     pixelFormatInfo, isCompressedPixelFormat, getPixelFormatArrayType,
     ADDRESS_REPEAT, ADDRESS_CLAMP_TO_EDGE, ADDRESS_MIRRORED_REPEAT,
-    PIXELFORMAT_DEPTHSTENCIL, isFloat32PixelFormat,
+    PIXELFORMAT_DEPTH, PIXELFORMAT_DEPTH16, PIXELFORMAT_DEPTHSTENCIL, isFloat32PixelFormat,
     SAMPLETYPE_UNFILTERABLE_FLOAT, SAMPLETYPE_DEPTH,
     FILTER_NEAREST, FILTER_LINEAR, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR,
-    FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR, isIntegerPixelFormat, SAMPLETYPE_INT, SAMPLETYPE_UINT,
-    BUFFERUSAGE_READ,
-    BUFFERUSAGE_COPY_DST
+    FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR, isIntegerPixelFormat, SAMPLETYPE_INT, SAMPLETYPE_UINT
 } from '../constants.js';
 import { TextureUtils } from '../texture-utils.js';
 import { WebgpuDebug } from './webgpu-debug.js';
@@ -19,6 +17,7 @@ import { gpuTextureFormats } from './constants.js';
  * @import { Texture } from '../texture.js'
  * @import { TextureView } from '../texture-view.js'
  * @import { WebgpuGraphicsDevice } from './webgpu-graphics-device.js'
+ * @import { WebgpuReadback } from './webgpu-readback.js'
  */
 
 // map of ADDRESS_*** to GPUAddressMode
@@ -90,8 +89,18 @@ class WebgpuTexture {
      */
     viewCache = new Map();
 
-    constructor(texture) {
-        /** @type {Texture} */
+    /**
+     * @type {WebgpuReadback|null}
+     * @private
+     */
+    _readback;
+
+    /**
+     * @param {Texture} texture - The texture to implement.
+     * @param {WebgpuReadback} readback - The device's shared readback handler.
+     */
+    constructor(texture, readback) {
+        this._readback = readback;
         this.texture = texture;
 
         this.format = gpuTextureFormats[texture.format];
@@ -176,6 +185,7 @@ class WebgpuTexture {
     }
 
     destroy(device) {
+        this._readback = null;
         // defer GPU texture destruction until after command buffer submission
         device.deferDestroy(this.gpuTexture);
         this.gpuTexture = null;
@@ -683,13 +693,43 @@ class WebgpuTexture {
 
         const texture = this.texture;
         const formatInfo = pixelFormatInfo.get(texture.format);
-        Debug.assert(formatInfo);
-        Debug.assert(formatInfo.size);
 
-        // the cubemap face or array layer, or the depth slices of a volume texture - a single
-        // slice, or all slices of the mip level
+        // A failed copy can invalidate the whole encoder without throwing, leaving old pixels
+        // in a pooled buffer. Reject invalid ranges before recording any commands.
+        const gpuTexture = this.gpuTexture;
+        if (!this._readback || !gpuTexture || gpuTexture.sampleCount > 1 || !formatInfo?.size || texture.format === PIXELFORMAT_DEPTHSTENCIL) {
+            return Promise.reject(new Error('Texture.read: a single-sampled, uncompressed color or depth texture is required.'));
+        }
+        if (!Number.isInteger(mipLevel) || mipLevel < 0 || mipLevel >= gpuTexture.mipLevelCount) {
+            return Promise.reject(new RangeError('Texture.read: mip level is out of range.'));
+        }
+
+        const mipWidth = TextureUtils.calcLevelDimension(gpuTexture.width, mipLevel);
+        const mipHeight = TextureUtils.calcLevelDimension(gpuTexture.height, mipLevel);
+        // WebGPU converts non-negative fractional origins to the containing texel.
+        if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0) {
+            return Promise.reject(new RangeError('Texture.read: the origin must be finite and non-negative.'));
+        }
+        x = Math.floor(x);
+        y = Math.floor(y);
+        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 0 || height < 0 ||
+            x + width > mipWidth || y + height > mipHeight) {
+            return Promise.reject(new RangeError('Texture.read: region is out of bounds for the mip level.'));
+        }
+
+        // Only volume depth shrinks with the mip level. Array layers and cubemap faces do not.
+        const layers = texture.volume ? TextureUtils.calcLevelDimension(gpuTexture.depthOrArrayLayers, mipLevel) : gpuTexture.depthOrArrayLayers;
         const layer = texture.volume ? (options.slice ?? 0) : (options.layer ?? options.face ?? 0);
-        const layerCount = texture.volume && options.slice === undefined ? TextureUtils.calcLevelDimension(texture.depth, mipLevel) : 1;
+        const layerCount = texture.volume && options.slice === undefined ? layers : 1;
+        if (!Number.isInteger(layer) || layer < 0 || layer + layerCount > layers) {
+            return Promise.reject(new RangeError('Texture.read: layer, face or slice is out of range.'));
+        }
+
+        // Depth copies must cover the entire selected subresource.
+        if ((texture.format === PIXELFORMAT_DEPTH || texture.format === PIXELFORMAT_DEPTH16) &&
+            (width !== mipWidth || height !== mipHeight)) {
+            return Promise.reject(new RangeError('Texture.read: depth copies must cover the entire mip level.'));
+        }
 
         const bytesPerRow = width * formatInfo.size;
 
@@ -697,37 +737,9 @@ class WebgpuTexture {
         const paddedBytesPerRow = math.roundUp(bytesPerRow, 256);
         const size = paddedBytesPerRow * height * layerCount;
 
-        // create a temporary staging buffer
-        /** @type {WebgpuGraphicsDevice} */
-        const device = texture.device;
-        const stagingBuffer = device.createBufferImpl(BUFFERUSAGE_READ | BUFFERUSAGE_COPY_DST);
-        stagingBuffer.allocate(device, size);
-
-        const src = {
-            texture: this.gpuTexture,
-            mipLevel: mipLevel,
-            origin: [x, y, layer]
-        };
-
-        const dst = {
-            buffer: stagingBuffer.buffer,
-            offset: 0,
-            bytesPerRow: paddedBytesPerRow,
-            rowsPerImage: height
-        };
-
-        const copySize = {
-            width,
-            height,
-            depthOrArrayLayers: layerCount
-        };
-
-        // copy the GPU texture to the staging buffer
-        const commandEncoder = device.getCommandEncoder();
-        commandEncoder.copyTextureToBuffer(src, dst, copySize);
-
-        // async read data from the staging buffer to a temporary array
-        return device.readBuffer(stagingBuffer, size, null, immediate).then((temp) => {
+        const src = { texture: gpuTexture, mipLevel, origin: [x, y, layer] };
+        const extent = { width, height, depthOrArrayLayers: layerCount };
+        return this._readback.read(src, size, null, immediate, 0, extent, paddedBytesPerRow).then((temp) => {
 
             // determine target buffer - use user's data buffer or allocate new
             const ArrayType = getPixelFormatArrayType(texture.format);

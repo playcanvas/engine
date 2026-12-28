@@ -1515,7 +1515,11 @@ class Texture {
      * read would not want. Only utilized on the WebGL platform, where a readback has a blocking
      * step; ignored on WebGPU, whose readback does not block. Defaults to false.
      * @returns {Promise<Uint8Array|Uint16Array|Uint32Array|Float32Array>} A promise that resolves
-     * with the pixel data of the texture.
+     * with the pixel data of the texture. WebGPU rounds non-negative fractional x and y down to
+     * the containing pixel. The promise rejects with a `RangeError` for invalid origins, out-of-bounds
+     * regions or non-integer dimensions, mip levels or layer indices on WebGPU.
+     * WebGPU supports single-sampled uncompressed color textures and
+     * full depth subresources. Combined depth-stencil textures cannot be read directly.
      */
     read(x, y, width, height, options = {}) {
         Debug.assert(this._samples === 1, 'Cannot read back a multisampled texture.', this);
