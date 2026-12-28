@@ -2254,21 +2254,39 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             return Promise.reject(new RangeError('StorageBuffer.read: the byte range must be in bounds and aligned to 4 bytes.'));
         }
 
-        return this._readback.read(source, size, immediate, data, offset);
+        return this._readback.read(source, size, data, immediate, offset);
     }
 
     /**
      * Map a caller-supplied staging buffer and release it after copying. Only internal
      * storage and texture reads participate in the device's pool.
      *
+     * @overload
+     * @param {WebgpuBuffer} stagingBuffer - The staging buffer to consume.
+     * @param {number} size - The byte count to map and copy.
+     * @returns {Promise<Uint8Array>} A new byte array.
+     * @ignore
+     */
+    /**
+     * @template {ArrayBufferView|null|undefined} T
+     * @overload
+     * @param {WebgpuBuffer} stagingBuffer - The staging buffer to consume.
+     * @param {number} size - The byte count to map and copy.
+     * @param {T} data - A typed array that holds the range in whole elements, or null or
+     * undefined to allocate a byte array. DataView is not supported.
+     * @param {boolean} [immediate] - Submit pending commands before mapping.
+     * @returns {Promise<T extends ArrayBufferView ? T : Uint8Array>} The destination or a new byte array.
+     * @ignore
+     */
+    /**
      * @param {WebgpuBuffer} stagingBuffer - The staging buffer to consume.
      * @param {number} size - The byte count to map and copy.
      * @param {ArrayBufferView|null} [data] - Optional typed array to fill.
      * @param {boolean} [immediate] - Submit pending commands before mapping.
-     * @returns {Promise<ArrayBufferView>} The copied data, independent of the mapping.
+     * @returns {Promise<ArrayBufferView>} The destination or a new byte array.
      * @ignore
      */
-    readBuffer(stagingBuffer, size, data = null, immediate = false) {
+    readBuffer(stagingBuffer, size, data = undefined, immediate = false) {
         return WebgpuReadback.map(this, stagingBuffer, size, data, immediate);
     }
 

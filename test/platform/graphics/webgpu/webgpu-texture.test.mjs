@@ -227,7 +227,8 @@ describe('WebgpuTexture', function () {
     });
 
     describe('#read', function () {
-        const makeTexture = options => new WebgpuTexture(createMockTexture(createMockDevice([]), options));
+        const readback = { read: () => expect.fail('Invalid texture reads must not record a copy') };
+        const makeTexture = options => new WebgpuTexture(createMockTexture(createMockDevice([]), options), readback);
         const expectOutOfRange = async (texture, options, x = 0, y = 0, width = 1, height = 1) => {
             const error = await texture.read(x, y, width, height, options).catch(e => e);
             expect(error).to.be.instanceOf(RangeError);

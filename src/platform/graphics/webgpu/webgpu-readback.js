@@ -90,16 +90,17 @@ class WebgpuReadback {
     /**
      * Record a storage or texture copy. The staging buffer is exclusive to this read until unmap.
      *
+     * @template {ArrayBufferView|null} T
      * @param {GPUBuffer|GPUTexelCopyTextureInfo} source - Source buffer or texture region.
      * @param {number} size - Byte count including any row padding.
+     * @param {T} data - Optional storage read destination.
      * @param {boolean} immediate - Submit now instead of batching until the end of the frame.
-     * @param {ArrayBufferView|null} data - Optional storage read destination.
      * @param {number} offset - Source byte offset for a buffer copy.
      * @param {GPUExtent3DDict} [extent] - Extent of a texture copy.
      * @param {number} [bytesPerRow] - Padded row stride of a texture copy.
-     * @returns {Promise<ArrayBufferView>} The copied data.
+     * @returns {Promise<T extends ArrayBufferView ? T : Uint8Array>} The copied data.
      */
-    read(source, size, immediate, data, offset, extent, bytesPerRow) {
+    read(source, size, data, immediate, offset, extent, bytesPerRow) {
         const device = this.device;
         const encoder = device.getCommandEncoder();
         const pool = this._pool ??= new Map();

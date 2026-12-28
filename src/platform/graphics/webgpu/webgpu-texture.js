@@ -17,6 +17,7 @@ import { gpuTextureFormats } from './constants.js';
  * @import { Texture } from '../texture.js'
  * @import { TextureView } from '../texture-view.js'
  * @import { WebgpuGraphicsDevice } from './webgpu-graphics-device.js'
+ * @import { WebgpuReadback } from './webgpu-readback.js'
  */
 
 // map of ADDRESS_*** to GPUAddressMode
@@ -88,12 +89,18 @@ class WebgpuTexture {
      */
     viewCache = new Map();
 
-    /** @private */
+    /**
+     * @type {WebgpuReadback|null}
+     * @private
+     */
     _readback;
 
+    /**
+     * @param {Texture} texture - The texture to implement.
+     * @param {WebgpuReadback} readback - The device's shared readback handler.
+     */
     constructor(texture, readback) {
         this._readback = readback;
-        /** @type {Texture} */
         this.texture = texture;
 
         this.format = gpuTextureFormats[texture.format];
@@ -690,7 +697,7 @@ class WebgpuTexture {
         // A failed copy can invalidate the whole encoder without throwing, leaving old pixels
         // in a pooled buffer. Reject invalid ranges before recording any commands.
         const gpuTexture = this.gpuTexture;
-        if (!gpuTexture || gpuTexture.sampleCount > 1 || !formatInfo?.size || texture.format === PIXELFORMAT_DEPTHSTENCIL) {
+        if (!this._readback || !gpuTexture || gpuTexture.sampleCount > 1 || !formatInfo?.size || texture.format === PIXELFORMAT_DEPTHSTENCIL) {
             return Promise.reject(new Error('Texture.read: a single-sampled, uncompressed color or depth texture is required.'));
         }
         if (!Number.isInteger(mipLevel) || mipLevel < 0 || mipLevel >= gpuTexture.mipLevelCount) {
@@ -732,7 +739,7 @@ class WebgpuTexture {
 
         const src = { texture: gpuTexture, mipLevel, origin: [x, y, layer] };
         const extent = { width, height, depthOrArrayLayers: layerCount };
-        return this._readback.read(src, size, immediate, null, 0, extent, paddedBytesPerRow).then((temp) => {
+        return this._readback.read(src, size, null, immediate, 0, extent, paddedBytesPerRow).then((temp) => {
 
             // determine target buffer - use user's data buffer or allocate new
             const ArrayType = getPixelFormatArrayType(texture.format);
