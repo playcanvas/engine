@@ -232,6 +232,41 @@ describe('WebGPU readback staging buffers', function () {
         }
     });
 
+    it('rejects both storage and texture reads on an invalid shared encoder', async function () {
+        const pixels = new Uint8Array([6, 7, 8, 255]);
+        const texture = new Texture(device, { width: 1, height: 1, format: PIXELFORMAT_RGBA8, mipmaps: false, levels: [pixels] });
+        try {
+            texture.upload();
+            source.write(0, new Uint32Array([111, 222]));
+            await source.read(0, 4, null, true);
+            await texture.read(0, 0, 1, 1, { immediate: true });
+
+            const word = new Uint32Array([99]);
+            const color = new Uint8Array(4).fill(99);
+            const report = sinon.stub(console, 'error');
+            // WebGPU disallows using the same buffer as both source and destination.
+            source.copy(source, 0, 4, 4);
+            const failed = Promise.allSettled([source.read(4, 4, word), texture.read(0, 0, 1, 1, { data: color })]);
+            device.submit();
+            for (const result of await failed) {
+                expect(result.status).to.equal('rejected');
+                expect(result.reason.name).to.equal('OperationError');
+            }
+            expect(report.calledOnce).to.be.true;
+            expect(word[0]).to.equal(99);
+            expect([...color]).to.deep.equal([99, 99, 99, 99]);
+
+            const next = await source.read(4, 4, word, true);
+            const nextColor = await texture.read(0, 0, 1, 1, { data: color, immediate: true });
+            if (executesGpuWork) {
+                expect(next[0]).to.equal(222);
+                expect([...nextColor]).to.deep.equal([...pixels]);
+            }
+        } finally {
+            texture.destroy();
+        }
+    });
+
     it('rejects invalid storage reads without invalidating valid copies in the same batch', async function () {
         source.write(0, new Uint32Array([111, 222]));
         await source.read(0, 4, null, true);

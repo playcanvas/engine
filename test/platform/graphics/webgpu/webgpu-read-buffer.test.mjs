@@ -108,11 +108,14 @@ describe('WebGPU buffer readback', function () {
     ]) {
         it(`aborts a mapped read if ${reason} during submission validation`, async function () {
             const device = new WebgpuGraphicsDevice({ width: 1, height: 1 });
-            const validation = Promise.withResolvers();
+            let finishValidation;
+            const validation = new Promise((resolve) => {
+                finishValidation = resolve;
+            });
             device.wgpu = {
                 queue: { submit() {} },
                 pushErrorScope() {},
-                popErrorScope: sinon.stub().onFirstCall().returns(validation.promise).onSecondCall().resolves(null),
+                popErrorScope: sinon.stub().onFirstCall().returns(validation).onSecondCall().resolves(null),
                 destroy() {}
             };
             device.dynamicBuffers = { submit() {}, onCommandBuffersSubmitted() {}, destroy() {} };
@@ -134,7 +137,7 @@ describe('WebGPU buffer readback', function () {
             // Let mapAsync resolve while the queue's validation scope is still pending.
             await Promise.resolve();
             cancel(device, pending);
-            validation.resolve(null);
+            finishValidation(null);
             const error = await read;
             expect(error.name).to.equal('AbortError');
             expect(target[0]).to.equal(111);
