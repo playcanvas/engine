@@ -1,10 +1,9 @@
 import { TRACEID_RENDER_QUEUE } from '../../../core/constants.js';
 import { Debug, DebugHelper } from '../../../core/debug.js';
-import { math } from '../../../core/math/math.js';
 import { warnInsecureContext } from '../../../core/secure-context-warning.js';
 import {
     PIXELFORMAT_RGBA8, PIXELFORMAT_BGRA8, DEVICETYPE_WEBGPU,
-    BUFFERUSAGE_READ, BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, semanticToLocation,
+    BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, semanticToLocation,
     PIXELFORMAT_SRGBA8, DISPLAYFORMAT_LDR_SRGB, PIXELFORMAT_SBGRA8, DISPLAYFORMAT_HDR,
     PIXELFORMAT_RGBA16F, UNUSED_UNIFORM_NAME, BUFFERUSAGE_INDIRECT, BINDGROUP_VIEW, SHADERLANGUAGE_WGSL
 } from '../constants.js';
@@ -37,6 +36,7 @@ import { WebgpuDynamicBuffers } from './webgpu-dynamic-buffers.js';
 import { WebgpuGpuProfiler } from './webgpu-gpu-profiler.js';
 import { WebgpuResolver } from './webgpu-resolver.js';
 import { WebgpuCompute } from './webgpu-compute.js';
+import { WebgpuReadback } from './webgpu-readback.js';
 import { WebgpuBuffer } from './webgpu-buffer.js';
 import { StorageBuffer } from '../storage-buffer.js';
 import { MeshInstanceStorage } from '../mesh-instance-storage.js';
@@ -65,10 +65,6 @@ const _indirectEntryByteSize = 5 * 4;
 // size of indirect dispatch entry in bytes, 3 x 32bit (x, y, z workgroup counts)
 const _indirectDispatchEntryByteSize = 3 * 4;
 
-// Four idle buffers per power-of-two size up to 1 MiB retain less than 8 MiB per device.
-const MAX_READBACK_BUFFER_SIZE = 1024 * 1024;
-const MAX_READBACK_BUFFERS_PER_SIZE = 4;
-
 // WebGPU color formats a swapchain or WebXR projection layer can present, mapped to the matching
 // engine PIXELFORMAT_* constant. Used to align device.backBufferFormat with the color format the
 // WebXR runtime actually renders into while immersive (see WebgpuGraphicsDevice#setXrBackBufferFormat).
@@ -90,20 +86,8 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
      */
     _deferredDestroys = [];
 
-    /**
-     * @type {Map<number, WebgpuBuffer[]>|null}
-     * @private
-     */
-    _readbackBuffers = null;
-
-    /**
-     * All reads queued before the next submit share one validation result. Each read keeps
-     * its batch even if more submissions happen before its mapping completes.
-     *
-     * @type {{ validation: Promise<GPUError|Error|null>|null }|null}
-     * @private
-     */
-    _readbackBatch = null;
+    /** @private */
+    _readback = new WebgpuReadback(this);
 
     /**
      * @type {GPUAdapter|null}
@@ -547,17 +531,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     /** @private */
     destroyDeviceResources() {
 
-        this._readbackBatch = null;
-        if (this._readbackBuffers) {
-            for (const buffers of this._readbackBuffers.values()) {
-                for (const buffer of buffers) {
-                    buffer.destroy(this);
-                }
-            }
-            // Pending reads must never return a buffer to a restored device.
-            this._readbackBuffers = null;
-        }
-
+        this._readback?.destroy();
         this.clearRenderer?.destroy();
         this.clearRenderer = null;
 
@@ -1249,7 +1223,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
 
     createTextureImpl(texture) {
         this.textures.add(texture);
-        return new WebgpuTexture(texture);
+        return new WebgpuTexture(texture, this._readback);
     }
 
     createXrBridgeImpl(xrBridge) {
@@ -2092,25 +2066,7 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
                 }
             });
 
-            const batch = this._readbackBatch;
-            if (batch) {
-                this._readbackBatch = null;
-                // A rejected submission leaves the destination mappable with its old data.
-                // Scope only the submit, not validation of unrelated encoder commands.
-                this.wgpu.pushErrorScope('validation');
-                let submitted = false;
-                try {
-                    this.wgpu.queue.submit(this.commandBuffers);
-                    submitted = true;
-                } finally {
-                    const validation = this.wgpu.popErrorScope().catch(error => error);
-                    if (submitted) {
-                        batch.validation = validation;
-                    }
-                }
-            } else {
-                this.wgpu.queue.submit(this.commandBuffers);
-            }
+            this._readback.submit(this.wgpu, this.commandBuffers);
             this.commandBuffers.length = 0;
             this.submitVersion++;
 
@@ -2267,32 +2223,6 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
     }
 
     /**
-     * Borrow an unmapped staging buffer for a storage or texture read. Large, infrequent
-     * readbacks keep their exact size and are discarded after use.
-     *
-     * @param {number} size - The number of bytes to copy.
-     * @returns {WebgpuBuffer} The staging buffer, exclusively held until readBuffer settles.
-     * @ignore
-     */
-    getReadbackBuffer(size) {
-        const pool = this._readbackBuffers ??= new Map();
-        if (size >= 4 && size <= MAX_READBACK_BUFFER_SIZE) {
-            size = math.nextPowerOfTwo(size);
-            const buffers = pool.get(size);
-            if (buffers?.length) {
-                return buffers.pop();
-            }
-            if (!buffers) {
-                pool.set(size, []);
-            }
-        }
-
-        const buffer = this.createBufferImpl(BUFFERUSAGE_READ | BUFFERUSAGE_COPY_DST);
-        buffer.allocate(this, size);
-        return buffer;
-    }
-
-    /**
      * Read the contents of a storage buffer.
      *
      * @param {WebgpuBuffer} storageBuffer - The storage buffer.
@@ -2300,9 +2230,8 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
      * @param {number} [size] - The byte size of data to read. Defaults to the full size of the
      * buffer minus the offset.
      * @param {ArrayBufferView|null} [data] - Typed array to populate with the data read from the storage
-     * buffer. When typed array is supplied, enough space needs to be reserved, otherwise only
-     * partial data is copied. If not specified, the data is returned in an Uint8Array. Defaults to
-     * null.
+     * buffer. The array must hold the entire range or the promise rejects with a `RangeError`.
+     * If omitted, a new Uint8Array is returned.
      * @param {boolean} [immediate] - If true, the read operation will be executed as soon as
      * possible. This has a performance impact, so it should be used only when necessary. Defaults
      * to false.
@@ -2323,79 +2252,22 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
             return Promise.reject(new RangeError('StorageBuffer.read: the byte range must be in bounds and aligned to 4 bytes.'));
         }
 
-        const commandEncoder = this.getCommandEncoder();
-        const stagingBuffer = this.getReadbackBuffer(size);
-        const destBuffer = /** @type {GPUBuffer} */ (stagingBuffer.buffer);
-        let recorded = false;
-        try {
-            commandEncoder.copyBufferToBuffer(source, offset, destBuffer, 0, size);
-            recorded = true;
-        } finally {
-            if (!recorded) {
-                destBuffer.destroy();
-            }
-        }
-
-        return this.readBuffer(stagingBuffer, size, data, immediate, true);
+        return this._readback.read(source, size, immediate, data, offset);
     }
 
-    // Only recycle buffers borrowed from getReadbackBuffer, never an arbitrary caller's buffer.
-    async readBuffer(stagingBuffer, size, data = null, immediate = false, pooled = false) {
-        const pool = pooled ? this._readbackBuffers : null;
-        const batch = pooled ? (this._readbackBatch ??= { validation: null }) : null;
-        const wgpu = this.wgpu;
-        const destBuffer = stagingBuffer.buffer;
-        let copied = false;
-        try {
-            if (immediate) {
-                this.submit();
-            } else {
-                // Let frameEnd batch the copies. Outside a frame the encoder might still be
-                // pending, in which case mapping now would read the previous buffer contents.
-                await new Promise((resolve) => {
-                    setTimeout(resolve);
-                });
-                if ((pool && pool !== this._readbackBuffers) || wgpu !== this.wgpu || this.contextLost || this._destroyed) {
-                    throw new DOMException('Device lost during readback', 'AbortError');
-                }
-                if (batch && this._readbackBatch === batch) {
-                    this.submit();
-                }
-            }
-
-            // Preserve the native AbortError so callers can distinguish interrupted reads,
-            // even when mapping rejects before the device-lost event arrives.
-            await destBuffer.mapAsync(GPUMapMode.READ, 0, size);
-
-            if (batch) {
-                const error = await batch.validation;
-                if (!batch.validation || error) {
-                    throw new DOMException(error?.message ?? 'Readback was not submitted', 'OperationError');
-                }
-            }
-
-            data ??= new Uint8Array(size);
-            const copySrc = destBuffer.getMappedRange(0, size);
-            const srcType = data.constructor;
-            data.set(new srcType(copySrc));
-            copied = true;
-            return data;
-        } finally {
-            destBuffer.unmap();
-            if (!pool) {
-                stagingBuffer.destroy(this);
-            } else {
-                const buffers = pool.get(destBuffer.size);
-                const current = pool === this._readbackBuffers && wgpu === this.wgpu && !this.contextLost && !this._destroyed;
-                if (copied && current && buffers && buffers.length < MAX_READBACK_BUFFERS_PER_SIZE) {
-                    buffers.push(stagingBuffer);
-                } else {
-                    // The copy is finished and no other command can reference this buffer.
-                    // There may not be another submit to drain deferred destroys.
-                    destBuffer.destroy();
-                }
-            }
-        }
+    /**
+     * Map a caller-supplied staging buffer and release it after copying. Only internal
+     * storage and texture reads participate in the device's pool.
+     *
+     * @param {WebgpuBuffer} stagingBuffer - The staging buffer to consume.
+     * @param {number} size - The byte count to map and copy.
+     * @param {ArrayBufferView|null} [data] - Optional typed array to fill.
+     * @param {boolean} [immediate] - Submit pending commands before mapping.
+     * @returns {Promise<ArrayBufferView>} The copied data, independent of the mapping.
+     * @ignore
+     */
+    readBuffer(stagingBuffer, size, data = null, immediate = false) {
+        return WebgpuReadback.map(this, stagingBuffer, size, data, immediate);
     }
 
     /**

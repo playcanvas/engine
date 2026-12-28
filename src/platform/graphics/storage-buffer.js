@@ -93,9 +93,8 @@ class StorageBuffer {
      * @param {number} [size] - The byte size of data to read. Defaults to the full size of the
      * buffer minus the offset.
      * @param {ArrayBufferView|null} [data] - Typed array to populate with the data read from the
-     * storage buffer. When typed array is supplied, enough space needs to be reserved, otherwise
-     * only partial data is copied. If not specified, the data is returned in an Uint8Array.
-     * Defaults to null.
+     * storage buffer. The array must hold the entire range or the promise rejects with a
+     * `RangeError`. If omitted, a new Uint8Array is returned.
      * @param {boolean} [immediate] - If true, the read operation will be executed as soon as
      * possible. This has a performance impact, so it should be used only when necessary. Defaults
      * to false.

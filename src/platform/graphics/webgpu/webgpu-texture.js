@@ -88,7 +88,11 @@ class WebgpuTexture {
      */
     viewCache = new Map();
 
-    constructor(texture) {
+    /** @private */
+    _readback;
+
+    constructor(texture, readback) {
+        this._readback = readback;
         /** @type {Texture} */
         this.texture = texture;
 
@@ -174,6 +178,7 @@ class WebgpuTexture {
     }
 
     destroy(device) {
+        this._readback = null;
         // defer GPU texture destruction until after command buffer submission
         device.deferDestroy(this.gpuTexture);
         this.gpuTexture = null;
@@ -725,43 +730,9 @@ class WebgpuTexture {
         const paddedBytesPerRow = math.roundUp(bytesPerRow, 256);
         const size = paddedBytesPerRow * height * layerCount;
 
-        /** @type {WebgpuGraphicsDevice} */
-        const device = texture.device;
-        const commandEncoder = device.getCommandEncoder();
-        const stagingBuffer = device.getReadbackBuffer(size);
-
-        const src = {
-            texture: gpuTexture,
-            mipLevel: mipLevel,
-            origin: [x, y, layer]
-        };
-
-        const dst = {
-            buffer: /** @type {GPUBuffer} */ (stagingBuffer.buffer),
-            offset: 0,
-            bytesPerRow: paddedBytesPerRow,
-            rowsPerImage: height
-        };
-
-        const copySize = {
-            width,
-            height,
-            depthOrArrayLayers: layerCount
-        };
-
-        // copy the GPU texture to the staging buffer
-        let recorded = false;
-        try {
-            commandEncoder.copyTextureToBuffer(src, dst, copySize);
-            recorded = true;
-        } finally {
-            if (!recorded) {
-                dst.buffer.destroy();
-            }
-        }
-
-        // async read data from the staging buffer to a temporary array
-        return device.readBuffer(stagingBuffer, size, null, immediate, true).then((temp) => {
+        const src = { texture: gpuTexture, mipLevel, origin: [x, y, layer] };
+        const extent = { width, height, depthOrArrayLayers: layerCount };
+        return this._readback.read(src, size, immediate, null, 0, extent, paddedBytesPerRow).then((temp) => {
 
             // determine target buffer - use user's data buffer or allocate new
             const ArrayType = getPixelFormatArrayType(texture.format);
