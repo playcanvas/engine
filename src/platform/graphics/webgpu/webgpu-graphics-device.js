@@ -2246,19 +2246,28 @@ class WebgpuGraphicsDevice extends GraphicsDevice {
         const commandEncoder = this.getCommandEncoder();
         commandEncoder.copyBufferToBuffer(storageBuffer.buffer, offset, destBuffer, 0, size);
 
-        return this.readBuffer(stagingBuffer, size, data, immediate);
+        return this.readBuffer(stagingBuffer, size, data, immediate, true);
     }
 
-    async readBuffer(stagingBuffer, size, data = null, immediate = false) {
+    async readBuffer(stagingBuffer, size, data = null, immediate = false, submitIfPending = false) {
+        const wgpu = this.wgpu;
         const destBuffer = stagingBuffer.buffer;
         try {
             if (immediate) {
                 this.submit();
             } else {
-                // Wait until recorded copies have been submitted before mapping.
+                // Let frameEnd batch the copies. Outside a frame the encoder might still be
+                // pending, in which case mapping it now would read the buffer before the copy.
+                const version = this.submitVersion;
                 await new Promise((resolve) => {
                     setTimeout(resolve);
                 });
+                if (wgpu !== this.wgpu || this.contextLost || this._destroyed) {
+                    throw new DOMException('Device lost during readback', 'AbortError');
+                }
+                if (submitIfPending && this.submitVersion === version) {
+                    this.submit();
+                }
             }
 
             // Preserve the native AbortError so callers can distinguish interrupted reads,

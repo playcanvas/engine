@@ -1,8 +1,14 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC } from '../../../../src/platform/graphics/constants.js';
+import { StorageBuffer } from '../../../../src/platform/graphics/storage-buffer.js';
 import { WebgpuBuffer } from '../../../../src/platform/graphics/webgpu/webgpu-buffer.js';
 import { WebgpuGraphicsDevice } from '../../../../src/platform/graphics/webgpu/webgpu-graphics-device.js';
+import { createGraphicsDevice, getTestDeviceType } from '../../../device.mjs';
+
+// Dawn's null backend validates commands but does not execute the copies.
+const executesGpuWork = !!process.env.PC_WEBGPU_BACKEND && process.env.PC_WEBGPU_BACKEND !== 'null';
 
 describe('WebGPU buffer readback', function () {
     const originalMapMode = globalThis.GPUMapMode;
@@ -96,5 +102,59 @@ describe('WebGPU buffer readback', function () {
         expect(rejection).to.equal(error);
         expect(buffer.unmap.calledOnce).to.be.true;
         expect(staging.destroy.calledOnce).to.be.true;
+    });
+});
+
+describe('WebGPU readback staging buffers', function () {
+    let device;
+    let source;
+
+    beforeEach(function () {
+        if (getTestDeviceType() !== 'webgpu') {
+            this.skip();
+        }
+        device = createGraphicsDevice({ width: 8, height: 8 });
+        source = new StorageBuffer(device, 256, BUFFERUSAGE_COPY_SRC | BUFFERUSAGE_COPY_DST);
+    });
+
+    afterEach(function () {
+        sinon.restore();
+        source?.destroy();
+        device?.destroy();
+    });
+
+    it('batches deferred copies and submits them before mapping even outside a frame', async function () {
+        source.write(0, new Uint32Array([111, 222]));
+        await source.read(0, 4, null, true);
+        const version = device.submitVersion;
+        const first = source.read(4, 4, new Uint32Array(1));
+        const second = source.read(0, 4, new Uint32Array(1));
+        expect(device.submitVersion).to.equal(version);
+        const [a, b] = await Promise.all([first, second]);
+        expect(device.submitVersion).to.equal(version + 1);
+        if (executesGpuWork) {
+            expect([a[0], b[0]]).to.deep.equal([222, 111]);
+        }
+    });
+
+    it('does not submit a new encoder after the copy has already been submitted', async function () {
+        const result = source.read(0, 4);
+        device.submit();
+        const version = device.submitVersion;
+        device.getCommandEncoder();
+        await result;
+        expect(device.submitVersion).to.equal(version);
+    });
+
+    it('rejects a pending deferred read on destruction without submitting it', async function () {
+        const read = source.read(0, 4).catch(e => e);
+        const version = device.submitVersion;
+        source.destroy();
+        source = null;
+        device.destroy();
+        const error = await read;
+        expect(error.name).to.equal('AbortError');
+        expect(device.submitVersion).to.equal(version);
+        device = null;
     });
 });
