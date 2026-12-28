@@ -7,9 +7,7 @@ import {
     PIXELFORMAT_DEPTHSTENCIL, isFloat32PixelFormat,
     SAMPLETYPE_UNFILTERABLE_FLOAT, SAMPLETYPE_DEPTH,
     FILTER_NEAREST, FILTER_LINEAR, FILTER_NEAREST_MIPMAP_NEAREST, FILTER_NEAREST_MIPMAP_LINEAR,
-    FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR, isIntegerPixelFormat, SAMPLETYPE_INT, SAMPLETYPE_UINT,
-    BUFFERUSAGE_READ,
-    BUFFERUSAGE_COPY_DST
+    FILTER_LINEAR_MIPMAP_NEAREST, FILTER_LINEAR_MIPMAP_LINEAR, isIntegerPixelFormat, SAMPLETYPE_INT, SAMPLETYPE_UINT
 } from '../constants.js';
 import { TextureUtils } from '../texture-utils.js';
 import { WebgpuDebug } from './webgpu-debug.js';
@@ -697,11 +695,10 @@ class WebgpuTexture {
         const paddedBytesPerRow = math.roundUp(bytesPerRow, 256);
         const size = paddedBytesPerRow * height * layerCount;
 
-        // create a temporary staging buffer
         /** @type {WebgpuGraphicsDevice} */
         const device = texture.device;
-        const stagingBuffer = device.createBufferImpl(BUFFERUSAGE_READ | BUFFERUSAGE_COPY_DST);
-        stagingBuffer.allocate(device, size);
+        const commandEncoder = device.getCommandEncoder();
+        const stagingBuffer = device.getReadbackBuffer(size);
 
         const src = {
             texture: this.gpuTexture,
@@ -710,7 +707,7 @@ class WebgpuTexture {
         };
 
         const dst = {
-            buffer: stagingBuffer.buffer,
+            buffer: /** @type {GPUBuffer} */ (stagingBuffer.buffer),
             offset: 0,
             bytesPerRow: paddedBytesPerRow,
             rowsPerImage: height
@@ -723,11 +720,18 @@ class WebgpuTexture {
         };
 
         // copy the GPU texture to the staging buffer
-        const commandEncoder = device.getCommandEncoder();
-        commandEncoder.copyTextureToBuffer(src, dst, copySize);
+        let recorded = false;
+        try {
+            commandEncoder.copyTextureToBuffer(src, dst, copySize);
+            recorded = true;
+        } finally {
+            if (!recorded) {
+                dst.buffer.destroy();
+            }
+        }
 
         // async read data from the staging buffer to a temporary array
-        return device.readBuffer(stagingBuffer, size, null, immediate).then((temp) => {
+        return device.readBuffer(stagingBuffer, size, null, immediate, true).then((temp) => {
 
             // determine target buffer - use user's data buffer or allocate new
             const ArrayType = getPixelFormatArrayType(texture.format);

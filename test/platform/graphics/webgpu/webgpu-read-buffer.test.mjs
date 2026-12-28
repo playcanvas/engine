@@ -1,8 +1,9 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, BUFFERUSAGE_READ } from '../../../../src/platform/graphics/constants.js';
+import { BUFFERUSAGE_COPY_DST, BUFFERUSAGE_COPY_SRC, BUFFERUSAGE_READ, PIXELFORMAT_RGBA8 } from '../../../../src/platform/graphics/constants.js';
 import { StorageBuffer } from '../../../../src/platform/graphics/storage-buffer.js';
+import { Texture } from '../../../../src/platform/graphics/texture.js';
 import { WebgpuBuffer } from '../../../../src/platform/graphics/webgpu/webgpu-buffer.js';
 import { WebgpuGraphicsDevice } from '../../../../src/platform/graphics/webgpu/webgpu-graphics-device.js';
 import { createGraphicsDevice, getTestDeviceType } from '../../../device.mjs';
@@ -200,6 +201,20 @@ describe('WebGPU readback staging buffers', function () {
         expect(allocations()).to.equal(2);
         if (executesGpuWork) {
             expect([a[0], b[0]]).to.deep.equal([222, 111]);
+        }
+    });
+
+    it('shares unmapped buffers with texture reads and strips row padding', async function () {
+        const pixels = Uint8Array.from({ length: 28 }, (_, i) => i + 1);
+        const texture = new Texture(device, { width: 7, height: 1, format: PIXELFORMAT_RGBA8, mipmaps: false, levels: [pixels] });
+        texture.upload();
+        await source.read(0, 256, null, true);
+        const result = await texture.read(0, 0, 7, 1, { immediate: true });
+        texture.destroy();
+        expect(result.byteLength).to.equal(28);
+        expect(allocations()).to.equal(1);
+        if (executesGpuWork) {
+            expect([...result]).to.deep.equal([...pixels]);
         }
     });
 
