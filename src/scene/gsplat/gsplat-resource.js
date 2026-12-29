@@ -247,7 +247,7 @@ class GSplatResource extends GSplatResourceBase {
             }
 
             // calc maximum value
-            let max = c[0];
+            let max = Math.abs(c[0]);
             for (let j = 1; j < numCoeffs * 3; ++j) {
                 max = Math.max(max, Math.abs(c[j]));
             }
