@@ -40,6 +40,19 @@ describe('string', function () {
             expect(string.getSymbols('🏴‍☠️').length).to.equal(1);
         });
 
+        it('keeps a skin color modifier with an emoji of a single UTF-16 code unit', function () {
+            expect(string.getSymbols('✌🏽')).to.deep.equal(['✌🏽']);
+            expect(string.getSymbols('A✊🏻✋🏿B')).to.deep.equal(['A', '✊🏻', '✋🏿', 'B']);
+
+            // joined to another emoji after the modifier
+            expect(string.getSymbols('⛹🏽‍♀️')).to.deep.equal(['⛹🏽‍♀️']);
+        });
+
+        it('keeps a skin color modifier separate from a character it does not modify', function () {
+            expect(string.getSymbols('A🏽')).to.deep.equal(['A', '🏽']);
+            expect(string.getSymbols('🏻 🏼\n🏽')).to.deep.equal(['🏻', ' ', '🏼', '\n', '🏽']);
+        });
+
     });
 
     describe('#fromCodePoint', function () {
