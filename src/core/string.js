@@ -93,6 +93,13 @@ function numCharsToTakeForNextSymbol(string, index) {
         return 2;
     }
 
+    // check if an emoji of a single code unit, such as U+270C, is followed by a fitzpatrick (color)
+    // modifier, which is a surrogate pair
+    if (isCodeBetween(string.substring(index + 1, index + 3), FITZPATRICK_MODIFIER_BEGIN, FITZPATRICK_MODIFIER_END) &&
+        /\p{Emoji_Modifier_Base}/u.test(string[index])) {
+        return 3;
+    }
+
     // just a regular character
     return 1;
 }
