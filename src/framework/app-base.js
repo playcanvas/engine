@@ -148,6 +148,207 @@ const DEVTOOLS_PROTOCOL = 1;
  */
 class AppBase extends EventHandler {
     /**
+     * Fired when {@link AppBase#preload} is called, before any of the assets marked as 'preload' are
+     * loaded.
+     *
+     * @event
+     * @example
+     * app.on('preload:start', () => {
+     *     console.log('Preloading assets');
+     * });
+     */
+    static EVENT_PRELOADSTART = 'preload:start';
+
+    /**
+     * Fired during {@link AppBase#preload} each time an asset marked as 'preload' has loaded or failed
+     * to load. The handler is passed the fraction of those assets handled so far, from 0 to 1.
+     *
+     * @event
+     * @example
+     * app.on('preload:progress', (progress) => {
+     *     loadingBar.style.width = `${progress * 100}%`;
+     * });
+     */
+    static EVENT_PRELOADPROGRESS = 'preload:progress';
+
+    /**
+     * Fired when {@link AppBase#preload} has handled all the assets marked as 'preload', right before
+     * its callback is called.
+     *
+     * @event
+     * @example
+     * app.on('preload:end', () => {
+     *     console.log('Preloading finished');
+     * });
+     */
+    static EVENT_PRELOADEND = 'preload:end';
+
+    /**
+     * Fired once, at the beginning of {@link AppBase#start}, before the components are initialized.
+     * The handler is passed an object with the `timestamp` of the start and the application as
+     * `target`.
+     *
+     * @event
+     * @example
+     * app.on('start', (event) => {
+     *     console.log(`Application started at ${event.timestamp}`);
+     * });
+     */
+    static EVENT_START = 'start';
+
+    /**
+     * Fired during {@link AppBase#start}, after the `initialize` methods of all components and scripts
+     * in the hierarchy have been called, and before their `postInitialize` methods.
+     *
+     * @event
+     * @example
+     * app.on('initialize', () => {
+     *     console.log('Components initialized');
+     * });
+     */
+    static EVENT_INITIALIZE = 'initialize';
+
+    /**
+     * Fired during {@link AppBase#start}, after the `postInitialize` methods of all components and
+     * scripts have been called, and before the first frame is requested.
+     *
+     * @event
+     * @example
+     * app.on('postinitialize', () => {
+     *     console.log('Application is ready');
+     * });
+     */
+    static EVENT_POSTINITIALIZE = 'postinitialize';
+
+    /**
+     * Fired at the start of each frame of the main loop, before {@link AppBase#update}. The handler is
+     * passed the time in milliseconds since the previous frame, without
+     * {@link AppBase#maxDeltaTime} or {@link AppBase#timeScale} applied. While an XR session runs, it
+     * also fires for frames which are neither updated nor rendered. It does not fire while the
+     * graphics context is lost.
+     *
+     * @event
+     * @example
+     * app.on('frameupdate', (ms) => {
+     *     console.log(`${ms} ms since the previous frame`);
+     * });
+     */
+    static EVENT_FRAMEUPDATE = 'frameupdate';
+
+    /**
+     * Fired on each {@link AppBase#update}, after the `update`, animation update and `postUpdate` steps
+     * of all components and scripts, and before the input devices are updated. The handler is passed
+     * the time delta in seconds. There is no separate `postupdate` event: work which needs to run after
+     * all components have updated belongs here.
+     *
+     * @event
+     * @example
+     * app.on('update', (dt) => {
+     *     camera.lookAt(player.getPosition());
+     * });
+     */
+    static EVENT_UPDATE = 'update';
+
+    /**
+     * Fired in each updated frame of the main loop, after {@link AppBase#update} and before the frame
+     * is rendered. It fires even when nothing is rendered, for example when
+     * {@link AppBase#autoRender} is false.
+     *
+     * @event
+     * @example
+     * app.on('framerender', () => {
+     *     app.renderNextFrame = true;
+     * });
+     */
+    static EVENT_FRAMERENDER = 'framerender';
+
+    /**
+     * Fired when a frame is rendered, after `framerender` and before the hierarchy is synchronized and
+     * the scene is rendered. It does not fire for frames which are not rendered.
+     *
+     * @event
+     * @example
+     * app.on('prerender', () => {
+     *     console.log('About to render');
+     * });
+     */
+    static EVENT_PRERENDER = 'prerender';
+
+    /**
+     * Fired when a frame is rendered, after the scene has been rendered and before `frameend`. It does
+     * not fire for frames which are not rendered.
+     *
+     * @event
+     * @example
+     * app.on('postrender', () => {
+     *     console.log('Scene rendered');
+     * });
+     */
+    static EVENT_POSTRENDER = 'postrender';
+
+    /**
+     * Fired at the end of each updated frame of the main loop, after `postrender` if the frame was
+     * rendered. It fires even when nothing is rendered.
+     *
+     * @event
+     * @example
+     * app.on('frameend', () => {
+     *     console.log('Frame finished');
+     * });
+     */
+    static EVENT_FRAMEEND = 'frameend';
+
+    /**
+     * Fired when a compilation requested by {@link AppBase#precompile} has started, in a frame of the
+     * main loop after `framerender`.
+     *
+     * @event
+     * @example
+     * app.on('precompile:start', () => {
+     *     loadingScreen.style.display = 'block';
+     * });
+     */
+    static EVENT_PRECOMPILESTART = 'precompile:start';
+
+    /**
+     * Fired while {@link AppBase#precompile} compiles, in the frames in which the progress changed. The
+     * handler is passed the fraction of the shaders and render pipelines compiled so far, from 0 to 1.
+     *
+     * @event
+     * @example
+     * app.on('precompile:progress', (progress) => {
+     *     loadingBar.style.width = `${progress * 100}%`;
+     * });
+     */
+    static EVENT_PRECOMPILEPROGRESS = 'precompile:progress';
+
+    /**
+     * Fired when {@link AppBase#precompile} has finished, right before the frame which renders with
+     * everything compiled. The handler is passed a {@link PrecompileStats}. It does not fire if the
+     * precompile fails or the application is destroyed first.
+     *
+     * @event
+     * @example
+     * app.on('precompile:end', (stats) => {
+     *     console.log(`Compiled ${stats.shaders} shaders`);
+     * });
+     */
+    static EVENT_PRECOMPILEEND = 'precompile:end';
+
+    /**
+     * Fired by {@link AppBase#destroy}, before the entity hierarchy, component systems and other parts
+     * of the application are destroyed. The handler is passed the application. If `destroy` is called
+     * during a frame, this happens at the end of that frame.
+     *
+     * @event
+     * @example
+     * app.on('destroy', () => {
+     *     console.log('Application is being destroyed');
+     * });
+     */
+    static EVENT_DESTROY = 'destroy';
+
+    /**
      * The application's batch manager.
      *
      * @type {BatchManager|null}
