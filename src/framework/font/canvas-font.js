@@ -296,7 +296,8 @@ class CanvasFont extends EventHandler {
 
         this.data = this._createJson(this.chars, this.fontName, w, h);
 
-        const symbols = string.getSymbols(this.chars.join(''));
+        // do not join and split the characters again: neighbors could combine into another symbol
+        const symbols = this.chars;
 
         let maxHeight = 0;
         let maxDescent = 0;

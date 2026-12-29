@@ -116,6 +116,18 @@ describe('CanvasFont', function () {
             font.destroy();
         });
 
+        it('draws characters separately when they combine into another symbol side by side', function () {
+            const font = new CanvasFont(app);
+            font.createTextures('✌ 🏽 👍');
+            expect(font.data.chars).to.have.all.keys(' ', '✌', '🏽', '👍');
+
+            font.createTextures('✌');
+            font.updateTextures('🏽');
+            expect(font.data.chars).to.have.all.keys('✌', '🏽');
+
+            font.destroy();
+        });
+
     });
 
 });
