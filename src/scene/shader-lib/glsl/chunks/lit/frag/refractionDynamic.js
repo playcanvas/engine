@@ -2,6 +2,12 @@ export default /* glsl */`
 uniform float material_invAttenuationDistance;
 uniform vec3 material_attenuation;
 
+// Alpha of the most recent scene colour map sample. Where nothing was drawn
+// behind the material (e.g. a transparent canvas over the host page) the
+// clear alpha is below 1, which lets addRefraction fill in the missing
+// backdrop from the environment instead of refracting the black clear colour.
+float sceneAlpha = 1.0;
+
 vec3 evalRefractionColor(vec3 refractionVector, float gloss, float refractionIndex) {
 
     // The refraction point is the entry point + vector to exit point
@@ -16,7 +22,9 @@ vec3 evalRefractionColor(vec3 refractionVector, float gloss, float refractionInd
     // Use IOR and roughness to select mip
     float iorToRoughness = (1.0 - gloss) * clamp((1.0 / refractionIndex) * 2.0 - 2.0, 0.0, 1.0);
     float refractionLod = log2(screen_size.x) * iorToRoughness;
-    vec3 refraction = texture2DLod(uSceneColorMap, uv, refractionLod).rgb;
+    vec4 sceneSample = texture2DLod(uSceneColorMap, uv, refractionLod);
+    sceneAlpha = sceneSample.a;
+    vec3 refraction = sceneSample.rgb;
 
     // Convert from gamma to linear space if needed
     #ifdef SCENE_COLORMAP_GAMMA
@@ -47,6 +55,7 @@ void addRefraction(
     vec3 scale = thickness * vModelScale;
     vec3 refractionVector = normalize(refract(-viewDir, worldNormal, refractionIndex)) * scale;
     vec3 refraction = evalRefractionColor(refractionVector, gloss, refractionIndex);
+    vec3 backdropAlpha = vec3(sceneAlpha);
 
     #ifdef LIT_DISPERSION
         // based on the dispersion material property, calculate modified refraction index values
@@ -56,10 +65,27 @@ void addRefraction(
         float refractionIndexR = refractionIndex - halfSpread;
         refractionVector = normalize(refract(-viewDir, worldNormal, refractionIndexR)) * scale;
         refraction.r = evalRefractionColor(refractionVector, gloss, refractionIndexR).r;
+        backdropAlpha.r = sceneAlpha;
 
         float refractionIndexB = refractionIndex + halfSpread;
         refractionVector = normalize(refract(-viewDir, worldNormal, refractionIndexB)) * scale;
         refraction.b = evalRefractionColor(refractionVector, gloss, refractionIndexB).b;
+        backdropAlpha.b = sceneAlpha;
+    #endif
+
+    #if LIT_REFLECTION_SOURCE != NONE
+    {
+        // Where the scene colour map has no backdrop (alpha below 1, e.g. a
+        // transparent canvas), the sampled colour is just the clear colour.
+        // Add the environment along the refracted direction, weighted by the
+        // missing alpha, as static refraction does. On an opaque canvas the
+        // alpha is 1 and this adds nothing.
+        vec4 savedReflection = dReflection;
+        dReflection = vec4(0.0);
+        addReflection(normalize(refract(-viewDir, worldNormal, refractionIndex)), gloss);
+        refraction += dReflection.rgb * (vec3(1.0) - backdropAlpha);
+        dReflection = savedReflection;
+    }
     #endif
 
     // Transmittance is our final refraction color
