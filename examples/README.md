@@ -227,7 +227,7 @@ Legacy non-module scripts should define any loading helper they need inside the 
 
 ### `controls.jsx`
 
-This file defines a PCUI based control panel — a React component used to display stats from your example or to give users a way of controlling it. It is a real `.jsx` file: import the components you need from `@playcanvas/pcui/react` and write JSX. The component must be named `Controls` and its only prop is the [pcui observer](https://playcanvas.github.io/pcui/data-binding/using-observers/).
+This file defines a PCUI based control panel — a React component used to display stats from your example or to give users a way of controlling it. It is a real `.jsx` file: import the components you need from `@playcanvas/pcui/react` and write JSX. The component must be named `Controls` and its only prop is the [pcui observer](https://developer.playcanvas.com/user-manual/pcui/data-binding/using-observers/).
 
 ```jsx
 import { Button } from '@playcanvas/pcui/react';
@@ -251,7 +251,7 @@ export function Controls({ observer }) {
 }
 ```
 
-Bind PCUI inputs to the observer with `binding={new BindingTwoWay()}` and `link={{ observer, path: 'some.path' }}`. Check this [link](https://playcanvas.github.io/pcui/examples/todo/) for an example of how to create and use PCUI. React hooks (`useState`, `useEffect`, …) can be imported from `react` if you need local state.
+Bind PCUI inputs to the observer with `binding={new BindingTwoWay()}` and `link={{ observer, path: 'some.path' }}`. Check this [link](https://developer.playcanvas.com/user-manual/pcui/examples/todo-list/) for an example of how to create and use PCUI. React hooks (`useState`, `useEffect`, …) can be imported from `react` if you need local state.
 
 The same observer is made available as an import from `examples/context` to use in the example file:
 
