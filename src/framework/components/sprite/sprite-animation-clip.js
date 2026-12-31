@@ -349,10 +349,12 @@ class SpriteAnimationClip extends EventHandler {
     set time(value) {
         this._setTime(value);
 
-        if (this._sprite) {
-            this.frame = Math.min(this._sprite.frameKeys.length - 1, Math.floor(this._time * Math.abs(this.fps)));
+        const frame = this._sprite ? Math.floor(this._time * Math.abs(this.fps)) : 0;
+        if (this.fps > 0 && this._sprite?.frameKeys.length) {
+            // Refresh the mesh without seeking back to the start of the frame.
+            this._setFrame(frame);
         } else {
-            this.frame = 0;
+            this.frame = frame;
         }
     }
 
