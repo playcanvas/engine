@@ -344,6 +344,91 @@ describe('SpriteComponent', function () {
             sprite.destroy();
         });
 
+        describe('clip time', function () {
+            let sprite, replacement;
+
+            beforeEach(function () {
+                sprite = createSprite();
+                replacement = createSprite();
+            });
+
+            afterEach(function () {
+                for (const resource of [sprite, replacement]) {
+                    resource.atlas.destroy();
+                    resource.destroy();
+                }
+            });
+
+            const play = () => {
+                const e = new Entity();
+                app.root.addChild(e);
+                const component = e.addComponent('sprite', { type: SPRITETYPE_ANIMATED, speed: 1 });
+                component.addClip({ name: 'walk', fps: 4, loop: false, sprite });
+                component.play('walk');
+                return component;
+            };
+
+            it('keeps the time within a frame when replacing the sprite', function () {
+                const control = play().currentClip;
+                const component = play();
+                const clip = component.currentClip;
+                app.systems.fire('update', 0.375);
+                expect(clip.time).to.equal(0.375);
+                expect(component.frame).to.equal(1);
+                expect(component._meshInstance.mesh).to.equal(sprite.meshes[1]);
+
+                component.sprite = replacement;
+                expect(component.currentClip).to.equal(clip);
+                expect(clip.isPlaying).to.equal(true);
+                expect(component.frame).to.equal(1);
+                expect(component._meshInstance.mesh).to.equal(replacement.meshes[1]);
+                const timeAtSwap = clip.time;
+
+                app.systems.fire('update', 0.1875);
+                expect(control.time).to.equal(0.5625);
+                expect(control.frame).to.equal(2);
+                expect({ timeAtSwap, time: clip.time, frame: component.frame }).to.deep.equal({
+                    timeAtSwap: 0.375, time: control.time, frame: control.frame
+                });
+            });
+
+            it('ends on the same update with or without a sprite replacement', function () {
+                const observe = (component) => {
+                    const clip = component.currentClip;
+                    const clipEnd = spy();
+                    const componentEnd = spy();
+                    clip.on('end', clipEnd);
+                    component.on('end', componentEnd);
+                    return () => ({
+                        time: clip.time,
+                        frame: clip.frame,
+                        playing: clip.isPlaying,
+                        clipEnds: clipEnd.callCount,
+                        componentEnds: componentEnd.callCount
+                    });
+                };
+                const control = observe(play());
+                const component = play();
+                const swapped = observe(component);
+                app.systems.fire('update', 0.875);
+                component.sprite = replacement;
+                app.systems.fire('update', 0.1875);
+
+                expect(control()).to.deep.equal({ time: 1, frame: 3, playing: false, clipEnds: 1, componentEnds: 1 });
+                expect(swapped()).to.deep.equal(control());
+            });
+
+            it('seeks to an exact time but seeks to the start of an explicitly set frame', function () {
+                const clip = play().currentClip;
+                clip.time = 0.375;
+                expect(clip.frame).to.equal(1);
+                const time = clip.time;
+                clip.frame = 1;
+                expect(clip.time).to.equal(0.25);
+                expect(time).to.equal(0.375);
+            });
+        });
+
         describe('the system update', function () {
             afterEach(function () {
                 restore();
