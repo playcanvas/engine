@@ -35,7 +35,7 @@ const instanceOptions = {
  * {@link SoundComponent}s. To add and remove SoundSlots on a SoundComponent, use
  * {@link SoundComponent#addSlot} and {@link SoundComponent#removeSlot} respectively.
  *
- * A slot holds one audio {@link asset} and the settings applied to every instance it creates:
+ * A slot holds one audio {@link asset} and the default settings for the instances it creates:
  * {@link volume}, {@link pitch}, {@link loop}, {@link startTime} and {@link duration}, plus
  * {@link autoPlay} to start as soon as the asset has loaded and {@link overlap} to let several
  * instances play at once instead of stopping the previous one. {@link play} returns the new
@@ -195,9 +195,16 @@ class SoundSlot extends EventHandler {
      * independently of any other instances already playing. Otherwise existing sound instances
      * will stop before playing the new sound.
      *
+     * @param {object} [options] - Initial settings for this instance only. The slot defaults
+     * stay unchanged and the sound component's pitch and volume multipliers still apply.
+     * @param {number} [options.pitch] - Overrides {@link SoundSlot#pitch}. Minimum 0.01.
+     * @param {number} [options.volume] - Overrides {@link SoundSlot#volume}. Range 0 to 1.
      * @returns {SoundInstance} The new sound instance.
+     * @example
+     * const slot = entity.sound.slot('footsteps');
+     * slot.play({ pitch: 0.9, volume: 0.5 });
      */
-    play() {
+    play(options) {
         // stop if overlap is false
         if (!this.overlap) {
             this.stop();
@@ -209,7 +216,7 @@ class SoundSlot extends EventHandler {
             return undefined;
         }
 
-        const instance = this._createInstance();
+        const instance = this._createInstance(options);
         this.instances.push(instance);
 
         // if not loaded then load first
@@ -405,10 +412,11 @@ class SoundSlot extends EventHandler {
     /**
      * Creates a new {@link SoundInstance} with the properties of the slot.
      *
+     * @param {{ pitch?: number, volume?: number }} [options] - Overrides passed to {@link play}.
      * @returns {SoundInstance} The new instance.
      * @private
      */
-    _createInstance() {
+    _createInstance(options) {
         let instance = null;
 
         const component = this._component;
@@ -424,9 +432,11 @@ class SoundSlot extends EventHandler {
         }
 
         // initialize instance options
+        const volume = options?.volume;
+        const pitch = options?.pitch;
         const data = instanceOptions;
-        data.volume = this._volume * component.volume;
-        data.pitch = this._pitch * component.pitch;
+        data.volume = (volume === undefined ? this._volume : math.clamp(volume, 0, 1)) * component.volume;
+        data.pitch = (pitch === undefined ? this._pitch : Math.max(0.01, pitch)) * component.pitch;
         data.loop = this._loop;
         data.startTime = this._startTime;
         data.duration = this._duration;
