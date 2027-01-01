@@ -86,7 +86,7 @@ npm run test:coverage
 - Place test files in the `test/` directory mirroring the source structure
 - Use `.test.mjs` extension for test files
 - Follow the existing test patterns and naming conventions
-- See [test/README.md](test/README.md) for detailed testing documentation
+- See [test/README.md](../test/README.md) for detailed testing documentation
 
 ## Submitting Pull Requests
 
