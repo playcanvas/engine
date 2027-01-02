@@ -8,7 +8,8 @@ const LitOptionsUtils = {
         .sort()
         .map((key) => {
             if (key === 'shaderChunks') {
-                return options.shaderChunks?.key ?? '';
+                const chunks = options.shaderChunks;
+                return (chunks && (chunks.glsl.size > 0 || chunks.wgsl.size > 0)) ? chunks.key : '';
             } else if (key === 'lights') {
                 return LitOptionsUtils.generateLightsKey(options);
             }

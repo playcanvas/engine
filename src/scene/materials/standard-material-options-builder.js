@@ -5,6 +5,7 @@ import {
 import {
     BLEND_NONE,
     MASK_AFFECT_DYNAMIC,
+    SHADER_PICK,
     SHADER_PREPASS,
     SHADERDEF_DIRLM, SHADERDEF_INSTANCING, SHADERDEF_LM, SHADERDEF_MORPH_POSITION, SHADERDEF_MORPH_NORMAL, SHADERDEF_NOSHADOW,
     SHADERDEF_SCREENSPACE, SHADERDEF_SKIN, SHADERDEF_TANGENTS, SHADERDEF_VCOLOR, SHADERDEF_LMAMBIENT,
@@ -20,14 +21,130 @@ import {
     SCENETEXTURE_DEPTH
 } from '../constants.js';
 import { _matTex2D } from '../shader-lib/programs/standard.js';
+import { ShaderChunks } from '../shader-lib/shader-chunks.js';
 import { LitMaterialOptionsBuilder } from './lit-material-options-builder.js';
 import { shaderDefsToLightMask } from '../light-mask.js';
+
+const INCLUDE_REGEX = /#include[ \t]+"([\w-]+)/g;
+
+// Chunks that can be included by the non-forward minimal passes (depth prepass, shadow, pick):
+// the vertex shader and the minimal fragment path, excluding forward-only shading chunks.
+const MINIMAL_PASS_CHUNKS = new Set([
+    'litMainVS',
+    'litUserDeclarationVS',
+    'litUserCodeVS',
+    'litUserMainStartVS',
+    'litUserMainEndVS',
+    'transformCoreVS',
+    'transformVS',
+    'skinVS',
+    'skinBatchVS',
+    'transformInstancingVS',
+    'meshInstanceStorageVS',
+    'uv0VS',
+    'uv1VS',
+    'uvSetAttributeVS',
+    'uvSetVS',
+    'uvSetVaryingVS',
+    'uvTransformVS',
+    'uvTransformUniformsPS',
+    'normalCoreVS',
+    'normalVS',
+    'msdfVS',
+    'litMainPS',
+    'litUserDeclarationPS',
+    'litUserCodePS',
+    'litUserMainStartPS',
+    'litUserMainEndPS',
+    'stdDeclarationPS',
+    'stdFrontEndPS',
+    'litShaderCorePS',
+    'litShaderArgsPS',
+    'outlineDeclarationPS',
+    'clipPlanesPS',
+    'opacityPS'
+]);
+
+const isMinimalPassChunk = (name, pass, alphaTest, hasDither) => {
+    if (MINIMAL_PASS_CHUNKS.has(name)) return true;
+    if (name === 'alphaTestPS') return alphaTest;
+    if (name === 'opacityDitherPS' || name === 'bayerPS') return hasDither;
+    if (pass === SHADER_PICK) {
+        return name === 'litOtherMainPS' || name === 'pickPS' || name === 'floatAsUintPS';
+    }
+    if (pass === SHADER_PREPASS) {
+        return name === 'litOtherMainPS' || name === 'floatAsUintPS';
+    }
+    return name === 'litShadowMainPS' || name === 'linearizeDepthPS' || name === 'shadowEVSMExponentPS';
+};
+
+const collectMinimalChunkNames = (sourceMap, pass, alphaTest, hasDither) => {
+    if (sourceMap.size === 0) return null;
+
+    let kept = null;
+    const queue = [];
+
+    for (const name of sourceMap.keys()) {
+        if (isMinimalPassChunk(name, pass, alphaTest, hasDither)) {
+            kept ??= new Set();
+            kept.add(name);
+            queue.push(name);
+        }
+    }
+
+    if (!kept) return null;
+
+    // Follow #include directives in kept overrides so custom helper chunks they pull in stay available
+    for (let i = 0; i < queue.length; i++) {
+        const code = sourceMap.get(queue[i]);
+        if (typeof code === 'string' && code.includes('#include')) {
+            INCLUDE_REGEX.lastIndex = 0;
+            let match;
+            while ((match = INCLUDE_REGEX.exec(code)) !== null) {
+                const dep = match[1];
+                if (sourceMap.has(dep) && !kept.has(dep)) {
+                    kept.add(dep);
+                    queue.push(dep);
+                }
+            }
+        }
+    }
+
+    return kept;
+};
+
+const syncFilteredChunkMap = (targetMap, sourceMap, kept) => {
+    if (!kept) {
+        targetMap.clear();
+        return;
+    }
+    for (const key of targetMap.keys()) {
+        if (!kept.has(key)) {
+            targetMap.delete(key);
+        }
+    }
+    for (const key of kept) {
+        const value = sourceMap.get(key);
+        if (!targetMap.has(key) || targetMap.get(key) !== value) {
+            targetMap.set(key, value);
+        }
+    }
+};
 
 const notBlack = (color) => {
     return color.r !== 0 || color.g !== 0 || color.b !== 0;
 };
 
 class StandardMaterialOptionsBuilder {
+    /**
+     * Filtered copy of a material's shader chunks for non-forward minimal passes, allocated on
+     * demand only when a material overrides chunks unused by those passes.
+     *
+     * @type {ShaderChunks|null}
+     * @private
+     */
+    _minShaderChunks = null;
+
     // Minimal options for Depth and Shadow passes, and the outline pass
     updateMinRef(options, scene, stdMat, objDefs, pass, lightList, vertexFormat, outlinePass = false) {
         this._updateSharedOptions(options, scene, stdMat, objDefs, pass);
@@ -196,7 +313,36 @@ class StandardMaterialOptionsBuilder {
             options.litOptions.clusteredLightingCookiesEnabled = false;
             options.litOptions.clusteredLightingShadowsEnabled = false;
             options.litOptions.clusteredLightingAreaLightsEnabled = false;
+        } else {
+            options.litOptions.shaderChunks = this._getMinimalShaderChunks(stdMat, options, pass);
         }
+    }
+
+    _getMinimalShaderChunks(stdMat, options, pass) {
+        const source = stdMat.shaderChunks;
+        if (source.glsl.size === 0 && source.wgsl.size === 0) {
+            return source;
+        }
+
+        const alphaTest = options.litOptions.alphaTest;
+        const hasDither = options.litOptions.opacityShadowDither !== DITHER_NONE;
+
+        const keptGlsl = collectMinimalChunkNames(source.glsl, pass, alphaTest, hasDither);
+        const keptWgsl = collectMinimalChunkNames(source.wgsl, pass, alphaTest, hasDither);
+
+        const keptGlslSize = keptGlsl ? keptGlsl.size : 0;
+        const keptWgslSize = keptWgsl ? keptWgsl.size : 0;
+
+        if (keptGlslSize === source.glsl.size && keptWgslSize === source.wgsl.size) {
+            return source;
+        }
+
+        const filtered = this._minShaderChunks ??= new ShaderChunks();
+        syncFilteredChunkMap(filtered.glsl, source.glsl, keptGlsl);
+        syncFilteredChunkMap(filtered.wgsl, source.wgsl, keptWgsl);
+        filtered.version = (keptGlslSize > 0 || keptWgslSize > 0) ? source.version : '';
+
+        return filtered;
     }
 
     _updateMaterialOptions(options, stdMat, scene) {
