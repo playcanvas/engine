@@ -17,6 +17,7 @@ import { Material } from '../../../src/scene/materials/material.js';
 import { StandardMaterialOptions } from '../../../src/scene/materials/standard-material-options.js';
 import { StandardMaterialValidator } from '../../../src/scene/materials/standard-material-validator.js';
 import { StandardMaterial } from '../../../src/scene/materials/standard-material.js';
+import { EnvLighting } from '../../../src/scene/graphics/env-lighting.js';
 import { standard } from '../../../src/scene/shader-lib/programs/standard.js';
 import { ShaderChunks } from '../../../src/scene/shader-lib/shader-chunks.js';
 
@@ -1249,6 +1250,34 @@ describe('StandardMaterial', function () {
             standard.prepareFragmentDefines(options, defines, { isForward: true });
 
             expect(defines.has('STD_SPECULAR_CONSTANT')).to.equal(false);
+        });
+
+    });
+
+    describe('destroy', function () {
+
+        it('destroys the env atlas generated from prefiltered cubemaps', function () {
+            const atlas = { destroyed: false, destroy() { this.destroyed = true; } };
+            const original = EnvLighting.generatePrefilteredAtlas;
+            EnvLighting.generatePrefilteredAtlas = () => atlas;
+            try {
+                const material = new StandardMaterial();
+                const cubemap = {};
+                material.prefilteredCubemaps = [cubemap, cubemap, cubemap, cubemap, cubemap, cubemap];
+                expect(material.envAtlas).to.equal(atlas);
+                material.destroy();
+                expect(atlas.destroyed).to.equal(true);
+            } finally {
+                EnvLighting.generatePrefilteredAtlas = original;
+            }
+        });
+
+        it('does not destroy a user-assigned env atlas', function () {
+            const atlas = { destroyed: false, destroy() { this.destroyed = true; } };
+            const material = new StandardMaterial();
+            material.envAtlas = atlas;
+            material.destroy();
+            expect(atlas.destroyed).to.equal(false);
         });
 
     });

@@ -767,6 +767,9 @@ class StandardMaterial extends Material {
         // storage for texture and cubemap asset references
         this._assetReferences = {};
 
+        // env atlas generated from prefilteredCubemaps, owned by this material
+        this._generatedEnvAtlas = null;
+
         this._activeParams = new Set();
 
         this.shaderOptBuilder = new StandardMaterialOptionsBuilder();
@@ -2094,6 +2097,16 @@ class StandardMaterial extends Material {
         this._pendingCopies = null;
         this._pendingSource = null;
 
+        // destroy the env atlas generated from prefiltered cubemaps, as it is
+        // owned by this material (a user-assigned envAtlas is left alone)
+        if (this._generatedEnvAtlas) {
+            if (this.envAtlas === this._generatedEnvAtlas) {
+                this.envAtlas = null;
+            }
+            this._generatedEnvAtlas.destroy();
+            this._generatedEnvAtlas = null;
+        }
+
         super.destroy();
     }
 
@@ -2510,12 +2523,16 @@ function _defineMaterialProps() {
         if (changed) {
             if (complete) {
                 this.envAtlas = EnvLighting.generatePrefilteredAtlas(cubemaps, {
-                    target: this.envAtlas
+                    target: this._generatedEnvAtlas
                 });
+                this._generatedEnvAtlas = this.envAtlas;
             } else {
-                if (this.envAtlas) {
-                    this.envAtlas.destroy();
-                    this.envAtlas = null;
+                if (this._generatedEnvAtlas) {
+                    if (this.envAtlas === this._generatedEnvAtlas) {
+                        this.envAtlas = null;
+                    }
+                    this._generatedEnvAtlas.destroy();
+                    this._generatedEnvAtlas = null;
                 }
             }
             this._dirtyShader = true;
